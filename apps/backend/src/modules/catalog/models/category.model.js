@@ -47,6 +47,12 @@ const categorySchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    maxResellerMarginPercent: {
+      type: Number,
+      min: 0,
+      max: 100,
+      default: null,
+    },
     defaultSizeChart: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'SizeChart',

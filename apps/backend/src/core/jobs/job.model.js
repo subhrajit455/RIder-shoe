@@ -44,6 +44,10 @@ const jobSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    result: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
     idempotencyKey: {
       type: String,
       trim: true,

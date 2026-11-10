@@ -94,7 +94,15 @@ class JobRunner {
    * @param {Job} job
    * @returns {Promise<Job>}
    */
-  async executeJob(job) {
+  async executeJob(jobOrDescriptor) {
+    let job = jobOrDescriptor;
+    if (!job || typeof job.save !== 'function') {
+      job = await this.enqueue({
+        type: jobOrDescriptor.type,
+        payload: jobOrDescriptor.payload || {},
+      });
+    }
+
     if (job.status !== JOB_STATUS.RUNNING) {
       job.status = JOB_STATUS.RUNNING;
       job.lockedAt = new Date();
@@ -115,9 +123,10 @@ class JobRunner {
 
     try {
       logger.info({ jobId: job._id, type: job.type, attempt: job.attempts }, 'Processing background job');
-      await handler(job.payload, job);
+      const result = await handler(job.payload, job);
 
       job.status = JOB_STATUS.DONE;
+      job.result = result;
       job.completedAt = new Date();
       job.lockedAt = null;
       job.lastError = null;

@@ -261,6 +261,10 @@ class OrderService {
         orderId: order._id,
         orderNo: order.orderNo,
       });
+      const resellerService = require('../reselling/reseller.service');
+      await resellerService.recordOrderDeliveryEarnings(order._id).catch((err) => {
+        logger.error({ err: err.message, orderNo }, 'Failed to record reselling earnings on delivery');
+      });
     }
 
     return order;

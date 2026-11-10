@@ -229,6 +229,12 @@ const productSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    maxResellerMarginPercent: {
+      type: Number,
+      min: 0,
+      max: 100,
+      default: null,
+    },
     isDeleted: {
       type: Boolean,
       default: false,

@@ -120,14 +120,31 @@ class CheckoutService {
       const share = await ResellerShare.findOne({ token: shareToken, isActive: true })
         .populate('reseller')
         .lean();
-      if (share) {
-        resellerShareData = {
-          token: share.token,
-          resellerStatus: share.reseller?.resellerStatus || 'PENDING',
-          isActive: share.isActive,
-          marginPerUnit: share.marginPerUnit,
-          productId: share.product?.toString(),
-        };
+      if (share && share.reseller) {
+        const resellerId = share.reseller._id?.toString() || share.reseller.toString();
+        const resellerPhone = share.reseller.phone ? String(share.reseller.phone).trim() : null;
+        const resellerEmail = share.reseller.email ? String(share.reseller.email).trim().toLowerCase() : null;
+
+        const buyerId = customerId ? customerId.toString() : null;
+        const buyerPhone = customer?.phone ? String(customer.phone).trim() : null;
+        const buyerEmail = customer?.email ? String(customer.email).trim().toLowerCase() : null;
+
+        const isSelfPurchase =
+          (buyerId && buyerId === resellerId) ||
+          (buyerPhone && resellerPhone && buyerPhone === resellerPhone) ||
+          (buyerEmail && resellerEmail && buyerEmail === resellerEmail);
+
+        if (isSelfPurchase) {
+          warnings.push('Resellers cannot purchase through their own share links; commission ignored.');
+        } else {
+          resellerShareData = {
+            token: share.token,
+            resellerStatus: share.reseller?.resellerStatus || 'PENDING',
+            isActive: share.isActive,
+            marginPerUnit: share.marginPerUnit,
+            productId: share.product?.toString(),
+          };
+        }
       }
     }
 
@@ -266,7 +283,24 @@ class CheckoutService {
       resellerShareDoc = await ResellerShare.findOne({ token: shareToken, isActive: true })
         .populate('reseller')
         .lean();
-      if (resellerShareDoc) {
+      if (resellerShareDoc && resellerShareDoc.reseller) {
+        const resellerId = resellerShareDoc.reseller._id?.toString() || resellerShareDoc.reseller.toString();
+        const resellerPhone = resellerShareDoc.reseller.phone ? String(resellerShareDoc.reseller.phone).trim() : null;
+        const resellerEmail = resellerShareDoc.reseller.email ? String(resellerShareDoc.reseller.email).trim().toLowerCase() : null;
+
+        const buyerId = customerId ? customerId.toString() : null;
+        const buyerPhone = shippingAddress.phone ? String(shippingAddress.phone).trim() : (customer?.phone ? String(customer.phone).trim() : null);
+        const buyerEmail = customer?.email ? String(customer.email).trim().toLowerCase() : (guestInfo?.email ? String(guestInfo.email).trim().toLowerCase() : null);
+
+        const isSelfPurchase =
+          (buyerId && buyerId === resellerId) ||
+          (buyerPhone && resellerPhone && buyerPhone === resellerPhone) ||
+          (buyerEmail && resellerEmail && buyerEmail === resellerEmail);
+
+        if (isSelfPurchase) {
+          throw AppError.badRequest('Resellers cannot purchase through their own share links');
+        }
+
         resellerShareData = {
           token: resellerShareDoc.token,
           resellerStatus: resellerShareDoc.reseller?.resellerStatus || 'PENDING',

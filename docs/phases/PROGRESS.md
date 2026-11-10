@@ -12,7 +12,7 @@
 | B7 | Cart, Pricing Engine, Coupons, Settings | `v0.7.0` | ✅ Done | [`docs/phases/B7-signoff.md`](./B7-signoff.md) |
 | B8 | Checkout, Orders, Payments, Invoices | `v0.8.0` | ✅ Done | [`docs/phases/B8-signoff.md`](./B8-signoff.md) |
 | B9 | Shipping with Bigship | `v0.9.0` | ✅ Done | [`docs/phases/B9-signoff.md`](./B9-signoff.md) |
-| B10 | Reselling (Earnings, Wallet, Payouts) | `v0.10.0` | ⬜ Not started | — |
+| B10 | Reselling (Earnings, Wallet, Payouts) | `v0.10.0` | ✅ Done | [`docs/phases/B10-signoff.md`](./B10-signoff.md) |
 | B11 | Manual Returns & Reviews | `v0.11.0` | ⬜ Not started | — |
 | B12 | CMS, Enquiry, Dashboard, Reports | `v0.12.0` | ⬜ Not started | — |
 | B13 | Hardening, Docs & Backend Release Candidate | `v1.0.0-rc.1` | ⬜ Not started | — |

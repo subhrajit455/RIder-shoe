@@ -33,6 +33,10 @@ const orderRouter = require('./modules/orders/order.routes');
 const adminOrderRouter = require('./modules/orders/adminOrder.routes');
 const adminShipmentRouter = require('./modules/shipping/adminShipment.routes');
 const shippingWebhookRouter = require('./modules/shipping/shipping.routes');
+const resellerRouter = require('./modules/reselling/reseller.routes');
+const adminResellerRouter = require('./modules/reselling/adminReseller.routes');
+const adminPayoutRouter = require('./modules/reselling/adminPayout.routes');
+const adminResellingRouter = require('./modules/reselling/adminReselling.routes');
 
 // Initialize event subscribers
 registerNotificationSubscribers();
@@ -139,6 +143,9 @@ app.use(`${env.API_PREFIX}/admin/settings`, adminSettingsRouter);
 app.use(`${env.API_PREFIX}/admin/coupons`, adminCouponRouter);
 app.use(`${env.API_PREFIX}/admin/orders`, adminOrderRouter);
 app.use(`${env.API_PREFIX}/admin/shipments`, adminShipmentRouter);
+app.use(`${env.API_PREFIX}/admin/resellers`, adminResellerRouter);
+app.use(`${env.API_PREFIX}/admin/payouts`, adminPayoutRouter);
+app.use(`${env.API_PREFIX}/admin/reselling`, adminResellingRouter);
 app.use(`${env.API_PREFIX}/admin`, inventoryRouter);
 app.use(`${env.API_PREFIX}/admin`, adminCatalogRouter);
 app.use(`${env.API_PREFIX}/store/settings`, storeSettingsRouter);
@@ -151,6 +158,7 @@ app.use(`${env.API_PREFIX}/cart`, cartRouter);
 app.use(`${env.API_PREFIX}/checkout`, checkoutRouter);
 app.use(`${env.API_PREFIX}/payments`, paymentRouter);
 app.use(`${env.API_PREFIX}/orders`, orderRouter);
+app.use(`${env.API_PREFIX}/reseller`, resellerRouter);
 app.use(`${env.API_PREFIX}/webhooks`, shippingWebhookRouter);
 app.use('/', healthRoutes); // Also expose /health at root for orchestrators
 

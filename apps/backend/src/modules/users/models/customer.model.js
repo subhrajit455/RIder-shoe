@@ -85,6 +85,11 @@ const customerSchema = new mongoose.Schema(
       uppercase: true,
       trim: true,
     },
+    resellerBusinessName: {
+      type: String,
+      trim: true,
+      default: null,
+    },
     payoutDetails: {
       type: mongoose.Schema.Types.Mixed,
       default: {},

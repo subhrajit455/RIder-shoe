@@ -1,5 +1,6 @@
 const express = require('express');
 const storeProductController = require('./storeProduct.controller');
+const resellerController = require('../reselling/reseller.controller');
 const validate = require('../../core/middleware/validate');
 const etagMiddleware = require('../../core/middleware/etag');
 const {
@@ -54,6 +55,13 @@ storeProductRouter.get(
 storeProductRouter.get(
   '/products/:slug',
   (req, res, next) => storeProductController.getStoreProductBySlug(req, res, next)
+);
+
+// ---------------------------------------------------------------------------
+// Public Reseller Share Link (/api/v1/store/share/:token)
+// ---------------------------------------------------------------------------
+storeProductRouter.get('/share/:token', (req, res, next) =>
+  resellerController.getPublicShare(req, res, next)
 );
 
 module.exports = storeProductRouter;
