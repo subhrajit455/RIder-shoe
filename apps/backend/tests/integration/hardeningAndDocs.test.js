@@ -76,8 +76,8 @@ describe('Phase B13: Hardening, Security, Docs & Stock Reconciliation', () => {
   });
 
   describe('OpenAPI Contract & Interactive Documentation', () => {
-    it('serves OpenAPI 3.0.3 specification at /api-docs/openapi.json', async () => {
-      const res = await request(app).get('/api-docs/openapi.json');
+    it('serves OpenAPI 3.0.3 specification at /api-docs.json and /api-docs/openapi.json', async () => {
+      const res = await request(app).get('/api-docs.json');
       expect(res.status).toBe(200);
       expect(res.header['content-type']).toMatch(/application\/json/);
       expect(res.body.openapi).toBe('3.0.3');
@@ -85,18 +85,22 @@ describe('Phase B13: Hardening, Security, Docs & Stock Reconciliation', () => {
       expect(res.body.paths['/health']).toBeDefined();
       expect(res.body.paths['/checkout/order']).toBeDefined();
       expect(res.body.components.schemas.MoneyPaise).toBeDefined();
+
+      const aliasRes = await request(app).get('/api-docs/openapi.json');
+      expect(aliasRes.status).toBe(200);
+      expect(aliasRes.body.openapi).toBe('3.0.3');
     });
 
-    it('serves Swagger UI HTML page at /docs and redirects /api-docs', async () => {
-      const res = await request(app).get('/docs');
+    it('serves Swagger UI HTML page at /api-docs and redirects /docs', async () => {
+      const res = await request(app).get('/api-docs/');
       expect(res.status).toBe(200);
       expect(res.header['content-type']).toMatch(/text\/html/);
-      expect(res.text).toContain('swagger-ui');
-      expect(res.text).toContain('/api-docs/openapi.json');
+      expect(res.text).toContain('id="swagger-ui"');
+      expect(res.text).toContain('swagger-ui-bundle.js');
 
-      const redirectRes = await request(app).get('/api-docs');
+      const redirectRes = await request(app).get('/docs');
       expect(redirectRes.status).toBe(302);
-      expect(redirectRes.headers.location).toBe('/docs');
+      expect(redirectRes.headers.location).toBe('/api-docs');
     });
   });
 

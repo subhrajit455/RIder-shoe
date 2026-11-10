@@ -1,59 +1,41 @@
 const express = require('express');
-const path = require('path');
-const fs = require('fs');
+const swaggerUi = require('swagger-ui-express');
+const { swaggerSpec } = require('../config/swagger');
 
 const docsRouter = express.Router();
 
-// Path to openapi.json
-const openApiPath = path.join(__dirname, '../docs/openapi.json');
+// 1. Raw OpenAPI JSON spec endpoints
+docsRouter.get('/api-docs.json', (_req, res) => {
+  res.setHeader('Content-Type', 'application/json');
+  return res.json(swaggerSpec);
+});
 
+// Alias for existing tooling / backward compatibility
 docsRouter.get('/api-docs/openapi.json', (_req, res) => {
-  if (fs.existsSync(openApiPath)) {
-    res.setHeader('Content-Type', 'application/json');
-    return res.sendFile(openApiPath);
-  }
-  return res.status(404).json({ error: 'OpenAPI specification not found' });
+  res.setHeader('Content-Type', 'application/json');
+  return res.json(swaggerSpec);
 });
 
+// 2. Swagger UI interactive documentation
+const swaggerUiOptions = {
+  customSiteTitle: 'Younora Luxury Fashion API Documentation',
+  customCss: `
+    .swagger-ui .topbar { display: none !important; }
+    .swagger-ui .info .title { color: #1a1a1a; font-family: serif; }
+  `,
+  swaggerOptions: {
+    persistAuthorization: true,
+    displayRequestDuration: true,
+    filter: true,
+  },
+};
+
+docsRouter.use('/api-docs', swaggerUi.serve);
+docsRouter.get('/api-docs', swaggerUi.setup(swaggerSpec, swaggerUiOptions));
+
+// 3. User friendly redirect alias /docs -> /api-docs
 docsRouter.get('/docs', (_req, res) => {
-  const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Younora API Documentation (v1.0.0-rc.1)</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css">
-  <link rel="icon" type="image/png" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/favicon-32x32.png">
-  <style>
-    body { margin: 0; background-color: #fafafa; }
-    .topbar { display: none !important; }
-  </style>
-</head>
-<body>
-  <div id="swagger-ui"></div>
-  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
-  <script>
-    window.onload = function() {
-      SwaggerUIBundle({
-        url: '/api-docs/openapi.json',
-        dom_id: '#swagger-ui',
-        deepLinking: true,
-        presets: [
-          SwaggerUIBundle.presets.apis,
-          SwaggerUIBundle.SwaggerUIStandalonePreset
-        ],
-        layout: "BaseLayout"
-      });
-    };
-  </script>
-</body>
-</html>`;
-  res.setHeader('Content-Type', 'text/html');
-  return res.send(html);
-});
-
-docsRouter.get('/api-docs', (_req, res) => {
-  res.redirect('/docs');
+  return res.redirect('/api-docs');
 });
 
 module.exports = docsRouter;
-

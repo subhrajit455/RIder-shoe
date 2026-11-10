@@ -39,7 +39,7 @@ module.exports = [
     },
   },
   {
-    ignores: ['node_modules/', 'coverage/', 'dist/', 'build/', 'reference/'],
+    ignores: ['node_modules/', 'coverage/', 'dist/', 'build/', 'reference/', '.agents/'],
   },
 ];
 
