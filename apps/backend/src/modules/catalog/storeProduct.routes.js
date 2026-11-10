@@ -3,6 +3,7 @@ const storeProductController = require('./storeProduct.controller');
 const resellerController = require('../reselling/reseller.controller');
 const validate = require('../../core/middleware/validate');
 const etagMiddleware = require('../../core/middleware/etag');
+const { searchLimiter, shareLinkLimiter } = require('../../core/http/rateLimiters');
 const {
   storeProductQuerySchema,
   storeFiltersQuerySchema,
@@ -19,6 +20,7 @@ storeProductRouter.use(etagMiddleware());
 // ---------------------------------------------------------------------------
 storeProductRouter.get(
   '/search/suggest',
+  searchLimiter,
   validate({ query: storeSearchQuerySchema }),
   (req, res, next) => storeProductController.suggestSearch(req, res, next)
 );
@@ -60,7 +62,7 @@ storeProductRouter.get(
 // ---------------------------------------------------------------------------
 // Public Reseller Share Link (/api/v1/store/share/:token)
 // ---------------------------------------------------------------------------
-storeProductRouter.get('/share/:token', (req, res, next) =>
+storeProductRouter.get('/share/:token', shareLinkLimiter, (req, res, next) =>
   resellerController.getPublicShare(req, res, next)
 );
 

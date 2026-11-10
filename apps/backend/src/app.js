@@ -1,6 +1,7 @@
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
+const compression = require('compression');
 const rateLimit = require('express-rate-limit');
 const mongoSanitize = require('express-mongo-sanitize');
 const hpp = require('hpp');
@@ -9,7 +10,15 @@ const pinoHttp = require('pino-http');
 
 const { env } = require('./config/env');
 const logger = require('./core/logger');
+const requestIdMiddleware = require('./core/http/requestId');
+const {
+  authLimiter,
+  searchLimiter,
+  checkoutLimiter,
+  webhookLimiter,
+} = require('./core/http/rateLimiters');
 const healthRoutes = require('./routes/health.routes');
+const docsRoutes = require('./routes/docs.routes');
 const authRoutes = require('./modules/auth/auth.routes');
 const usersRoutes = require('./modules/users/users.routes');
 const auditRoutes = require('./modules/audit/audit.routes');
@@ -56,8 +65,44 @@ const ERROR_CODES = require('./core/errors/errorCodes');
 
 const app = express();
 
-// Security headers
-app.use(helmet());
+// Request ID propagation
+app.use(requestIdMiddleware);
+
+// HTTP Response Compression
+app.use(compression());
+
+// Security headers with Content Security Policy
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: [
+          "'self'",
+          "'unsafe-inline'",
+          'https://checkout.razorpay.com',
+          'https://cdn.jsdelivr.net',
+        ],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net'],
+        imgSrc: [
+          "'self'",
+          'data:',
+          'blob:',
+          'https://res.cloudinary.com',
+          'https://checkout.razorpay.com',
+          'https://cdn.jsdelivr.net',
+        ],
+        connectSrc: [
+          "'self'",
+          'https://api.razorpay.com',
+          'https://lumberjack.razorpay.com',
+        ],
+        frameSrc: ["'self'", 'https://api.razorpay.com'],
+      },
+    },
+    crossOriginEmbedderPolicy: false,
+  })
+);
 
 // Cross-Origin Resource Sharing
 const allowedOrigins = env.CORS_ORIGIN.split(',').map(origin => origin.trim());
@@ -117,6 +162,7 @@ if (env.NODE_ENV !== 'test') {
   app.use(
     pinoHttp({
       logger,
+      genReqId: req => req.id,
       customLogLevel: (req, res, err) => {
         if (res.statusCode >= 500 || err) return 'error';
         if (res.statusCode >= 400) return 'warn';
@@ -124,6 +170,7 @@ if (env.NODE_ENV !== 'test') {
       },
       serializers: {
         req: req => ({
+          id: req.id,
           method: req.method,
           url: req.url,
         }),
@@ -135,9 +182,12 @@ if (env.NODE_ENV !== 'test') {
   );
 }
 
+// Documentation & Contract UI (/docs, /api-docs)
+app.use(docsRoutes);
+
 // Routes
 app.use(env.API_PREFIX, healthRoutes);
-app.use(`${env.API_PREFIX}/auth`, authRoutes);
+app.use(`${env.API_PREFIX}/auth`, authLimiter, authRoutes);
 app.use(env.API_PREFIX, usersRoutes);
 app.use(env.API_PREFIX, auditRoutes);
 
@@ -164,18 +214,19 @@ app.use(`${env.API_PREFIX}/admin`, inventoryRouter);
 app.use(`${env.API_PREFIX}/admin`, adminCatalogRouter);
 app.use(`${env.API_PREFIX}/store/settings`, storeSettingsRouter);
 app.use(`${env.API_PREFIX}/store`, storeProductRouter);
-app.use(`${env.API_PREFIX}/store/batch`, storeBatchRouter);
+app.use(`${env.API_PREFIX}/store/batch`, searchLimiter, storeBatchRouter);
 app.use(`${env.API_PREFIX}/store`, storeMenuRouter);
 app.use(`${env.API_PREFIX}/store`, storeCmsRouter);
 app.use(`${env.API_PREFIX}/store`, storeReviewRouter);
 app.use(`${env.API_PREFIX}/wishlist`, wishlistRouter);
 app.use(`${env.API_PREFIX}/cart`, cartRouter);
+app.use(`${env.API_PREFIX}/checkout/order`, checkoutLimiter);
 app.use(`${env.API_PREFIX}/checkout`, checkoutRouter);
 app.use(`${env.API_PREFIX}/payments`, paymentRouter);
 app.use(`${env.API_PREFIX}/orders`, orderRouter);
 app.use(`${env.API_PREFIX}/reviews`, reviewRouter);
 app.use(`${env.API_PREFIX}/reseller`, resellerRouter);
-app.use(`${env.API_PREFIX}/webhooks`, shippingWebhookRouter);
+app.use(`${env.API_PREFIX}/webhooks`, webhookLimiter, shippingWebhookRouter);
 app.use('/', healthRoutes); // Also expose /health at root for orchestrators
 
 // 404 Handler
