@@ -1,11 +1,15 @@
 const Banner = require('./models/banner.model');
 const CmsPage = require('./models/cmsPage.model');
 const Enquiry = require('./models/enquiry.model');
+const HomeSection = require('./models/homeSection.model');
 const Product = require('../catalog/models/product.model');
 const Category = require('../catalog/models/category.model');
+const AuditService = require('../audit/audit.service');
 const AppError = require('../../core/errors/appError');
 
 class CmsService {
+  // ================= STOREFRONT PUBLIC METHODS =================
+
   /**
    * Retrieves active promotional banners
    */
@@ -32,30 +36,41 @@ class CmsService {
    * Aggregates curated storefront homepage payload
    */
   async getHomePagePayload() {
-    const [banners, featured, newArrivals, bestSellers, categories] = await Promise.all([
-      this.getActiveBanners('HERO_MAIN'),
-      Product.find({ status: 'ACTIVE', isDeleted: false, isFeatured: true })
-        .select('_id name slug brand colors priceRange rating isFeatured isNewArrival isBestSeller')
-        .sort({ createdAt: -1 })
-        .limit(8)
-        .lean(),
-      Product.find({ status: 'ACTIVE', isDeleted: false, isNewArrival: true })
-        .select('_id name slug brand colors priceRange rating isFeatured isNewArrival isBestSeller')
-        .sort({ createdAt: -1 })
-        .limit(8)
-        .lean(),
-      Product.find({ status: 'ACTIVE', isDeleted: false, isBestSeller: true })
-        .select('_id name slug brand colors priceRange rating isFeatured isNewArrival isBestSeller')
-        .sort({ createdAt: -1 })
-        .limit(8)
-        .lean(),
-      Category.find({ isActive: true, isDeleted: false })
-        .select('_id name slug image sortOrder audience')
-        .populate('audience', 'name slug')
-        .sort({ sortOrder: 1 })
-        .limit(6)
-        .lean(),
-    ]);
+    const [banners, featured, newArrivals, bestSellers, categories, homeSections] =
+      await Promise.all([
+        this.getActiveBanners('HERO_MAIN'),
+        Product.find({ status: 'ACTIVE', isDeleted: false, isFeatured: true })
+          .select('_id name slug brand colors priceRange rating isFeatured isNewArrival isBestSeller')
+          .sort({ createdAt: -1 })
+          .limit(8)
+          .lean(),
+        Product.find({ status: 'ACTIVE', isDeleted: false, isNewArrival: true })
+          .select('_id name slug brand colors priceRange rating isFeatured isNewArrival isBestSeller')
+          .sort({ createdAt: -1 })
+          .limit(8)
+          .lean(),
+        Product.find({ status: 'ACTIVE', isDeleted: false, isBestSeller: true })
+          .select('_id name slug brand colors priceRange rating isFeatured isNewArrival isBestSeller')
+          .sort({ createdAt: -1 })
+          .limit(8)
+          .lean(),
+        Category.find({ isActive: true, isDeleted: false })
+          .select('_id name slug image sortOrder audience')
+          .populate('audience', 'name slug')
+          .sort({ sortOrder: 1 })
+          .limit(6)
+          .lean(),
+        HomeSection.find({ isActive: true })
+          .populate({
+            path: 'products',
+            match: { status: 'ACTIVE', isDeleted: false },
+            select: '_id name slug colors priceRange rating',
+          })
+          .populate('categories', '_id name slug image')
+          .populate('banners')
+          .sort({ sortOrder: 1 })
+          .lean(),
+      ]);
 
     return {
       banners,
@@ -63,6 +78,7 @@ class CmsService {
       newArrivals,
       bestSellers,
       categories,
+      homeSections,
     };
   }
 
@@ -95,7 +111,6 @@ class CmsService {
       throw AppError.badRequest('Invalid postal code format: must be a valid 6-digit Indian PIN');
     }
 
-    // Default fast delivery estimation rules based on primary Indian zones
     const firstDigit = pin[0];
     let estimatedDays = 3;
     let zone = 'North';
@@ -118,9 +133,268 @@ class CmsService {
     };
   }
 
-  /**
-   * Creates a public customer enquiry
-   */
+  // ================= ADMIN BANNERS CRUD =================
+
+  async listBannersAdmin(query = {}) {
+    const page = Math.max(1, parseInt(query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
+    const skip = (page - 1) * limit;
+
+    const filter = {};
+    if (query.position) filter.position = query.position.toUpperCase();
+    if (query.active !== undefined) filter.isActive = query.active === true || query.active === 'true';
+    if (query.search) {
+      const searchRegex = new RegExp(query.search.trim(), 'i');
+      filter.$or = [{ title: searchRegex }, { subtitle: searchRegex }];
+    }
+
+    const [banners, total] = await Promise.all([
+      Banner.find(filter).sort({ sortOrder: 1, createdAt: -1 }).skip(skip).limit(limit).lean(),
+      Banner.countDocuments(filter),
+    ]);
+
+    return {
+      banners,
+      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    };
+  }
+
+  async createBanner(payload, adminUser) {
+    const banner = await Banner.create(payload);
+
+    await AuditService.record({
+      actor: adminUser,
+      action: 'BANNER_CREATED',
+      entity: 'Banner',
+      entityId: banner._id,
+      after: { title: banner.title, position: banner.position },
+    });
+
+    return banner;
+  }
+
+  async getBannerById(id) {
+    const banner = await Banner.findById(id).lean();
+    if (!banner) throw AppError.notFound(`Banner ${id} not found`);
+    return banner;
+  }
+
+  async updateBanner(id, payload, adminUser) {
+    const before = await Banner.findById(id).lean();
+    if (!before) throw AppError.notFound(`Banner ${id} not found`);
+
+    const updated = await Banner.findByIdAndUpdate(id, payload, { new: true });
+
+    await AuditService.record({
+      actor: adminUser,
+      action: 'BANNER_UPDATED',
+      entity: 'Banner',
+      entityId: id,
+      before: { title: before.title, position: before.position, isActive: before.isActive },
+      after: { title: updated.title, position: updated.position, isActive: updated.isActive },
+    });
+
+    return updated;
+  }
+
+  async deleteBanner(id, adminUser) {
+    const banner = await Banner.findByIdAndDelete(id);
+    if (!banner) throw AppError.notFound(`Banner ${id} not found`);
+
+    await AuditService.record({
+      actor: adminUser,
+      action: 'BANNER_DELETED',
+      entity: 'Banner',
+      entityId: id,
+      before: { title: banner.title },
+    });
+
+    return { success: true };
+  }
+
+  // ================= ADMIN CMS PAGES CRUD =================
+
+  async listPagesAdmin(query = {}) {
+    const page = Math.max(1, parseInt(query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
+    const skip = (page - 1) * limit;
+
+    const filter = {};
+    if (query.active !== undefined) filter.isActive = query.active === true || query.active === 'true';
+    if (query.search) {
+      const searchRegex = new RegExp(query.search.trim(), 'i');
+      filter.$or = [{ title: searchRegex }, { slug: searchRegex }];
+    }
+
+    const [pages, total] = await Promise.all([
+      CmsPage.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      CmsPage.countDocuments(filter),
+    ]);
+
+    return {
+      pages,
+      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    };
+  }
+
+  async createPage(payload, adminUser) {
+    const existing = await CmsPage.findOne({ slug: payload.slug.toLowerCase().trim() });
+    if (existing) throw AppError.conflict(`Page with slug '${payload.slug}' already exists`);
+
+    const page = await CmsPage.create(payload);
+
+    await AuditService.record({
+      actor: adminUser,
+      action: 'CMS_PAGE_CREATED',
+      entity: 'CmsPage',
+      entityId: page._id,
+      after: { slug: page.slug, title: page.title },
+    });
+
+    return page;
+  }
+
+  async getPageById(id) {
+    const isObjectId = /^[0-9a-fA-F]{24}$/.test(id);
+    const page = await CmsPage.findOne(isObjectId ? { _id: id } : { slug: id }).lean();
+    if (!page) throw AppError.notFound(`Page ${id} not found`);
+    return page;
+  }
+
+  async updatePage(id, payload, adminUser) {
+    const before = await CmsPage.findById(id).lean();
+    if (!before) throw AppError.notFound(`Page ${id} not found`);
+
+    if (payload.slug && payload.slug !== before.slug) {
+      const conflict = await CmsPage.findOne({ slug: payload.slug.toLowerCase().trim() });
+      if (conflict) throw AppError.conflict(`Slug '${payload.slug}' is already taken`);
+    }
+
+    const updated = await CmsPage.findByIdAndUpdate(id, payload, { new: true });
+
+    await AuditService.record({
+      actor: adminUser,
+      action: 'CMS_PAGE_UPDATED',
+      entity: 'CmsPage',
+      entityId: id,
+      before: { slug: before.slug, title: before.title },
+      after: { slug: updated.slug, title: updated.title },
+    });
+
+    return updated;
+  }
+
+  async deletePage(id, adminUser) {
+    const page = await CmsPage.findByIdAndDelete(id);
+    if (!page) throw AppError.notFound(`Page ${id} not found`);
+
+    await AuditService.record({
+      actor: adminUser,
+      action: 'CMS_PAGE_DELETED',
+      entity: 'CmsPage',
+      entityId: id,
+      before: { slug: page.slug, title: page.title },
+    });
+
+    return { success: true };
+  }
+
+  // ================= ADMIN HOME SECTIONS CRUD =================
+
+  async listHomeSectionsAdmin(query = {}) {
+    const filter = {};
+    if (query.type) filter.type = query.type;
+    if (query.active !== undefined) filter.isActive = query.active === true || query.active === 'true';
+
+    const sections = await HomeSection.find(filter)
+      .populate('products', 'name slug colors priceRange')
+      .populate('categories', 'name slug')
+      .populate('banners', 'title position link')
+      .sort({ sortOrder: 1, createdAt: -1 })
+      .lean();
+
+    return sections;
+  }
+
+  async createHomeSection(payload, adminUser) {
+    const section = await HomeSection.create(payload);
+
+    await AuditService.record({
+      actor: adminUser,
+      action: 'HOME_SECTION_CREATED',
+      entity: 'HomeSection',
+      entityId: section._id,
+      after: { title: section.title, type: section.type },
+    });
+
+    return section;
+  }
+
+  async getHomeSectionById(id) {
+    const section = await HomeSection.findById(id)
+      .populate('products', 'name slug colors priceRange')
+      .populate('categories', 'name slug')
+      .populate('banners', 'title position link')
+      .lean();
+    if (!section) throw AppError.notFound(`Home section ${id} not found`);
+    return section;
+  }
+
+  async updateHomeSection(id, payload, adminUser) {
+    const before = await HomeSection.findById(id).lean();
+    if (!before) throw AppError.notFound(`Home section ${id} not found`);
+
+    const updated = await HomeSection.findByIdAndUpdate(id, payload, { new: true });
+
+    await AuditService.record({
+      actor: adminUser,
+      action: 'HOME_SECTION_UPDATED',
+      entity: 'HomeSection',
+      entityId: id,
+      before: { title: before.title, type: before.type },
+      after: { title: updated.title, type: updated.type },
+    });
+
+    return updated;
+  }
+
+  async deleteHomeSection(id, adminUser) {
+    const section = await HomeSection.findByIdAndDelete(id);
+    if (!section) throw AppError.notFound(`Home section ${id} not found`);
+
+    await AuditService.record({
+      actor: adminUser,
+      action: 'HOME_SECTION_DELETED',
+      entity: 'HomeSection',
+      entityId: id,
+      before: { title: section.title },
+    });
+
+    return { success: true };
+  }
+
+  async reorderHomeSections(orders, adminUser) {
+    const bulkOps = orders.map((item) => ({
+      updateOne: {
+        filter: { _id: item.id },
+        update: { $set: { sortOrder: item.sortOrder } },
+      },
+    }));
+
+    await HomeSection.bulkWrite(bulkOps);
+
+    await AuditService.record({
+      actor: adminUser,
+      action: 'HOME_SECTIONS_REORDERED',
+      entity: 'HomeSection',
+      after: { count: orders.length },
+    });
+
+    return { success: true, count: orders.length };
+  }
+
+  // ================= ENQUIRIES =================
+
   async createEnquiry(data) {
     return Enquiry.create({
       name: data.name,
@@ -130,7 +404,78 @@ class CmsService {
       message: data.message,
     });
   }
+
+  async listEnquiriesAdmin(query = {}) {
+    const page = Math.max(1, parseInt(query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
+    const skip = (page - 1) * limit;
+
+    const filter = {};
+    if (query.status) filter.status = query.status.toUpperCase();
+    if (query.search) {
+      const searchRegex = new RegExp(query.search.trim(), 'i');
+      filter.$or = [{ name: searchRegex }, { email: searchRegex }, { subject: searchRegex }];
+    }
+
+    const [enquiries, total] = await Promise.all([
+      Enquiry.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      Enquiry.countDocuments(filter),
+    ]);
+
+    return {
+      enquiries,
+      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    };
+  }
+
+  async getEnquiryById(id) {
+    const enquiry = await Enquiry.findById(id).lean();
+    if (!enquiry) throw AppError.notFound(`Enquiry ${id} not found`);
+    return enquiry;
+  }
+
+  async replyToEnquiry(id, { text }, adminUser) {
+    const enquiry = await Enquiry.findById(id);
+    if (!enquiry) throw AppError.notFound(`Enquiry ${id} not found`);
+
+    enquiry.reply = {
+      text,
+      repliedAt: new Date(),
+      repliedBy: adminUser?._id,
+    };
+    enquiry.status = 'REPLIED';
+    await enquiry.save();
+
+    await AuditService.record({
+      actor: adminUser,
+      action: 'ENQUIRY_REPLIED',
+      entity: 'Enquiry',
+      entityId: id,
+      after: { replyText: text, status: 'REPLIED' },
+    });
+
+    return enquiry;
+  }
+
+  async updateEnquiryStatus(id, { status }, adminUser) {
+    const enquiry = await Enquiry.findById(id);
+    if (!enquiry) throw AppError.notFound(`Enquiry ${id} not found`);
+
+    const prev = enquiry.status;
+    enquiry.status = status;
+    await enquiry.save();
+
+    await AuditService.record({
+      actor: adminUser,
+      action: 'ENQUIRY_STATUS_UPDATED',
+      entity: 'Enquiry',
+      entityId: id,
+      before: { status: prev },
+      after: { status },
+    });
+
+    return enquiry;
+  }
 }
 
 module.exports = new CmsService();
-

@@ -8,9 +8,17 @@ const { auditQuerySchema } = require('./audit.validation');
 
 const router = Router();
 
-// GET /api/v1/admin/audit-logs
+// GET /api/v1/admin/audit-logs and /api/v1/admin/audit
 router.get(
   '/admin/audit-logs',
+  authenticate(TOKEN_AUDIENCE.ADMIN),
+  requirePermission(PERMISSIONS.AUDIT_READ),
+  validate({ query: auditQuerySchema }),
+  AuditController.listLogs
+);
+
+router.get(
+  '/admin/audit',
   authenticate(TOKEN_AUDIENCE.ADMIN),
   requirePermission(PERMISSIONS.AUDIT_READ),
   validate({ query: auditQuerySchema }),

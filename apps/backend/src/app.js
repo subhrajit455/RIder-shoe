@@ -39,11 +39,16 @@ const adminPayoutRouter = require('./modules/reselling/adminPayout.routes');
 const adminResellingRouter = require('./modules/reselling/adminReselling.routes');
 const adminManualReturnRouter = require('./modules/manualReturns/manualReturn.routes');
 const adminReviewRouter = require('./modules/reviews/adminReview.routes');
+const adminCmsRouter = require('./modules/cms/adminCms.routes');
 const reviewRouter = require('./modules/reviews/review.routes');
 const storeReviewRouter = require('./modules/reviews/storeReview.routes');
+const dashboardRouter = require('./modules/dashboard/dashboard.routes');
+const reportsRouter = require('./modules/reports/reports.routes');
+const { registerJobHandlers } = require('./jobs');
 
-// Initialize event subscribers
+// Initialize event subscribers and job handlers
 registerNotificationSubscribers();
+registerJobHandlers();
 const notFoundHandler = require('./core/http/notFoundHandler');
 const errorMiddleware = require('./core/errors/errorMiddleware');
 const AppError = require('./core/errors/appError');
@@ -152,6 +157,9 @@ app.use(`${env.API_PREFIX}/admin/payouts`, adminPayoutRouter);
 app.use(`${env.API_PREFIX}/admin/reselling`, adminResellingRouter);
 app.use(`${env.API_PREFIX}/admin/manual-returns`, adminManualReturnRouter);
 app.use(`${env.API_PREFIX}/admin/reviews`, adminReviewRouter);
+app.use(`${env.API_PREFIX}/admin/dashboard`, dashboardRouter);
+app.use(`${env.API_PREFIX}/admin/reports`, reportsRouter);
+app.use(`${env.API_PREFIX}/admin`, adminCmsRouter);
 app.use(`${env.API_PREFIX}/admin`, inventoryRouter);
 app.use(`${env.API_PREFIX}/admin`, adminCatalogRouter);
 app.use(`${env.API_PREFIX}/store/settings`, storeSettingsRouter);

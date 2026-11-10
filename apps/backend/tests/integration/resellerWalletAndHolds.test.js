@@ -267,6 +267,9 @@ describe('Slice 3: Reseller Wallet Ledger, Dynamic Balance Engine & Hold-Release
       payload: { cutoff: new Date() },
     });
 
+    // Yield to event loop for asynchronous event bus emission
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
     expect(jobResult.status).toBe('DONE');
     expect(jobResult.result.releasedCount).toBe(1);
     expect(jobResult.result.totalReleasedAmount).toBe(400000);
