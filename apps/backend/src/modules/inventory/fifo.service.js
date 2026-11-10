@@ -9,6 +9,7 @@ const {
   STOCK_MOVEMENT_TYPE,
   STOCK_MOVEMENT_REF_TYPE,
   EVENT_NAMES,
+  CONDITION,
 } = require('@younora/shared-constants');
 
 class FifoService {
@@ -514,6 +515,115 @@ class FifoService {
       variantId: updatedVariant._id,
       restockedQty: totalQty,
       stock: updatedVariant.stock,
+    };
+  }
+
+  /**
+   * Processes inventory adjustments for a manual return.
+   * If RESELLABLE: restores qty to original batch (RETURN_RESTOCK) and increments Variant & Product stock.
+   * If DAMAGED: logs DAMAGE stock movement and increments batch qtyDamaged without restoring variant stock.
+   */
+  async processManualReturnStock({
+    variantId,
+    batchId,
+    batchNo,
+    qty,
+    condition,
+    returnId,
+    actor = null,
+    note = '',
+  }) {
+    const returnQty = Number(qty);
+    if (!Number.isInteger(returnQty) || returnQty <= 0) {
+      throw AppError.badRequest('Return stock quantity must be a positive integer');
+    }
+
+    const batchQuery = batchId ? { _id: batchId } : { batchNo };
+
+    if (condition === CONDITION.RESELLABLE) {
+      const updatedVariant = await Variant.findOneAndUpdate(
+        { _id: variantId },
+        { $inc: { stock: returnQty } },
+        { new: true }
+      );
+
+      if (!updatedVariant) {
+        throw AppError.notFound(`Variant ${variantId} not found for manual return restock`);
+      }
+
+      await Batch.updateOne(
+        { ...batchQuery, 'items.variant': variantId },
+        {
+          $inc: {
+            'items.$.qtyAvailable': returnQty,
+            'items.$.qtySold': -returnQty,
+            'items.$.qtyReturned': returnQty,
+          },
+          $set: {
+            status: BATCH_STATUS.ACTIVE,
+          },
+        }
+      );
+
+      await Product.updateOne(
+        { _id: updatedVariant.product },
+        { $inc: { totalStock: returnQty } }
+      );
+
+      const movement = await StockMovement.create({
+        variant: updatedVariant._id,
+        batch: batchId || null,
+        type: STOCK_MOVEMENT_TYPE.RETURN_RESTOCK,
+        qty: returnQty,
+        balanceAfter: updatedVariant.stock,
+        refType: STOCK_MOVEMENT_REF_TYPE.MANUAL_RETURN,
+        refId: String(returnId),
+        actor,
+        note: note || `Manual return restock (${batchNo || batchId})`,
+      });
+
+      return {
+        variantId: updatedVariant._id,
+        condition,
+        stock: updatedVariant.stock,
+        movementId: movement._id,
+      };
+    }
+
+    // Condition === DAMAGED
+    const currentVariant = await Variant.findById(variantId).lean();
+    if (!currentVariant) {
+      throw AppError.notFound(`Variant ${variantId} not found for manual return damage recording`);
+    }
+
+    await Batch.updateOne(
+      { ...batchQuery, 'items.variant': variantId },
+      {
+        $inc: {
+          'items.$.qtySold': -returnQty,
+          'items.$.qtyDamaged': returnQty,
+          'items.$.qtyReturned': returnQty,
+        },
+      }
+    );
+
+    const movement = await StockMovement.create({
+      variant: currentVariant._id,
+      batch: batchId || null,
+      type: STOCK_MOVEMENT_TYPE.DAMAGE,
+      qty: -returnQty,
+      balanceAfter: currentVariant.stock,
+      refType: STOCK_MOVEMENT_REF_TYPE.MANUAL_RETURN,
+      refId: String(returnId),
+      actor,
+      note: note || `Manual return damaged write-off (${batchNo || batchId})`,
+    });
+
+    return {
+      variantId: currentVariant._id,
+      condition,
+      stock: currentVariant.stock,
+      movementId: movement._id,
     };
   }
 }

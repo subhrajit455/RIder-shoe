@@ -613,7 +613,10 @@ class ResellerService {
           settledDebits += tx.amount;
           totalPaidOut += tx.amount;
         }
-      } else if (tx.type === WALLET_TRANSACTION_TYPE.ADJUSTMENT_DEBIT) {
+      } else if (
+        tx.type === WALLET_TRANSACTION_TYPE.ADJUSTMENT_DEBIT ||
+        tx.type === WALLET_TRANSACTION_TYPE.EARNING_RETURN
+      ) {
         settledDebits += tx.amount;
       }
     }

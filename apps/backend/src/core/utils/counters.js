@@ -87,11 +87,28 @@ async function generatePayoutNo(session = undefined) {
   return `PAY-${yymm}-${String(seq).padStart(4, '0')}`;
 }
 
+/**
+ * Generates an atomic sequential manual return number (e.g., RET-2611-0001)
+ * @param {import('mongoose').ClientSession} [session]
+ * @returns {Promise<string>}
+ */
+async function generateReturnNo(session = undefined) {
+  const now = new Date();
+  const yy = String(now.getFullYear()).slice(-2);
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const yymm = `${yy}${mm}`;
+
+  const key = `return-${yymm}`;
+  const seq = await Counter.getNextSequence(key, session);
+  return `RET-${yymm}-${String(seq).padStart(4, '0')}`;
+}
+
 module.exports = {
   getIndianFinancialYear,
   generateOrderNo,
   generateInvoiceNo,
   generateResellerCode,
   generatePayoutNo,
+  generateReturnNo,
 };
 

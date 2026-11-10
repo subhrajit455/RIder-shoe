@@ -262,6 +262,40 @@ const PAYOUT_STATUS = Object.freeze({
   REJECTED: 'REJECTED',
 });
 
+const CONDITION = Object.freeze({
+  RESELLABLE: 'RESELLABLE',
+  DAMAGED: 'DAMAGED',
+});
+
+const RETURN_REFUND_MODE = Object.freeze({
+  RAZORPAY: 'RAZORPAY',
+  UPI: 'UPI',
+  BANK: 'BANK',
+  NONE: 'NONE',
+});
+
+const MANUAL_RETURN_STATUS = Object.freeze({
+  OPEN: 'OPEN',
+  COMPLETED: 'COMPLETED',
+});
+
+const FIT_FEEDBACK = Object.freeze({
+  RUNS_SMALL: 'RUNS_SMALL',
+  TRUE_TO_SIZE: 'TRUE_TO_SIZE',
+  RUNS_LARGE: 'RUNS_LARGE',
+});
+
+const REVIEW_STATUS = Object.freeze({
+  VISIBLE: 'VISIBLE',
+  PENDING: 'PENDING',
+  HIDDEN: 'HIDDEN',
+});
+
+const MODERATION_MODE = Object.freeze({
+  AUTO: 'AUTO',
+  HOLD: 'HOLD',
+});
+
 module.exports = {
   ROLES,
   USER_TYPES,
@@ -299,4 +333,10 @@ module.exports = {
   WALLET_TRANSACTION_TYPE,
   WALLET_TRANSACTION_STATUS,
   PAYOUT_STATUS,
+  CONDITION,
+  RETURN_REFUND_MODE,
+  MANUAL_RETURN_STATUS,
+  FIT_FEEDBACK,
+  REVIEW_STATUS,
+  MODERATION_MODE,
 };
