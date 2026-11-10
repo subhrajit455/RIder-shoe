@@ -1,4 +1,5 @@
 const cmsService = require('./cms.service');
+const shippingService = require('../shipping/shipping.service');
 const { sendSuccess } = require('../../core/http/response');
 
 class CmsController {
@@ -40,7 +41,7 @@ class CmsController {
 
   async checkPincode(req, res, next) {
     try {
-      const data = cmsService.checkPincodeServiceability(req.params.pin);
+      const data = await shippingService.checkServiceability(req.params.pin);
       return sendSuccess(res, {
         message: 'Pincode serviceability checked',
         data,

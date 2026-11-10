@@ -1,0 +1,28 @@
+{
+  "status": "success",
+  "data": {
+    "awb": "AWB9876543210IN",
+    "current_status": "IN_TRANSIT",
+    "scans": [
+      {
+        "status": "MANIFEST_GENERATED",
+        "activity": "Shipping label created",
+        "location": "New Delhi Hub",
+        "timestamp": "2026-11-08T10:00:00.000Z"
+      },
+      {
+        "status": "PICKED_UP",
+        "activity": "Package received from merchant",
+        "location": "New Delhi Hub",
+        "timestamp": "2026-11-08T14:30:00.000Z"
+      },
+      {
+        "status": "IN_TRANSIT",
+        "activity": "In transit to Mumbai Distribution Center",
+        "location": "Gurgaon Sorting Center",
+        "timestamp": "2026-11-08T22:15:00.000Z"
+      }
+    ]
+  }
+}
+

@@ -1,0 +1,678 @@
+const BigshipProvider = require('./providers/bigship/bigship.provider');
+const Settings = require('../settings/models/settings.model');
+const AppError = require('../../core/errors/AppError');
+const logger = require('../../core/logger');
+
+class ShippingService {
+  constructor(provider = null) {
+    this.provider = provider || new BigshipProvider();
+  }
+
+  /**
+   * Check delivery pincode serviceability and COD availability
+   * @param {string} pincode - 6-digit Indian PIN code
+   * @param {Object} [options]
+   * @param {number} [options.weightGrams=500]
+   * @param {boolean} [options.cod=true]
+   * @param {number} [options.declaredValue=0] // in paise
+   */
+  async checkServiceability(pincode, options = {}) {
+    const pin = String(pincode || '').trim();
+    const pinRegex = /^[1-9][0-9]{5}$/;
+
+    if (!pinRegex.test(pin)) {
+      throw AppError.badRequest('Invalid postal code format: must be a valid 6-digit Indian PIN');
+    }
+
+    const settings = await Settings.getSettings();
+    const blockedPincodes = Array.isArray(settings.payments?.codBlockedPincodes)
+      ? settings.payments.codBlockedPincodes
+      : [];
+    const isCodBlocked = blockedPincodes.includes(pin) || settings.payments?.codEnabled === false;
+
+    const pickupPincode =
+      settings.shipping?.pickupAddress?.pincode ||
+      settings.store?.address?.pincode ||
+      '110001';
+
+    // Calculate baseline zone estimation as safe fallback
+    const firstDigit = pin[0];
+    let fallbackDays = 3;
+    let zone = 'North';
+    if (['4', '5'].includes(firstDigit)) {
+      zone = 'West / South';
+      fallbackDays = 4;
+    } else if (['7', '8'].includes(firstDigit)) {
+      zone = 'East / North East';
+      fallbackDays = 5;
+    }
+
+    try {
+      const providerRes = await this.provider.checkServiceability({
+        pickupPincode,
+        deliveryPincode: pin,
+        weightGrams: options.weightGrams || 500,
+        cod: options.cod !== false,
+        declaredValue: options.declaredValue || 0,
+      });
+
+      const codAvailable = Boolean(providerRes.codAvailable) && !isCodBlocked;
+      const estimatedDeliveryDays = providerRes.estimatedDays || fallbackDays;
+
+      return {
+        pincode: pin,
+        serviceable: Boolean(providerRes.isServiceable),
+        codAvailable,
+        estimatedDeliveryDays,
+        zone,
+        couriers: providerRes.couriers || [],
+        message: `Standard delivery in ${estimatedDeliveryDays} business days.${codAvailable ? ' Cash on delivery available.' : ''}`,
+      };
+    } catch (err) {
+      logger.warn({ err: err.message, pincode: pin }, 'Bigship serviceability API call failed, using fallback estimation');
+
+      return {
+        pincode: pin,
+        serviceable: true,
+        codAvailable: !isCodBlocked,
+        estimatedDeliveryDays: fallbackDays,
+        zone,
+        couriers: [],
+        message: `Standard delivery in ${fallbackDays} business days.${!isCodBlocked ? ' Cash on delivery available.' : ''}`,
+      };
+    }
+  }
+
+  /**
+   * Calculate courier rates for a shipment
+   */
+  async calculateRates({
+    deliveryPincode,
+    weightGrams = 500,
+    dimensions = {},
+    cod = false,
+    declaredValue = 0,
+  }) {
+    const pin = String(deliveryPincode || '').trim();
+    const settings = await Settings.getSettings();
+
+    // Free shipping threshold check (integer paise)
+    if (settings.shipping?.freeShippingAbove > 0 && declaredValue >= settings.shipping.freeShippingAbove) {
+      return {
+        isFree: true,
+        shippingFee: 0,
+        couriers: [],
+      };
+    }
+
+    const pickupPincode =
+      settings.shipping?.pickupAddress?.pincode ||
+      settings.store?.address?.pincode ||
+      '110001';
+
+    try {
+      const couriers = await this.provider.getRates({
+        pickupPincode,
+        deliveryPincode: pin,
+        weightGrams,
+        dimensions,
+        cod,
+        declaredValue,
+      });
+
+      if (couriers && couriers.length > 0) {
+        // Find lowest available rate
+        const minRate = Math.min(...couriers.map((c) => c.rate));
+        return {
+          isFree: false,
+          shippingFee: minRate,
+          couriers,
+        };
+      }
+    } catch (err) {
+      logger.warn({ err: err.message, deliveryPincode }, 'Bigship rate calculator API failed, using flat fee fallback');
+    }
+
+    // Default configured flat fee fallback
+    const flatFee = settings.shipping?.flatFee || 0;
+    return {
+      isFree: flatFee === 0,
+      shippingFee: flatFee,
+      couriers: [],
+    };
+  }
+
+  /**
+   * Retrieves shipping label for a shipment
+   */
+  async getShipmentLabel(shipmentId) {
+    const Shipment = require('./models/shipment.model');
+    const shipment = await Shipment.findById(shipmentId);
+    if (!shipment) {
+      throw AppError.notFound(`Shipment ${shipmentId} not found`);
+    }
+
+    if (shipment.labelUrl) {
+      return { labelUrl: shipment.labelUrl };
+    }
+
+    if (!shipment.awb) {
+      throw AppError.badRequest('Cannot generate label without an assigned AWB');
+    }
+
+    const res = await this.provider.generateLabel({
+      awb: shipment.awb,
+      bigshipOrderId: shipment.bigshipOrderId,
+    });
+
+    if (res.labelUrl) {
+      shipment.labelUrl = res.labelUrl;
+      await shipment.save();
+    }
+
+    return res;
+  }
+
+  /**
+   * Retrieves courier manifest for a shipment
+   */
+  async getShipmentManifest(shipmentId) {
+    const Shipment = require('./models/shipment.model');
+    const shipment = await Shipment.findById(shipmentId);
+    if (!shipment) {
+      throw AppError.notFound(`Shipment ${shipmentId} not found`);
+    }
+
+    if (shipment.manifestUrl) {
+      return { manifestUrl: shipment.manifestUrl };
+    }
+
+    if (!shipment.awb) {
+      throw AppError.badRequest('Cannot generate manifest without an assigned AWB');
+    }
+
+    const res = await this.provider.generateManifest({
+      awb: shipment.awb,
+      bigshipOrderId: shipment.bigshipOrderId,
+    });
+
+    if (res.manifestUrl) {
+      shipment.manifestUrl = res.manifestUrl;
+      await shipment.save();
+    }
+
+    return res;
+  }
+
+  /**
+   * Schedules courier pickup
+   */
+  async schedulePickup(shipmentId, { pickupDate, pickupTime } = {}) {
+    const Shipment = require('./models/shipment.model');
+    const { SHIPMENT_STATUS } = require('@younora/shared-constants');
+
+    const shipment = await Shipment.findById(shipmentId);
+    if (!shipment) {
+      throw AppError.notFound(`Shipment ${shipmentId} not found`);
+    }
+
+    if (!shipment.awb) {
+      throw AppError.badRequest('Cannot schedule pickup: AWB has not been assigned yet');
+    }
+
+    if ([SHIPMENT_STATUS.IN_TRANSIT, SHIPMENT_STATUS.DELIVERED, SHIPMENT_STATUS.CANCELLED].includes(shipment.status)) {
+      throw AppError.badRequest(`Cannot schedule pickup for shipment with status '${shipment.status}'`);
+    }
+
+    const res = await this.provider.schedulePickup({
+      awb: shipment.awb,
+      pickupDate,
+      pickupTime,
+    });
+
+    shipment.status = SHIPMENT_STATUS.PICKUP_SCHEDULED;
+    shipment.pickupScheduledAt = res.pickupScheduledAt || new Date();
+    shipment.trackingEvents.push({
+      status: SHIPMENT_STATUS.PICKUP_SCHEDULED,
+      activity: res.message || 'Pickup scheduled with courier',
+      timestamp: new Date(),
+    });
+
+    await shipment.save();
+    return shipment;
+  }
+
+  /**
+   * Cancels forward shipment before courier pickup
+   */
+  async cancelShipment(shipmentId, { reason = 'Cancelled by administrator' } = {}) {
+    const Shipment = require('./models/shipment.model');
+    const Order = require('../orders/models/order.model');
+    const { SHIPMENT_STATUS, ORDER_STATUS } = require('@younora/shared-constants');
+
+    const shipment = await Shipment.findById(shipmentId);
+    if (!shipment) {
+      throw AppError.notFound(`Shipment ${shipmentId} not found`);
+    }
+
+    if (shipment.status === SHIPMENT_STATUS.CANCELLED) {
+      return shipment;
+    }
+
+    const uncancelableStatuses = [
+      SHIPMENT_STATUS.PICKED_UP,
+      SHIPMENT_STATUS.IN_TRANSIT,
+      SHIPMENT_STATUS.OUT_FOR_DELIVERY,
+      SHIPMENT_STATUS.DELIVERED,
+      SHIPMENT_STATUS.RTO_INITIATED,
+    ];
+
+    if (uncancelableStatuses.includes(shipment.status)) {
+      throw AppError.badRequest(`Cannot cancel shipment after dispatch (current status: ${shipment.status})`);
+    }
+
+    if (shipment.awb && shipment.provider === 'BIGSHIP') {
+      await this.provider
+        .cancel({ awb: shipment.awb, bigshipOrderId: shipment.bigshipOrderId })
+        .catch((err) => {
+          logger.warn({ err: err.message, awb: shipment.awb }, 'Bigship cancel API call warning');
+        });
+    }
+
+    shipment.status = SHIPMENT_STATUS.CANCELLED;
+    shipment.trackingEvents.push({
+      status: SHIPMENT_STATUS.CANCELLED,
+      activity: `Shipment cancelled: ${reason}`,
+      timestamp: new Date(),
+    });
+
+    await shipment.save();
+
+    // Revert attached order from READY_TO_SHIP back to PACKED if not dispatched
+    if (shipment.order) {
+      const order = await Order.findById(shipment.order);
+      if (order && order.status === ORDER_STATUS.READY_TO_SHIP) {
+        order.status = ORDER_STATUS.PACKED;
+        order.statusHistory.push({
+          status: ORDER_STATUS.PACKED,
+          at: new Date(),
+          by: 'Admin',
+          note: `Shipment ${shipment.awb || ''} was cancelled. Order returned to PACKED.`,
+        });
+        await order.save();
+      }
+    }
+
+    return shipment;
+  }
+
+  /**
+   * List shipments with pagination, filtering, and search
+   */
+  async listShipments(query = {}) {
+    const Shipment = require('./models/shipment.model');
+    const page = Math.max(1, parseInt(query.page || 1, 10));
+    const limit = Math.min(100, Math.max(1, parseInt(query.limit || 20, 10)));
+    const skip = (page - 1) * limit;
+
+    const filter = {};
+    if (query.status) filter.status = query.status;
+    if (query.provider) filter.provider = query.provider;
+    if (query.search) {
+      const regex = new RegExp(query.search.trim(), 'i');
+      filter.$or = [{ orderNo: regex }, { awb: regex }, { courier: regex }];
+    }
+
+    const [shipments, total] = await Promise.all([
+      Shipment.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+      Shipment.countDocuments(filter),
+    ]);
+
+    return {
+      shipments,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  /**
+   * Get single shipment details by ID
+   */
+  async getShipmentDetails(shipmentId) {
+    const Shipment = require('./models/shipment.model');
+    const shipment = await Shipment.findById(shipmentId).populate('order', 'orderNo customer status payment pricing items');
+    if (!shipment) {
+      throw AppError.notFound(`Shipment ${shipmentId} not found`);
+    }
+    return shipment;
+  }
+
+  /**
+   * Manual courier and AWB override for off-platform dispatches
+   */
+  async manualAwbOverride({ orderNo, courier, awb, trackingUrl = '' }) {
+    const Shipment = require('./models/shipment.model');
+    const Order = require('../orders/models/order.model');
+    const { SHIPMENT_STATUS, SHIPMENT_PROVIDER, SHIPMENT_TYPE, ORDER_STATUS } = require('@younora/shared-constants');
+
+    if (!orderNo || !courier || !awb) {
+      throw AppError.badRequest('orderNo, courier, and awb are required for manual dispatch');
+    }
+
+    const order = await Order.findOne({ orderNo });
+    if (!order) {
+      throw AppError.notFound(`Order ${orderNo} not found`);
+    }
+
+    let shipment = await Shipment.findOne({ order: order._id, type: SHIPMENT_TYPE.FORWARD });
+    if (!shipment) {
+      shipment = new Shipment({
+        order: order._id,
+        orderNo: order.orderNo,
+        type: SHIPMENT_TYPE.FORWARD,
+      });
+    }
+
+    shipment.provider = SHIPMENT_PROVIDER.MANUAL;
+    shipment.courier = courier.trim();
+    shipment.awb = awb.trim();
+    shipment.trackingUrl = trackingUrl.trim() || null;
+    shipment.status = SHIPMENT_STATUS.CREATED;
+    shipment.trackingEvents.push({
+      status: SHIPMENT_STATUS.CREATED,
+      activity: `Manual courier assigned: ${courier} (AWB: ${awb})`,
+      timestamp: new Date(),
+    });
+
+    await shipment.save();
+
+    order.shipment = shipment._id;
+    if ([ORDER_STATUS.CONFIRMED, ORDER_STATUS.PACKED].includes(order.status)) {
+      order.status = ORDER_STATUS.READY_TO_SHIP;
+      order.statusHistory.push({
+        status: ORDER_STATUS.READY_TO_SHIP,
+        at: new Date(),
+        by: 'Admin',
+        note: `Manual dispatch set: ${courier} (${awb})`,
+      });
+    }
+
+    await order.save();
+    return { shipment, order };
+  }
+
+  /**
+   * Admin retry shipment creation for an order
+   */
+  async retryShipmentCreation(orderNo) {
+    const Order = require('../orders/models/order.model');
+    const { createForwardShipmentHandler } = require('./jobs/createShipment.job');
+
+    const order = await Order.findOne({ orderNo });
+    if (!order) {
+      throw AppError.notFound(`Order ${orderNo} not found`);
+    }
+
+    return createForwardShipmentHandler({ orderId: order._id, orderNo: order.orderNo });
+  }
+
+  /**
+   * Customer tracking query
+   */
+  async trackOrder(orderNo, user = null) {
+    const Order = require('../orders/models/order.model');
+    const Shipment = require('./models/shipment.model');
+
+    const order = await Order.findOne({ orderNo });
+    if (!order) {
+      throw AppError.notFound(`Order ${orderNo} not found`);
+    }
+
+    if (user && order.customer) {
+      const userId = user._id ? user._id.toString() : user.sub ? user.sub.toString() : null;
+      if (userId && order.customer.toString() !== userId) {
+        throw AppError.forbidden('You are not authorized to view tracking for this order');
+      }
+    }
+
+    const shipment = await Shipment.findOne({ order: order._id, type: 'FORWARD' });
+
+    return {
+      orderNo: order.orderNo,
+      orderStatus: order.status,
+      courier: shipment?.courier || null,
+      awb: shipment?.awb || null,
+      shipmentStatus: shipment?.status || null,
+      trackingUrl: shipment?.trackingUrl || null,
+      trackingEvents: shipment?.trackingEvents || [],
+      deliveredAt: shipment?.deliveredAt || null,
+    };
+  }
+
+  /**
+   * Applies shipment lifecycle updates to the parent order and reconciles COD
+   */
+  async applyShipmentStatusToOrder(shipment, activity = '') {
+    const Order = require('../orders/models/order.model');
+    const Payment = require('../payments/models/payment.model');
+    const safeEventBus = require('../../core/events/eventBus');
+    const { mapShipmentToOrderStatus } = require('./providers/bigship/mapper');
+    const {
+      ORDER_STATUS,
+      PAYMENT_STATUS,
+      EVENT_NAMES,
+      SHIPMENT_STATUS,
+    } = require('@younora/shared-constants');
+
+    const order = await Order.findById(shipment.order);
+    if (!order) return;
+
+    const targetOrderStatus = mapShipmentToOrderStatus(shipment.status);
+    if (targetOrderStatus && order.status !== targetOrderStatus) {
+      const validTransitions = {
+        [ORDER_STATUS.PENDING_PAYMENT]: [],
+        [ORDER_STATUS.CONFIRMED]: [ORDER_STATUS.SHIPPED, ORDER_STATUS.CANCELLED],
+        [ORDER_STATUS.PACKED]: [ORDER_STATUS.SHIPPED, ORDER_STATUS.CANCELLED],
+        [ORDER_STATUS.READY_TO_SHIP]: [ORDER_STATUS.SHIPPED, ORDER_STATUS.CANCELLED],
+        [ORDER_STATUS.SHIPPED]: [ORDER_STATUS.OUT_FOR_DELIVERY, ORDER_STATUS.DELIVERED, ORDER_STATUS.RTO],
+        [ORDER_STATUS.OUT_FOR_DELIVERY]: [ORDER_STATUS.DELIVERED, ORDER_STATUS.RTO],
+        [ORDER_STATUS.DELIVERED]: [ORDER_STATUS.COMPLETED],
+        [ORDER_STATUS.RTO]: [],
+        [ORDER_STATUS.CANCELLED]: [],
+        [ORDER_STATUS.COMPLETED]: [],
+      };
+
+      const allowed = validTransitions[order.status] || [];
+      if (allowed.includes(targetOrderStatus)) {
+        order.status = targetOrderStatus;
+        order.statusHistory.push({
+          status: targetOrderStatus,
+          at: new Date(),
+          by: 'Logistics Provider',
+          note: activity || `Shipment transitioned to ${shipment.status}`,
+        });
+
+        if (targetOrderStatus === ORDER_STATUS.SHIPPED) {
+          safeEventBus.publish(EVENT_NAMES.ORDER_SHIPPED, {
+            orderId: order._id,
+            orderNo: order.orderNo,
+            awb: shipment.awb,
+            courier: shipment.courier,
+          });
+        } else if (targetOrderStatus === ORDER_STATUS.OUT_FOR_DELIVERY) {
+          safeEventBus.publish(EVENT_NAMES.ORDER_OUT_FOR_DELIVERY, {
+            orderId: order._id,
+            orderNo: order.orderNo,
+            awb: shipment.awb,
+          });
+        } else if (targetOrderStatus === ORDER_STATUS.DELIVERED) {
+          safeEventBus.publish(EVENT_NAMES.ORDER_DELIVERED, {
+            orderId: order._id,
+            orderNo: order.orderNo,
+            awb: shipment.awb,
+          });
+        }
+      }
+    }
+
+    // COD Reconciliation: Delivered COD order transitions to COD_COLLECTED
+    if (shipment.status === SHIPMENT_STATUS.DELIVERED) {
+      if (order.payment.method === 'COD' && order.payment.status === PAYMENT_STATUS.COD_PENDING) {
+        order.payment.status = PAYMENT_STATUS.COD_COLLECTED;
+        order.payment.paidAt = shipment.deliveredAt || new Date();
+
+        await Payment.findOneAndUpdate(
+          { order: order._id },
+          { status: 'CAPTURED', paidAt: order.payment.paidAt }
+        );
+
+        logger.info({ orderNo: order.orderNo }, 'COD payment marked COD_COLLECTED upon confirmed delivery');
+      }
+    }
+
+    await order.save();
+  }
+
+  /**
+   * Processes Bigship tracking webhook
+   */
+  async handleWebhook(payload, headers = {}) {
+    const { env } = require('../../config/env');
+    const Shipment = require('./models/shipment.model');
+    const { SHIPMENT_STATUS } = require('@younora/shared-constants');
+
+    // Webhook secret validation if configured
+    const configuredSecret = env.BIGSHIP_WEBHOOK_SECRET;
+    if (configuredSecret && configuredSecret !== 'placeholder_bigship_webhook_secret') {
+      const incomingSecret =
+        headers['x-bigship-secret'] ||
+        headers['x-bigship-signature'] ||
+        headers['authorization'];
+
+      if (!incomingSecret || incomingSecret !== configuredSecret) {
+        throw AppError.unauthorized('Invalid Bigship webhook authorization secret');
+      }
+    }
+
+    const parsed = this.provider.parseWebhook(payload, headers);
+    if (!parsed.awb) {
+      logger.warn({ payload }, 'Bigship webhook payload omitted AWB number');
+      return { received: true, ignored: true, reason: 'Missing AWB' };
+    }
+
+    let shipment = await Shipment.findOne({ awb: parsed.awb });
+    if (!shipment && payload?.data?.order_id) {
+      shipment = await Shipment.findOne({ orderNo: payload.data.order_id });
+    }
+
+    if (!shipment) {
+      logger.warn({ awb: parsed.awb }, 'Bigship webhook received for unknown AWB');
+      return { received: true, ignored: true, reason: 'Shipment not found' };
+    }
+
+    shipment.status = parsed.status;
+    shipment.rawStatus = parsed.rawStatus;
+    shipment.lastSyncedAt = new Date();
+
+    if (parsed.status === SHIPMENT_STATUS.DELIVERED && !shipment.deliveredAt) {
+      shipment.deliveredAt = parsed.timestamp || new Date();
+    }
+    if (parsed.status === SHIPMENT_STATUS.PICKED_UP && !shipment.pickedUpAt) {
+      shipment.pickedUpAt = parsed.timestamp || new Date();
+    }
+    if (parsed.status === SHIPMENT_STATUS.RTO_INITIATED && !shipment.rtoInitiatedAt) {
+      shipment.rtoInitiatedAt = parsed.timestamp || new Date();
+    }
+    if (parsed.status === SHIPMENT_STATUS.RTO_DELIVERED && !shipment.rtoDeliveredAt) {
+      shipment.rtoDeliveredAt = parsed.timestamp || new Date();
+    }
+
+    if (parsed.trackingEvents && parsed.trackingEvents.length > 0) {
+      shipment.trackingEvents.push(...parsed.trackingEvents);
+    }
+
+    await shipment.save();
+    await this.applyShipmentStatusToOrder(shipment, parsed.activity);
+
+    return { received: true, awb: shipment.awb, status: shipment.status };
+  }
+
+  /**
+   * Forces live tracking sync for a shipment
+   */
+  async forceSyncTracking(shipmentId) {
+    const Shipment = require('./models/shipment.model');
+
+    const shipment = await Shipment.findById(shipmentId);
+    if (!shipment) {
+      throw AppError.notFound(`Shipment ${shipmentId} not found`);
+    }
+
+    if (!shipment.awb) {
+      throw AppError.badRequest('Shipment has no AWB number to track');
+    }
+
+    const trackRes = await this.provider.track({
+      awb: shipment.awb,
+      bigshipOrderId: shipment.bigshipOrderId,
+    });
+
+    shipment.status = trackRes.status;
+    shipment.rawStatus = trackRes.rawStatus;
+    if (trackRes.deliveredAt) shipment.deliveredAt = trackRes.deliveredAt;
+    if (trackRes.pickedUpAt) shipment.pickedUpAt = trackRes.pickedUpAt;
+    if (trackRes.trackingEvents && trackRes.trackingEvents.length > 0) {
+      shipment.trackingEvents = trackRes.trackingEvents;
+    }
+    shipment.lastSyncedAt = new Date();
+
+    await shipment.save();
+    await this.applyShipmentStatusToOrder(shipment, 'Manual force-sync');
+
+    return shipment;
+  }
+
+  /**
+   * Sweeps active shipments and updates live status (cron fallback)
+   */
+  async syncActiveShipments(limit = 25) {
+    const Shipment = require('./models/shipment.model');
+    const { SHIPMENT_STATUS } = require('@younora/shared-constants');
+
+    const activeStatuses = [
+      SHIPMENT_STATUS.PICKED_UP,
+      SHIPMENT_STATUS.IN_TRANSIT,
+      SHIPMENT_STATUS.OUT_FOR_DELIVERY,
+      SHIPMENT_STATUS.NDR,
+      SHIPMENT_STATUS.RTO_INITIATED,
+    ];
+
+    const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000);
+    const shipments = await Shipment.find({
+      status: { $in: activeStatuses },
+      provider: 'BIGSHIP',
+      awb: { $exists: true, $ne: null },
+      $or: [{ lastSyncedAt: null }, { lastSyncedAt: { $lt: fifteenMinutesAgo } }],
+    }).limit(limit);
+
+    let synced = 0;
+    for (const shipment of shipments) {
+      try {
+        await this.forceSyncTracking(shipment._id);
+        synced += 1;
+      } catch (err) {
+        logger.warn({ err: err.message, shipmentId: shipment._id }, 'Periodic tracking sync failed for shipment');
+      }
+    }
+
+    return synced;
+  }
+}
+
+module.exports = new ShippingService();
+module.exports.ShippingService = ShippingService;
+

@@ -9,6 +9,7 @@ const { calculatePriceBreakup } = require('../pricing/pricing.engine');
 const fifoService = require('../inventory/fifo.service');
 const razorpayService = require('../payments/razorpay.service');
 const invoiceService = require('../orders/invoice.service');
+const jobRunner = require('../../core/jobs');
 const { generateOrderNo } = require('../../core/utils/counters');
 const eventBus = require('../../core/events/eventBus');
 const AppError = require('../../core/errors/appError');
@@ -500,6 +501,17 @@ class CheckoutService {
       // Generate Invoices
       const invoices = await invoiceService.generateInvoicesForOrder(orderDoc);
       orderDoc.invoices = invoices.map((inv) => inv._id);
+
+      // Enqueue forward shipment creation job
+      await jobRunner
+        .enqueue({
+          type: 'CREATE_FORWARD_SHIPMENT',
+          payload: { orderId: orderDoc._id, orderNo: orderDoc.orderNo },
+          idempotencyKey: `shipment-${orderDoc.orderNo}`,
+        })
+        .catch((err) => {
+          logger.error({ err, orderNo }, 'Failed to enqueue shipment job for COD order');
+        });
 
       // Increment coupon usage
       if (validatedCoupon) {

@@ -31,6 +31,8 @@ const checkoutRouter = require('./modules/checkout/checkout.routes');
 const paymentRouter = require('./modules/payments/payment.routes');
 const orderRouter = require('./modules/orders/order.routes');
 const adminOrderRouter = require('./modules/orders/adminOrder.routes');
+const adminShipmentRouter = require('./modules/shipping/adminShipment.routes');
+const shippingWebhookRouter = require('./modules/shipping/shipping.routes');
 
 // Initialize event subscribers
 registerNotificationSubscribers();
@@ -136,6 +138,7 @@ app.use(`${env.API_PREFIX}/admin/products`, productRouter);
 app.use(`${env.API_PREFIX}/admin/settings`, adminSettingsRouter);
 app.use(`${env.API_PREFIX}/admin/coupons`, adminCouponRouter);
 app.use(`${env.API_PREFIX}/admin/orders`, adminOrderRouter);
+app.use(`${env.API_PREFIX}/admin/shipments`, adminShipmentRouter);
 app.use(`${env.API_PREFIX}/admin`, inventoryRouter);
 app.use(`${env.API_PREFIX}/admin`, adminCatalogRouter);
 app.use(`${env.API_PREFIX}/store/settings`, storeSettingsRouter);
@@ -148,6 +151,7 @@ app.use(`${env.API_PREFIX}/cart`, cartRouter);
 app.use(`${env.API_PREFIX}/checkout`, checkoutRouter);
 app.use(`${env.API_PREFIX}/payments`, paymentRouter);
 app.use(`${env.API_PREFIX}/orders`, orderRouter);
+app.use(`${env.API_PREFIX}/webhooks`, shippingWebhookRouter);
 app.use('/', healthRoutes); // Also expose /health at root for orchestrators
 
 // 404 Handler

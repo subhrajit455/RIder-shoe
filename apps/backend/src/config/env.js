@@ -55,6 +55,12 @@ const envSchema = z.object({
   RAZORPAY_KEY_ID: z.string().default('rzp_test_placeholder'),
   RAZORPAY_KEY_SECRET: z.string().default('placeholder_secret'),
   RAZORPAY_WEBHOOK_SECRET: z.string().default('placeholder_webhook_secret'),
+
+  // Shipping & Bigship
+  BIGSHIP_API_URL: z.string().default('https://api.bigship.in'),
+  BIGSHIP_USER_NAME: z.string().default(''),
+  BIGSHIP_PASSWORD: z.string().default(''),
+  BIGSHIP_WEBHOOK_SECRET: z.string().default('placeholder_bigship_webhook_secret'),
 });
 
 function parseEnv(envSource = process.env) {

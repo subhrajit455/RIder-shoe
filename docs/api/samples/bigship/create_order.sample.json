@@ -1,0 +1,17 @@
+{
+  "status": "success",
+  "message": "Order created and AWB generated",
+  "data": {
+    "order_id": "BS-YNR-2611-00001",
+    "shipment_id": "BS-SHP-9921",
+    "awb_number": "AWB9876543210IN",
+    "courier_name": "Bluedart Air Express",
+    "courier_id": "101",
+    "label_url": "https://api.bigship.in/labels/AWB9876543210IN.pdf",
+    "manifest_url": "https://api.bigship.in/manifests/AWB9876543210IN.pdf",
+    "tracking_url": "https://bigship.in/track?awb=AWB9876543210IN",
+    "freight_charge": 185.00,
+    "cod_charge": 50.00
+  }
+}
+

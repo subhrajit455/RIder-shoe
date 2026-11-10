@@ -11,7 +11,7 @@
 | B6 | Storefront Read APIs | `v0.6.0` | ✅ Done | [`docs/phases/B6-signoff.md`](./B6-signoff.md) |
 | B7 | Cart, Pricing Engine, Coupons, Settings | `v0.7.0` | ✅ Done | [`docs/phases/B7-signoff.md`](./B7-signoff.md) |
 | B8 | Checkout, Orders, Payments, Invoices | `v0.8.0` | ✅ Done | [`docs/phases/B8-signoff.md`](./B8-signoff.md) |
-| B9 | Shipping with Bigship | `v0.9.0` | ⬜ Not started | — |
+| B9 | Shipping with Bigship | `v0.9.0` | ✅ Done | [`docs/phases/B9-signoff.md`](./B9-signoff.md) |
 | B10 | Reselling (Earnings, Wallet, Payouts) | `v0.10.0` | ⬜ Not started | — |
 | B11 | Manual Returns & Reviews | `v0.11.0` | ⬜ Not started | — |
 | B12 | CMS, Enquiry, Dashboard, Reports | `v0.12.0` | ⬜ Not started | — |

@@ -1,5 +1,6 @@
 const express = require('express');
 const orderController = require('./order.controller');
+const shippingController = require('../shipping/shipping.controller');
 const authenticate = require('../../core/middleware/authenticate');
 const { requirePermission } = require('../../core/middleware/authorize');
 const { TOKEN_AUDIENCE, PERMISSIONS } = require('@younora/shared-constants');
@@ -42,6 +43,18 @@ adminOrderRouter.get(
   '/:orderNo/invoices/:type',
   requirePermission(PERMISSIONS.ORDERS_READ),
   (req, res, next) => orderController.getAdminInvoicePdf(req, res, next)
+);
+
+adminOrderRouter.post(
+  '/:orderNo/shipment/manual-awb',
+  requirePermission(PERMISSIONS.SHIPPING_MANAGE),
+  (req, res, next) => shippingController.manualAwbOverride(req, res, next)
+);
+
+adminOrderRouter.post(
+  '/:orderNo/shipment/retry',
+  requirePermission(PERMISSIONS.SHIPPING_MANAGE),
+  (req, res, next) => shippingController.retryShipmentCreation(req, res, next)
 );
 
 module.exports = adminOrderRouter;

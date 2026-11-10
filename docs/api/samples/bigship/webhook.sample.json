@@ -1,0 +1,12 @@
+{
+  "event": "shipment.status_updated",
+  "data": {
+    "awb_number": "AWB9876543210IN",
+    "order_id": "YNR-2611-00001",
+    "current_status": "DELIVERED",
+    "status_description": "Shipment delivered to Meera Kapoor",
+    "location": "Mumbai, Maharashtra",
+    "timestamp": "2026-11-10T11:45:00.000Z"
+  }
+}
+

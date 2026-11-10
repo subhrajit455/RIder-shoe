@@ -83,6 +83,10 @@ const paymentSchema = new mongoose.Schema(
       default: 'CREATED',
       index: true,
     },
+    paidAt: {
+      type: Date,
+      default: null,
+    },
     refunds: {
       type: [paymentRefundSchema],
       default: [],

@@ -3,6 +3,7 @@ const Payment = require('./models/payment.model');
 const razorpayService = require('./razorpay.service');
 const fifoService = require('../inventory/fifo.service');
 const invoiceService = require('../orders/invoice.service');
+const jobRunner = require('../../core/jobs');
 const eventBus = require('../../core/events/eventBus');
 const AppError = require('../../core/errors/appError');
 const logger = require('../../core/logger');
@@ -93,6 +94,17 @@ class PaymentService {
     const invoices = await invoiceService.generateInvoicesForOrder(order);
     order.invoices = invoices.map((inv) => inv._id);
 
+    // Enqueue forward shipment creation job
+    await jobRunner
+      .enqueue({
+        type: 'CREATE_FORWARD_SHIPMENT',
+        payload: { orderId: order._id, orderNo: order.orderNo },
+        idempotencyKey: `shipment-${order.orderNo}`,
+      })
+      .catch((err) => {
+        logger.error({ err, orderNo: order.orderNo }, 'Failed to enqueue shipment job during payment verification');
+      });
+
     await order.save();
 
     eventBus.publish(EVENT_NAMES.ORDER_PLACED, {
@@ -178,6 +190,15 @@ class PaymentService {
 
           const invoices = await invoiceService.generateInvoicesForOrder(order);
           order.invoices = invoices.map((inv) => inv._id);
+
+          jobRunner
+            .enqueue({
+              type: 'CREATE_FORWARD_SHIPMENT',
+              payload: { orderId: order._id, orderNo: order.orderNo },
+              idempotencyKey: `shipment-${order.orderNo}`,
+            })
+            .catch(() => {});
+
           await order.save();
 
           eventBus.publish(EVENT_NAMES.ORDER_PLACED, {

@@ -1,5 +1,6 @@
 const express = require('express');
 const orderController = require('./order.controller');
+const shippingController = require('../shipping/shipping.controller');
 const authenticate = require('../../core/middleware/authenticate');
 const { TOKEN_AUDIENCE } = require('@younora/shared-constants');
 
@@ -30,6 +31,13 @@ orderRouter.get(
   '/:orderNo/invoices/:type',
   authenticate.optional(TOKEN_AUDIENCE.CUSTOMER),
   (req, res, next) => orderController.downloadInvoice(req, res, next)
+);
+
+// Customer tracking details
+orderRouter.get(
+  '/:orderNo/track',
+  authenticate.optional(TOKEN_AUDIENCE.CUSTOMER),
+  (req, res, next) => shippingController.customerTrack(req, res, next)
 );
 
 module.exports = orderRouter;
