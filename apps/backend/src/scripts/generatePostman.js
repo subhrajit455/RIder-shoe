@@ -42,26 +42,26 @@ const postmanCollection = {
           },
         },
         {
-          name: 'Customer Send OTP',
+          name: 'Customer Register',
           request: {
             method: 'POST',
-            url: { raw: '{{baseUrl}}/auth/customer/send-otp', host: ['{{baseUrl}}'], path: ['auth', 'customer', 'send-otp'] },
+            url: { raw: '{{baseUrl}}/auth/customer/register', host: ['{{baseUrl}}'], path: ['auth', 'customer', 'register'] },
             header: [{ key: 'Content-Type', value: 'application/json' }],
             body: {
               mode: 'raw',
-              raw: JSON.stringify({ phone: '9876543210' }, null, 2),
+              raw: JSON.stringify({ name: 'Priya Sharma', email: 'priya@example.com', password: 'Customer@1234', phone: '9876543210' }, null, 2),
             },
           },
         },
         {
-          name: 'Customer Verify OTP',
+          name: 'Customer Login',
           request: {
             method: 'POST',
-            url: { raw: '{{baseUrl}}/auth/customer/verify-otp', host: ['{{baseUrl}}'], path: ['auth', 'customer', 'verify-otp'] },
+            url: { raw: '{{baseUrl}}/auth/customer/login', host: ['{{baseUrl}}'], path: ['auth', 'customer', 'login'] },
             header: [{ key: 'Content-Type', value: 'application/json' }],
             body: {
               mode: 'raw',
-              raw: JSON.stringify({ phone: '9876543210', otp: '123456' }, null, 2),
+              raw: JSON.stringify({ email: 'priya@example.com', password: 'Customer@1234' }, null, 2),
             },
           },
         },

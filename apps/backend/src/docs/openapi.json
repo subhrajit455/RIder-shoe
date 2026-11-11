@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Younora Luxury Fashion Backend API",
-    "description": "Production-grade RESTful API for Younora luxury Indian fashion platform. Built with Node.js, Express, MongoDB, and Razorpay/Bigship integrations. All monetary values are strictly represented in integer paise (₹1 = 100 paise).",
     "version": "1.0.0-rc.1",
+    "description": "\n## Overview\nProduction-grade RESTful API for **Younora** luxury Indian fashion e-commerce platform.\n\n### Golden Engineering Rules\n1. **Rule 7 (Paise for Money):** All monetary values are strictly represented in **integer paise** (₹1 = 100 paise; e.g. ₹1,499.00 is represented as `149900`).\n2. **Response Structure:** Successful responses follow `{ success: true, message, data, meta }`.\n3. **Error Structure:** Errors follow `{ success: false, message, code, errors? }`.\n4. **Timezone:** All daily financial and operational boundaries evaluate Indian Standard Time (IST, UTC+05:30).\n    ",
     "contact": {
       "name": "Younora Engineering Team",
       "email": "tech@younora.com"
@@ -12,28 +12,28 @@
   "servers": [
     {
       "url": "/api/v1",
-      "description": "Current Environment API Base URL"
-    },
-    {
-      "url": "https://api.younora.com/api/v1",
-      "description": "Production Server"
+      "description": "Current Environment API Base URL (Relative)"
     },
     {
       "url": "http://localhost:5000/api/v1",
       "description": "Local Development Server"
+    },
+    {
+      "url": "https://api.younora.com/api/v1",
+      "description": "Production API Server"
     }
   ],
   "tags": [
     {
       "name": "Health",
-      "description": "System health check and uptime probe"
+      "description": "System health check and container uptime probe"
     },
     {
       "name": "Auth",
       "description": "Admin and customer authentication, JWT access tokens, refresh token rotation"
     },
     {
-      "name": "Users",
+      "name": "Users & Profile",
       "description": "Customer profiles, saved addresses CRUD, and Admin staff management"
     },
     {
@@ -45,12 +45,12 @@
       "description": "Admin product matrix management and public storefront catalog browsing"
     },
     {
-      "name": "Inventory",
+      "name": "Inventory & Batches",
       "description": "Batch-wise inventory tracking, stock receiving, FIFO ledger, low-stock alerts, public authenticity lookup"
     },
     {
       "name": "Cart & Wishlist",
-      "description": "Shopping cart operations, item line calculations, and customer wishlist"
+      "description": "Shopping cart operations, line item calculations, and customer wishlist"
     },
     {
       "name": "Pricing & Coupons",
@@ -93,6 +93,10 @@
       "description": "Auditing and accounting reports (Sales, GST Invoices, Batch Inventory, Returns, Reselling, Customers) with CSV export"
     },
     {
+      "name": "Settings",
+      "description": "Administrative and public storefront system settings"
+    },
+    {
       "name": "Audit",
       "description": "Staff action audit trail logging and security inspection"
     }
@@ -103,13 +107,19 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT",
-        "description": "Provide your JWT access token in the Authorization header: `Bearer <token>`"
+        "description": "JWT Access Token provided in the Authorization header: `Bearer <token>`"
       },
-      "CookieAuth": {
+      "CookieAdminAuth": {
         "type": "apiKey",
         "in": "cookie",
         "name": "ynr_admin_rt",
-        "description": "HTTP-only refresh token cookie for admin (`ynr_admin_rt`) or customer (`ynr_cust_rt`)"
+        "description": "HTTP-only refresh token cookie for admin staff sessions"
+      },
+      "CookieCustomerAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "ynr_cust_rt",
+        "description": "HTTP-only refresh token cookie for customer buyer sessions"
       }
     },
     "schemas": {
@@ -128,7 +138,12 @@
             "type": "object"
           },
           "meta": {
-            "type": "object"
+            "type": "object",
+            "example": {
+              "total": 100,
+              "page": 1,
+              "limit": 20
+            }
           }
         }
       },
@@ -139,21 +154,26 @@
             "type": "boolean",
             "example": false
           },
-          "error": {
-            "type": "object",
-            "properties": {
-              "code": {
-                "type": "string",
-                "example": "VALIDATION_ERROR"
-              },
-              "message": {
-                "type": "string",
-                "example": "Invalid input parameters"
-              },
-              "details": {
-                "type": "array",
-                "items": {
-                  "type": "object"
+          "message": {
+            "type": "string",
+            "example": "Descriptive error message"
+          },
+          "code": {
+            "type": "string",
+            "example": "VALIDATION_ERROR"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "example": "email"
+                },
+                "message": {
+                  "type": "string",
+                  "example": "Invalid email format"
                 }
               }
             }
@@ -162,138 +182,146 @@
       },
       "MoneyPaise": {
         "type": "integer",
-        "description": "Monetary value strictly formatted as an integer in Indian Paise (e.g. 100000 = ₹1,000.00)",
+        "description": "Monetary value strictly formatted in integer Indian paise (e.g. 100000 = ₹1,000.00)",
         "example": 100000
       },
-      "Product": {
+      "Address": {
         "type": "object",
+        "required": [
+          "name",
+          "phone",
+          "line1",
+          "city",
+          "state",
+          "pincode"
+        ],
         "properties": {
-          "_id": {
-            "type": "string",
-            "example": "672000000000000000000001"
-          },
           "name": {
             "type": "string",
-            "example": "Royal Chanderi Silk Anarkali"
+            "example": "Priya Sharma"
           },
-          "slug": {
+          "phone": {
             "type": "string",
-            "example": "royal-chanderi-silk-anarkali"
+            "example": "9876543210"
           },
-          "skuPrefix": {
+          "line1": {
             "type": "string",
-            "example": "RSA"
+            "example": "123 Heritage Palace Road"
           },
-          "status": {
+          "line2": {
+            "type": "string",
+            "example": "Near Hawa Mahal"
+          },
+          "city": {
+            "type": "string",
+            "example": "Jaipur"
+          },
+          "state": {
+            "type": "string",
+            "example": "Rajasthan"
+          },
+          "stateCode": {
+            "type": "string",
+            "example": "08"
+          },
+          "pincode": {
+            "type": "string",
+            "example": "302001"
+          },
+          "type": {
             "type": "string",
             "enum": [
-              "DRAFT",
-              "ACTIVE",
-              "ARCHIVED"
+              "SHIPPING",
+              "BILLING",
+              "BOTH"
             ],
-            "example": "ACTIVE"
+            "default": "BOTH"
           },
-          "colors": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "name": {
-                  "type": "string",
-                  "example": "Emerald Green"
-                },
-                "hex": {
-                  "type": "string",
-                  "example": "#046A38"
-                },
-                "images": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "url": {
-                        "type": "string",
-                        "example": "https://res.cloudinary.com/demo/image/upload/v1/green.jpg"
-                      },
-                      "publicId": {
-                        "type": "string",
-                        "example": "green_01"
-                      }
-                    }
-                  }
-                }
-              }
+          "isDefault": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      }
+    },
+    "responses": {
+      "UnauthorizedError": {
+        "description": "Access token is missing, invalid, or expired",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "success": false,
+              "message": "Authentication required: token missing or invalid",
+              "code": "UNAUTHORIZED"
             }
-          },
-          "totalStock": {
-            "type": "integer",
-            "example": 45
           }
         }
       },
-      "Order": {
-        "type": "object",
-        "properties": {
-          "_id": {
-            "type": "string",
-            "example": "672000000000000000000002"
-          },
-          "orderNo": {
-            "type": "string",
-            "example": "YNR-2611-00001"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "PENDING_PAYMENT",
-              "PAID",
-              "CONFIRMED",
-              "SHIPPED",
-              "OUT_FOR_DELIVERY",
-              "DELIVERED",
-              "CANCELLED",
-              "RTO"
-            ],
-            "example": "CONFIRMED"
-          },
-          "pricing": {
-            "type": "object",
-            "properties": {
-              "itemsTotal": {
-                "$ref": "#/components/schemas/MoneyPaise"
-              },
-              "discount": {
-                "$ref": "#/components/schemas/MoneyPaise"
-              },
-              "shippingFee": {
-                "$ref": "#/components/schemas/MoneyPaise"
-              },
-              "codFee": {
-                "$ref": "#/components/schemas/MoneyPaise"
-              },
-              "taxableAmount": {
-                "$ref": "#/components/schemas/MoneyPaise"
-              },
-              "gstTotal": {
-                "type": "object",
-                "properties": {
-                  "cgst": {
-                    "$ref": "#/components/schemas/MoneyPaise"
-                  },
-                  "sgst": {
-                    "$ref": "#/components/schemas/MoneyPaise"
-                  },
-                  "igst": {
-                    "$ref": "#/components/schemas/MoneyPaise"
-                  },
-                  "total": {
-                    "$ref": "#/components/schemas/MoneyPaise"
-                  }
+      "ForbiddenError": {
+        "description": "Insufficient role or permissions to perform this action",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "success": false,
+              "message": "Access forbidden: insufficient permissions",
+              "code": "FORBIDDEN"
+            }
+          }
+        }
+      },
+      "NotFoundError": {
+        "description": "Requested resource was not found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "success": false,
+              "message": "Resource not found",
+              "code": "NOT_FOUND"
+            }
+          }
+        }
+      },
+      "ValidationError": {
+        "description": "Input parameter validation failure",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "success": false,
+              "message": "Validation failed",
+              "code": "VALIDATION_ERROR",
+              "errors": [
+                {
+                  "field": "pincode",
+                  "message": "Pincode must be 6 digits"
                 }
-              },
-              "grandTotal": {
-                "$ref": "#/components/schemas/MoneyPaise"
-              }
+              ]
+            }
+          }
+        }
+      },
+      "RateLimitError": {
+        "description": "Too many requests; rate limit threshold exceeded",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "success": false,
+              "message": "Too many requests, please try again later",
+              "code": "RATE_LIMIT_EXCEEDED"
             }
           }
         }
@@ -306,17 +334,66 @@
         "tags": [
           "Health"
         ],
-        "summary": "Check API and Database Health",
+        "summary": "Basic health check probe",
+        "description": "Returns 200 OK with server uptime, environment, and system timestamp for load balancers.",
         "responses": {
           "200": {
-            "description": "System healthy",
+            "description": "Service is healthy",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StandardResponse"
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Younora Backend API is healthy"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "example": "ok"
+                        },
+                        "environment": {
+                          "type": "string",
+                          "example": "development"
+                        },
+                        "uptime": {
+                          "type": "number",
+                          "example": 42.12
+                        },
+                        "timestamp": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Deep readiness probe (Database & System)",
+        "description": "Checks live connectivity to MongoDB replica set and critical services.",
+        "responses": {
+          "200": {
+            "description": "All subsystems are operational"
+          },
+          "503": {
+            "description": "One or more critical subsystems are degraded"
           }
         }
       }
@@ -327,6 +404,7 @@
           "Auth"
         ],
         "summary": "Admin staff login",
+        "description": "Authenticates admin users via email and password. Returns a short-lived JWT access token and sets an HTTP-only refresh cookie (`ynr_admin_rt`).",
         "requestBody": {
           "required": true,
           "content": {
@@ -345,7 +423,8 @@
                   },
                   "password": {
                     "type": "string",
-                    "example": "Admin@123"
+                    "format": "password",
+                    "example": "Admin@123456"
                   }
                 }
               }
@@ -354,10 +433,59 @@
         },
         "responses": {
           "200": {
-            "description": "Authenticated successfully; sets ynr_admin_rt HTTP-only cookie"
+            "description": "Authenticated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Admin login successful"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "accessToken": {
+                          "type": "string"
+                        },
+                        "user": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "email": {
+                              "type": "string"
+                            },
+                            "role": {
+                              "type": "string",
+                              "example": "SUPER_ADMIN"
+                            },
+                            "permissions": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
-            "description": "Invalid credentials or account locked"
+            "$ref": "#/components/responses/UnauthorizedError"
           }
         }
       }
@@ -367,55 +495,39 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Rotate admin refresh token and obtain new access token",
+        "summary": "Rotate admin refresh token and obtain fresh access token",
+        "description": "Reads `ynr_admin_rt` cookie and issues a new access token while rotating the refresh token. Enforces reuse detection.",
         "responses": {
           "200": {
-            "description": "Tokens rotated successfully"
+            "description": "Access token refreshed successfully"
           },
           "401": {
-            "description": "Invalid, expired, or reused refresh token"
+            "$ref": "#/components/responses/UnauthorizedError"
           }
         }
       }
     },
-    "/auth/customer/send-otp": {
+    "/auth/admin/logout": {
       "post": {
         "tags": [
           "Auth"
         ],
-        "summary": "Request OTP for customer login / registration",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "phone"
-                ],
-                "properties": {
-                  "phone": {
-                    "type": "string",
-                    "example": "9876543210"
-                  }
-                }
-              }
-            }
-          }
-        },
+        "summary": "Revoke admin session",
+        "description": "Revokes active admin session in database and clears the `ynr_admin_rt` cookie.",
         "responses": {
           "200": {
-            "description": "OTP dispatched successfully"
+            "description": "Logged out successfully"
           }
         }
       }
     },
-    "/auth/customer/verify-otp": {
+    "/auth/customer/register": {
       "post": {
         "tags": [
           "Auth"
         ],
-        "summary": "Verify customer OTP and login",
+        "summary": "Customer registration",
+        "description": "Registers a new customer account and sends an email verification link.",
         "requestBody": {
           "required": true,
           "content": {
@@ -423,17 +535,72 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "phone",
-                  "otp"
+                  "name",
+                  "email",
+                  "password"
                 ],
                 "properties": {
+                  "name": {
+                    "type": "string",
+                    "example": "Priya Sharma"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "priya@example.com"
+                  },
                   "phone": {
                     "type": "string",
                     "example": "9876543210"
                   },
-                  "otp": {
+                  "password": {
                     "type": "string",
-                    "example": "123456"
+                    "format": "password",
+                    "minLength": 8,
+                    "example": "Customer@1234"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Customer registered successfully; verification email dispatched"
+          },
+          "409": {
+            "description": "An account with this email or phone already exists"
+          }
+        }
+      }
+    },
+    "/auth/customer/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Customer login",
+        "description": "Authenticates customer via email and password. Returns JWT access token and sets HTTP-only refresh cookie (`ynr_cust_rt`).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "priya@example.com"
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "example": "Customer@1234"
                   }
                 }
               }
@@ -442,7 +609,752 @@
         },
         "responses": {
           "200": {
-            "description": "Customer authenticated successfully; sets ynr_cust_rt cookie"
+            "description": "Customer authenticated successfully"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          }
+        }
+      }
+    },
+    "/auth/customer/refresh": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Rotate customer refresh token",
+        "description": "Reads `ynr_cust_rt` cookie, issues fresh JWT access token, and rotates refresh token.",
+        "responses": {
+          "200": {
+            "description": "Token refreshed successfully"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          }
+        }
+      }
+    },
+    "/auth/customer/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Revoke customer session",
+        "description": "Revokes customer refresh token and clears `ynr_cust_rt` cookie.",
+        "responses": {
+          "200": {
+            "description": "Logged out successfully"
+          }
+        }
+      }
+    },
+    "/auth/customer/forgot-password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Request password reset link",
+        "description": "Sends a secure password reset token to the customer's registered email address.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "priya@example.com"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password reset link dispatched if account exists"
+          }
+        }
+      }
+    },
+    "/auth/customer/reset-password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Reset password with token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "token",
+                  "password"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "example": "32_char_hex_token"
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "minLength": 8,
+                    "example": "NewPassword@1234"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password updated successfully"
+          },
+          "400": {
+            "description": "Token expired or invalid"
+          }
+        }
+      }
+    },
+    "/auth/customer/verify-email": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Verify customer email address",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "example": "32_char_hex_verification_token"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Email verified successfully"
+          }
+        }
+      }
+    },
+    "/auth/customer/resend-verification": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Resend email verification token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "priya@example.com"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verification email resent if account unverified"
+          }
+        }
+      }
+    },
+    "/admin/me": {
+      "get": {
+        "tags": [
+          "Users & Profile"
+        ],
+        "summary": "Get current authenticated admin profile",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Admin user profile details"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Users & Profile"
+        ],
+        "summary": "Update current admin profile details",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile updated successfully"
+          }
+        }
+      }
+    },
+    "/admin/me/change-password": {
+      "post": {
+        "tags": [
+          "Users & Profile"
+        ],
+        "summary": "Change admin password",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "currentPassword",
+                  "newPassword"
+                ],
+                "properties": {
+                  "currentPassword": {
+                    "type": "string"
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "minLength": 8
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password updated successfully"
+          }
+        }
+      }
+    },
+    "/admin/staff": {
+      "get": {
+        "tags": [
+          "Users & Profile"
+        ],
+        "summary": "List all admin staff members (SUPER_ADMIN only)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated staff list"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Users & Profile"
+        ],
+        "summary": "Create new staff member (SUPER_ADMIN only)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "email",
+                  "password",
+                  "role"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 8
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "ADMIN",
+                      "MANAGER",
+                      "STAFF"
+                    ]
+                  },
+                  "permissions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Staff member created"
+          }
+        }
+      }
+    },
+    "/admin/staff/{id}": {
+      "get": {
+        "tags": [
+          "Users & Profile"
+        ],
+        "summary": "Get staff member by ID",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Staff details"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Users & Profile"
+        ],
+        "summary": "Update staff member",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string"
+                  },
+                  "permissions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Staff updated"
+          }
+        }
+      }
+    },
+    "/admin/staff/{id}/deactivate": {
+      "patch": {
+        "tags": [
+          "Users & Profile"
+        ],
+        "summary": "Deactivate staff account",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Staff deactivated"
+          }
+        }
+      }
+    },
+    "/admin/staff/{id}/reactivate": {
+      "patch": {
+        "tags": [
+          "Users & Profile"
+        ],
+        "summary": "Reactivate staff account",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Staff reactivated"
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "tags": [
+          "Users & Profile"
+        ],
+        "summary": "Get customer profile",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Customer profile details"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Users & Profile"
+        ],
+        "summary": "Update customer profile",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile updated"
+          }
+        }
+      }
+    },
+    "/me/change-password": {
+      "post": {
+        "tags": [
+          "Users & Profile"
+        ],
+        "summary": "Change customer password",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "currentPassword",
+                  "newPassword"
+                ],
+                "properties": {
+                  "currentPassword": {
+                    "type": "string"
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "minLength": 8
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password updated"
+          }
+        }
+      }
+    },
+    "/addresses": {
+      "get": {
+        "tags": [
+          "Users & Profile"
+        ],
+        "summary": "List customer saved addresses",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of saved addresses"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Users & Profile"
+        ],
+        "summary": "Add new delivery address",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Address"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Address saved"
+          }
+        }
+      }
+    },
+    "/addresses/{id}": {
+      "get": {
+        "tags": [
+          "Users & Profile"
+        ],
+        "summary": "Get single address by ID",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Address details"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Users & Profile"
+        ],
+        "summary": "Update saved address",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Address"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Address updated"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Users & Profile"
+        ],
+        "summary": "Delete saved address",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Address deleted"
+          }
+        }
+      }
+    },
+    "/addresses/{id}/default": {
+      "patch": {
+        "tags": [
+          "Users & Profile"
+        ],
+        "summary": "Mark address as default delivery address",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Set as default address"
           }
         }
       }
@@ -452,7 +1364,8 @@
         "tags": [
           "Products"
         ],
-        "summary": "Browse storefront catalog products with filtering and sorting",
+        "summary": "Browse storefront catalog products",
+        "description": "Public product listing with facet filters, sorting, and pagination.",
         "parameters": [
           {
             "name": "category",
@@ -473,14 +1386,16 @@
             "in": "query",
             "schema": {
               "type": "integer"
-            }
+            },
+            "description": "Minimum price in integer paise"
           },
           {
             "name": "maxPrice",
             "in": "query",
             "schema": {
               "type": "integer"
-            }
+            },
+            "description": "Maximum price in integer paise"
           },
           {
             "name": "sort",
@@ -514,7 +1429,7 @@
         ],
         "responses": {
           "200": {
-            "description": "List of active products with pagination metadata"
+            "description": "Paginated product list"
           }
         }
       }
@@ -524,7 +1439,7 @@
         "tags": [
           "Products"
         ],
-        "summary": "Get single product detail by URL slug with variant options and stock matrix",
+        "summary": "Retrieve single product details by URL slug",
         "parameters": [
           {
             "name": "slug",
@@ -537,10 +1452,153 @@
         ],
         "responses": {
           "200": {
-            "description": "Product detail"
+            "description": "Full product details with variants, attributes, and available stock"
           },
           "404": {
-            "description": "Product not found"
+            "$ref": "#/components/responses/NotFoundError"
+          }
+        }
+      }
+    },
+    "/store/products/{slug}/similar": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Retrieve similar product recommendations",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Array of related products"
+          }
+        }
+      }
+    },
+    "/store/search": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Full-text product search",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching products search results"
+          }
+        }
+      }
+    },
+    "/store/search/suggest": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Storefront live search autocomplete suggestions",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching product titles and categories"
+          }
+        }
+      }
+    },
+    "/store/filters": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Get dynamic facet filter options for current category or query",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "audience",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dynamic filter counts for prices, sizes, colors, and fabrics"
+          }
+        }
+      }
+    },
+    "/store/menu": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Storefront navigation menu hierarchy",
+        "description": "Hierarchical navigation taxonomy of Audiences -> Categories -> Subcategories.",
+        "responses": {
+          "200": {
+            "description": "Nested navigation menu tree"
+          }
+        }
+      }
+    },
+    "/store/size-charts/{id}": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Public size chart details by ID",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Measurement metrics table"
           }
         }
       }
@@ -548,9 +1606,10 @@
     "/store/batch/{batchNo}": {
       "get": {
         "tags": [
-          "Inventory"
+          "Inventory & Batches"
         ],
         "summary": "Public customer authenticity and batch origin lookup",
+        "description": "Returns genuine product authenticity verification card while strictly isolating internal supplier costs.",
         "parameters": [
           {
             "name": "batchNo",
@@ -563,20 +1622,60 @@
         ],
         "responses": {
           "200": {
-            "description": "Batch authenticity verification card (cost & supplier strictly isolated)"
+            "description": "Authenticity verification card"
           },
           "404": {
-            "description": "Invalid or counterfeit batch number"
+            "$ref": "#/components/responses/NotFoundError"
           }
         }
       }
     },
-    "/checkout/calculate": {
+    "/store/share/{token}": {
+      "get": {
+        "tags": [
+          "Reselling"
+        ],
+        "summary": "Public reseller share link landing page",
+        "description": "Resolves custom reseller markup and displays product pricing with verified margin.",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Share product landing payload with updated customer price in paise"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          }
+        }
+      }
+    },
+    "/cart": {
+      "get": {
+        "tags": [
+          "Cart & Wishlist"
+        ],
+        "summary": "Get current cart for customer or guest",
+        "responses": {
+          "200": {
+            "description": "Shopping cart with line items, applied coupon, and totals in paise"
+          }
+        }
+      }
+    },
+    "/cart/items": {
       "post": {
         "tags": [
-          "Pricing & Coupons"
+          "Cart & Wishlist"
         ],
-        "summary": "Calculate order summary, taxes, coupon discounts, shipping and COD fees",
+        "summary": "Add item to cart",
         "requestBody": {
           "required": true,
           "content": {
@@ -584,8 +1683,285 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "items"
+                  "variantId",
+                  "qty"
                 ],
+                "properties": {
+                  "variantId": {
+                    "type": "string"
+                  },
+                  "qty": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Item added; updated cart returned"
+          }
+        }
+      }
+    },
+    "/cart/items/{variantId}": {
+      "patch": {
+        "tags": [
+          "Cart & Wishlist"
+        ],
+        "summary": "Update cart item quantity",
+        "parameters": [
+          {
+            "name": "variantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "qty"
+                ],
+                "properties": {
+                  "qty": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Quantity updated"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Cart & Wishlist"
+        ],
+        "summary": "Remove item from cart",
+        "parameters": [
+          {
+            "name": "variantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Item removed from cart"
+          }
+        }
+      }
+    },
+    "/cart/coupon": {
+      "post": {
+        "tags": [
+          "Cart & Wishlist"
+        ],
+        "summary": "Apply promo coupon to cart",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "example": "FESTIVE15"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Coupon applied; discounted totals computed"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Cart & Wishlist"
+        ],
+        "summary": "Remove applied coupon from cart",
+        "responses": {
+          "200": {
+            "description": "Coupon removed"
+          }
+        }
+      }
+    },
+    "/cart/merge": {
+      "post": {
+        "tags": [
+          "Cart & Wishlist"
+        ],
+        "summary": "Merge guest cart into customer cart after login",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "guestToken"
+                ],
+                "properties": {
+                  "guestToken": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Carts merged successfully"
+          }
+        }
+      }
+    },
+    "/wishlist": {
+      "get": {
+        "tags": [
+          "Cart & Wishlist"
+        ],
+        "summary": "Get customer wishlist",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Wishlist products array"
+          }
+        }
+      }
+    },
+    "/wishlist/check/{productId}": {
+      "get": {
+        "tags": [
+          "Cart & Wishlist"
+        ],
+        "summary": "Check if a product is in customer wishlist",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Object with inWishlist boolean"
+          }
+        }
+      }
+    },
+    "/wishlist/{productId}": {
+      "post": {
+        "tags": [
+          "Cart & Wishlist"
+        ],
+        "summary": "Add product to wishlist",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Added to wishlist"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Cart & Wishlist"
+        ],
+        "summary": "Remove product from wishlist",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Removed from wishlist"
+          }
+        }
+      }
+    },
+    "/checkout/preview": {
+      "post": {
+        "tags": [
+          "Checkout & Orders"
+        ],
+        "summary": "Preview checkout calculation (Taxes, Discounts, Shipping)",
+        "description": "Computes full order pricing breakdown, line items, discounts, shipping fees, and GST tax in integer paise without placing the order.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
                 "properties": {
                   "items": {
                     "type": "array",
@@ -606,18 +1982,19 @@
                       }
                     }
                   },
-                  "couponCode": {
-                    "type": "string"
+                  "shippingAddress": {
+                    "$ref": "#/components/schemas/Address"
                   },
-                  "shippingPincode": {
+                  "couponCode": {
                     "type": "string"
                   },
                   "paymentMethod": {
                     "type": "string",
                     "enum": [
-                      "RAZORPAY",
+                      "ONLINE",
                       "COD"
-                    ]
+                    ],
+                    "default": "ONLINE"
                   },
                   "shareToken": {
                     "type": "string"
@@ -629,22 +2006,18 @@
         },
         "responses": {
           "200": {
-            "description": "Detailed pricing breakdown with tax split"
+            "description": "Detailed pricing breakdown in integer paise"
           }
         }
       }
     },
-    "/checkout/order": {
+    "/checkout/place": {
       "post": {
         "tags": [
           "Checkout & Orders"
         ],
-        "summary": "Place and confirm a customer order atomically with FIFO batch inventory reservation",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
+        "summary": "Place and confirm customer order",
+        "description": "Atomically reserves stock via FIFO batch allocation, records order, and creates Razorpay order if payment method is ONLINE.",
         "requestBody": {
           "required": true,
           "content": {
@@ -652,22 +2025,28 @@
               "schema": {
                 "type": "object",
                 "required": [
+                  "idempotencyKey",
                   "shippingAddress",
                   "paymentMethod"
                 ],
                 "properties": {
+                  "idempotencyKey": {
+                    "type": "string",
+                    "example": "order-idem-uuid-12345"
+                  },
                   "shippingAddress": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/Address"
                   },
                   "billingAddress": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/Address"
                   },
                   "paymentMethod": {
                     "type": "string",
                     "enum": [
-                      "RAZORPAY",
+                      "ONLINE",
                       "COD"
-                    ]
+                    ],
+                    "default": "ONLINE"
                   },
                   "couponCode": {
                     "type": "string"
@@ -682,35 +2061,10 @@
         },
         "responses": {
           "201": {
-            "description": "Order created successfully; returns Razorpay payment payload or COD confirmation"
-          }
-        }
-      }
-    },
-    "/orders/{orderNo}": {
-      "get": {
-        "tags": [
-          "Checkout & Orders"
-        ],
-        "summary": "Retrieve customer order details and shipment tracking",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "orderNo",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Order details"
+            "description": "Order placed successfully; returns order details and Razorpay payload if ONLINE"
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
           }
         }
       }
@@ -720,7 +2074,7 @@
         "tags": [
           "Payments"
         ],
-        "summary": "Verify Razorpay payment signature and confirm order payment",
+        "summary": "Verify Razorpay online payment signature",
         "requestBody": {
           "required": true,
           "content": {
@@ -749,7 +2103,190 @@
         },
         "responses": {
           "200": {
-            "description": "Payment verified and order status updated to PAID"
+            "description": "Payment signature verified; order transitioned to PAID"
+          }
+        }
+      }
+    },
+    "/payments/razorpay/webhook": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Razorpay webhook callback",
+        "responses": {
+          "200": {
+            "description": "Webhook processed"
+          }
+        }
+      }
+    },
+    "/orders": {
+      "get": {
+        "tags": [
+          "Checkout & Orders"
+        ],
+        "summary": "List customer orders",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated orders list"
+          }
+        }
+      }
+    },
+    "/orders/{orderNo}": {
+      "get": {
+        "tags": [
+          "Checkout & Orders"
+        ],
+        "summary": "Get single order details by order number",
+        "parameters": [
+          {
+            "name": "orderNo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Order details"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          }
+        }
+      }
+    },
+    "/orders/{orderNo}/cancel": {
+      "post": {
+        "tags": [
+          "Checkout & Orders"
+        ],
+        "summary": "Cancel order before fulfillment",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "orderNo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Order cancelled and stock refunded to batch"
+          }
+        }
+      }
+    },
+    "/orders/{orderNo}/invoices/{type}": {
+      "get": {
+        "tags": [
+          "Checkout & Orders"
+        ],
+        "summary": "Download customer order invoice PDF",
+        "parameters": [
+          {
+            "name": "orderNo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CUSTOMER",
+                "TAX"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF file binary stream",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{orderNo}/track": {
+      "get": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "Track customer order shipment",
+        "parameters": [
+          {
+            "name": "orderNo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Live shipment tracking checkpoints"
           }
         }
       }
@@ -759,7 +2296,7 @@
         "tags": [
           "Reselling"
         ],
-        "summary": "Apply to become an approved Younora Reseller partner",
+        "summary": "Apply to become an approved Younora Reseller",
         "security": [
           {
             "BearerAuth": []
@@ -777,13 +2314,28 @@
                 ],
                 "properties": {
                   "businessName": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "Priya Ethnic Couture"
                   },
                   "gstin": {
-                    "type": "string"
+                    "type": "string",
+                    "example": "07AAAAA0000A1Z5"
                   },
                   "payoutDetails": {
-                    "type": "object"
+                    "type": "object",
+                    "properties": {
+                      "mode": {
+                        "type": "string",
+                        "enum": [
+                          "UPI",
+                          "BANK"
+                        ]
+                      },
+                      "upiId": {
+                        "type": "string",
+                        "example": "priya@upi"
+                      }
+                    }
                   }
                 }
               }
@@ -792,17 +2344,67 @@
         },
         "responses": {
           "201": {
-            "description": "Application submitted for staff review"
+            "description": "Application submitted for admin review"
+          }
+        }
+      }
+    },
+    "/reseller/me": {
+      "get": {
+        "tags": [
+          "Reselling"
+        ],
+        "summary": "Get reseller profile and approval status",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reseller profile details"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Reselling"
+        ],
+        "summary": "Update reseller profile or payout settings",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated profile"
           }
         }
       }
     },
     "/reseller/shares": {
+      "get": {
+        "tags": [
+          "Reselling"
+        ],
+        "summary": "List reseller custom markup share links",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of active share links"
+          }
+        }
+      },
       "post": {
         "tags": [
           "Reselling"
         ],
-        "summary": "Generate a customer share token with custom margin markup",
+        "summary": "Generate custom markup share link for a product",
         "security": [
           {
             "BearerAuth": []
@@ -831,7 +2433,8 @@
                           "type": "string"
                         },
                         "marginAmountPaise": {
-                          "type": "integer"
+                          "type": "integer",
+                          "example": 150000
                         }
                       }
                     }
@@ -843,7 +2446,35 @@
         },
         "responses": {
           "201": {
-            "description": "Share link created with unique token"
+            "description": "Share token created"
+          }
+        }
+      }
+    },
+    "/reseller/shares/{id}": {
+      "patch": {
+        "tags": [
+          "Reselling"
+        ],
+        "summary": "Update custom margins on an existing share link",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Share updated"
           }
         }
       }
@@ -853,7 +2484,7 @@
         "tags": [
           "Reselling"
         ],
-        "summary": "Get reseller dynamic wallet balance (pending, available, paid) and transaction history",
+        "summary": "View dynamic reseller wallet balance and ledger",
         "security": [
           {
             "BearerAuth": []
@@ -861,7 +2492,2463 @@
         ],
         "responses": {
           "200": {
-            "description": "Reseller wallet summary"
+            "description": "Balances (pending, available, paid in paise) and transaction ledger"
+          }
+        }
+      }
+    },
+    "/reseller/payouts": {
+      "get": {
+        "tags": [
+          "Reselling"
+        ],
+        "summary": "List reseller payout history",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payout requests history"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Reselling"
+        ],
+        "summary": "Request payout from available wallet balance",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "amountPaise"
+                ],
+                "properties": {
+                  "amountPaise": {
+                    "type": "integer",
+                    "minimum": 50000,
+                    "example": 250000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Payout request submitted"
+          }
+        }
+      }
+    },
+    "/reseller/orders": {
+      "get": {
+        "tags": [
+          "Reselling"
+        ],
+        "summary": "List customer orders placed via reseller share links",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reseller referred orders"
+          }
+        }
+      }
+    },
+    "/reviews/product/{slug}": {
+      "get": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Get public reviews for a product",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of approved reviews with ratings breakdown"
+          }
+        }
+      }
+    },
+    "/reviews": {
+      "post": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Submit customer review",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "productId",
+                  "rating",
+                  "title",
+                  "body"
+                ],
+                "properties": {
+                  "productId": {
+                    "type": "string"
+                  },
+                  "rating": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  },
+                  "images": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Review submitted for moderation"
+          }
+        }
+      }
+    },
+    "/reviews/me": {
+      "get": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Get reviews submitted by current customer",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Customer reviews"
+          }
+        }
+      }
+    },
+    "/reviews/{id}": {
+      "patch": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Edit my review",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Review updated"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Delete my review",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Review deleted"
+          }
+        }
+      }
+    },
+    "/reviews/{id}/helpful": {
+      "post": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Vote review as helpful",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Helpful vote recorded"
+          }
+        }
+      }
+    },
+    "/reviews/{id}/report": {
+      "post": {
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "Report abusive review",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "reason"
+                ],
+                "properties": {
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Report submitted"
+          }
+        }
+      }
+    },
+    "/store/home": {
+      "get": {
+        "tags": [
+          "CMS & Content"
+        ],
+        "summary": "Get homepage layout and active sections",
+        "responses": {
+          "200": {
+            "description": "Hero banners, curated grids, and featured product carousels"
+          }
+        }
+      }
+    },
+    "/store/banners": {
+      "get": {
+        "tags": [
+          "CMS & Content"
+        ],
+        "summary": "Get active storefront banners",
+        "responses": {
+          "200": {
+            "description": "Active banner images and redirection targets"
+          }
+        }
+      }
+    },
+    "/store/pages/{slug}": {
+      "get": {
+        "tags": [
+          "CMS & Content"
+        ],
+        "summary": "Get public policy or legal CMS page by slug",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "terms-and-conditions"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CMS page content"
+          }
+        }
+      }
+    },
+    "/store/pincode/{pin}": {
+      "get": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "Check pincode serviceability and estimated delivery days",
+        "parameters": [
+          {
+            "name": "pin",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "110001"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Serviceability status and estimated delivery time"
+          }
+        }
+      }
+    },
+    "/store/enquiry": {
+      "post": {
+        "tags": [
+          "CMS & Content"
+        ],
+        "summary": "Submit customer contact inquiry",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "email",
+                  "message"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Enquiry received"
+          }
+        }
+      }
+    },
+    "/store/settings/config": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Get public storefront configuration",
+        "description": "Store name, currency code, contact info, and operational business details.",
+        "responses": {
+          "200": {
+            "description": "Public store settings"
+          }
+        }
+      }
+    },
+    "/admin/audiences": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List all audiences (Women, Men, Kids)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audiences list"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Create audience",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "slug"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "slug": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Audience created"
+          }
+        }
+      }
+    },
+    "/admin/audiences/{id}": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Get audience by ID",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audience details"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Update audience",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audience updated"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Delete audience",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audience deleted"
+          }
+        }
+      }
+    },
+    "/admin/categories": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List all categories",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Categories list"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Create category",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "slug",
+                  "audienceId"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "slug": {
+                    "type": "string"
+                  },
+                  "audienceId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Category created"
+          }
+        }
+      }
+    },
+    "/admin/categories/{id}": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Get category by ID",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Category details"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Update category",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Category updated"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Delete category",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Category deleted"
+          }
+        }
+      }
+    },
+    "/admin/subcategories": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List all subcategories",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Subcategories list"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Create subcategory",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "slug",
+                  "categoryId"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "slug": {
+                    "type": "string"
+                  },
+                  "categoryId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Subcategory created"
+          }
+        }
+      }
+    },
+    "/admin/subcategories/{id}": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Get subcategory by ID",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Subcategory details"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Update subcategory",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Subcategory updated"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Delete subcategory",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Subcategory deleted"
+          }
+        }
+      }
+    },
+    "/admin/attributes": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List all product attributes (Fabrics, Weaves, Occasions)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Attributes list"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Create product attribute",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Attribute created"
+          }
+        }
+      }
+    },
+    "/admin/attributes/{id}": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Get attribute by ID",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Attribute details"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Update attribute",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Attribute updated"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Delete attribute",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Attribute deleted"
+          }
+        }
+      }
+    },
+    "/admin/size-charts": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List all size charts",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Size charts list"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Create size chart",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Size chart created"
+          }
+        }
+      }
+    },
+    "/admin/size-charts/{id}": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Get size chart by ID",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Size chart details"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Update size chart",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Size chart updated"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Delete size chart",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Size chart deleted"
+          }
+        }
+      }
+    },
+    "/admin/uploads": {
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Upload media image to Cloudinary CDN",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Media uploaded; secure CDN URL and publicId returned"
+          }
+        }
+      }
+    },
+    "/admin/products": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "List admin products",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 20
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Admin product matrix list"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Create new luxury product with variant options",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "title",
+                  "slug",
+                  "categoryId",
+                  "variants"
+                ],
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "example": "Banarasi Silk Katan Saree"
+                  },
+                  "slug": {
+                    "type": "string",
+                    "example": "banarasi-silk-katan-saree"
+                  },
+                  "categoryId": {
+                    "type": "string"
+                  },
+                  "variants": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "sku",
+                        "mrpPaise",
+                        "sellingPricePaise"
+                      ],
+                      "properties": {
+                        "sku": {
+                          "type": "string"
+                        },
+                        "mrpPaise": {
+                          "type": "integer",
+                          "example": 2500000
+                        },
+                        "sellingPricePaise": {
+                          "type": "integer",
+                          "example": 1899900
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Product created"
+          }
+        }
+      }
+    },
+    "/admin/products/{id}": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Get admin product details",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Product details"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Update product",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Product updated"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Soft delete or archive product",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Product deleted"
+          }
+        }
+      }
+    },
+    "/admin/products/{id}/status": {
+      "patch": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Toggle product publishing status (DRAFT / ACTIVE / ARCHIVED)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "DRAFT",
+                      "ACTIVE",
+                      "ARCHIVED"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Status updated"
+          }
+        }
+      }
+    },
+    "/admin/products/{id}/duplicate": {
+      "post": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Clone existing product into a new DRAFT",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Product duplicated"
+          }
+        }
+      }
+    },
+    "/admin/products/export": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Export product catalog as CSV spreadsheet",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CSV stream"
+          }
+        }
+      }
+    },
+    "/admin/products/import": {
+      "post": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Bulk import products via Excel / CSV spreadsheet",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bulk import results summary"
+          }
+        }
+      }
+    },
+    "/admin/batches": {
+      "get": {
+        "tags": [
+          "Inventory & Batches"
+        ],
+        "summary": "List inventory batches with FIFO stock tracking",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Batches list"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Inventory & Batches"
+        ],
+        "summary": "Create new production or procurement batch",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "variantId",
+                  "batchNo",
+                  "quantityReceived",
+                  "costPerUnitPaise"
+                ],
+                "properties": {
+                  "variantId": {
+                    "type": "string"
+                  },
+                  "batchNo": {
+                    "type": "string",
+                    "example": "YN-2026-B001"
+                  },
+                  "quantityReceived": {
+                    "type": "integer",
+                    "example": 50
+                  },
+                  "costPerUnitPaise": {
+                    "type": "integer",
+                    "example": 750000
+                  },
+                  "supplierName": {
+                    "type": "string",
+                    "example": "Varanasi Silk Guild"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Batch created"
+          }
+        }
+      }
+    },
+    "/admin/batches/search": {
+      "get": {
+        "tags": [
+          "Inventory & Batches"
+        ],
+        "summary": "Search batches by SKU or batch number",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching batches"
+          }
+        }
+      }
+    },
+    "/admin/batches/{id}/receive": {
+      "post": {
+        "tags": [
+          "Inventory & Batches"
+        ],
+        "summary": "Receive stock into existing batch",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "quantity"
+                ],
+                "properties": {
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Stock received and variant available balance updated"
+          }
+        }
+      }
+    },
+    "/admin/batches/{id}/status": {
+      "patch": {
+        "tags": [
+          "Inventory & Batches"
+        ],
+        "summary": "Update batch status (ACTIVE / EXHAUSTED / QUARANTINED)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Batch status updated"
+          }
+        }
+      }
+    },
+    "/admin/inventory/adjust": {
+      "post": {
+        "tags": [
+          "Inventory & Batches"
+        ],
+        "summary": "Manual inventory stock adjustment (Damage / Correction)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "variantId",
+                  "batchId",
+                  "deltaQuantity",
+                  "reason"
+                ],
+                "properties": {
+                  "variantId": {
+                    "type": "string"
+                  },
+                  "batchId": {
+                    "type": "string"
+                  },
+                  "deltaQuantity": {
+                    "type": "integer",
+                    "example": -2
+                  },
+                  "reason": {
+                    "type": "string",
+                    "example": "Fabric snag during showroom display"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Adjustment recorded in FIFO ledger"
+          }
+        }
+      }
+    },
+    "/admin/inventory/movements": {
+      "get": {
+        "tags": [
+          "Inventory & Batches"
+        ],
+        "summary": "Audit stock movement ledger",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated stock movements ledger"
+          }
+        }
+      }
+    },
+    "/admin/inventory/low-stock": {
+      "get": {
+        "tags": [
+          "Inventory & Batches"
+        ],
+        "summary": "Low stock warning alerts",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Variants below low-stock threshold"
+          }
+        }
+      }
+    },
+    "/admin/orders": {
+      "get": {
+        "tags": [
+          "Checkout & Orders"
+        ],
+        "summary": "List all orders with status and customer filters",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated admin orders list"
+          }
+        }
+      }
+    },
+    "/admin/orders/{orderNo}": {
+      "get": {
+        "tags": [
+          "Checkout & Orders"
+        ],
+        "summary": "Get detailed admin order view",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "orderNo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Full order details with batch allocations and shipment info"
+          }
+        }
+      }
+    },
+    "/admin/orders/{orderNo}/status": {
+      "patch": {
+        "tags": [
+          "Checkout & Orders"
+        ],
+        "summary": "Update order status transition",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "orderNo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "PROCESSING",
+                      "SHIPPED",
+                      "DELIVERED",
+                      "CANCELLED"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Status updated"
+          }
+        }
+      }
+    },
+    "/admin/orders/{orderNo}/packing-proof": {
+      "post": {
+        "tags": [
+          "Checkout & Orders"
+        ],
+        "summary": "Attach dispatch quality packing proof photos",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "orderNo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "images"
+                ],
+                "properties": {
+                  "images": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Packing proof attached"
+          }
+        }
+      }
+    },
+    "/admin/orders/manual": {
+      "post": {
+        "tags": [
+          "Checkout & Orders"
+        ],
+        "summary": "Create VIP / Showroom manual order",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Manual order placed"
+          }
+        }
+      }
+    },
+    "/admin/orders/{orderNo}/invoices/{type}": {
+      "get": {
+        "tags": [
+          "Checkout & Orders"
+        ],
+        "summary": "Download admin GST tax invoice or packing slip PDF",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "orderNo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "TAX",
+                "PACKING_SLIP"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Binary PDF stream"
+          }
+        }
+      }
+    },
+    "/admin/orders/{orderNo}/shipment/manual-awb": {
+      "post": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "Override manual courier AWB tracking number",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "orderNo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "courier",
+                  "awb"
+                ],
+                "properties": {
+                  "courier": {
+                    "type": "string",
+                    "example": "BlueDart"
+                  },
+                  "awb": {
+                    "type": "string",
+                    "example": "BLD123456789"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Manual AWB linked"
+          }
+        }
+      }
+    },
+    "/admin/orders/{orderNo}/shipment/retry": {
+      "post": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "Retry automated Bigship courier shipment creation",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "orderNo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Shipment retried"
+          }
+        }
+      }
+    },
+    "/admin/shipments": {
+      "get": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "List all shipments",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Shipments list"
+          }
+        }
+      }
+    },
+    "/admin/shipments/{id}": {
+      "get": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "Get shipment details",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Shipment details"
+          }
+        }
+      }
+    },
+    "/admin/shipments/{id}/label": {
+      "get": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "Download courier shipping label PDF",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF shipping label"
+          }
+        }
+      }
+    },
+    "/admin/shipments/{id}/pickup": {
+      "post": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "Schedule warehouse courier pickup",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pickup scheduled"
+          }
+        }
+      }
+    },
+    "/admin/shipments/{id}/cancel": {
+      "post": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "Cancel shipment with courier",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Shipment cancelled"
+          }
+        }
+      }
+    },
+    "/admin/resellers": {
+      "get": {
+        "tags": [
+          "Reselling"
+        ],
+        "summary": "List resellers with status filtering",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resellers list"
+          }
+        }
+      }
+    },
+    "/admin/resellers/{id}/approve": {
+      "patch": {
+        "tags": [
+          "Reselling"
+        ],
+        "summary": "Approve pending reseller application",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reseller approved"
+          }
+        }
+      }
+    },
+    "/admin/resellers/{id}/reject": {
+      "patch": {
+        "tags": [
+          "Reselling"
+        ],
+        "summary": "Reject reseller application",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reseller rejected"
+          }
+        }
+      }
+    },
+    "/admin/resellers/{id}/suspend": {
+      "patch": {
+        "tags": [
+          "Reselling"
+        ],
+        "summary": "Suspend reseller account",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reseller suspended"
+          }
+        }
+      }
+    },
+    "/admin/resellers/{id}/wallet/adjust": {
+      "post": {
+        "tags": [
+          "Reselling"
+        ],
+        "summary": "Manual admin adjustment to reseller wallet balance",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "amountPaise",
+                  "reason"
+                ],
+                "properties": {
+                  "amountPaise": {
+                    "type": "integer",
+                    "example": 50000
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Wallet adjusted"
+          }
+        }
+      }
+    },
+    "/admin/payouts": {
+      "get": {
+        "tags": [
+          "Reselling"
+        ],
+        "summary": "List all reseller payout requests",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payouts list"
+          }
+        }
+      }
+    },
+    "/admin/payouts/{id}/mark-paid": {
+      "post": {
+        "tags": [
+          "Reselling"
+        ],
+        "summary": "Mark payout as paid with bank reference number",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "utr"
+                ],
+                "properties": {
+                  "utr": {
+                    "type": "string",
+                    "example": "UTR2026111000918"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Payout completed"
+          }
+        }
+      }
+    },
+    "/admin/manual-returns": {
+      "get": {
+        "tags": [
+          "Returns & Refunds"
+        ],
+        "summary": "List customer returns and restocking records",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns list"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Returns & Refunds"
+        ],
+        "summary": "Record manual customer return with FIFO batch restocking",
+        "description": "Atomically restocks undamaged garments to their original production batch or writes off damaged items.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "orderId",
+                  "items",
+                  "refund"
+                ],
+                "properties": {
+                  "orderId": {
+                    "type": "string"
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "itemId",
+                        "qty",
+                        "condition"
+                      ],
+                      "properties": {
+                        "itemId": {
+                          "type": "string"
+                        },
+                        "qty": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "condition": {
+                          "type": "string",
+                          "enum": [
+                            "RESELLABLE",
+                            "DAMAGED"
+                          ]
+                        },
+                        "restock": {
+                          "type": "boolean",
+                          "default": true
+                        }
+                      }
+                    }
+                  },
+                  "refund": {
+                    "type": "object",
+                    "required": [
+                      "mode",
+                      "amount"
+                    ],
+                    "properties": {
+                      "mode": {
+                        "type": "string",
+                        "enum": [
+                          "RAZORPAY",
+                          "UPI",
+                          "BANK",
+                          "NONE"
+                        ]
+                      },
+                      "amount": {
+                        "type": "integer",
+                        "description": "Refund amount in integer paise"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Return processed and inventory restocked"
           }
         }
       }
@@ -871,7 +4958,7 @@
         "tags": [
           "Dashboard"
         ],
-        "summary": "Retrieve executive sales KPIs, order lifecycle breakdown, and IST sales trends",
+        "summary": "Executive sales KPIs, order lifecycle breakdown, and IST sales trends",
         "security": [
           {
             "BearerAuth": []
@@ -894,10 +4981,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Executive dashboard analytics"
-          },
-          "403": {
-            "description": "Forbidden (requires reports.read permission)"
+            "description": "Executive dashboard analytics payload"
           }
         }
       }
@@ -907,7 +4991,7 @@
         "tags": [
           "Reports"
         ],
-        "summary": "Sales register report with line-level tax breakdowns",
+        "summary": "Sales register report with line-level tax breakdown",
         "security": [
           {
             "BearerAuth": []
@@ -945,7 +5029,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Report data or RFC 4180 streaming CSV file"
+            "description": "Sales report data or CSV stream"
           }
         }
       }
@@ -955,7 +5039,8 @@
         "tags": [
           "Reports"
         ],
-        "summary": "Batch-wise inventory audit and valuation report",
+        "summary": "Batch-wise inventory valuation and lineage audit",
+        "description": "Supplier unit cost is strictly redacted unless user has inventory.view-cost permission.",
         "security": [
           {
             "BearerAuth": []
@@ -977,17 +5062,105 @@
         ],
         "responses": {
           "200": {
-            "description": "Batch report (costPerUnit & supplier gated by inventory.view-cost)"
+            "description": "Batch audit report data or CSV export"
           }
         }
       }
     },
-    "/admin/manual-returns": {
+    "/admin/reports/gst-invoices": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "GST compliance invoice audit report",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "GST tax report data"
+          }
+        }
+      }
+    },
+    "/admin/reports/manual-returns": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Returns and restocking valuation report",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns report"
+          }
+        }
+      }
+    },
+    "/admin/reports/reselling": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Reseller performance and payout audit report",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reseller report"
+          }
+        }
+      }
+    },
+    "/admin/reports/customers": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Customer acquisition and lifetime value report",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Customers report"
+          }
+        }
+      }
+    },
+    "/admin/coupons": {
+      "get": {
+        "tags": [
+          "Pricing & Coupons"
+        ],
+        "summary": "List discount coupons",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Coupons list"
+          }
+        }
+      },
       "post": {
         "tags": [
-          "Returns & Refunds"
+          "Pricing & Coupons"
         ],
-        "summary": "Record a manual return with batch FIFO restocking and Razorpay refund execution",
+        "summary": "Create discount coupon",
         "security": [
           {
             "BearerAuth": []
@@ -1000,64 +5173,29 @@
               "schema": {
                 "type": "object",
                 "required": [
-                  "orderId",
-                  "items",
-                  "refund"
+                  "code",
+                  "type",
+                  "value"
                 ],
                 "properties": {
-                  "orderId": {
-                    "type": "string"
+                  "code": {
+                    "type": "string",
+                    "example": "DIWALI20"
                   },
-                  "items": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "required": [
-                        "itemId",
-                        "qty",
-                        "condition"
-                      ],
-                      "properties": {
-                        "itemId": {
-                          "type": "string"
-                        },
-                        "qty": {
-                          "type": "integer"
-                        },
-                        "condition": {
-                          "type": "string",
-                          "enum": [
-                            "RESELLABLE",
-                            "DAMAGED"
-                          ]
-                        },
-                        "restock": {
-                          "type": "boolean",
-                          "default": true
-                        }
-                      }
-                    }
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "PERCENT",
+                      "FLAT"
+                    ]
                   },
-                  "refund": {
-                    "type": "object",
-                    "required": [
-                      "mode",
-                      "amount"
-                    ],
-                    "properties": {
-                      "mode": {
-                        "type": "string",
-                        "enum": [
-                          "RAZORPAY",
-                          "UPI",
-                          "BANK",
-                          "NONE"
-                        ]
-                      },
-                      "amount": {
-                        "type": "integer"
-                      }
-                    }
+                  "value": {
+                    "type": "integer",
+                    "description": "Percentage or integer paise"
+                  },
+                  "minOrderValuePaise": {
+                    "type": "integer",
+                    "example": 500000
                   }
                 }
               }
@@ -1066,7 +5204,218 @@
         },
         "responses": {
           "201": {
-            "description": "Manual return recorded and processed"
+            "description": "Coupon created"
+          }
+        }
+      }
+    },
+    "/admin/coupons/{id}": {
+      "get": {
+        "tags": [
+          "Pricing & Coupons"
+        ],
+        "summary": "Get coupon details",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Coupon details"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Pricing & Coupons"
+        ],
+        "summary": "Update coupon",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Coupon updated"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Pricing & Coupons"
+        ],
+        "summary": "Delete coupon",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Coupon deleted"
+          }
+        }
+      }
+    },
+    "/admin/settings": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Get complete platform administrative settings",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "System settings"
+          }
+        }
+      }
+    },
+    "/admin/settings/{section}": {
+      "patch": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Update settings section (general, shipping, payment, tax)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "section",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Settings updated"
+          }
+        }
+      }
+    },
+    "/admin/audit-logs": {
+      "get": {
+        "tags": [
+          "Audit"
+        ],
+        "summary": "List immutable security audit logs",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated audit logs"
+          }
+        }
+      }
+    },
+    "/notifications": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "List notifications for current user",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notifications list"
+          }
+        }
+      }
+    },
+    "/notifications/unread-count": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Get unread notifications counter",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Unread count"
+          }
+        }
+      }
+    },
+    "/notifications/read-all": {
+      "patch": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Mark all notifications as read",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notifications marked read"
+          }
+        }
+      }
+    },
+    "/webhooks/bigship": {
+      "post": {
+        "tags": [
+          "Shipping"
+        ],
+        "summary": "Bigship courier automated tracking webhook",
+        "responses": {
+          "200": {
+            "description": "Webhook received and shipment status updated"
           }
         }
       }

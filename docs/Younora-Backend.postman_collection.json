@@ -73,18 +73,18 @@
           }
         },
         {
-          "name": "Customer Send OTP",
+          "name": "Customer Register",
           "request": {
             "method": "POST",
             "url": {
-              "raw": "{{baseUrl}}/auth/customer/send-otp",
+              "raw": "{{baseUrl}}/auth/customer/register",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "auth",
                 "customer",
-                "send-otp"
+                "register"
               ]
             },
             "header": [
@@ -95,23 +95,23 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"phone\": \"9876543210\"\n}"
+              "raw": "{\n  \"name\": \"Priya Sharma\",\n  \"email\": \"priya@example.com\",\n  \"password\": \"Customer@1234\",\n  \"phone\": \"9876543210\"\n}"
             }
           }
         },
         {
-          "name": "Customer Verify OTP",
+          "name": "Customer Login",
           "request": {
             "method": "POST",
             "url": {
-              "raw": "{{baseUrl}}/auth/customer/verify-otp",
+              "raw": "{{baseUrl}}/auth/customer/login",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "auth",
                 "customer",
-                "verify-otp"
+                "login"
               ]
             },
             "header": [
@@ -122,7 +122,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"phone\": \"9876543210\",\n  \"otp\": \"123456\"\n}"
+              "raw": "{\n  \"email\": \"priya@example.com\",\n  \"password\": \"Customer@1234\"\n}"
             }
           }
         }

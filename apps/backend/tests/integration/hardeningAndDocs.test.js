@@ -83,7 +83,8 @@ describe('Phase B13: Hardening, Security, Docs & Stock Reconciliation', () => {
       expect(res.body.openapi).toBe('3.0.3');
       expect(res.body.info.title).toContain('Younora Luxury Fashion Backend API');
       expect(res.body.paths['/health']).toBeDefined();
-      expect(res.body.paths['/checkout/order']).toBeDefined();
+      expect(res.body.paths['/checkout/place']).toBeDefined();
+      expect(res.body.paths['/auth/customer/register']).toBeDefined();
       expect(res.body.components.schemas.MoneyPaise).toBeDefined();
 
       const aliasRes = await request(app).get('/api-docs/openapi.json');

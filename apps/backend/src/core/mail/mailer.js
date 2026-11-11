@@ -17,10 +17,14 @@ class Mailer {
         secure: env.SMTP_PORT === 465,
       };
 
+      if (env.SMTP_HOST && env.SMTP_HOST.includes('gmail.com')) {
+        options.service = 'gmail';
+      }
+
       if (env.SMTP_USER && env.SMTP_PASS) {
         options.auth = {
-          user: env.SMTP_USER,
-          pass: env.SMTP_PASS,
+          user: env.SMTP_USER.trim(),
+          pass: env.SMTP_PASS.replace(/\s+/g, ''),
         };
       }
 
@@ -78,6 +82,14 @@ class Mailer {
    */
   async sendVerificationEmail({ to, name, token }) {
     const verificationUrl = `${env.STOREFRONT_URL}/verify-email?token=${token}`;
+    if (env.NODE_ENV === 'development') {
+      logger.info({
+        to,
+        verificationUrl,
+        token,
+        msg: '[DEV ONLY] Email verification link generated',
+      });
+    }
     const subject = 'Verify your Younora Luxury Fashion Account';
     const html = `
       <div style="font-family: serif; color: #1A100B; max-width: 600px; margin: 0 auto; padding: 24px;">
@@ -100,6 +112,14 @@ class Mailer {
    */
   async sendPasswordResetEmail({ to, name, token }) {
     const resetUrl = `${env.STOREFRONT_URL}/reset-password?token=${token}`;
+    if (env.NODE_ENV === 'development') {
+      logger.info({
+        to,
+        resetUrl,
+        token,
+        msg: '[DEV ONLY] Password reset link generated',
+      });
+    }
     const subject = 'Reset your Younora Password';
     const html = `
       <div style="font-family: serif; color: #1A100B; max-width: 600px; margin: 0 auto; padding: 24px;">
