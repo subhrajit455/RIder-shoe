@@ -9,7 +9,13 @@
   ],
   "scripts": {
     "dev:backend": "npm run dev --workspace=@younora/backend",
+    "dev:crm": "npm run dev --workspace=@younora/crm",
+    "dev:storefront": "npm run dev --workspace=@younora/storefront",
+    "build:crm": "npm run build --workspace=@younora/crm",
+    "build:storefront": "npm run build --workspace=@younora/storefront",
     "test:backend": "npm run test --workspace=@younora/backend",
+    "test:crm": "npm run test --workspace=@younora/crm",
+    "test:storefront": "npm run test --workspace=@younora/storefront",
     "test": "npm run test --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write ."

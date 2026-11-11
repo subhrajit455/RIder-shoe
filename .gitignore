@@ -39,6 +39,8 @@ build/
 .cache/
 tmp/
 temp/
+__pycache__/
+*.pyc
 
 # Reference archives and old codebases
 *.zip

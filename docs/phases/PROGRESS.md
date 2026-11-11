@@ -16,4 +16,5 @@
 | B11 | Manual Returns & Reviews | `v0.11.0` | ✅ Done | [`docs/phases/B11-signoff.md`](./B11-signoff.md) |
 | B12 | CMS, Enquiry, Dashboard, Reports | `v0.12.0` | ✅ Done | [`docs/phases/B12-signoff.md`](./B12-signoff.md) |
 | B13 | Hardening, Docs & Backend Release Candidate | `v1.0.0-rc.1` | ✅ Done | [`docs/phases/B13-signoff.md`](./B13-signoff.md) |
+| F0 | Design System & Monorepo Frontend Setup | `fe-v0.0.0` | ✅ Done | [`docs/phases/F0-signoff.md`](./F0-signoff.md) |
 
