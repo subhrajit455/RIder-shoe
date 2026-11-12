@@ -7,7 +7,7 @@ const Variant = require('../catalog/models/variant.model');
 const Order = require('../orders/models/order.model');
 const Invoice = require('../orders/models/invoice.model');
 const Settings = require('../settings/models/settings.model');
-const AppError = require('../../core/errors/AppError');
+const AppError = require('../../core/errors/appError');
 const { generateResellerCode, generatePayoutNo } = require('../../core/utils/counters');
 const {
   encryptJson,
@@ -20,6 +20,7 @@ const {
   serializeOrderForReseller,
 } = require('./resellingView');
 const safeEventBus = require('../../core/events/eventBus');
+const AuditService = require('../audit/audit.service');
 const {
   RESELLER_STATUS,
   PRODUCT_STATUS,
@@ -285,7 +286,7 @@ class ResellerService {
   /**
    * Admin: approve reseller application
    */
-  async approveReseller(resellerId) {
+  async approveReseller(resellerId, adminUser = null) {
     const customer = await Customer.findById(resellerId);
     if (!customer) {
       throw AppError.notFound('Reseller not found');
@@ -294,6 +295,8 @@ class ResellerService {
     if (customer.resellerStatus === RESELLER_STATUS.APPROVED) {
       return customer;
     }
+
+    const before = { resellerStatus: customer.resellerStatus, resellerCode: customer.resellerCode };
 
     if (!customer.resellerCode) {
       customer.resellerCode = await generateResellerCode();
@@ -309,20 +312,43 @@ class ResellerService {
       email: customer.email,
     });
 
+    if (adminUser) {
+      await AuditService.record({
+        actor: adminUser,
+        action: 'RESELLER_APPROVED',
+        entity: 'Customer',
+        entityId: customer._id,
+        before,
+        after: { resellerStatus: customer.resellerStatus, resellerCode: customer.resellerCode },
+      });
+    }
+
     return customer;
   }
 
   /**
    * Admin: reject reseller application
    */
-  async rejectReseller(resellerId, reason = '') {
+  async rejectReseller(resellerId, reason = '', adminUser = null) {
     const customer = await Customer.findById(resellerId);
     if (!customer) {
       throw AppError.notFound('Reseller not found');
     }
 
+    const before = { resellerStatus: customer.resellerStatus };
     customer.resellerStatus = RESELLER_STATUS.REJECTED;
     await customer.save();
+
+    if (adminUser) {
+      await AuditService.record({
+        actor: adminUser,
+        action: 'RESELLER_REJECTED',
+        entity: 'Customer',
+        entityId: customer._id,
+        before,
+        after: { resellerStatus: customer.resellerStatus, reason },
+      });
+    }
 
     return { success: true, resellerStatus: customer.resellerStatus, reason };
   }
@@ -330,17 +356,29 @@ class ResellerService {
   /**
    * Admin: suspend reseller account
    */
-  async suspendReseller(resellerId, reason = '') {
+  async suspendReseller(resellerId, reason = '', adminUser = null) {
     const customer = await Customer.findById(resellerId);
     if (!customer) {
       throw AppError.notFound('Reseller not found');
     }
 
+    const before = { resellerStatus: customer.resellerStatus };
     customer.resellerStatus = RESELLER_STATUS.SUSPENDED;
     await customer.save();
 
     // Deactivate all their active share links
     await ResellerShare.updateMany({ reseller: customer._id }, { isActive: false });
+
+    if (adminUser) {
+      await AuditService.record({
+        actor: adminUser,
+        action: 'RESELLER_SUSPENDED',
+        entity: 'Customer',
+        entityId: customer._id,
+        before,
+        after: { resellerStatus: customer.resellerStatus, reason },
+      });
+    }
 
     return { success: true, resellerStatus: customer.resellerStatus, reason };
   }
@@ -348,17 +386,93 @@ class ResellerService {
   /**
    * Admin: reactivate suspended reseller account
    */
-  async reactivateReseller(resellerId) {
+  async reactivateReseller(resellerId, adminUser = null) {
     const customer = await Customer.findById(resellerId);
     if (!customer) {
       throw AppError.notFound('Reseller not found');
     }
 
+    const before = { resellerStatus: customer.resellerStatus };
     customer.resellerStatus = RESELLER_STATUS.APPROVED;
     await customer.save();
 
     // Re-enable share links
     await ResellerShare.updateMany({ reseller: customer._id }, { isActive: true });
+
+    if (adminUser) {
+      await AuditService.record({
+        actor: adminUser,
+        action: 'RESELLER_REACTIVATED',
+        entity: 'Customer',
+        entityId: customer._id,
+        before,
+        after: { resellerStatus: customer.resellerStatus },
+      });
+    }
+
+    return customer;
+  }
+
+  /**
+   * Admin: verify or reject reseller KYC (PAN + Bank/UPI)
+   */
+  async updateResellerKyc(adminUser, resellerId, { status, reason = '' }) {
+    if (status !== 'VERIFIED' && status !== 'REJECTED') {
+      throw AppError.badRequest("KYC status must be either 'VERIFIED' or 'REJECTED'");
+    }
+
+    const customer = await Customer.findById(resellerId);
+    if (!customer) {
+      throw AppError.notFound('Reseller not found');
+    }
+
+    const before = {
+      kycStatus: customer.kyc?.status,
+      verifiedAt: customer.kyc?.verifiedAt,
+      rejectedReason: customer.kyc?.rejectedReason,
+    };
+
+    if (!customer.kyc) {
+      customer.kyc = {};
+    }
+
+    if (status === 'VERIFIED') {
+      customer.kyc.status = 'VERIFIED';
+      customer.kyc.verifiedAt = new Date();
+      customer.kyc.rejectedReason = null;
+    } else {
+      customer.kyc.status = 'REJECTED';
+      customer.kyc.rejectedReason = reason || 'KYC verification rejected';
+    }
+
+    await customer.save();
+
+    const eventName =
+      status === 'VERIFIED'
+        ? EVENT_NAMES.RESELLER_KYC_VERIFIED
+        : EVENT_NAMES.RESELLER_KYC_REJECTED;
+
+    safeEventBus.publish(eventName, {
+      customerId: customer._id,
+      name: customer.name,
+      email: customer.email,
+      reason: customer.kyc.rejectedReason,
+    });
+
+    if (adminUser) {
+      await AuditService.record({
+        actor: adminUser,
+        action: 'RESELLER_KYC_UPDATE',
+        entity: 'Customer',
+        entityId: customer._id,
+        before,
+        after: {
+          kycStatus: customer.kyc.status,
+          verifiedAt: customer.kyc.verifiedAt,
+          rejectedReason: customer.kyc.rejectedReason,
+        },
+      });
+    }
 
     return customer;
   }
@@ -801,6 +915,21 @@ class ResellerService {
       actor: adminUserId,
     });
 
+    if (adminUserId) {
+      await AuditService.record({
+        actor: adminUserId,
+        action: 'RESELLER_WALLET_ADJUSTED',
+        entity: 'WalletTransaction',
+        entityId: transaction._id,
+        after: {
+          resellerId,
+          type,
+          amount: amt,
+          note: transaction.note,
+        },
+      });
+    }
+
     const updatedBalances = await this.getWalletBalances(resellerId);
     return {
       transaction,
@@ -902,6 +1031,21 @@ class ResellerService {
       resellerId: payout.reseller,
       amount: payout.amount,
     });
+
+    if (adminUserId) {
+      await AuditService.record({
+        actor: adminUserId,
+        action: 'PAYOUT_APPROVED',
+        entity: 'PayoutRequest',
+        entityId: payout._id,
+        after: {
+          payoutNo: payout.payoutNo,
+          resellerId: payout.reseller,
+          amount: payout.amount,
+          status: payout.status,
+        },
+      });
+    }
 
     return payout;
   }
@@ -1140,6 +1284,22 @@ class ResellerService {
       utr: payout.utr,
     });
 
+    if (adminUserId) {
+      await AuditService.record({
+        actor: adminUserId,
+        action: 'PAYOUT_PAID',
+        entity: 'PayoutRequest',
+        entityId: payout._id,
+        after: {
+          payoutNo: payout.payoutNo,
+          resellerId: payout.reseller,
+          amount: payout.amount,
+          utr: payout.utr,
+          status: payout.status,
+        },
+      });
+    }
+
     return payout;
   }
 
@@ -1169,6 +1329,22 @@ class ResellerService {
       amount: payout.amount,
       reason: payout.adminNote,
     });
+
+    if (adminUserId) {
+      await AuditService.record({
+        actor: adminUserId,
+        action: 'PAYOUT_REJECTED',
+        entity: 'PayoutRequest',
+        entityId: payout._id,
+        after: {
+          payoutNo: payout.payoutNo,
+          resellerId: payout.reseller,
+          amount: payout.amount,
+          reason: payout.adminNote,
+          status: payout.status,
+        },
+      });
+    }
 
     return payout;
   }

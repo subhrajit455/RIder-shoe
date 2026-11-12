@@ -7,6 +7,7 @@ const { generateSlug } = require('../../core/utils/slug');
 const { generateSku } = require('../../core/utils/sku');
 const { withTransaction } = require('../../core/db/transaction');
 const AppError = require('../../core/errors/appError');
+const AuditService = require('../audit/audit.service');
 
 class ProductService {
   /**
@@ -368,6 +369,49 @@ class ProductService {
 
     product.status = status;
     await product.save();
+    return product.toObject();
+  }
+
+  /**
+   * Toggle reselling status and optional maxResellerMarginPercent for a product
+   */
+  async toggleReselling(id, { resellingEnabled, maxResellerMarginPercent }, adminUser = null) {
+    const product = await Product.findOne({ _id: id, isDeleted: false });
+    if (!product) throw AppError.notFound('Product not found');
+
+    const before = {
+      resellingEnabled: product.resellingEnabled,
+      maxResellerMarginPercent: product.maxResellerMarginPercent,
+    };
+
+    if (typeof resellingEnabled === 'boolean') {
+      product.resellingEnabled = resellingEnabled;
+    }
+
+    if (maxResellerMarginPercent !== undefined) {
+      const marginVal = Number(maxResellerMarginPercent);
+      if (Number.isNaN(marginVal) || marginVal < 0 || marginVal > 100) {
+        throw AppError.badRequest('maxResellerMarginPercent must be a number between 0 and 100');
+      }
+      product.maxResellerMarginPercent = marginVal;
+    }
+
+    await product.save();
+
+    if (adminUser) {
+      await AuditService.record({
+        actor: adminUser,
+        action: 'PRODUCT_RESELLING_UPDATE',
+        entity: 'Product',
+        entityId: product._id,
+        before,
+        after: {
+          resellingEnabled: product.resellingEnabled,
+          maxResellerMarginPercent: product.maxResellerMarginPercent,
+        },
+      });
+    }
+
     return product.toObject();
   }
 

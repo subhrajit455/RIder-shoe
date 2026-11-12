@@ -9,6 +9,7 @@ const {
   createProductSchema,
   updateProductSchema,
   updateStatusSchema,
+  toggleResellingSchema,
   queryProductSchema,
 } = require('./product.validation');
 
@@ -66,6 +67,13 @@ productRouter.patch(
   requirePermission(PERMISSIONS.PRODUCTS_WRITE),
   validate({ body: updateStatusSchema }),
   (req, res, next) => productController.updateStatus(req, res, next)
+);
+
+productRouter.patch(
+  '/:id/resell',
+  requirePermission(PERMISSIONS.PRODUCTS_WRITE),
+  validate({ body: toggleResellingSchema }),
+  (req, res, next) => productController.toggleReselling(req, res, next)
 );
 
 productRouter.post('/:id/duplicate', requirePermission(PERMISSIONS.PRODUCTS_WRITE), (req, res, next) =>

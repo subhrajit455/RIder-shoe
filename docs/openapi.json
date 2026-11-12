@@ -3852,6 +3852,57 @@
         }
       }
     },
+    "/admin/products/{id}/resell": {
+      "patch": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Toggle product reselling capability and maximum margin cap",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "resellingEnabled"
+                ],
+                "properties": {
+                  "resellingEnabled": {
+                    "type": "boolean",
+                    "example": true
+                  },
+                  "maxResellerMarginPercent": {
+                    "type": "number",
+                    "example": 35
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Product reselling settings updated"
+          }
+        }
+      }
+    },
     "/admin/products/{id}/duplicate": {
       "post": {
         "tags": [
@@ -4780,6 +4831,60 @@
         }
       }
     },
+    "/admin/resellers/{id}/kyc": {
+      "patch": {
+        "tags": [
+          "Reselling"
+        ],
+        "summary": "Verify or reject reseller KYC (PAN + Bank/UPI details)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "VERIFIED",
+                      "REJECTED"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "example": "PAN card name does not match bank account holder"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reseller KYC status updated"
+          }
+        }
+      }
+    },
     "/admin/payouts": {
       "get": {
         "tags": [
@@ -5117,6 +5222,105 @@
         "responses": {
           "200": {
             "description": "Reseller report"
+          }
+        }
+      }
+    },
+    "/admin/reports/reseller-margins": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Reseller order-level margins and status breakdown report",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "startDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "AVAILABLE",
+                "CANCELLED",
+                "REVERSED",
+                "OFFLINE"
+              ]
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "default": "json"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Order margins report data or CSV export"
+          }
+        }
+      }
+    },
+    "/admin/reports/reseller-liability": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Reseller platform financial liability and reconciliation report (PLAN §9.8 item 5)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "default": "json"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Platform liability reconciliation summary and breakdown or CSV export"
           }
         }
       }

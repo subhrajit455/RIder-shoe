@@ -226,6 +226,7 @@ app.use(`${env.API_PREFIX}/payments`, paymentRouter);
 app.use(`${env.API_PREFIX}/orders`, orderRouter);
 app.use(`${env.API_PREFIX}/reviews`, reviewRouter);
 app.use(`${env.API_PREFIX}/reseller`, resellerRouter);
+app.use(`${env.API_PREFIX}/resellers`, resellerRouter);
 app.use(`${env.API_PREFIX}/webhooks`, webhookLimiter, shippingWebhookRouter);
 app.use('/', healthRoutes); // Also expose /health at root for orchestrators
 

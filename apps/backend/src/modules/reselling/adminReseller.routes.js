@@ -44,6 +44,12 @@ adminResellerRouter.patch(
   (req, res, next) => adminResellerController.reactivate(req, res, next)
 );
 
+adminResellerRouter.patch(
+  '/:id/kyc',
+  requirePermission(PERMISSIONS.RESELLERS_MANAGE),
+  (req, res, next) => adminResellerController.updateKyc(req, res, next)
+);
+
 adminResellerRouter.post(
   '/:id/wallet/adjust',
   requirePermission(PERMISSIONS.RESELLERS_MANAGE),

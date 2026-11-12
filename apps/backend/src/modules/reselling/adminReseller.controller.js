@@ -35,7 +35,7 @@ class AdminResellerController {
 
   async approve(req, res, next) {
     try {
-      const data = await resellerService.approveReseller(req.params.id);
+      const data = await resellerService.approveReseller(req.params.id, req.user);
       return sendSuccess(res, {
         message: `Reseller approved with code ${data.resellerCode}`,
         data: {
@@ -51,7 +51,7 @@ class AdminResellerController {
 
   async reject(req, res, next) {
     try {
-      const data = await resellerService.rejectReseller(req.params.id, req.body.reason);
+      const data = await resellerService.rejectReseller(req.params.id, req.body.reason, req.user);
       return sendSuccess(res, {
         message: 'Reseller application rejected',
         data,
@@ -63,7 +63,7 @@ class AdminResellerController {
 
   async suspend(req, res, next) {
     try {
-      const data = await resellerService.suspendReseller(req.params.id, req.body.reason);
+      const data = await resellerService.suspendReseller(req.params.id, req.body.reason, req.user);
       return sendSuccess(res, {
         message: 'Reseller suspended and share links deactivated',
         data,
@@ -75,7 +75,7 @@ class AdminResellerController {
 
   async reactivate(req, res, next) {
     try {
-      const data = await resellerService.reactivateReseller(req.params.id);
+      const data = await resellerService.reactivateReseller(req.params.id, req.user);
       return sendSuccess(res, {
         message: 'Reseller reactivated and share links restored',
         data: {
@@ -88,9 +88,21 @@ class AdminResellerController {
     }
   }
 
+  async updateKyc(req, res, next) {
+    try {
+      const data = await resellerService.updateResellerKyc(req.user, req.params.id, req.body);
+      return sendSuccess(res, {
+        message: `Reseller KYC status updated to ${data.kyc.status}`,
+        data,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
   async adjustWallet(req, res, next) {
     try {
-      const data = await resellerService.adjustWallet(req.user._id, req.params.id, req.body);
+      const data = await resellerService.adjustWallet(req.user, req.params.id, req.body);
       return sendSuccess(res, {
         message: 'Wallet adjustment processed successfully',
         data,
@@ -126,7 +138,7 @@ class AdminResellerController {
 
   async approvePayout(req, res, next) {
     try {
-      const data = await resellerService.approvePayout(req.user._id, req.params.id, req.body);
+      const data = await resellerService.approvePayout(req.user, req.params.id, req.body);
       return sendSuccess(res, {
         message: `Payout ${data.payoutNo} approved`,
         data,
@@ -138,7 +150,7 @@ class AdminResellerController {
 
   async markPayoutPaid(req, res, next) {
     try {
-      const data = await resellerService.markPayoutPaid(req.user._id, req.params.id, req.body);
+      const data = await resellerService.markPayoutPaid(req.user, req.params.id, req.body);
       return sendSuccess(res, {
         message: `Payout ${data.payoutNo} marked as paid`,
         data,
@@ -150,7 +162,7 @@ class AdminResellerController {
 
   async rejectPayout(req, res, next) {
     try {
-      const data = await resellerService.rejectPayout(req.user._id, req.params.id, req.body);
+      const data = await resellerService.rejectPayout(req.user, req.params.id, req.body);
       return sendSuccess(res, {
         message: `Payout ${data.payoutNo} rejected`,
         data,

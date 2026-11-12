@@ -17,12 +17,17 @@ function handleReportResponse(res, result, title) {
     });
   }
 
+  const data = {
+    columns: result.columns,
+    rows: result.rows,
+  };
+  if (result.summary) {
+    data.summary = result.summary;
+  }
+
   return sendSuccess(res, {
     message: `${title} retrieved successfully`,
-    data: {
-      columns: result.columns,
-      rows: result.rows,
-    },
+    data,
     meta: { total: result.total },
   });
 }
@@ -88,6 +93,31 @@ class ReportsController {
       const { format } = req.query;
       const result = await reportsService.getCustomersReport({ format });
       return handleReportResponse(res, result, 'Customers report');
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async getResellerMarginsReport(req, res, next) {
+    try {
+      const { startDate, endDate, status, format } = req.query;
+      const result = await reportsService.getResellerMarginsReport({
+        startDate,
+        endDate,
+        status,
+        format,
+      });
+      return handleReportResponse(res, result, 'Reseller margins report');
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async getResellerLiabilityReport(req, res, next) {
+    try {
+      const { format } = req.query;
+      const result = await reportsService.getResellerLiabilityReport({ format });
+      return handleReportResponse(res, result, 'Reseller liability report');
     } catch (err) {
       next(err);
     }

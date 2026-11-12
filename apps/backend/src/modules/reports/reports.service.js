@@ -4,6 +4,8 @@ const inventoryService = require('../inventory/inventory.service');
 const ManualReturn = require('../manualReturns/models/manualReturn.model');
 const Customer = require('../users/models/customer.model');
 const resellerService = require('../reselling/reseller.service');
+const WalletTransaction = require('../reselling/models/walletTransaction.model');
+const PayoutRequest = require('../reselling/models/payoutRequest.model');
 const { toCsv } = require('./reportExporter');
 const { ORDER_STATUS } = require('@younora/shared-constants');
 
@@ -362,6 +364,209 @@ class ReportsService {
     }
 
     return { rows, columns, total: rows.length };
+  }
+
+  /**
+   * Reseller Order Margins Breakdown Report
+   */
+  async getResellerMarginsReport({ startDate, endDate, status, format = 'json' }) {
+    const filter = { 'reselling.isResellerOrder': true };
+    if (startDate || endDate) {
+      filter.createdAt = {};
+      if (startDate) filter.createdAt.$gte = new Date(startDate);
+      if (endDate) filter.createdAt.$lte = new Date(endDate);
+    }
+    if (status) {
+      filter['reselling.marginStatus'] = status;
+    }
+
+    const orders = await Order.find(filter)
+      .populate('reselling.reseller', 'name email phone resellerCode')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const rows = orders.map((o) => {
+      const reseller = o.reselling?.reseller || {};
+      return {
+        orderNo: o.orderNo,
+        date: formatIstDate(o.createdAt),
+        resellerCode: reseller.resellerCode || 'N/A',
+        resellerName: reseller.name || 'N/A',
+        customerName: o.shippingAddress?.fullName || o.customerSnapshot?.name || 'Customer',
+        basePrice: paiseToRupees(o.reselling?.baseAmount || 0),
+        finalPrice: paiseToRupees(
+          o.reselling?.buyerAmount || o.pricing?.grandTotal || o.pricing?.total || 0
+        ),
+        margin: paiseToRupees(o.reselling?.marginTotal || 0),
+        paymentMethod: o.paymentMethod || o.payment?.method || 'N/A',
+        marginStatus: o.reselling?.marginStatus || 'NONE',
+        orderStatus: o.status,
+      };
+    });
+
+    const columns = [
+      { key: 'orderNo', label: 'Order No' },
+      { key: 'date', label: 'Order Date (IST)' },
+      { key: 'resellerCode', label: 'Reseller Code' },
+      { key: 'resellerName', label: 'Reseller Name' },
+      { key: 'customerName', label: 'Customer Name' },
+      { key: 'basePrice', label: 'Base Price (₹)' },
+      { key: 'finalPrice', label: 'Final Price (₹)' },
+      { key: 'margin', label: 'Reseller Margin (₹)' },
+      { key: 'paymentMethod', label: 'Payment Method' },
+      { key: 'marginStatus', label: 'Margin Status' },
+      { key: 'orderStatus', label: 'Order Status' },
+    ];
+
+    if (format === 'csv') {
+      return {
+        isCsv: true,
+        csv: toCsv(rows, columns),
+        filename: `reseller-margins-report-${Date.now()}.csv`,
+      };
+    }
+
+    return { rows, columns, total: rows.length };
+  }
+
+  /**
+   * Reseller Platform Liability & Reconciliation Report (PLAN §9.8 item 5)
+   */
+  async getResellerLiabilityReport({ format = 'json' }) {
+    const orders = await Order.find({
+      'reselling.isResellerOrder': true,
+      status: { $ne: ORDER_STATUS.CANCELLED },
+    }).lean();
+
+    const totalResellerOrders = orders.length;
+    let codOrdersCount = 0;
+    let codDeliveredCount = 0;
+    let codCollectedPaise = 0;
+    let wholesaleRevenuePaise = 0;
+    let totalMarginAccruedPaise = 0;
+
+    for (const o of orders) {
+      wholesaleRevenuePaise += o.reselling?.baseAmount || 0;
+      totalMarginAccruedPaise += o.reselling?.marginTotal || 0;
+      const isCod = o.paymentMethod === 'COD' || o.payment?.method === 'COD';
+      if (isCod) {
+        codOrdersCount += 1;
+        if (o.status === ORDER_STATUS.DELIVERED) {
+          codDeliveredCount += 1;
+          codCollectedPaise +=
+            o.reselling?.buyerAmount || o.pricing?.grandTotal || o.pricing?.total || 0;
+        }
+      }
+    }
+
+    const pendingTxs = await WalletTransaction.aggregate([
+      { $match: { status: 'PENDING' } },
+      { $group: { _id: null, total: { $sum: '$amount' } } },
+    ]);
+    const pendingHoldPaise = pendingTxs[0]?.total || 0;
+
+    const paidPayouts = await PayoutRequest.aggregate([
+      { $match: { status: 'PAID' } },
+      { $group: { _id: null, total: { $sum: '$amount' } } },
+    ]);
+    const totalPaidOutPaise = paidPayouts[0]?.total || 0;
+
+    const reversals = await WalletTransaction.aggregate([
+      { $match: { type: 'EARNING_RETURN' } },
+      { $group: { _id: null, total: { $sum: '$amount' } } },
+    ]);
+    const totalReversedPaise = reversals[0]?.total || 0;
+
+    const activeResellers = await Customer.find({ resellerStatus: { $ne: 'NONE' } })
+      .select('_id')
+      .lean();
+    let totalAvailableBalancePaise = 0;
+    for (const r of activeResellers) {
+      const b = await resellerService.getWalletBalances(r._id);
+      totalAvailableBalancePaise += b.availableBalance;
+    }
+
+    const summary = {
+      totalResellerOrders,
+      codOrdersCount,
+      codDeliveredCount,
+      codCollected: paiseToRupees(codCollectedPaise),
+      wholesaleRevenue: paiseToRupees(wholesaleRevenuePaise),
+      totalMarginAccrued: paiseToRupees(totalMarginAccruedPaise),
+      pendingHold: paiseToRupees(pendingHoldPaise),
+      availableBalance: paiseToRupees(totalAvailableBalancePaise),
+      totalPaidOut: paiseToRupees(totalPaidOutPaise),
+      marginReversals: paiseToRupees(totalReversedPaise),
+    };
+
+    const rows = [
+      {
+        category: 'Order Volume',
+        metric: 'Total Active Reseller Orders',
+        value: totalResellerOrders.toString(),
+      },
+      {
+        category: 'Order Volume',
+        metric: 'Total COD Reseller Orders',
+        value: codOrdersCount.toString(),
+      },
+      {
+        category: 'Order Volume',
+        metric: 'Delivered COD Orders',
+        value: codDeliveredCount.toString(),
+      },
+      {
+        category: 'Collections',
+        metric: 'COD Cash Collected from Customers (Delivered)',
+        value: paiseToRupees(codCollectedPaise),
+      },
+      {
+        category: 'Revenue & Margins',
+        metric: 'Younora Wholesale Revenue Retained',
+        value: paiseToRupees(wholesaleRevenuePaise),
+      },
+      {
+        category: 'Revenue & Margins',
+        metric: 'Gross Reseller Margin Accrued',
+        value: paiseToRupees(totalMarginAccruedPaise),
+      },
+      {
+        category: 'Wallet Liability',
+        metric: 'Pending Margin in Hold Period',
+        value: paiseToRupees(pendingHoldPaise),
+      },
+      {
+        category: 'Wallet Liability',
+        metric: 'Available Margin Withdrawable in Reseller Wallets',
+        value: paiseToRupees(totalAvailableBalancePaise),
+      },
+      {
+        category: 'Disbursements',
+        metric: 'Total Disbursed Payouts (PAID)',
+        value: paiseToRupees(totalPaidOutPaise),
+      },
+      {
+        category: 'Adjustments',
+        metric: 'Clawed Back Margins (Returns)',
+        value: paiseToRupees(totalReversedPaise),
+      },
+    ];
+
+    const columns = [
+      { key: 'category', label: 'Category' },
+      { key: 'metric', label: 'Liability Metric' },
+      { key: 'value', label: 'Amount / Value (₹ or Count)' },
+    ];
+
+    if (format === 'csv') {
+      return {
+        isCsv: true,
+        csv: toCsv(rows, columns),
+        filename: `reseller-liability-report-${Date.now()}.csv`,
+      };
+    }
+
+    return { summary, rows, columns, total: rows.length };
   }
 }
 

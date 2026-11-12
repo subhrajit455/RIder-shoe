@@ -30,6 +30,14 @@ reportsRouter.get('/reselling', requireReports, (req, res, next) =>
   reportsController.getResellingReport(req, res, next)
 );
 
+reportsRouter.get('/reseller-margins', requireReports, (req, res, next) =>
+  reportsController.getResellerMarginsReport(req, res, next)
+);
+
+reportsRouter.get('/reseller-liability', requireReports, (req, res, next) =>
+  reportsController.getResellerLiabilityReport(req, res, next)
+);
+
 reportsRouter.get('/customers', requireReports, (req, res, next) =>
   reportsController.getCustomersReport(req, res, next)
 );

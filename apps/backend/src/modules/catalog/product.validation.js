@@ -146,6 +146,11 @@ const updateStatusSchema = z.object({
   status: z.enum(Object.values(PRODUCT_STATUS)),
 });
 
+const toggleResellingSchema = z.object({
+  resellingEnabled: z.boolean(),
+  maxResellerMarginPercent: z.number().min(0).max(100).optional(),
+});
+
 const queryProductSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
@@ -170,6 +175,7 @@ module.exports = {
   createProductSchema,
   updateProductSchema,
   updateStatusSchema,
+  toggleResellingSchema,
   queryProductSchema,
 };
 

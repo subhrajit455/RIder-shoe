@@ -75,6 +75,18 @@ class ProductController {
     }
   }
 
+  async toggleReselling(req, res, next) {
+    try {
+      const data = await productService.toggleReselling(req.params.id, req.body, req.user);
+      return sendSuccess(res, {
+        message: `Product reselling ${data.resellingEnabled ? 'enabled' : 'disabled'} successfully`,
+        data,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
   async duplicateProduct(req, res, next) {
     try {
       const data = await productService.duplicateProduct(req.params.id);

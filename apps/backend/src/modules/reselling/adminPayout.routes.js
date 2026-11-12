@@ -26,13 +26,31 @@ adminPayoutRouter.post(
   (req, res, next) => adminResellerController.approvePayout(req, res, next)
 );
 
+adminPayoutRouter.patch(
+  '/:id/approve',
+  requirePermission(PERMISSIONS.PAYOUTS_MANAGE),
+  (req, res, next) => adminResellerController.approvePayout(req, res, next)
+);
+
 adminPayoutRouter.post(
   '/:id/mark-paid',
   requirePermission(PERMISSIONS.PAYOUTS_MANAGE),
   (req, res, next) => adminResellerController.markPayoutPaid(req, res, next)
 );
 
+adminPayoutRouter.patch(
+  '/:id/mark-paid',
+  requirePermission(PERMISSIONS.PAYOUTS_MANAGE),
+  (req, res, next) => adminResellerController.markPayoutPaid(req, res, next)
+);
+
 adminPayoutRouter.post(
+  '/:id/reject',
+  requirePermission(PERMISSIONS.PAYOUTS_MANAGE),
+  (req, res, next) => adminResellerController.rejectPayout(req, res, next)
+);
+
+adminPayoutRouter.patch(
   '/:id/reject',
   requirePermission(PERMISSIONS.PAYOUTS_MANAGE),
   (req, res, next) => adminResellerController.rejectPayout(req, res, next)
