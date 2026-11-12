@@ -17,6 +17,9 @@ import {
   Palette,
   LogOut,
   X,
+  PlusCircle,
+  SlidersHorizontal,
+  AlertTriangle,
 } from 'lucide-react';
 import { cn } from '@younora/shared-ui';
 
@@ -60,6 +63,30 @@ export function Sidebar({ isOpen, onClose }) {
           label: 'Batch Lineage',
           path: '/inventory/batches',
           icon: Layers,
+          permission: PERMISSIONS.INVENTORY_READ,
+        },
+        {
+          label: 'Receive Stock',
+          path: '/inventory/receive',
+          icon: PlusCircle,
+          permission: PERMISSIONS.INVENTORY_WRITE,
+        },
+        {
+          label: 'Stock Adjustments',
+          path: '/inventory/adjustments',
+          icon: SlidersHorizontal,
+          permission: PERMISSIONS.INVENTORY_WRITE,
+        },
+        {
+          label: 'Movement Ledger',
+          path: '/inventory/movements',
+          icon: History,
+          permission: PERMISSIONS.INVENTORY_READ,
+        },
+        {
+          label: 'Low Stock Alerts',
+          path: '/inventory/low-stock',
+          icon: AlertTriangle,
           permission: PERMISSIONS.INVENTORY_READ,
         },
       ],

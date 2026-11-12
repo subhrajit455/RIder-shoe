@@ -19,4 +19,6 @@
 | F0 | Design System & Monorepo Frontend Setup | `fe-v0.0.0` | ✅ Done | [`docs/phases/F0-signoff.md`](./F0-signoff.md) |
 | F1 | CRM Shell, Auth & Permissions | `fe-v0.1.0` | ✅ Done | [`docs/phases/F1-signoff.md`](./F1-signoff.md) |
 | F2 | CRM Catalog & Variant Matrix | `fe-v0.2.0` | ✅ Done | [`docs/phases/F2-signoff.md`](./F2-signoff.md) |
+| F3 | CRM Inventory & Batches | `fe-v0.3.0` | ✅ Done | [`docs/phases/F3-signoff.md`](./F3-signoff.md) |
+| F4 | CRM Orders, Shipping & Payments | `fe-v0.4.0` | ⏳ Up Next | [`docs/phases/F4-signoff.md`](./F4-signoff.md) |
 

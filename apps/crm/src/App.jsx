@@ -18,6 +18,12 @@ import { DesignShowcase } from './pages/DesignShowcase';
 import { ProductListPage } from './pages/catalog/ProductListPage';
 import { ProductFormPage } from './pages/catalog/ProductFormPage';
 import { TaxonomyPage } from './pages/catalog/TaxonomyPage';
+import { BatchListPage } from './pages/inventory/BatchListPage';
+import { BatchDetailPage } from './pages/inventory/BatchDetailPage';
+import { ReceiveStockPage } from './pages/inventory/ReceiveStockPage';
+import { StockAdjustmentsPage } from './pages/inventory/StockAdjustmentsPage';
+import { MovementLedgerPage } from './pages/inventory/MovementLedgerPage';
+import { LowStockPage } from './pages/inventory/LowStockPage';
 import { NotFound } from './pages/NotFound';
 
 const queryClient = new QueryClient({
@@ -92,6 +98,56 @@ export function App() {
                   element={
                     <PermissionGuard permission={PERMISSIONS.CATEGORIES_MANAGE}>
                       <TaxonomyPage />
+                    </PermissionGuard>
+                  }
+                />
+
+                {/* Inventory & FIFO Routes */}
+                <Route
+                  path="inventory/batches"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.INVENTORY_READ}>
+                      <BatchListPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="inventory/batches/:id"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.INVENTORY_READ}>
+                      <BatchDetailPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="inventory/receive"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.INVENTORY_WRITE}>
+                      <ReceiveStockPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="inventory/adjustments"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.INVENTORY_WRITE}>
+                      <StockAdjustmentsPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="inventory/movements"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.INVENTORY_READ}>
+                      <MovementLedgerPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="inventory/low-stock"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.INVENTORY_READ}>
+                      <LowStockPage />
                     </PermissionGuard>
                   }
                 />

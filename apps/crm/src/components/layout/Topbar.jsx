@@ -12,10 +12,14 @@ import {
   ChevronDown,
 } from 'lucide-react';
 
+import { GlobalBatchSearchModal } from '../inventory/GlobalBatchSearchModal';
+
 export function Topbar({ onToggleSidebar }) {
   const { user, isSuperAdmin, logout } = useAuth();
   const [batchQuery, setBatchQuery] = useState('');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
+  const [activeBatchSearch, setActiveBatchSearch] = useState('');
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
 
@@ -32,7 +36,8 @@ export function Topbar({ onToggleSidebar }) {
 
   const handleBatchSearch = (e) => {
     if (e.key === 'Enter' && batchQuery.trim()) {
-      navigate(`/inventory/batches?search=${encodeURIComponent(batchQuery.trim())}`);
+      setActiveBatchSearch(batchQuery.trim());
+      setIsBatchModalOpen(true);
       setBatchQuery('');
     }
   };
@@ -164,6 +169,15 @@ export function Topbar({ onToggleSidebar }) {
           ) : null}
         </div>
       </div>
+
+      {/* Global Batch Search Modal */}
+      {isBatchModalOpen && (
+        <GlobalBatchSearchModal
+          isOpen={isBatchModalOpen}
+          onClose={() => setIsBatchModalOpen(false)}
+          initialQuery={activeBatchSearch}
+        />
+      )}
     </header>
   );
 }
