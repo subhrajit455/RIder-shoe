@@ -30,6 +30,7 @@ class SettingsService {
         codMaxOrder: s.payments.codMaxOrder,
         codFee: s.payments.codFee,
         codBlockedPincodes: s.payments.codBlockedPincodes,
+        prepaidDiscount: s.payments.prepaidDiscount || { enabled: false, percent: 0, maxPaise: null },
       },
       shipping: {
         freeShippingAbove: s.shipping.freeShippingAbove,
@@ -43,7 +44,8 @@ class SettingsService {
         pricesInclusiveOfTax: s.tax.pricesInclusiveOfTax,
       },
       reselling: {
-        enabled: s.reselling.enabled,
+        enabled: Boolean(s.reselling?.enabled),
+        senderNameEnabled: Boolean(s.reselling?.senderNameEnabled),
       },
     };
   }

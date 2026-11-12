@@ -90,6 +90,32 @@ const customerSchema = new mongoose.Schema(
       trim: true,
       default: null,
     },
+    senderName: {
+      type: String,
+      trim: true,
+      default: null,
+    },
+    kyc: {
+      panNumber: {
+        type: String,
+        trim: true,
+        uppercase: true,
+        default: null,
+      },
+      status: {
+        type: String,
+        enum: ['NOT_SUBMITTED', 'PENDING', 'VERIFIED', 'REJECTED'],
+        default: 'NOT_SUBMITTED',
+      },
+      submittedAt: { type: Date, default: null },
+      verifiedAt: { type: Date, default: null },
+      rejectedReason: { type: String, trim: true, default: null },
+    },
+    resellerStats: {
+      totalOrders: { type: Number, default: 0 },
+      deliveredOrders: { type: Number, default: 0 },
+      lifetimeMarginPaise: { type: Number, default: 0 },
+    },
     payoutDetails: {
       type: mongoose.Schema.Types.Mixed,
       default: {},

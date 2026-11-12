@@ -228,6 +228,7 @@ const productSchema = new mongoose.Schema(
     resellingEnabled: {
       type: Boolean,
       default: true,
+      index: true,
     },
     maxResellerMarginPercent: {
       type: Number,

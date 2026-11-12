@@ -24,6 +24,11 @@ const settingsSchema = new mongoose.Schema(
       codMaxOrder: { type: Number, default: 5000000 }, // in integer paise (₹50,000)
       codFee: { type: Number, default: 15000 }, // in integer paise (₹150)
       codBlockedPincodes: { type: [String], default: [] },
+      prepaidDiscount: {
+        enabled: { type: Boolean, default: false },
+        percent: { type: Number, default: 0 },
+        maxPaise: { type: Number, default: null }, // in integer paise
+      },
     },
     shipping: {
       freeShippingAbove: { type: Number, default: 500000 }, // in integer paise (₹5,000)
@@ -48,7 +53,14 @@ const settingsSchema = new mongoose.Schema(
       termsText: { type: String, default: 'Subject to Delhi jurisdiction. Handcrafted luxury garments.' },
     },
     reselling: {
-      enabled: { type: Boolean, default: true },
+      enabled: { type: Boolean, default: false },
+      invoiceMode: {
+        type: String,
+        enum: ['FINAL_PRICE', 'BASE_PRICE'],
+        default: 'FINAL_PRICE',
+      },
+      senderNameEnabled: { type: Boolean, default: false },
+      dailyOrderCap: { type: Number, default: 30 },
       marginLimitsByCategory: {
         type: Map,
         of: new mongoose.Schema(
@@ -64,8 +76,8 @@ const settingsSchema = new mongoose.Schema(
       defaultMaxMarginPercent: { type: Number, default: 40 },
       priceMayExceedMrp: { type: Boolean, default: false },
       couponsAllowedOnResellerOrders: { type: Boolean, default: false },
-      holdDays: { type: Number, default: 7 },
-      minPayout: { type: Number, default: 100000 }, // in integer paise (₹1,000)
+      holdDays: { type: Number, default: 10 },
+      minPayout: { type: Number, default: 50000 }, // in integer paise (₹500)
       hiddenFields: {
         type: Map,
         of: Boolean,

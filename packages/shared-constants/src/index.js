@@ -109,10 +109,17 @@ const EVENT_NAMES = Object.freeze({
   REVIEW_CREATED: 'review.created',
   RESELLER_APPLIED: 'reseller.applied',
   RESELLER_APPROVED: 'reseller.approved',
+  RESELLER_ACTIVATED: 'reseller.activated',
   RESELLER_ORDER_PLACED: 'reseller.order.placed',
+  RESELLER_MARGIN_PENDING: 'reseller.margin.pending',
   RESELLER_EARNING_AVAILABLE: 'reseller.earning.available',
+  RESELLER_MARGIN_REVERSED: 'reseller.margin.reversed',
   PAYOUT_REQUESTED: 'payout.requested',
+  PAYOUT_APPROVED: 'payout.approved',
+  PAYOUT_REJECTED: 'payout.rejected',
   PAYOUT_PAID: 'payout.paid',
+  RESELLER_KYC_VERIFIED: 'reseller.kyc.verified',
+  RESELLER_KYC_REJECTED: 'reseller.kyc.rejected',
   MANUAL_RETURN_RECORDED: 'manual_return.recorded',
 });
 
@@ -258,6 +265,7 @@ const WALLET_TRANSACTION_STATUS = Object.freeze({
 
 const PAYOUT_STATUS = Object.freeze({
   REQUESTED: 'REQUESTED',
+  APPROVED: 'APPROVED',
   PAID: 'PAID',
   REJECTED: 'REJECTED',
 });

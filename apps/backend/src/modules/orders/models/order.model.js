@@ -55,6 +55,7 @@ const orderItemSchema = new mongoose.Schema(
     baseSellingPrice: { type: Number, required: true }, // in integer paise
     marginPerUnit: { type: Number, default: 0 }, // in integer paise
     sellingPrice: { type: Number, required: true }, // base + margin, what buyer pays
+    resalePrice: { type: Number, default: null }, // in integer paise (for customer-facing invoice in reselling orders)
     qty: { type: Number, required: true, min: 1 },
     discount: { type: Number, default: 0 }, // pro-rated coupon discount in integer paise
     taxableValue: { type: Number, required: true }, // in integer paise
@@ -156,6 +157,10 @@ const orderSchema = new mongoose.Schema(
       },
       shippingFee: { type: Number, default: 0 },
       codFee: { type: Number, default: 0 },
+      prepaidDiscount: { type: Number, default: 0 },
+      finalPrice: { type: Number, default: null },
+      payableNow: { type: Number, default: null },
+      codCollectAmount: { type: Number, default: null },
       roundOff: { type: Number, default: 0 },
       grandTotal: { type: Number, required: true }, // in integer paise
     },
@@ -211,6 +216,13 @@ const orderSchema = new mongoose.Schema(
       baseAmount: { type: Number, default: 0 },
       marginTotal: { type: Number, default: 0 },
       buyerAmount: { type: Number, default: 0 },
+      marginStatus: {
+        type: String,
+        enum: ['NONE', 'PENDING', 'AVAILABLE', 'CANCELLED', 'REVERSED', 'OFFLINE'],
+        default: 'NONE',
+        index: true,
+      },
+      holdUntil: { type: Date, default: null },
     },
     invoices: [
       {

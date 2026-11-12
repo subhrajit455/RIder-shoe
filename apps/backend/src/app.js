@@ -132,7 +132,7 @@ const limiter = rateLimit({
     next(new AppError(429, ERROR_CODES.RATE_LIMIT_EXCEEDED, 'Too many requests, please try again later'));
   },
 });
-app.use(limiter);
+// app.use(limiter);
 
 // Body and cookie parsing
 app.use(
