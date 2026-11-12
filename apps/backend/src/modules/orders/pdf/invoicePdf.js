@@ -131,7 +131,11 @@ function generateResellingInvoicePdf(order, invoice, storeSettings = {}) {
       doc.on('error', reject);
 
       // Header
-      doc.fontSize(18).text(storeSettings.store?.name || 'YOUNORA LUXURY ATELIER', { align: 'left' });
+      const brandHeader =
+        storeSettings.reselling?.senderNameEnabled && order.reselling?.senderName
+          ? order.reselling.senderName
+          : storeSettings.store?.name || 'YOUNORA LUXURY ATELIER';
+      doc.fontSize(18).text(brandHeader, { align: 'left' });
       doc.fontSize(9).fillColor('#666666').text('Premium Designer Collections');
       doc.moveDown(1);
 
@@ -165,12 +169,15 @@ function generateResellingInvoicePdf(order, invoice, storeSettings = {}) {
       let currentY = tableTop + 20;
 
       for (const item of order.items) {
+        const itemPrice = item.resalePrice || item.sellingPrice;
+        const itemLineTotal = itemPrice * item.qty;
+
         doc.fontSize(9).fillColor('#333333');
         doc.text(item.name, 40, currentY, { width: 240 });
         doc.text(item.size, 290, currentY);
         doc.text(String(item.qty), 350, currentY);
-        doc.text(formatPaise(item.sellingPrice), 400, currentY);
-        doc.text(formatPaise(item.lineTotal), 490, currentY, { align: 'right', width: 65 });
+        doc.text(formatPaise(itemPrice), 400, currentY);
+        doc.text(formatPaise(itemLineTotal), 490, currentY, { align: 'right', width: 65 });
 
         currentY += 20;
       }
@@ -179,25 +186,25 @@ function generateResellingInvoicePdf(order, invoice, storeSettings = {}) {
       currentY += 12;
 
       // Summary
+      const totals = invoice.totals || {};
+      const grandTotalPaise =
+        order.pricing.finalPrice || totals.grandTotal || order.pricing.grandTotal;
+
       doc.fontSize(9).fillColor('#333333');
-      doc.text(`Items Total: ${formatPaise(order.pricing.itemsTotal)}`, 350, currentY, { align: 'right', width: 205 });
+      doc.text(`Items Total: ${formatPaise(grandTotalPaise)}`, 350, currentY, { align: 'right', width: 205 });
       currentY += 14;
 
-      if (order.pricing.shippingFee > 0) {
-        doc.text(`Shipping: ${formatPaise(order.pricing.shippingFee)}`, 350, currentY, { align: 'right', width: 205 });
+      if (totals.taxableAmount > 0) {
+        doc.text(`Taxable Value: ${formatPaise(totals.taxableAmount)}`, 350, currentY, { align: 'right', width: 205 });
         currentY += 14;
       }
-      if (order.pricing.codFee > 0) {
-        doc.text(`COD Fee: ${formatPaise(order.pricing.codFee)}`, 350, currentY, { align: 'right', width: 205 });
-        currentY += 14;
-      }
-      if (order.pricing.discount > 0) {
-        doc.text(`Discount: -${formatPaise(order.pricing.discount)}`, 350, currentY, { align: 'right', width: 205 });
+      if (totals.totalGst > 0) {
+        doc.text(`GST Included: ${formatPaise(totals.totalGst)}`, 350, currentY, { align: 'right', width: 205 });
         currentY += 14;
       }
 
       doc.fontSize(11).fillColor('#000000');
-      doc.text(`Amount Payable: ${formatPaise(order.pricing.grandTotal)}`, 350, currentY, { align: 'right', width: 205 });
+      doc.text(`Amount Payable: ${formatPaise(grandTotalPaise)}`, 350, currentY, { align: 'right', width: 205 });
 
       doc.moveDown(3);
       doc.fontSize(8).fillColor('#777777').text('Thank you for choosing Younora. For manual inquiries or returns, please contact customer concierge.', 40, doc.y, { align: 'center' });
@@ -238,7 +245,11 @@ function generatePackingSlipPdf(order, _storeSettings = {}) {
       doc.fontSize(9).fillColor('#333333')
         .text(`Payment Method: ${order.payment.method}`)
         .text(`Payment Status: ${order.payment.status}`)
-        .text(order.payment.method === 'COD' ? `COD TO COLLECT: ${formatPaise(order.pricing.grandTotal)}` : 'PREPAID ORDER');
+        .text(
+          order.payment.method === 'COD'
+            ? `COD TO COLLECT: ${formatPaise(order.pricing.codCollectAmount || order.pricing.grandTotal)}`
+            : 'PREPAID ORDER'
+        );
 
       doc.moveDown(2);
 

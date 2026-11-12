@@ -1,4 +1,5 @@
 const Invoice = require('./models/invoice.model');
+const Settings = require('../settings/models/settings.model');
 const { generateInvoiceNo } = require('../../core/utils/counters');
 const { INVOICE_TYPE } = require('@younora/shared-constants');
 const logger = require('../../core/logger');
@@ -65,6 +66,63 @@ class InvoiceService {
       }).session(session || null);
 
       if (!existingReselling) {
+        const settings = await Settings.getSettings();
+        const invoiceMode = settings.reselling?.invoiceMode || 'FINAL_PRICE';
+
+        let resellingTotals;
+        if (invoiceMode === 'FINAL_PRICE' && order.pricing.finalPrice) {
+          const isIntraState = order.pricing.gstTotal?.isIntraState ?? true;
+          let calculatedTaxable = 0;
+          let calculatedGst = 0;
+
+          for (const item of order.items) {
+            const unitPrice = item.resalePrice || item.sellingPrice;
+            const lineTotal = unitPrice * item.qty;
+            const gstRate = item.gstPercent || 12;
+            const lineTaxable = Math.round(lineTotal / (1 + gstRate / 100));
+            const lineGst = lineTotal - lineTaxable;
+
+            calculatedTaxable += lineTaxable;
+            calculatedGst += lineGst;
+          }
+
+          let cgst = 0;
+          let sgst = 0;
+          let igst = 0;
+
+          if (isIntraState) {
+            cgst = Math.floor(calculatedGst / 2);
+            sgst = calculatedGst - cgst;
+          } else {
+            igst = calculatedGst;
+          }
+
+          resellingTotals = {
+            taxableAmount: calculatedTaxable,
+            cgst,
+            sgst,
+            igst,
+            totalGst: calculatedGst,
+            shippingFee: 0,
+            codFee: 0,
+            discount: 0,
+            grandTotal: order.pricing.finalPrice,
+          };
+        } else {
+          // BASE_PRICE mode: customer invoice shows base items total
+          resellingTotals = {
+            taxableAmount: order.pricing.taxableAmount,
+            cgst: order.pricing.gstTotal.cgst,
+            sgst: order.pricing.gstTotal.sgst,
+            igst: order.pricing.gstTotal.igst,
+            totalGst: order.pricing.gstTotal.total,
+            shippingFee: order.pricing.shippingFee,
+            codFee: order.pricing.codFee,
+            discount: order.pricing.discount,
+            grandTotal: order.pricing.grandTotal,
+          };
+        }
+
         const resellingNumber = await generateInvoiceNo(INVOICE_TYPE.RESELLING, undefined, session);
         const resellingInvoice = new Invoice({
           order: order._id,
@@ -83,17 +141,7 @@ class InvoiceService {
             stateCode: order.shippingAddress.stateCode || '07',
             pincode: order.shippingAddress.pincode,
           },
-          totals: {
-            taxableAmount: order.pricing.taxableAmount,
-            cgst: order.pricing.gstTotal.cgst,
-            sgst: order.pricing.gstTotal.sgst,
-            igst: order.pricing.gstTotal.igst,
-            totalGst: order.pricing.gstTotal.total,
-            shippingFee: order.pricing.shippingFee,
-            codFee: order.pricing.codFee,
-            discount: order.pricing.discount,
-            grandTotal: order.pricing.grandTotal,
-          },
+          totals: resellingTotals,
         });
 
         await resellingInvoice.save({ session });

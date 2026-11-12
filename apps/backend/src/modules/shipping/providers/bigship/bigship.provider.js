@@ -130,7 +130,7 @@ class BigshipProvider extends ShippingProviderInterface {
         name: item.name,
         sku: item.sku,
         units: item.qty,
-        selling_price: Math.round(item.sellingPrice / 100),
+        selling_price: Math.round((item.resalePrice || item.sellingPrice) / 100),
       })),
       payment_type: order.payment.method === 'COD' ? 'COD' : 'PREPAID',
       collectable_amount: order.payment.method === 'COD' ? Math.round(codAmount / 100) : 0,

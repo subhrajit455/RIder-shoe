@@ -14,6 +14,18 @@ adminPayoutRouter.get(
   (req, res, next) => adminResellerController.listPayouts(req, res, next)
 );
 
+adminPayoutRouter.get(
+  '/export',
+  requirePermission(PERMISSIONS.PAYOUTS_MANAGE),
+  (req, res, next) => adminResellerController.exportPayoutsCsv(req, res, next)
+);
+
+adminPayoutRouter.post(
+  '/:id/approve',
+  requirePermission(PERMISSIONS.PAYOUTS_MANAGE),
+  (req, res, next) => adminResellerController.approvePayout(req, res, next)
+);
+
 adminPayoutRouter.post(
   '/:id/mark-paid',
   requirePermission(PERMISSIONS.PAYOUTS_MANAGE),

@@ -18,6 +18,7 @@ const {
   ORDER_ITEM_STATUS,
   PRODUCT_STATUS,
   EVENT_NAMES,
+  WALLET_TRANSACTION_STATUS,
 } = require('@younora/shared-constants');
 
 // Allowed state transitions per docs/PLAN.md §6.6
@@ -348,6 +349,29 @@ class OrderService {
       } catch (refundErr) {
         logger.error({ err: refundErr.message, orderNo: order.orderNo }, 'Automated refund failed on cancellation');
       }
+    }
+
+    // 3. Cancel reseller margin if applicable
+    if (order.reselling?.isResellerOrder) {
+      order.reselling.marginStatus = 'CANCELLED';
+      await Order.findByIdAndUpdate(order._id, {
+        'reselling.marginStatus': 'CANCELLED',
+      }).catch(() => {});
+      const WalletTransaction = require('../reselling/models/walletTransaction.model');
+      await WalletTransaction.updateMany(
+        {
+          order: order._id,
+          status: WALLET_TRANSACTION_STATUS.PENDING,
+        },
+        {
+          $set: {
+            status: WALLET_TRANSACTION_STATUS.REVERSED,
+            note: 'Reversed due to order cancellation',
+          },
+        }
+      ).catch((err) => {
+        logger.error({ err: err.message, orderNo: order.orderNo }, 'Failed to reverse reseller margin on order cancel');
+      });
     }
   }
 

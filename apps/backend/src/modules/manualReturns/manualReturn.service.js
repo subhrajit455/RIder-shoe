@@ -1,7 +1,6 @@
 const ManualReturn = require('./models/manualReturn.model');
 const Order = require('../orders/models/order.model');
 const Payment = require('../payments/models/payment.model');
-const WalletTransaction = require('../reselling/models/walletTransaction.model');
 const fifoService = require('../inventory/fifo.service');
 const razorpayService = require('../payments/razorpay.service');
 const AuditService = require('../audit/audit.service');
@@ -15,8 +14,6 @@ const {
   ORDER_STATUS,
   ORDER_ITEM_STATUS,
   PAYMENT_STATUS,
-  WALLET_TRANSACTION_TYPE,
-  WALLET_TRANSACTION_STATUS,
   EVENT_NAMES,
   MANUAL_RETURN_STATUS,
 } = require('@younora/shared-constants');
@@ -143,7 +140,6 @@ class ManualReturnService {
 
     // 5. Restock / Damage Ledger updates & Order items status update
     const returnItemDocs = [];
-    let totalMarginToReverse = 0;
 
     for (const prorationItem of proration.itemsProrated) {
       const { orderItem, returnQty, itemRefundAmount } = prorationItem;
@@ -184,73 +180,16 @@ class ManualReturnService {
         itemRefundAmount,
         restocked: condition === CONDITION.RESELLABLE,
       });
-
-      if (order.reselling?.isResellerOrder && (orderItem.marginPerUnit || 0) > 0) {
-        totalMarginToReverse += orderItem.marginPerUnit * returnQty;
-      }
     }
 
     // 6. Reseller Wallet Reversal (§9.4, §10)
-    let resellerReversalDoc = {
-      isResellerOrder: Boolean(order.reselling?.isResellerOrder),
-      reseller: order.reselling?.reseller || null,
-      amountReversed: 0,
-      transactionId: null,
-    };
-
-    if (order.reselling?.isResellerOrder && totalMarginToReverse > 0 && order.reselling?.reseller) {
-      const resellerId = order.reselling.reseller;
-
-      // Look for pending transaction for this order
-      const pendingEarning = await WalletTransaction.findOne({
-        reseller: resellerId,
-        order: order._id,
-        type: WALLET_TRANSACTION_TYPE.EARNING,
-        status: WALLET_TRANSACTION_STATUS.PENDING,
-      });
-
-      if (pendingEarning) {
-        if (pendingEarning.amount <= totalMarginToReverse) {
-          pendingEarning.status = WALLET_TRANSACTION_STATUS.REVERSED;
-          pendingEarning.note += ` (Reversed via return ${returnNo})`;
-          await pendingEarning.save();
-          resellerReversalDoc.transactionId = pendingEarning._id;
-          resellerReversalDoc.amountReversed = pendingEarning.amount;
-        } else {
-          // Partial reversal of pending earning
-          pendingEarning.amount -= totalMarginToReverse;
-          pendingEarning.note += ` (Adjusted for return ${returnNo} -₹${totalMarginToReverse / 100})`;
-          await pendingEarning.save();
-
-          const revTx = await WalletTransaction.create({
-            reseller: resellerId,
-            type: WALLET_TRANSACTION_TYPE.EARNING_RETURN,
-            amount: totalMarginToReverse,
-            status: WALLET_TRANSACTION_STATUS.REVERSED,
-            order: order._id,
-            note: `Partial pending commission reversal (${returnNo})`,
-            idempotencyKey: `return-rev-${returnNo}`,
-            actor: adminUser?._id,
-          });
-          resellerReversalDoc.transactionId = revTx._id;
-          resellerReversalDoc.amountReversed = totalMarginToReverse;
-        }
-      } else {
-        // Commission was already AVAILABLE or PAID: create debit transaction EARNING_RETURN
-        const revTx = await WalletTransaction.create({
-          reseller: resellerId,
-          type: WALLET_TRANSACTION_TYPE.EARNING_RETURN,
-          amount: totalMarginToReverse,
-          status: WALLET_TRANSACTION_STATUS.AVAILABLE,
-          order: order._id,
-          note: `Commission reversed for return ${returnNo} (${order.orderNo})`,
-          idempotencyKey: `return-rev-${returnNo}`,
-          actor: adminUser?._id,
-        });
-        resellerReversalDoc.transactionId = revTx._id;
-        resellerReversalDoc.amountReversed = totalMarginToReverse;
-      }
-    }
+    const resellerService = require('../reselling/reseller.service');
+    const resellerReversalDoc = await resellerService.reverseMargin(
+      order,
+      returnItemsInput,
+      returnNo,
+      adminUser
+    );
 
     // 7. Save Order updates and audit history
     order.statusHistory.push({

@@ -68,7 +68,165 @@ function serializeResellingProductView(product, variants, marginPerUnit, reselle
   };
 }
 
+/**
+ * Serializes an order for end-customer viewing (parcel, invoice, tracking, notifications).
+ * Strictly guarantees ZERO leak of reseller margin, wholesale base amount, reseller identity, or batch lineage.
+ * @param {Object} order - Order document or lean object
+ * @returns {Object} Public-safe buyer order view
+ */
+function serializeOrderForCustomer(order) {
+  if (!order) return null;
+  const raw = typeof order.toObject === 'function' ? order.toObject() : { ...order };
+  const isReseller = Boolean(raw.reselling?.isResellerOrder);
+
+  const safeItems = (raw.items || []).map((item) => {
+    const displayPrice = isReseller ? (item.resalePrice || item.sellingPrice) : item.sellingPrice;
+    const lineTotal = displayPrice * (item.qty || 1);
+
+    return {
+      product: item.product,
+      variant: item.variant,
+      name: item.name,
+      sku: item.sku,
+      color: item.color,
+      size: item.size,
+      image: item.image,
+      qty: item.qty,
+      sellingPrice: displayPrice,
+      lineTotal,
+      itemStatus: item.itemStatus,
+    };
+  });
+
+  const displayTotal = isReseller
+    ? (raw.pricing?.finalPrice || raw.pricing?.grandTotal || 0)
+    : (raw.pricing?.grandTotal || 0);
+
+  return {
+    _id: raw._id,
+    orderNo: raw.orderNo,
+    createdAt: raw.createdAt,
+    status: raw.status,
+    shippingAddress: raw.shippingAddress,
+    paymentMethod: raw.payment?.method,
+    paymentStatus: raw.payment?.status,
+    items: safeItems,
+    pricing: {
+      itemsTotal: displayTotal,
+      shippingFee: isReseller ? 0 : (raw.pricing?.shippingFee || 0),
+      codFee: isReseller ? 0 : (raw.pricing?.codFee || 0),
+      discount: isReseller ? 0 : (raw.pricing?.discount || 0),
+      grandTotal: displayTotal,
+      codCollectAmount: isReseller
+        ? (raw.pricing?.codCollectAmount || displayTotal)
+        : (raw.pricing?.codCollectAmount || displayTotal),
+    },
+  };
+}
+
+/**
+ * Serializes an order for the owning reseller's portal.
+ * Exposes wholesale cost, customer final price, and derived margin; strips internal batch numbers.
+ * @param {Object} order - Order document or lean object
+ * @returns {Object} Reseller order view
+ */
+function serializeOrderForReseller(order) {
+  if (!order) return null;
+  const raw = typeof order.toObject === 'function' ? order.toObject() : { ...order };
+
+  const safeItems = (raw.items || []).map((item) => ({
+    product: item.product,
+    variant: item.variant,
+    name: item.name,
+    sku: item.sku,
+    color: item.color,
+    size: item.size,
+    image: item.image,
+    qty: item.qty,
+    baseSellingPrice: item.baseSellingPrice || item.sellingPrice,
+    resalePrice: item.resalePrice || item.sellingPrice,
+    marginPerUnit: item.marginPerUnit || 0,
+    lineTotal: (item.resalePrice || item.sellingPrice) * (item.qty || 1),
+    itemStatus: item.itemStatus,
+  }));
+
+  return {
+    _id: raw._id,
+    orderNo: raw.orderNo,
+    createdAt: raw.createdAt,
+    status: raw.status,
+    shippingAddress: raw.shippingAddress,
+    paymentMethod: raw.payment?.method,
+    paymentStatus: raw.payment?.status,
+    items: safeItems,
+    pricing: {
+      orderTotal: raw.pricing?.grandTotal,
+      payableNow: raw.pricing?.payableNow,
+      finalPrice: raw.pricing?.finalPrice,
+      codCollectAmount: raw.pricing?.codCollectAmount,
+      prepaidDiscount: raw.pricing?.prepaidDiscount || 0,
+    },
+    reselling: {
+      isResellerOrder: true,
+      marginTotal: raw.reselling?.marginTotal || 0,
+      buyerAmount: raw.reselling?.buyerAmount || raw.pricing?.finalPrice || 0,
+      marginStatus: raw.reselling?.marginStatus || 'NONE',
+      holdUntil: raw.reselling?.holdUntil || null,
+    },
+  };
+}
+
+/**
+ * Serializes an order for CRM staff viewing based on RBAC permissions.
+ * Gated by 'resellers.view-sensitive' and 'inventory.view-cost'.
+ * @param {Object} order - Order document or lean object
+ * @param {Object} [staffUser] - Staff user object
+ * @returns {Object} Staff order view
+ */
+function serializeOrderForStaff(order, staffUser = null) {
+  if (!order) return null;
+  const raw = typeof order.toObject === 'function' ? order.toObject() : { ...order };
+  const isSuperAdmin = staffUser?.role === 'SUPER_ADMIN';
+  const permissions = staffUser?.permissions || [];
+  const canViewSensitive = isSuperAdmin || permissions.includes('resellers.view-sensitive');
+  const canViewCost = isSuperAdmin || permissions.includes('inventory.view-cost');
+
+  const isResellerOrder = Boolean(raw.reselling?.isResellerOrder);
+
+  const items = (raw.items || []).map((item) => {
+    const it = { ...item };
+    if (!canViewCost) {
+      delete it.costPrice;
+      delete it.costPerUnit;
+    }
+    return it;
+  });
+
+  const pricing = { ...raw.pricing };
+  const reselling = { ...raw.reselling };
+
+  if (isResellerOrder && !canViewSensitive) {
+    // Redact sensitive margin and base total
+    delete reselling.marginTotal;
+    delete reselling.baseAmount;
+    delete reselling.reseller;
+    delete reselling.marginStatus;
+    delete pricing.payableNow;
+    pricing.grandTotal = pricing.finalPrice || pricing.grandTotal;
+  }
+
+  return {
+    ...raw,
+    items,
+    pricing,
+    reselling,
+  };
+}
+
 module.exports = {
   serializeResellingProductView,
+  serializeOrderForCustomer,
+  serializeOrderForReseller,
+  serializeOrderForStaff,
 };
 

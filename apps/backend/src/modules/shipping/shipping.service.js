@@ -466,6 +466,7 @@ class ShippingService {
       PAYMENT_STATUS,
       EVENT_NAMES,
       SHIPMENT_STATUS,
+      WALLET_TRANSACTION_STATUS,
     } = require('@younora/shared-constants');
 
     const order = await Order.findById(shipment.order);
@@ -519,6 +520,25 @@ class ShippingService {
           await resellerService.recordOrderDeliveryEarnings(order._id).catch((err) => {
             logger.error({ err: err.message, orderNo: order.orderNo }, 'Failed to record reselling earnings on delivery');
           });
+        } else if (targetOrderStatus === ORDER_STATUS.RTO) {
+          if (order.reselling?.isResellerOrder) {
+            order.reselling.marginStatus = 'CANCELLED';
+            const WalletTransaction = require('../reselling/models/walletTransaction.model');
+            await WalletTransaction.updateMany(
+              {
+                order: order._id,
+                status: WALLET_TRANSACTION_STATUS.PENDING,
+              },
+              {
+                $set: {
+                  status: WALLET_TRANSACTION_STATUS.REVERSED,
+                  note: 'Reversed due to RTO',
+                },
+              }
+            ).catch((err) => {
+              logger.error({ err: err.message, orderNo: order.orderNo }, 'Failed to reverse reseller margin on RTO');
+            });
+          }
         }
       }
     }

@@ -1,4 +1,5 @@
 const WalletTransaction = require('../models/walletTransaction.model');
+const Order = require('../../orders/models/order.model');
 const safeEventBus = require('../../../core/events/eventBus');
 const {
   WALLET_TRANSACTION_TYPE,
@@ -43,10 +44,20 @@ async function releaseResellingHoldsHandler(payload = {}, _job = null) {
       tx.status = WALLET_TRANSACTION_STATUS.REVERSED;
       tx.note = `${tx.note ? tx.note + ' | ' : ''}Reversed due to order cancellation/RTO`;
       await tx.save();
+      if (order) {
+        await Order.findByIdAndUpdate(order._id || order, {
+          'reselling.marginStatus': 'CANCELLED',
+        });
+      }
       reversedCount++;
     } else {
       tx.status = WALLET_TRANSACTION_STATUS.AVAILABLE;
       await tx.save();
+      if (order) {
+        await Order.findByIdAndUpdate(order._id || order, {
+          'reselling.marginStatus': 'AVAILABLE',
+        });
+      }
       releasedCount++;
       totalReleasedAmount += tx.amount;
 

@@ -113,6 +113,29 @@ class AdminResellerController {
     }
   }
 
+  async exportPayoutsCsv(req, res, next) {
+    try {
+      const csv = await resellerService.exportPayoutsCsv(req.query);
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', 'attachment; filename="payouts_export.csv"');
+      return res.status(200).send(csv);
+    } catch (err) {
+      return next(err);
+    }
+  }
+
+  async approvePayout(req, res, next) {
+    try {
+      const data = await resellerService.approvePayout(req.user._id, req.params.id, req.body);
+      return sendSuccess(res, {
+        message: `Payout ${data.payoutNo} approved`,
+        data,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
   async markPayoutPaid(req, res, next) {
     try {
       const data = await resellerService.markPayoutPaid(req.user._id, req.params.id, req.body);

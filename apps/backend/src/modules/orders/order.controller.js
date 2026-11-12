@@ -1,11 +1,17 @@
 const orderService = require('./order.service');
 const Invoice = require('./models/invoice.model');
 const Settings = require('../settings/models/settings.model');
+const AppError = require('../../core/errors/appError');
 const {
   generateInternalInvoicePdf,
   generateResellingInvoicePdf,
   generatePackingSlipPdf,
 } = require('./pdf/invoicePdf');
+const {
+  serializeOrderForCustomer,
+  serializeOrderForReseller,
+  serializeOrderForStaff,
+} = require('../reselling/resellingView');
 const { sendSuccess } = require('../../core/http/response');
 const { INVOICE_TYPE } = require('@younora/shared-constants');
 
@@ -16,9 +22,15 @@ class OrderController {
   async getCustomerOrders(req, res, next) {
     try {
       const data = await orderService.getCustomerOrders(req.user._id, req.query);
+      const safeItems = (data.items || []).map((item) => {
+        if (item.reselling?.isResellerOrder) {
+          return serializeOrderForReseller(item);
+        }
+        return serializeOrderForCustomer(item);
+      });
       return sendSuccess(res, {
         message: 'Customer orders retrieved successfully',
-        data: data.items,
+        data: safeItems,
         meta: data.pagination,
       });
     } catch (err) {
@@ -37,9 +49,24 @@ class OrderController {
         guestToken
       );
 
+      let serialized = order;
+      if (order.reselling?.isResellerOrder) {
+        const isOwningReseller =
+          customerId &&
+          order.reselling.reseller &&
+          String(order.reselling.reseller._id || order.reselling.reseller) === String(customerId);
+        if (isOwningReseller) {
+          serialized = serializeOrderForReseller(order);
+        } else {
+          serialized = serializeOrderForCustomer(order);
+        }
+      } else {
+        serialized = serializeOrderForCustomer(order);
+      }
+
       return sendSuccess(res, {
         message: 'Order details retrieved successfully',
-        data: order,
+        data: serialized,
       });
     } catch (err) {
       return next(err);
@@ -70,9 +97,10 @@ class OrderController {
   async getAdminOrders(req, res, next) {
     try {
       const data = await orderService.getAdminOrders(req.query);
+      const safeItems = (data.items || []).map((item) => serializeOrderForStaff(item, req.user));
       return sendSuccess(res, {
         message: 'Admin orders retrieved successfully',
-        data: data.items,
+        data: safeItems,
         meta: data.pagination,
       });
     } catch (err) {
@@ -83,9 +111,10 @@ class OrderController {
   async getAdminOrderDetails(req, res, next) {
     try {
       const order = await orderService.getAdminOrderDetails(req.params.orderNo);
+      const safeOrder = serializeOrderForStaff(order, req.user);
       return sendSuccess(res, {
         message: 'Admin order details retrieved successfully',
-        data: order,
+        data: safeOrder,
       });
     } catch (err) {
       return next(err);
@@ -151,6 +180,13 @@ class OrderController {
       const order = await orderService.getCustomerOrderDetails(orderNo, customerId);
 
       const reqType = (type || '').toUpperCase();
+      if (order.reselling?.isResellerOrder && reqType === 'INTERNAL') {
+        throw AppError.forbidden('Access to internal operational invoices is restricted');
+      }
+      if (!order.reselling?.isResellerOrder && reqType === 'RESELLING') {
+        throw AppError.notFound('Reselling invoice not available for this order');
+      }
+
       const settings = await Settings.getSettings();
 
       let pdfBuffer = null;
@@ -182,6 +218,20 @@ class OrderController {
       const order = await orderService.getAdminOrderDetails(orderNo);
       const settings = await Settings.getSettings();
       const reqType = (type || '').toUpperCase();
+
+      if (order.reselling?.isResellerOrder && reqType === 'INTERNAL') {
+        const user = req.user;
+        const isSuperAdmin = user?.role === 'SUPER_ADMIN';
+        const hasPermission =
+          user?.permissions &&
+          (user.permissions.includes('resellers.view-sensitive') ||
+            user.permissions.includes('reselling-invoices.read'));
+        if (!isSuperAdmin && !hasPermission) {
+          throw AppError.forbidden(
+            'Access to internal reselling invoices requires resellers.view-sensitive or reselling-invoices.read permission'
+          );
+        }
+      }
 
       let pdfBuffer = null;
       if (reqType === 'PACKING-SLIP' || reqType === 'PACKING_SLIP') {

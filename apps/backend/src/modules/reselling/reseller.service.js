@@ -15,7 +15,10 @@ const {
   maskPayoutDetails,
   generateRandomToken,
 } = require('../../core/utils/crypto');
-const { serializeResellingProductView } = require('./resellingView');
+const {
+  serializeResellingProductView,
+  serializeOrderForReseller,
+} = require('./resellingView');
 const safeEventBus = require('../../core/events/eventBus');
 const {
   RESELLER_STATUS,
@@ -25,7 +28,6 @@ const {
   WALLET_TRANSACTION_STATUS,
   PAYOUT_STATUS,
   ORDER_STATUS,
-  ORDER_ITEM_STATUS,
   INVOICE_TYPE,
 } = require('@younora/shared-constants');
 
@@ -589,7 +591,7 @@ class ResellerService {
   }
 
   /**
-   * Automatically records pending reseller earnings when an order is delivered
+   * Automatically records pending reseller earnings when a COD reselling order is delivered
    */
   async recordOrderDeliveryEarnings(orderId) {
     const order = await Order.findById(orderId);
@@ -599,40 +601,62 @@ class ResellerService {
       return null;
     }
 
+    // For prepaid reseller orders, marginStatus is OFFLINE -> zero wallet ledger rows
+    if (order.reselling.marginStatus === 'OFFLINE') {
+      return null;
+    }
+
     if (order.status === ORDER_STATUS.CANCELLED || order.status === ORDER_STATUS.RTO) {
       return null;
     }
 
+    const marginTotal =
+      order.reselling.marginTotal ||
+      (order.items || []).reduce(
+        (sum, it) => sum + (it.marginPerUnit || 0) * (it.qty || 1),
+        0
+      );
+
+    if (marginTotal <= 0) {
+      return null;
+    }
+
     const settings = await Settings.getSettings();
-    const holdDays = settings.reselling?.holdDays ?? 7;
+    const holdDays = settings.reselling?.holdDays ?? 10;
     const availableOn = new Date(Date.now() + holdDays * 86400000);
 
-    const createdTransactions = [];
-    for (let idx = 0; idx < (order.items || []).length; idx++) {
-      const item = order.items[idx];
-      if (item.itemStatus === ORDER_ITEM_STATUS.ACTIVE && item.marginPerUnit > 0) {
-        const itemMarginTotal = item.marginPerUnit * item.qty;
-        const idempotencyKey = `earning-${order._id}-${idx}`;
+    const idempotencyKey = `earning-${order._id}`;
 
-        const tx = await WalletTransaction.findOneAndUpdate(
-          { idempotencyKey },
-          {
-            $setOnInsert: {
-              reseller: order.reselling.reseller,
-              type: WALLET_TRANSACTION_TYPE.EARNING,
-              amount: itemMarginTotal,
-              status: WALLET_TRANSACTION_STATUS.PENDING,
-              order: order._id,
-              availableOn,
-              note: `Commission for item '${item.name}' (${order.orderNo})`,
-              idempotencyKey,
-            },
-          },
-          { upsert: true, new: true }
-        );
-        createdTransactions.push(tx);
-      }
-    }
+    const tx = await WalletTransaction.findOneAndUpdate(
+      { idempotencyKey },
+      {
+        $setOnInsert: {
+          reseller: order.reselling.reseller,
+          type: WALLET_TRANSACTION_TYPE.EARNING,
+          amount: marginTotal,
+          status: WALLET_TRANSACTION_STATUS.PENDING,
+          order: order._id,
+          availableOn,
+          note: `Commission for reselling order ${order.orderNo}`,
+          idempotencyKey,
+        },
+      },
+      { upsert: true, new: true }
+    );
+
+    order.reselling.marginStatus = 'PENDING';
+    order.reselling.holdUntil = availableOn;
+    await order.save();
+
+    safeEventBus.publish(EVENT_NAMES.RESELLER_MARGIN_PENDING, {
+      resellerId: order.reselling.reseller,
+      orderId: order._id,
+      orderNo: order.orderNo,
+      amount: marginTotal,
+      holdDays,
+      availableOn,
+      transactionId: tx._id,
+    });
 
     if (order.reselling.share) {
       await ResellerShare.findByIdAndUpdate(order.reselling.share, {
@@ -640,7 +664,7 @@ class ResellerService {
       }).catch(() => {});
     }
 
-    return createdTransactions;
+    return [tx];
   }
 
   /**
@@ -650,7 +674,7 @@ class ResellerService {
     const transactions = await WalletTransaction.find({ reseller: resellerId }).lean();
     const pendingPayoutRequests = await PayoutRequest.find({
       reseller: resellerId,
-      status: PAYOUT_STATUS.REQUESTED,
+      status: { $in: [PAYOUT_STATUS.REQUESTED, PAYOUT_STATUS.APPROVED] },
     }).lean();
 
     let pendingBalance = 0;
@@ -687,7 +711,7 @@ class ResellerService {
       }
     }
 
-    const availableBalance = Math.max(0, availableCredits - settledDebits);
+    const availableBalance = availableCredits - settledDebits;
     const requestedPayoutsBalance = pendingPayoutRequests.reduce(
       (sum, p) => sum + (p.amount || 0),
       0
@@ -797,8 +821,22 @@ class ResellerService {
       throw AppError.forbidden('Only approved resellers can request payouts');
     }
 
-    if (!customer.payoutDetails) {
+    // KYC check (PAN + Bank/UPI verified)
+    if (customer.kyc?.status !== 'VERIFIED') {
+      throw AppError.badRequest('KYC verification (PAN + Bank/UPI) is required before requesting a payout');
+    }
+
+    if (!customer.payoutDetails || Object.keys(customer.payoutDetails).length === 0) {
       throw AppError.badRequest('Please add and verify payout details before requesting a withdrawal');
+    }
+
+    // Guard: reject if open payout already exists
+    const existingOpen = await PayoutRequest.findOne({
+      reseller: customer._id,
+      status: { $in: [PAYOUT_STATUS.REQUESTED, PAYOUT_STATUS.APPROVED] },
+    });
+    if (existingOpen) {
+      throw AppError.badRequest(`You already have an open payout request (${existingOpen.payoutNo}) in ${existingOpen.status} status`);
     }
 
     const amt = parseInt(amount, 10);
@@ -807,13 +845,13 @@ class ResellerService {
     }
 
     const settings = await Settings.getSettings();
-    const minPayout = settings.reselling?.minPayout ?? 100000;
+    const minPayout = settings.reselling?.minPayout ?? 50000;
     if (amt < minPayout) {
       throw AppError.badRequest(`Minimum payout withdrawal amount is ₹${(minPayout / 100).toFixed(2)}`);
     }
 
     const balances = await this.getWalletBalances(resellerId);
-    if (balances.withdrawableBalance < amt) {
+    if (balances.availableBalance <= 0 || balances.withdrawableBalance < amt) {
       throw AppError.badRequest(`Insufficient withdrawable balance (Available: ₹${(balances.withdrawableBalance / 100).toFixed(2)})`);
     }
 
@@ -838,6 +876,188 @@ class ResellerService {
     });
 
     return payout;
+  }
+
+  /**
+   * Admin approves a payout request
+   */
+  async approvePayout(adminUserId, payoutId, { adminNote } = {}) {
+    const payout = await PayoutRequest.findById(payoutId);
+    if (!payout) {
+      throw AppError.notFound('Payout request not found');
+    }
+
+    if (payout.status !== PAYOUT_STATUS.REQUESTED) {
+      throw AppError.badRequest(`Payout request cannot be approved from ${payout.status} status`);
+    }
+
+    payout.status = PAYOUT_STATUS.APPROVED;
+    payout.processedBy = adminUserId;
+    if (adminNote) payout.adminNote = adminNote;
+    await payout.save();
+
+    safeEventBus.publish(EVENT_NAMES.PAYOUT_APPROVED, {
+      payoutId: payout._id,
+      payoutNo: payout.payoutNo,
+      resellerId: payout.reseller,
+      amount: payout.amount,
+    });
+
+    return payout;
+  }
+
+  /**
+   * Export payout requests to CSV for bank batch transfer
+   */
+  async exportPayoutsCsv(query = {}) {
+    const filter = {};
+    if (query.status) filter.status = query.status;
+    const payouts = await PayoutRequest.find(filter)
+      .populate('reseller', 'name email phone resellerCode resellerBusinessName')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const headers = [
+      'Payout No',
+      'Reseller Code',
+      'Reseller Name',
+      'Phone',
+      'Email',
+      'Amount (Rupees)',
+      'Status',
+      'Payment Mode',
+      'UTR',
+      'Bank / UPI Details',
+      'Requested At',
+      'Settled At',
+    ];
+
+    const rows = payouts.map((p) => {
+      const snap = p.accountSnapshot || {};
+      const bankDetails = snap.accountNumber
+        ? `A/C: ${snap.accountNumber}, IFSC: ${snap.ifsc || ''}`
+        : snap.upiId
+        ? `UPI: ${snap.upiId}`
+        : 'N/A';
+
+      const resellerDisplayName =
+        p.reseller?.resellerBusinessName || p.reseller?.name || '';
+
+      return [
+        p.payoutNo,
+        p.reseller?.resellerCode || '',
+        `"${resellerDisplayName.replace(/"/g, '""')}"`,
+        p.reseller?.phone || '',
+        p.reseller?.email || '',
+        (p.amount / 100).toFixed(2),
+        p.status,
+        p.paymentMode || 'IMPS',
+        p.utr || '',
+        `"${bankDetails.replace(/"/g, '""')}"`,
+        p.createdAt ? new Date(p.createdAt).toISOString() : '',
+        p.settledAt ? new Date(p.settledAt).toISOString() : '',
+      ].join(',');
+    });
+
+    return [headers.join(','), ...rows].join('\n');
+  }
+
+  /**
+   * Reverse reseller margin on manual return / refund
+   */
+  async reverseMargin(order, returnedItems, returnNo, adminUser) {
+    if (!order.reselling?.isResellerOrder || !order.reselling?.reseller) {
+      return { isResellerOrder: false, amountReversed: 0 };
+    }
+
+    if (order.reselling.marginStatus === 'OFFLINE') {
+      return { isResellerOrder: true, amountReversed: 0, note: 'Prepaid order margin was offline' };
+    }
+
+    let totalMarginToReverse = 0;
+    for (const ret of returnedItems) {
+      const orderItem = (order.items || []).find(
+        (it) =>
+          it._id?.toString() === ret.orderItem?.toString() ||
+          it._id?.toString() === ret.orderItemId?.toString() ||
+          it.variant?.toString() === ret.variantId?.toString()
+      );
+      if (orderItem && (orderItem.marginPerUnit || 0) > 0) {
+        totalMarginToReverse += orderItem.marginPerUnit * (ret.returnQty || ret.qty || 1);
+      }
+    }
+
+    const resellerReversalDoc = {
+      isResellerOrder: true,
+      reseller: order.reselling.reseller,
+      amountReversed: 0,
+      transactionId: null,
+    };
+
+    if (totalMarginToReverse <= 0) {
+      return resellerReversalDoc;
+    }
+
+    const resellerId = order.reselling.reseller;
+
+    const pendingEarning = await WalletTransaction.findOne({
+      reseller: resellerId,
+      order: order._id,
+      type: WALLET_TRANSACTION_TYPE.EARNING,
+      status: WALLET_TRANSACTION_STATUS.PENDING,
+    });
+
+    if (pendingEarning) {
+      if (pendingEarning.amount <= totalMarginToReverse) {
+        pendingEarning.status = WALLET_TRANSACTION_STATUS.REVERSED;
+        pendingEarning.note += ` (Reversed via return ${returnNo})`;
+        await pendingEarning.save();
+        resellerReversalDoc.transactionId = pendingEarning._id;
+        resellerReversalDoc.amountReversed = pendingEarning.amount;
+        order.reselling.marginStatus = 'REVERSED';
+        await order.save();
+      } else {
+        pendingEarning.amount -= totalMarginToReverse;
+        pendingEarning.note += ` (Adjusted for return ${returnNo} -₹${totalMarginToReverse / 100})`;
+        await pendingEarning.save();
+
+        const revTx = await WalletTransaction.create({
+          reseller: resellerId,
+          type: WALLET_TRANSACTION_TYPE.EARNING_RETURN,
+          amount: totalMarginToReverse,
+          status: WALLET_TRANSACTION_STATUS.REVERSED,
+          order: order._id,
+          note: `Partial pending commission reversal (${returnNo})`,
+          idempotencyKey: `return-rev-${returnNo}`,
+          actor: adminUser?._id,
+        });
+        resellerReversalDoc.transactionId = revTx._id;
+        resellerReversalDoc.amountReversed = totalMarginToReverse;
+      }
+    } else {
+      const revTx = await WalletTransaction.create({
+        reseller: resellerId,
+        type: WALLET_TRANSACTION_TYPE.EARNING_RETURN,
+        amount: totalMarginToReverse,
+        status: WALLET_TRANSACTION_STATUS.AVAILABLE,
+        order: order._id,
+        note: `Commission reversed for return ${returnNo} (${order.orderNo})`,
+        idempotencyKey: `return-rev-${returnNo}`,
+        actor: adminUser?._id,
+      });
+      resellerReversalDoc.transactionId = revTx._id;
+      resellerReversalDoc.amountReversed = totalMarginToReverse;
+    }
+
+    safeEventBus.publish(EVENT_NAMES.RESELLER_MARGIN_REVERSED, {
+      resellerId,
+      orderId: order._id,
+      orderNo: order.orderNo,
+      amountReversed: resellerReversalDoc.amountReversed,
+      returnNo,
+    });
+
+    return resellerReversalDoc;
   }
 
   /**
@@ -889,7 +1109,7 @@ class ResellerService {
       throw AppError.notFound('Payout request not found');
     }
 
-    if (payout.status !== PAYOUT_STATUS.REQUESTED) {
+    if (payout.status !== PAYOUT_STATUS.REQUESTED && payout.status !== PAYOUT_STATUS.APPROVED) {
       throw AppError.badRequest(`Payout request is already ${payout.status}`);
     }
 
@@ -932,7 +1152,7 @@ class ResellerService {
       throw AppError.notFound('Payout request not found');
     }
 
-    if (payout.status !== PAYOUT_STATUS.REQUESTED) {
+    if (payout.status !== PAYOUT_STATUS.REQUESTED && payout.status !== PAYOUT_STATUS.APPROVED) {
       throw AppError.badRequest(`Payout request is already ${payout.status}`);
     }
 
@@ -941,6 +1161,14 @@ class ResellerService {
     payout.processedBy = adminUserId;
     payout.settledAt = new Date();
     await payout.save();
+
+    safeEventBus.publish(EVENT_NAMES.PAYOUT_REJECTED, {
+      payoutId: payout._id,
+      payoutNo: payout.payoutNo,
+      resellerId: payout.reseller,
+      amount: payout.amount,
+      reason: payout.adminNote,
+    });
 
     return payout;
   }
@@ -958,7 +1186,6 @@ class ResellerService {
 
     const [orders, total] = await Promise.all([
       Order.find(filter)
-        .select('orderNo status createdAt items shippingAddress reselling.marginTotal reselling.shareToken')
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
@@ -966,41 +1193,10 @@ class ResellerService {
       Order.countDocuments(filter),
     ]);
 
-    // Apply privacy masking to orders
-    const maskedOrders = orders.map((o) => {
-      const buyerName = o.shippingAddress?.name || 'Customer';
-      const buyerCity = o.shippingAddress?.city || '';
-      const rawPhone = o.shippingAddress?.phone || '';
-      const maskedPhone = rawPhone.length >= 4 ? `******${rawPhone.slice(-4)}` : '******';
-
-      const items = (o.items || []).map((it) => ({
-        name: it.name,
-        sku: it.sku,
-        color: it.color,
-        size: it.size,
-        qty: it.qty,
-        marginPerUnit: it.marginPerUnit,
-        marginTotal: (it.marginPerUnit || 0) * (it.qty || 1),
-        itemStatus: it.itemStatus,
-      }));
-
-      return {
-        _id: o._id,
-        orderNo: o.orderNo,
-        status: o.status,
-        createdAt: o.createdAt,
-        buyer: {
-          name: buyerName,
-          city: buyerCity,
-          phone: maskedPhone,
-        },
-        items,
-        marginTotal: o.reselling?.marginTotal || 0,
-      };
-    });
+    const serializedOrders = orders.map((o) => serializeOrderForReseller(o));
 
     return {
-      orders: maskedOrders,
+      orders: serializedOrders,
       meta: {
         total,
         page,

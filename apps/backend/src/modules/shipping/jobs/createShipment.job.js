@@ -95,7 +95,10 @@ async function createForwardShipmentHandler(payload, job = null) {
     });
   }
 
-  const codAmount = order.payment.method === 'COD' ? order.pricing.grandTotal : 0;
+  const codAmount =
+    order.payment.method === 'COD'
+      ? (order.pricing.codCollectAmount || order.pricing.grandTotal)
+      : 0;
 
   try {
     const res = await shippingService.provider.createShipment({
