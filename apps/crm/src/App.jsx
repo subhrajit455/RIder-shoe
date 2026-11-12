@@ -2,7 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from '@younora/shared-ui';
-import { ROLES } from '@younora/shared-constants';
+import { ROLES, PERMISSIONS } from '@younora/shared-constants';
 
 import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
@@ -15,6 +15,9 @@ import { Dashboard } from './pages/Dashboard';
 import { StaffManagement } from './pages/StaffManagement';
 import { Profile } from './pages/Profile';
 import { DesignShowcase } from './pages/DesignShowcase';
+import { ProductListPage } from './pages/catalog/ProductListPage';
+import { ProductFormPage } from './pages/catalog/ProductFormPage';
+import { TaxonomyPage } from './pages/catalog/TaxonomyPage';
 import { NotFound } from './pages/NotFound';
 
 const queryClient = new QueryClient({
@@ -32,7 +35,12 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <AuthProvider>
-          <BrowserRouter>
+          <BrowserRouter
+            future={{
+              v7_startTransition: true,
+              v7_relativeSplatPath: true,
+            }}
+          >
             <Routes>
               {/* Public Authentication Route */}
               <Route
@@ -53,6 +61,41 @@ export function App() {
                 }
               >
                 <Route index element={<Dashboard />} />
+
+                {/* Catalog & Taxonomy Routes */}
+                <Route
+                  path="catalog/products"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.PRODUCTS_READ}>
+                      <ProductListPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="catalog/products/new"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.PRODUCTS_WRITE}>
+                      <ProductFormPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="catalog/products/:id/edit"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.PRODUCTS_WRITE}>
+                      <ProductFormPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="catalog/categories"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.CATEGORIES_MANAGE}>
+                      <TaxonomyPage />
+                    </PermissionGuard>
+                  }
+                />
+
                 <Route
                   path="staff"
                   element={

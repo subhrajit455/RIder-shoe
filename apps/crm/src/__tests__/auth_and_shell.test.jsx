@@ -44,7 +44,7 @@ describe('Phase F1: CRM Shell, Auth & RBAC Permissions', () => {
   describe('Admin Login Screen', () => {
     it('renders login form with official brand heading and inputs', () => {
       render(
-        <MemoryRouter>
+        <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <AuthProvider>
             <Login />
           </AuthProvider>
@@ -59,7 +59,7 @@ describe('Phase F1: CRM Shell, Auth & RBAC Permissions', () => {
 
     it('requires both email and password before attempting login', async () => {
       render(
-        <MemoryRouter>
+        <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <AuthProvider>
             <Login />
           </AuthProvider>
@@ -87,7 +87,7 @@ describe('Phase F1: CRM Shell, Auth & RBAC Permissions', () => {
       });
 
       render(
-        <MemoryRouter initialEntries={['/login']}>
+        <MemoryRouter initialEntries={['/login']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <AuthProvider>
             <Routes>
               <Route path="/login" element={<Login />} />
@@ -119,7 +119,7 @@ describe('Phase F1: CRM Shell, Auth & RBAC Permissions', () => {
   describe('Route Guards & RBAC Protection', () => {
     it('blocks access and displays 403 when standard staff lacks permission', () => {
       render(
-        <MemoryRouter>
+        <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <AuthProvider>
             <PermissionGuard permission={PERMISSIONS.ORDERS_READ} fallback={<div>Forbidden 403</div>}>
               <div>Orders Management Screen</div>
@@ -154,7 +154,7 @@ describe('Phase F1: CRM Shell, Auth & RBAC Permissions', () => {
       setAdminToken('mock-token');
 
       render(
-        <MemoryRouter>
+        <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <AuthProvider>
             <TestSuperAdminComponent />
           </AuthProvider>
@@ -180,7 +180,7 @@ describe('Phase F1: CRM Shell, Auth & RBAC Permissions', () => {
       setAdminToken('mock-staff-token');
 
       render(
-        <MemoryRouter>
+        <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <AuthProvider>
             <Sidebar isOpen={true} onClose={() => {}} />
           </AuthProvider>

@@ -1,8 +1,9 @@
+const path = require('path');
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
 const compression = require('compression');
-const rateLimit = require('express-rate-limit');
+// const rateLimit = require('express-rate-limit');
 const mongoSanitize = require('express-mongo-sanitize');
 const hpp = require('hpp');
 const cookieParser = require('cookie-parser');
@@ -122,17 +123,20 @@ app.use(
   })
 );
 
-// Rate limiting
-const limiter = rateLimit({
-  windowMs: env.RATE_LIMIT_WINDOW_MS,
-  max: env.RATE_LIMIT_MAX,
-  standardHeaders: true,
-  legacyHeaders: false,
-  handler: (req, res, next) => {
-    next(new AppError(429, ERROR_CODES.RATE_LIMIT_EXCEEDED, 'Too many requests, please try again later'));
-  },
-});
-app.use(limiter);
+// Rate limiting (Temporarily disabled for development per user request; re-activate for production)
+// const limiter = rateLimit({
+//   windowMs: env.RATE_LIMIT_WINDOW_MS,
+//   max: env.RATE_LIMIT_MAX,
+//   standardHeaders: true,
+//   legacyHeaders: false,
+//   handler: (req, res, next) => {
+//     next(new AppError(429, ERROR_CODES.RATE_LIMIT_EXCEEDED, 'Too many requests, please try again later'));
+//   },
+// });
+// app.use(limiter);
+
+// Serve locally uploaded files (fallback when external Cloudinary is unconfigured)
+app.use('/uploads', express.static(path.join(__dirname, '../public/uploads')));
 
 // Body and cookie parsing
 app.use(

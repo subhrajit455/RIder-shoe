@@ -1,4 +1,6 @@
 const { Readable } = require('stream');
+const path = require('path');
+const fs = require('fs');
 const cloudinary = require('../../config/cloudinary');
 const { env } = require('../../config/env');
 const AppError = require('../../core/errors/appError');
@@ -6,7 +8,36 @@ const logger = require('../../core/logger');
 
 class UploadService {
   /**
-   * Upload an in-memory buffer to Cloudinary
+   * Save an in-memory buffer to local disk storage as a reliable fallback in development
+   */
+  async saveLocalFile({ buffer, folder = 'general', filename }) {
+    const cleanFolder = folder.replace(/^younora\/?/, '').replace(/[^a-zA-Z0-9_-]/g, '') || 'general';
+    const uploadsDir = path.join(__dirname, '../../../public/uploads', cleanFolder);
+    await fs.promises.mkdir(uploadsDir, { recursive: true });
+
+    const ext = filename && path.extname(filename) ? path.extname(filename) : '.jpg';
+    const baseName = filename ? path.basename(filename, ext).replace(/[^a-zA-Z0-9_-]/g, '_') : 'img';
+    const uniqueName = `${baseName}_${Date.now()}_${Math.random().toString(36).substring(2, 8)}${ext}`;
+    const filePath = path.join(uploadsDir, uniqueName);
+
+    await fs.promises.writeFile(filePath, buffer);
+
+    const relativeUrl = `/uploads/${cleanFolder}/${uniqueName}`;
+    const mockPublicId = `local/${cleanFolder}/${uniqueName}`;
+
+    return {
+      url: relativeUrl,
+      publicId: mockPublicId,
+      format: ext.replace('.', '') || 'jpg',
+      width: 800,
+      height: 800,
+      bytes: buffer.length,
+      originalFilename: filename || uniqueName,
+    };
+  }
+
+  /**
+   * Upload an in-memory buffer to Cloudinary with local storage fallback
    * @param {Object} options
    * @param {Buffer} options.buffer - file buffer
    * @param {string} [options.folder='general'] - Cloudinary target folder
@@ -32,6 +63,21 @@ class UploadService {
       };
     }
 
+    // If Cloudinary credentials are mock/default placeholders, immediately use local storage fallback
+    const isPlaceholderCloudinary =
+      !env.CLOUDINARY_API_KEY ||
+      env.CLOUDINARY_API_KEY === '123456789012345' ||
+      env.CLOUDINARY_CLOUD_NAME === 'younora-cloud';
+
+    if (isPlaceholderCloudinary) {
+      try {
+        return await this.saveLocalFile({ buffer, folder, filename });
+      } catch (localErr) {
+        logger.error({ error: localErr }, 'Local image storage failed');
+        throw AppError.internal('Image upload failed, please try again');
+      }
+    }
+
     const cleanFolder = `younora/${folder.replace(/^younora\/?/, '')}`;
 
     return new Promise((resolve, reject) => {
@@ -40,10 +86,16 @@ class UploadService {
           folder: cleanFolder,
           resource_type: 'image',
         },
-        (error, result) => {
+        async (error, result) => {
           if (error) {
-            logger.error({ error }, 'Cloudinary image upload failed');
-            return reject(AppError.internal('Image upload failed, please try again'));
+            logger.warn({ error }, 'Cloudinary image upload failed, falling back to local storage');
+            try {
+              const localRes = await this.saveLocalFile({ buffer, folder, filename });
+              return resolve(localRes);
+            } catch (localErr) {
+              logger.error({ error: localErr }, 'Local fallback storage also failed');
+              return reject(AppError.internal('Image upload failed, please try again'));
+            }
           }
           resolve({
             url: result.secure_url,
@@ -65,7 +117,7 @@ class UploadService {
   }
 
   /**
-   * Delete an image from Cloudinary by its publicId
+   * Delete an image from Cloudinary or local storage by its publicId
    * @param {string} publicId
    * @returns {Promise<Object>}
    */
@@ -75,6 +127,19 @@ class UploadService {
     }
 
     if (env.NODE_ENV === 'test') {
+      return { result: 'ok', publicId };
+    }
+
+    if (publicId.startsWith('local/')) {
+      try {
+        const relPath = publicId.replace(/^local\//, '');
+        const fullPath = path.join(__dirname, '../../../public/uploads', relPath);
+        if (fs.existsSync(fullPath)) {
+          await fs.promises.unlink(fullPath);
+        }
+      } catch (err) {
+        logger.warn({ error: err }, 'Could not delete local upload file');
+      }
       return { result: 'ok', publicId };
     }
 
@@ -89,4 +154,3 @@ class UploadService {
 }
 
 module.exports = new UploadService();
-

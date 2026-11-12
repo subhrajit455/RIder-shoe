@@ -1,14 +1,16 @@
 const express = require('express');
 const uploadController = require('./upload.controller');
 const authenticate = require('../../core/middleware/authenticate');
-const { requirePermission } = require('../../core/middleware/authorize');
+const { requireAnyPermission } = require('../../core/middleware/authorize');
 const { handleSingleUpload } = require('../../core/middleware/upload');
 const { TOKEN_AUDIENCE, PERMISSIONS } = require('@younora/shared-constants');
 
 const uploadRouter = express.Router();
 
 uploadRouter.use(authenticate(TOKEN_AUDIENCE.ADMIN));
-uploadRouter.use(requirePermission(PERMISSIONS.CATEGORIES_MANAGE));
+uploadRouter.use(
+  requireAnyPermission([PERMISSIONS.CATEGORIES_MANAGE, PERMISSIONS.PRODUCTS_WRITE])
+);
 
 uploadRouter.post('/', handleSingleUpload('file'), (req, res, next) =>
   uploadController.uploadImage(req, res, next)

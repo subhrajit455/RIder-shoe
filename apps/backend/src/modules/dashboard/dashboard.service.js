@@ -1,5 +1,8 @@
 const Order = require('../orders/models/order.model');
 const Variant = require('../catalog/models/variant.model');
+const Audience = require('../catalog/models/audience.model');
+const Category = require('../catalog/models/category.model');
+const Product = require('../catalog/models/product.model');
 const Review = require('../reviews/models/review.model');
 const Enquiry = require('../cms/models/enquiry.model');
 const PayoutRequest = require('../reselling/models/payoutRequest.model');
@@ -60,6 +63,7 @@ class DashboardService {
       resellingKpis,
       salesTrend,
       manualReturnsCount,
+      catalogStats,
     ] = await Promise.all([
       this.getSalesKpis(baseOrderFilter, start, end),
       this.getOrderPipeline(),
@@ -70,6 +74,7 @@ class DashboardService {
       this.getResellingKpis(baseOrderFilter),
       this.getSalesTrend(start, end),
       ManualReturn.countDocuments({ createdAt: { $gte: start, $lte: end } }),
+      this.getCatalogStats(),
     ]);
 
     return {
@@ -84,6 +89,7 @@ class DashboardService {
       reselling: resellingKpis,
       trend: salesTrend,
       returnsCount: manualReturnsCount,
+      catalog: catalogStats,
     };
   }
 
@@ -325,6 +331,30 @@ class DashboardService {
       ordersCount: d.ordersCount,
       grossSales: d.grossSales,
     }));
+  }
+
+  /**
+   * Catalog & Audience health stats
+   */
+  async getCatalogStats() {
+    const [audiences, audiencesCount, categoriesCount, productsCount] = await Promise.all([
+      Audience.find({ isDeleted: false }).sort({ sortOrder: 1, createdAt: -1 }).limit(10).lean(),
+      Audience.countDocuments({ isDeleted: false }),
+      Category.countDocuments({ isDeleted: false }),
+      Product.countDocuments({ isDeleted: false }),
+    ]);
+
+    return {
+      audiencesCount,
+      categoriesCount,
+      productsCount,
+      audiences: audiences.map((a) => ({
+        id: a._id,
+        name: a.name,
+        slug: a.slug,
+        isActive: a.isActive !== false,
+      })),
+    };
   }
 }
 

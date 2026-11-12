@@ -8,10 +8,16 @@ export const authService = {
    */
   async login({ email, password }) {
     const res = await api.post('/auth/admin/login', { email, password });
-    if (res.data?.accessToken) {
-      setAdminToken(res.data.accessToken);
+    const payload = res.data || res;
+    if (payload?.accessToken) {
+      setAdminToken(payload.accessToken);
     }
-    return res.data;
+    const adminUser = payload?.user || payload?.admin;
+    return {
+      accessToken: payload?.accessToken,
+      admin: adminUser,
+      user: adminUser,
+    };
   },
 
   /**

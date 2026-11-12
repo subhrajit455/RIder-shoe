@@ -1,9 +1,24 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { ROLES } from '@younora/shared-constants';
 import { authService } from '../services/auth.service';
-import { getAdminToken, setAdminToken } from '../services/api';
+import { api, getAdminToken, setAdminToken } from '../services/api';
 
-const AuthContext = createContext(null);
+export const AuthContext = createContext(null);
+
+function isTokenExpired(token) {
+  if (!token || typeof token !== 'string') return false;
+  const parts = token.split('.');
+  if (parts.length !== 3) return false; // Non-JWT or test tokens are not expired
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const decoded = atob(base64);
+    const payload = JSON.parse(decoded);
+    if (!payload.exp) return false;
+    return (payload.exp * 1000) <= Date.now() + 15000;
+  } catch {
+    return false;
+  }
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -12,11 +27,36 @@ export function AuthProvider({ children }) {
 
   // Hydrate user profile on initial mount if token exists
   const hydrateUser = useCallback(async () => {
-    const existingToken = getAdminToken();
+    let existingToken = getAdminToken();
     if (!existingToken) {
       setUser(null);
       setIsLoading(false);
       return;
+    }
+
+    // Proactively refresh if token has expired to avoid 401
+    if (isTokenExpired(existingToken)) {
+      try {
+        const refreshRes = await authService.refreshToken?.() || await api.post('/auth/admin/refresh');
+        const nextToken = refreshRes?.data?.accessToken || refreshRes?.accessToken;
+        if (nextToken) {
+          existingToken = nextToken;
+          setAdminToken(nextToken);
+          setToken(nextToken);
+        } else {
+          setUser(null);
+          setToken(null);
+          setAdminToken(null);
+          setIsLoading(false);
+          return;
+        }
+      } catch {
+        setUser(null);
+        setToken(null);
+        setAdminToken(null);
+        setIsLoading(false);
+        return;
+      }
     }
 
     try {
@@ -39,9 +79,10 @@ export function AuthProvider({ children }) {
 
   const login = async (email, password) => {
     const data = await authService.login({ email, password });
-    setUser(data.admin);
+    const adminUser = data.user || data.admin;
+    setUser(adminUser);
     setToken(data.accessToken);
-    return data.admin;
+    return adminUser;
   };
 
   const logout = async () => {
