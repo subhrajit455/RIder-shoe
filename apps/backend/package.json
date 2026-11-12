@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "cross-env NODE_ENV=development node src/server.js",
     "start": "cross-env NODE_ENV=production node src/server.js",
+    "seed:admin": "cross-env NODE_ENV=development node src/seed/admin.seed.js",
+    "seed:demo": "cross-env NODE_ENV=development node src/scripts/demo.seed.js",
     "test": "cross-env NODE_ENV=test jest --runInBand --detectOpenHandles",
     "test:watch": "cross-env NODE_ENV=test jest --watch",
     "test:coverage": "cross-env NODE_ENV=test jest --coverage"

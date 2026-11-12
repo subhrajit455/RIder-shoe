@@ -11,6 +11,8 @@
     "dev:backend": "npm run dev --workspace=@younora/backend",
     "dev:crm": "npm run dev --workspace=@younora/crm",
     "dev:storefront": "npm run dev --workspace=@younora/storefront",
+    "seed:admin": "npm run seed:admin --workspace=@younora/backend",
+    "seed:demo": "npm run seed:demo --workspace=@younora/backend",
     "build:crm": "npm run build --workspace=@younora/crm",
     "build:storefront": "npm run build --workspace=@younora/storefront",
     "test:backend": "npm run test --workspace=@younora/backend",

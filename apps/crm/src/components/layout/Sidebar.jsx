@@ -1,0 +1,260 @@
+import React from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { PERMISSIONS, ROLES } from '@younora/shared-constants';
+import {
+  LayoutDashboard,
+  Shirt,
+  Layers,
+  ShoppingBag,
+  Truck,
+  RotateCcw,
+  Users,
+  Wallet,
+  UserCheck,
+  Settings,
+  History,
+  Palette,
+  LogOut,
+  X,
+} from 'lucide-react';
+import { cn } from '@younora/shared-ui';
+
+export function Sidebar({ isOpen, onClose }) {
+  const { user, isSuperAdmin, hasPermission, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
+
+  const navSections = [
+    {
+      title: 'Overview',
+      items: [
+        { label: 'Dashboard', path: '/', icon: LayoutDashboard },
+      ],
+    },
+    {
+      title: 'Catalog',
+      items: [
+        {
+          label: 'Products & Matrix',
+          path: '/catalog/products',
+          icon: Shirt,
+          permission: PERMISSIONS.PRODUCTS_READ,
+        },
+        {
+          label: 'Taxonomy & Sizes',
+          path: '/catalog/categories',
+          icon: Layers,
+          permission: PERMISSIONS.CATEGORIES_MANAGE,
+        },
+      ],
+    },
+    {
+      title: 'Inventory & FIFO',
+      items: [
+        {
+          label: 'Batch Lineage',
+          path: '/inventory/batches',
+          icon: Layers,
+          permission: PERMISSIONS.INVENTORY_READ,
+        },
+      ],
+    },
+    {
+      title: 'Sales & Fulfilment',
+      items: [
+        {
+          label: 'Orders & Payments',
+          path: '/orders',
+          icon: ShoppingBag,
+          permission: PERMISSIONS.ORDERS_READ,
+        },
+        {
+          label: 'Bigship Shipping',
+          path: '/shipments',
+          icon: Truck,
+          permission: PERMISSIONS.SHIPPING_MANAGE,
+        },
+        {
+          label: 'Manual Returns',
+          path: '/returns',
+          icon: RotateCcw,
+          permission: PERMISSIONS.MANUAL_RETURNS_MANAGE,
+        },
+      ],
+    },
+    {
+      title: 'Reselling Programme',
+      items: [
+        {
+          label: 'Reseller Accounts',
+          path: '/resellers',
+          icon: Users,
+          permission: PERMISSIONS.RESELLERS_MANAGE,
+        },
+        {
+          label: 'Payout Requests',
+          path: '/payouts',
+          icon: Wallet,
+          permission: PERMISSIONS.PAYOUTS_MANAGE,
+        },
+      ],
+    },
+    {
+      title: 'Administration',
+      items: [
+        {
+          label: 'Staff Management',
+          path: '/staff',
+          icon: UserCheck,
+          role: ROLES.SUPER_ADMIN,
+        },
+        {
+          label: 'Platform Settings',
+          path: '/settings',
+          icon: Settings,
+          permission: PERMISSIONS.SETTINGS_MANAGE,
+        },
+        {
+          label: 'Audit Ledger',
+          path: '/audit',
+          icon: History,
+          permission: PERMISSIONS.AUDIT_READ,
+        },
+        {
+          label: 'Design Showcase',
+          path: '/design',
+          icon: Palette,
+        },
+      ],
+    },
+  ];
+
+  // Filter items based on permissions
+  const filteredSections = navSections
+    .map(sec => ({
+      ...sec,
+      items: sec.items.filter(item => {
+        if (isSuperAdmin) return true;
+        if (item.role) return user?.role === item.role;
+        if (item.permission) return hasPermission(item.permission);
+        return true;
+      }),
+    }))
+    .filter(sec => sec.items.length > 0);
+
+  return (
+    <>
+      {/* Mobile backdrop */}
+      {isOpen ? (
+        <div
+          className="fixed inset-0 z-40 bg-[#000D2E]/60 backdrop-blur-xs md:hidden"
+          onClick={onClose}
+          aria-hidden="true"
+        />
+      ) : null}
+
+      <aside
+        className={cn(
+          'fixed inset-y-0 left-0 z-50 w-64 bg-[#000D2E] text-white flex flex-col border-r border-[#071B4C] transition-transform duration-300 ease-in-out md:translate-x-0 md:static md:z-auto',
+          isOpen ? 'translate-x-0' : '-translate-x-full'
+        )}
+      >
+        {/* Brand Header */}
+        <div className="h-16 flex items-center justify-between px-5 border-b border-[#071B4C]">
+          <div className="flex items-center gap-3">
+            <img
+              src="/logo.png"
+              alt="Younora Logo"
+              className="h-9 w-9 object-contain rounded-full border border-[#D4AF37]/30"
+            />
+            <div>
+              <span className="text-base font-serif font-bold tracking-widest text-white block leading-none">
+                YOUNORA
+              </span>
+              <span className="text-[9px] uppercase tracking-[0.2em] text-[#D4AF37] font-semibold block mt-0.5">
+                Luxury CRM
+              </span>
+            </div>
+          </div>
+
+          <button
+            onClick={onClose}
+            className="md:hidden p-1 text-slate-400 hover:text-white"
+            type="button"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Scrollable Navigation */}
+        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+          {filteredSections.map((section, idx) => (
+            <div key={idx}>
+              <p className="px-3 text-[10px] uppercase tracking-[0.18em] font-semibold text-[#D4AF37]/80 mb-2">
+                {section.title}
+              </p>
+              <div className="space-y-0.5">
+                {section.items.map(item => {
+                  const Icon = item.icon;
+                  return (
+                    <NavLink
+                      key={item.path}
+                      to={item.path}
+                      onClick={() => onClose && onClose()}
+                      end={item.path === '/'}
+                      className={({ isActive }) =>
+                        cn(
+                          'flex items-center gap-3 px-3 py-2 rounded-sm text-xs font-medium transition-colors select-none',
+                          isActive
+                            ? 'bg-[#071B4C] text-[#F3E5AB] font-semibold border-l-2 border-[#D4AF37]'
+                            : 'text-slate-300 hover:text-white hover:bg-[#071B4C]/50'
+                        )
+                      }
+                    >
+                      <Icon className="h-4 w-4 shrink-0 text-[#D4AF37]" />
+                      <span>{item.label}</span>
+                    </NavLink>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* User Card & Logout Footer */}
+        <div className="p-4 border-t border-[#071B4C] bg-[#00081E]">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5 overflow-hidden">
+              <div className="h-8 w-8 rounded-full bg-[#071B4C] border border-[#D4AF37]/50 flex items-center justify-center text-xs font-bold text-[#F3E5AB] shrink-0">
+                {user?.name ? user.name.charAt(0).toUpperCase() : 'A'}
+              </div>
+              <div className="overflow-hidden">
+                <p className="text-xs font-semibold text-white truncate">
+                  {user?.name || 'Administrator'}
+                </p>
+                <p className="text-[10px] text-slate-400 font-mono truncate">
+                  {user?.role === ROLES.SUPER_ADMIN ? 'Super Admin' : 'Staff Member'}
+                </p>
+              </div>
+            </div>
+
+            <button
+              onClick={handleLogout}
+              title="Sign Out"
+              type="button"
+              className="p-1.5 text-slate-400 hover:text-rose-400 transition-colors rounded hover:bg-white/5"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+}
+

@@ -77,3 +77,9 @@ Tests: every phase ships automated tests for its critical logic. A phase without
 Docs: each module has a short README.md (purpose, endpoints, events). New endpoints go into the Postman/OpenAPI files.
 No dead code, no commented-out blocks, no console.log, no secrets in git.
 Small, conventional commits (see §22). The owner commits; the agent only proposes the message.
+
+
+<!-- updated reselling -->
+ Source of truth: docs/PLAN.md and docs/RESELLER_RETROFIT.md only.
+   Never read or follow anything under docs/archive/. If code and plan disagree, ask the owner.
+“Reselling retrofit rules: follow docs/RESELLER_RETROFIT.md §1.”

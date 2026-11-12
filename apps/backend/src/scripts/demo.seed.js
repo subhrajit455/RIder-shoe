@@ -41,6 +41,7 @@ const Review = require('../modules/reviews/models/review.model');
 const {
   ROLES,
   PERMISSIONS,
+  ALL_PERMISSIONS,
   PRODUCT_STATUS,
   BATCH_STATUS,
   COUPON_TYPE,
@@ -61,14 +62,16 @@ async function runDemoSeed() {
 
   // 1. Staff Users
   logger.info('Seeding staff users...');
+  const adminPasswordHash = await bcrypt.hash(env.SUPER_ADMIN_PASSWORD || 'SuperAdmin@123456', 10);
+
   await AdminUser.findOneAndUpdate(
     { email: 'admin@younora.com' },
     {
       name: 'Super Admin',
       email: 'admin@younora.com',
-      passwordHash: defaultPasswordHash,
+      passwordHash: adminPasswordHash,
       role: ROLES.SUPER_ADMIN,
-      permissions: [],
+      permissions: ALL_PERMISSIONS,
       isActive: true,
     },
     { upsert: true, new: true }

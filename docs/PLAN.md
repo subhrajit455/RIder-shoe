@@ -1,16 +1,27 @@
 # YOUNORA LUXURY FASHION — E-Commerce Platform
-## Master Project Plan v3.0 (Final) — Architecture, Reselling, Phase-Wise Build Guide
+## Master Project Plan v3.1 (Final) — Architecture, Meesho-Style Reselling, Phase-Wise Build Guide
 
 | | |
 |---|---|
 | **Project** | Younora Luxury Fashion — own-brand storefront + CRM + reseller panel |
 | **Stack** | MERN — MongoDB, Express 5, React (CRM) / Next.js (storefront), Node 20, **CommonJS** |
-| **Version** | 3.0 — 6 Nov 2026 (supersedes v1.0 and v2.0) |
+| **Version** | 3.1 — 12 Nov 2026 (supersedes v1.0, v2.0, v3.0) |
 | **Build order** | Backend (fully tested) → CRM → Storefront (incl. Reseller panel) |
 | **Working style** | One phase at a time. Agent describes the phase → owner approves → agent codes → agent writes sign-off → agent gives commit + tag → STOP |
 | **Philosophy** | Simple application that works properly first. Advanced features come later (see §24). |
 
 > **File location:** `docs/PLAN.md` (repo root). The Antigravity agent reads this file directly. The owner does **not** need to paste prompts per phase. The owner only says **"Start Phase <ID>"**.
+
+
+### What changed in v3.1 — reselling redesigned after reviewing the real Meesho flow
+v3.0 assumed "reseller shares a link, buyer pays base + margin online". The Meesho flow (screenshots + public guides) works differently, so the module was rebuilt:
+1. **The reseller is the buyer.** The reseller collects an order from their own customer (WhatsApp etc.), then places the order on Younora with the **customer's address** and adds a margin at the payment step ("Reselling the order?").
+2. **Online payment charges only the order total.** The reseller collects the final price from their customer outside the platform. No margin wallet entry for prepaid orders.
+3. **COD: the courier collects the FINAL price.** Younora pays the margin to the reseller's wallet **after delivery + a hold period**; returns/RTO cancel or reverse it.
+4. **Prepaid discount** exists (₹378 on COD vs ₹345 online) and is part of the pricing engine.
+5. Share links, share tokens and `reseller_shares` are **removed** from v1 (plain product sharing only).
+6. Customer-facing documents show the **final price only**; base price, margin and reseller identity stay hidden.
+See §9 for the full spec, including what the CRM must handle.
 
 ---
 
@@ -60,7 +71,7 @@
 ## 1. Overview, Goals, Roles
 
 ### 1.1 Background
-The owner sold garments on Meesho and suffered from unjustified returns. He now wants **his own platform** under the brand **Younora Luxury Fashion** with control over catalog, batches, orders, pricing, and a **reselling programme** (people share products and earn a margin). Returns are handled **manually** (phone/WhatsApp), not through the app.
+The owner sold garments on Meesho and suffered from unjustified returns. He now wants **his own platform** under the brand **Younora Luxury Fashion** with control over catalog, batches, orders, pricing, and a **Meesho-style reselling programme** (a reseller adds a margin at checkout for their own customer and earns it on COD orders). Returns are handled **manually** (phone/WhatsApp), not through the app.
 
 ### 1.2 Business goals
 | # | Goal | How the platform supports it |
@@ -69,7 +80,7 @@ The owner sold garments on Meesho and suffered from unjustified returns. He now 
 | G2 | Traceability | Unique **batch number** per lot, on invoice, **searchable in CRM and by customers** |
 | G3 | Reliable fulfilment | Bigship integration with retry, label, tracking sync |
 | G4 | Flexible payments | Razorpay + COD with admin toggle and rules |
-| G5 | **Reselling income** | Resellers set a margin, share a link, earn into a wallet; separate Reselling Invoice |
+| G5 | **Meesho-style reselling** | Reseller adds a margin at checkout; final price is printed on the customer's invoice; COD margin is paid to a wallet after delivery + hold; separate Reselling Invoice section in CRM |
 | G6 | Return control without a return module | Manual Returns Register keeps stock, refunds, batch data and reseller earnings consistent |
 | G7 | Trust | Verified-buyer reviews with admin moderation |
 | G8 | Engagement | In-app notifications (bell + real-time), no SMS/WhatsApp cost |
@@ -78,9 +89,9 @@ The owner sold garments on Meesho and suffered from unjustified returns. He now 
 ### 1.3 Roles
 | Role | Surface | Capabilities |
 |---|---|---|
-| Guest | Storefront | Browse, cart, batch search, open reseller share links, checkout `[CONFIRM guest checkout]` |
+| Guest | Storefront | Browse, cart, batch search, checkout `[CONFIRM guest checkout]` |
 | Customer | Storefront | Shop, orders, wishlist, reviews, addresses |
-| **Reseller** | Storefront "Reselling" area | A customer with `resellerStatus = APPROVED`. Create share links with margin, see own orders/earnings/wallet, request payout |
+| **Reseller** | Storefront "Reselling" area | A logged-in customer who activated reseller mode (`resellerStatus = APPROVED`). Places orders **for their own customers** with a margin added at checkout; sees own orders, margin status, wallet, payouts |
 | Super Admin | CRM | Everything |
 | Staff | CRM | Permission-based (see §26.1) |
 
@@ -304,9 +315,9 @@ flowchart LR
   SYS(("Younora System"))
 
   CUST -- "browse, batch search, order, review" --> SYS
-  RES -- "share links with margin, view earnings, request payout" --> SYS
+  RES -- "orders for own customers with margin, wallet, payout requests" --> SYS
   SYS -- "catalog, order status, invoices, notifications" --> CUST
-  SYS -- "orders from my links, wallet, payout status" --> RES
+  SYS -- "my reseller orders, margin status, wallet, payout status" --> RES
   ADM -- "products, batches, orders, manual returns, resellers, settings" --> SYS
   SYS -- "reports, alerts" --> ADM
   SYS -- "create payment, refund" --> RZP
@@ -328,7 +339,7 @@ flowchart TB
   P7["7 Orders and Invoices"]
   P8["8 Shipping"]
   P9["9 Manual Returns Register"]
-  P10["10 Reselling: shares, earnings, wallet, payouts"]
+  P10["10 Reselling: margin, wallet, payouts"]
   P11["11 Reviews"]
   P12["12 Notifications"]
   P13["13 CMS, Reports, Settings"]
@@ -340,7 +351,7 @@ flowchart TB
   D5[("Orders, Payments, Invoices")]
   D6[("Shipments")]
   D7[("Manual returns")]
-  D8[("Reseller shares, Wallet, Payouts")]
+  D8[("Reseller profile, Wallet, Payouts")]
   D9[("Reviews")]
   D10[("Notifications")]
   D11[("Settings, Coupons, CMS")]
@@ -376,14 +387,13 @@ flowchart TB
   D5 --> P13
 ```
 
-### 6.3 Level 2 — Checkout and payment (with reselling)
+### 6.3 Level 2 — Checkout and payment (with prepaid discount and reselling)
 ```mermaid
 sequenceDiagram
   autonumber
-  participant B as Buyer
+  participant U as Buyer or Reseller
   participant API as Backend
   participant PR as Pricing
-  participant RS as Reselling
   participant INV as Inventory
   participant PAY as Payments
   participant RZP as Razorpay
@@ -391,62 +401,78 @@ sequenceDiagram
   participant JOB as Job runner
   participant BIG as Bigship
 
-  B->>API: POST /checkout/preview items, address, coupon, shareToken?
-  API->>RS: resolve shareToken, validate margin and reseller status
-  API->>PR: price = base + margin per line, GST, shipping, COD fee
-  PR-->>B: breakup (buyer sees one final price)
+  U->>API: POST /checkout/preview items, address, coupon, paymentMethod, reseller enabled and finalPrice
+  API->>PR: orderTotal (prepaid discount only if ONLINE), then validate margin if reselling
+  PR-->>U: breakup productPrice, discounts, orderTotal, margin, finalPrice, payableNow, codCollectAmount
 
-  B->>API: POST /checkout/place with idempotencyKey
-  API->>PR: recalculate on server
-  API->>INV: reserve stock atomically and allocate batches FIFO
+  U->>API: POST /checkout/place with idempotencyKey
+  API->>PR: recalculate on server, never trust client amounts
+  API->>INV: reserve stock atomically, allocate batches FIFO
   alt stock unavailable
-    API-->>B: 409 STOCK_UNAVAILABLE
+    API-->>U: 409 STOCK_UNAVAILABLE
   else reserved
     alt ONLINE
       API->>ORD: create order PENDING_PAYMENT with expiresAt
-      API->>PAY: create Razorpay order
-      PAY->>RZP: orders.create
-      B->>RZP: pay
+      API->>PAY: create Razorpay order for orderTotal ONLY
+      U->>RZP: pay orderTotal
       RZP-->>API: webhook payment.captured SOURCE OF TRUTH
-      API->>ORD: mark PAID and CONFIRMED
+      API->>ORD: PAID and CONFIRMED
     else COD
-      API->>API: check COD toggle and rules
-      API->>ORD: create order CONFIRMED with COD_PENDING
+      API->>API: check COD toggle, rules, max order value
+      API->>ORD: create order CONFIRMED, COD_PENDING, codCollectAmount = finalPrice or orderTotal
     end
-    ORD->>ORD: generate internal invoice, and Reselling Invoice if reseller order
+    ORD->>ORD: generate invoices: STANDARD, or RESELLING plus INTERNAL for reseller orders
     ORD->>JOB: enqueue create-shipment job
-    JOB->>BIG: create shipment with retry and backoff
+    JOB->>BIG: create shipment, order value and COD amount taken from the order
     BIG-->>JOB: AWB and label
     JOB->>ORD: READY_TO_SHIP
   end
 ```
 
-### 6.4 Reselling flow
+### 6.4 Reselling flow (Meesho-style)
 ```mermaid
 sequenceDiagram
   autonumber
   participant R as Reseller
+  participant C as End customer
   participant API as Backend
-  participant A as Admin
-  participant B as Buyer
+  participant COU as Courier via Bigship
   participant JOB as Job runner
+  participant A as Admin
 
-  R->>API: POST /reseller/apply
-  A->>API: approve reseller
-  R->>API: POST /reseller/shares product + margin
-  API->>API: validate margin within admin limits, create token
-  API-->>R: share link /s/token
-  R->>B: sends link
-  B->>API: GET /store/share/token
-  API-->>B: product page showing base + margin as ONE price
-  B->>API: places order (see 6.3)
-  API->>API: order stores reselling base, margin, reseller, share
-  Note over API: order DELIVERED
-  API->>API: wallet entry EARNING status PENDING, availableOn = delivered + holdDays
-  JOB->>API: release job moves PENDING to AVAILABLE
+  R->>API: POST /reseller/activate (auto-approve or admin approval)
+  R->>C: shares product links on WhatsApp, outside the app
+  C-->>R: agrees to buy and gives delivery address
+  R->>API: checkout with customer's address, Reselling = YES, final price
+  API->>API: validate margin min, max, MRP cap and store order.reselling
+  alt Prepaid
+    R->>API: pays orderTotal online
+    Note over R,C: Reseller collects final price from customer outside the platform
+    API->>API: marginStatus = OFFLINE, no wallet entry
+  else COD
+    COU->>C: delivers parcel and collects FINAL price
+    COU-->>API: delivered and COD collected
+    API->>API: EARNING row PENDING, availableOn = delivered + holdDays
+    JOB->>API: after hold period PENDING becomes AVAILABLE
+  end
   R->>API: POST /reseller/payouts
-  A->>API: pays outside app, marks PAID with reference
-  Note over API: manual return recorded later: wallet REVERSAL for returned items
+  A->>API: pays outside app and marks PAID with UTR
+  Note over API: manual return after credit creates a REVERSAL row
+```
+
+**Who pays what (example from the screenshots: product 378, prepaid discount 33, order total 345, final price 400, margin 55)**
+```mermaid
+flowchart LR
+  subgraph PREPAID["Prepaid order"]
+    P1["Reseller pays 345 online"] --> P2["Younora receives 345"]
+    P3["Customer pays 400 to reseller offline"] --> P4["Reseller keeps 55 outside platform"]
+  end
+  subgraph COD["COD order"]
+    C1["Courier collects 400 from customer"] --> C2["Courier remits 400 to Younora"]
+    C2 --> C3["Younora keeps 345 as revenue"]
+    C2 --> C4["Younora owes reseller 55 after delivery and hold"]
+    C4 --> C5["Payout to reseller UPI or bank"]
+  end
 ```
 
 ### 6.5 Manual return flow
@@ -526,7 +552,6 @@ erDiagram
   CUSTOMER ||--o{ ADDRESS : has
   CUSTOMER ||--o{ ORDER : places
   CUSTOMER ||--o{ REVIEW : writes
-  CUSTOMER ||--o{ RESELLER_SHARE : creates
   CUSTOMER ||--o{ WALLET_TRANSACTION : earns
   CUSTOMER ||--o{ PAYOUT_REQUEST : requests
   CUSTOMER ||--o{ REFRESH_TOKEN : owns
@@ -537,14 +562,13 @@ erDiagram
   PRODUCT ||--o{ VARIANT : has
   PRODUCT ||--o{ BATCH : stocked_in
   PRODUCT ||--o{ REVIEW : receives
-  PRODUCT ||--o{ RESELLER_SHARE : shared_as
   BATCH ||--o{ STOCK_MOVEMENT : logs
   ORDER ||--|{ ORDER_ITEM : contains
   ORDER ||--o| SHIPMENT : fulfilled_by
   ORDER ||--o{ PAYMENT : paid_by
   ORDER ||--o{ INVOICE : has
   ORDER ||--o{ MANUAL_RETURN : may_have
-  ORDER }o--o| RESELLER_SHARE : attributed_to
+  ORDER }o--o| CUSTOMER : resold_by
   ORDER_ITEM }o--|| VARIANT : snapshot_of
   ORDER_ITEM }o--|| BATCH : allocated_from
   WALLET_TRANSACTION }o--|| ORDER : from
@@ -568,8 +592,12 @@ failedAttempts, lockUntil, lastLoginAt, passwordChangedAt,
 stats { totalOrders, deliveredOrders, cancelledOrders },
 notificationPrefs { orders, offers },
 // reselling (single source of truth = resellerStatus; isReseller is a virtual = status === APPROVED)
+// auto-approve mode sets APPROVED directly; PENDING/REJECTED are used only when admin approval is on
 resellerStatus: NONE|PENDING|APPROVED|REJECTED|SUSPENDED (default NONE),
-resellerCode (unique sparse), resellerBusinessName?, payoutDetails (ENCRYPTED: upi / bank / pan),
+resellerCode (unique sparse), resellerBusinessName?, senderName? (optional, for parcel label),
+payoutDetails (ENCRYPTED: method BANK|UPI, upiId, bank{accountName,accountNo,ifsc}),
+kyc { pan (ENCRYPTED), panName, status: NOT_SUBMITTED|PENDING|VERIFIED|REJECTED, verifiedAt?, rejectReason? },
+resellerStats { totalOrders, deliveredOrders, returnedOrders, rtoOrders, marginEarned, marginReversed },
 isDeleted, deletedAt
 ```
 #### `refresh_tokens`
@@ -626,7 +654,7 @@ qty (+/-), balanceAfter, refType: ORDER|MANUAL_RETURN|MANUAL, refId, actor, note
 ```
 #### `carts`, `wishlists`
 ```
-cart: customer, items[{ variant, qty, addedAt }], couponCode?, shareToken?   // prices never stored
+cart: customer, items[{ variant, qty, addedAt }], couponCode?   // prices never stored
 wishlist: customer, product, addedAt   // unique {customer, product}
 ```
 #### `orders`
@@ -634,15 +662,17 @@ wishlist: customer, product, addedAt   // unique {customer, product}
 orderNo, customer?, guest{name,email,phone}?, 
 items[{ product, variant, name, sku, color, size, image, hsnCode, gstPercent,
         batchNo, batch, mrp,
-        baseSellingPrice, marginPerUnit (0 if not reseller order), sellingPrice (= base + margin, what buyer pays),
+        sellingPrice (Younora price per unit), resalePrice? (per-unit price printed on the customer invoice for reseller orders = price + allocated margin),
         qty, discount, taxableValue, gstAmount, lineTotal,
         itemStatus: ACTIVE|CANCELLED|RETURNED }],
 shippingAddress{snapshot}, billingAddress{snapshot},
-pricing{ itemsTotal, discount, couponCode, couponDiscount, taxableAmount, gstTotal{cgst,sgst,igst}, shippingFee, codFee, roundOff, grandTotal },
+pricing{ itemsTotal, discount, couponCode, couponDiscount, prepaidDiscount, taxableAmount, gstTotal{cgst,sgst,igst}, shippingFee, codFee, roundOff,
+         grandTotal (= orderTotal, what Younora is owed), finalPrice (= grandTotal for normal orders), payableNow (online amount), codCollectAmount },
 payment{ method: ONLINE|COD, status: PENDING|PAID|FAILED|REFUNDED|PARTIAL_REFUND|COD_PENDING|COD_COLLECTED, paidAt },
 status, statusHistory[{status,at,by,note}],
 codConfirmation{required,status,at}, packingProof[{url,type,at,by}],
-reselling{ isResellerOrder, reseller, share, baseAmount, marginTotal, buyerAmount },
+reselling{ isResellerOrder, reseller, orderTotal, finalPrice, margin, endCustomer{name,phone}, settlementMode: PREPAID_OFFLINE|COD_WALLET,
+           marginStatus: NONE|EXPECTED|OFFLINE|PENDING|AVAILABLE|PAID|CANCELLED|REVERSED, eligibleAt?, creditedAt? },
 invoices[ref], shipment (ref), expiresAt, idempotencyKey (unique), source: WEB|ADMIN, notes[]
 ```
 Indexes: `orderNo`, `customer+createdAt`, `status+createdAt`, `idempotencyKey`, `reselling.reseller+createdAt`.
@@ -654,10 +684,14 @@ refunds[{ razorpayRefundId, amount, status, reason, at, manualReturn? }], webhoo
 ```
 #### `invoices`
 ```
-order, type: INTERNAL|RESELLING, number (INV/2627/00001 or RINV/2627/00001),
-financialYear, pdfUrl, issuedTo: { name, address, gstin? }, totals{...}, generatedAt
+order, type: STANDARD|RESELLING|INTERNAL, number, financialYear, pdfUrl,
+issuedTo: { name, address, gstin? }, totals{...}, generatedAt
 ```
-INTERNAL = Younora's own invoice (base price, batch per line). RESELLING = addressed to the buyer at final price with hidden fields stripped.
+- **STANDARD** — normal order, customer-facing, batch per line.
+- **RESELLING** — reseller order, customer-facing, shows the **final price** (price + allocated margin) and **no margin, no base price, no batch** (default). This is what goes with the parcel. Series `RINV/2627/00001`.
+- **INTERNAL** — reseller order only, Younora's own record (order total, margin, reseller, batch). CRM only. Uses the `INV` series.
+Series and tax treatment are configurable `[CONFIRM with CA]` (see `settings.reselling.invoiceMode`).
+
 #### `shipments`
 ```
 order, type: FORWARD, provider: BIGSHIP, bigshipOrderId, awb, courier, labelUrl, manifestUrl, trackingUrl,
@@ -670,10 +704,6 @@ returnNo, order, items[{ orderItem, qty, reason, condition: RESELLABLE|DAMAGED }
 restock (bool), refund{ amount, mode: RAZORPAY|UPI|BANK|NONE, status, razorpayRefundId?, reference?, note },
 resellerReversalDone (bool), handledBy, notes, status: OPEN|CLOSED
 ```
-#### `reseller_shares`
-```
-reseller, product, token (unique, random), marginPerUnit (paise), isActive, clicks, ordersCount, createdAt
-```
 #### `wallet_transactions` (immutable ledger)
 ```
 reseller, type: EARNING|REVERSAL|PAYOUT|ADJUSTMENT, amount (+/-),
@@ -682,7 +712,7 @@ status: PENDING|AVAILABLE|PAID|REVERSED, order, orderItem, availableOn, payoutRe
 Wallet balances are **always computed** from this ledger.
 #### `payout_requests`
 ```
-reseller, amount, status: REQUESTED|PAID|REJECTED, paidRef?, paidAt?, handledBy?, note
+reseller, amount, methodSnapshot, status: REQUESTED|APPROVED|PAID|REJECTED, utr?, paidAt?, rejectReason?, handledBy?, note
 ```
 #### `reviews`
 ```
@@ -705,13 +735,15 @@ enquiries: name, email, phone, message, status: NEW|REPLIED|CLOSED, reply
 #### `settings` (single document)
 ```
 store{name,email,phone,address,gstin,stateCode,logo},
-payments{ onlineEnabled, codEnabled, codMinOrder, codMaxOrder, codFee, codBlockedPincodes[] },
+payments{ onlineEnabled, codEnabled, codMinOrder, codMaxOrder (e.g. 499900 like Meesho's under-₹4,999 rule), codFee, codBlockedPincodes[],
+          prepaidDiscount{ enabled, type: FLAT|PERCENT, value, maxAmount, minOrder } },
 shipping{ freeShippingAbove, flatFee, pickupAddress, defaultPackaging },
 returns{ policyText, windowDays },                 // display only
 tax{ pricesInclusiveOfTax },
 invoice{ prefix, footerNote, termsText },
-reselling{ enabled, marginLimitsByCategory{ categoryId: {minPaise, maxPaise|maxPercent} }, defaultMaxMarginPercent=40,
-           priceMayExceedMrp=false, couponsAllowedOnResellerOrders=false, holdDays=7, minPayout, hiddenFields{} },
+reselling{ enabled, autoApprove, minMargin, maxMarginPercent, maxMarginAmount, enforceMrpCap=true, allowOnCOD=true, allowOnPrepaid=true,
+           allowWithCoupon=false, holdDays=10 (return window + 2-3 days), minPayout, payoutRequiresKyc=true,
+           invoiceMode: FINAL_PRICE|BASE_PRICE (default FINAL_PRICE), senderBranding=false },
 notifications{ adminEvents{} }, reviews{ moderationMode: AUTO|HOLD }
 ```
 #### `notifications`, `jobs`, `audit_logs`, `counters`
@@ -727,14 +759,28 @@ counters: key ("order-2611","invoice-2627","rinvoice-2627","batch-2611","return-
 ## 8. Core Business Logic Specs
 
 ### 8.1 Pricing engine (`modules/pricing`) — single source of truth
-Inputs: variants + qty, coupon, address state, payment method, optional `shareToken`, settings.
-1. Load current **base** variant prices from DB. Ignore all client prices.
-2. If `shareToken` is valid (active share, reseller APPROVED, product `resellingEnabled`): `sellingPrice = base + share.marginPerUnit`, re-validated against current admin margin limits. Invalid/suspended → fall back to base price (no commission) and report a warning.
-3. Line total = `sellingPrice × qty`. Reselling price must not exceed MRP unless `priceMayExceedMrp`.
-4. Coupon: validated (scope, min cart, limits, expiry). **Not applied on reseller orders** unless setting allows.
-5. GST per line from product `gstPercent` (inclusive or exclusive per setting). Same state → CGST+SGST, else IGST. **GST is computed on the full buyer price** `[CONFIRM with CA]`.
-6. Shipping fee (free above threshold, else flat/Bigship rate). 7. COD fee if COD. 8. Round-off → grand total.
-Return a full **breakup object** used by preview, checkout and invoices. The reseller commission is computed **from** this breakup (`margin × qty`) and never changes it. **Unit tests ≥ 25 golden cases.**
+Signature: `calculate({ items, coupon, address, paymentMethod, reseller?, settings })`. Inputs come from the client but **every amount is recomputed on the server**.
+1. Load current variant prices from DB; line total = `sellingPrice × qty`.
+2. Coupon (scope, min cart, limits, expiry). Not allowed with reselling unless `allowWithCoupon`.
+3. **Prepaid discount** — only when `paymentMethod = ONLINE` and the rule matches (flat or %, `maxAmount`, `minOrder`). COD gets none (screenshot: COD ₹378, online ₹345, "Save ₹33").
+4. GST per line (inclusive or exclusive per setting; intra-state CGST+SGST, else IGST).
+5. Shipping fee, COD fee (COD only), round-off.
+6. = **`orderTotal`** (stored as `pricing.grandTotal`): the amount Younora is owed for this order.
+7. **Reseller margin** (only if `reseller.enabled` and feature allowed): the user's single input is `finalPrice`. `margin = finalPrice − orderTotal`.
+   - Validate: integer; `margin ≥ minMargin`; `margin ≤ maxMarginAmount` and `≤ maxMarginPercent × orderTotal`; reseller active; product `resellingEnabled`; payment method allowed.
+   - **MRP cap** (`enforceMrpCap`): `margin ≤ Σ(MRP × qty) − Σ(discounted line totals)`, so no unit's customer price exceeds its printed MRP (tax-inclusive). Legal basis `[CONFIRM with CA/lawyer]`: the Packaged Commodities Rules prohibit retail sale above printed MRP and consumer forums treat it as an unfair trade practice.
+   - **Allocation:** margin is spread across lines proportionally to line value (rounding remainder to the largest line) and stored as `resalePrice` per unit so the invoice can be reproduced.
+8. Output: `{ productPrice, totalDiscounts, prepaidDiscount, orderTotal, margin, finalPrice, payableNow, codCollectAmount, lines[], warnings[] }`.
+
+| Payment | `payableNow` (charged online) | `codCollectAmount` |
+|---|---|---|
+| ONLINE (any) | `orderTotal` — **never** the final price | 0 |
+| COD, normal order | 0 | `orderTotal` |
+| COD, reseller order | 0 | `finalPrice` |
+
+**Method switch:** if the payment method changes after the margin was entered, `orderTotal` changes (prepaid discount), so the margin is **recomputed** (`finalPrice − newOrderTotal`), re-validated and the new value is shown to the user. Never silently accept a negative or oversized margin.
+**Worked example (golden test):** product 378, prepaid discount 33 → orderTotal 345; reseller enters 400 → margin 55; online payable 345; COD collects 400; customer invoice shows 400.
+The commission is computed **from** this breakup and never changes it. **≥ 25 golden unit cases.**
 
 ### 8.2 Stock reservation
 Atomic `updateOne({_id, stock:{$gte:qty}}, {$inc:{stock:-qty, reservedStock:qty}})` inside a transaction with batch allocation (FIFO). Online unpaid orders hold stock until `expiresAt` (15 min); a job releases expired reservations. Every change writes `stock_movements`.
@@ -743,10 +789,11 @@ Atomic `updateOne({_id, stock:{$gte:qty}}, {$inc:{stock:-qty, reservedStock:qty}
 State machine in §6.6. Cancellation allowed only before SHIPPED. Illegal transitions rejected; every change appends `statusHistory`, writes an audit entry and emits an event.
 
 ### 8.4 Invoices
-- Financial-year numbering: `INV/2627/00001` (internal) and `RINV/2627/00001` (reselling), from `counters`.
-- **Normal order:** one invoice (INTERNAL) with GSTIN, HSN, tax breakup, **batch per line**.
-- **Reseller order:** two documents created at confirmation: INTERNAL (base price, margin line, batch; CRM only) and RESELLING (to the buyer, final price as one price per item, no margin, no batch by default; optional "Shared by <reseller>" line `[CONFIRM]`).
-- PDF via pdfkit, stored in Cloudinary/private storage, downloadable by the right audience only.
+- Financial-year numbering from `counters`: `INV/2627/00001` (STANDARD, INTERNAL) and `RINV/2627/00001` (RESELLING).
+- **Normal order:** one STANDARD invoice (GSTIN, HSN, tax breakup, **batch per line**).
+- **Reseller order:** two documents at confirmation — **RESELLING** (customer-facing, final price per item, no margin/base/batch) and **INTERNAL** (CRM only: order total, margin, reseller, batch). Packing slip and courier label for reseller orders show the final price only (COD label shows "Collect ₹final").
+- `settings.reselling.invoiceMode`: `FINAL_PRICE` (default, Meesho-like; the customer invoice and GST value use the final price) or `BASE_PRICE` (tax invoice at base price; margin billed separately by the reseller). **Open tax point `[CONFIRM with CA — highest priority]`:** for prepaid reseller orders Younora receives only the order total but the invoice shows the final price, so GST value, input credit and the reseller's own tax status must be decided by the CA before launch.
+- PDF via pdfkit, stored privately; downloadable by the right audience only (the reseller can download the customer-facing invoice to forward).
 
 ### 8.5 COD rules
 Global toggle AND order value within min/max AND pincode serviceable and not blocked AND customer not `codRestricted` (set manually by admin). Optional COD fee. COD reseller orders earn only after COD is marked collected.
@@ -756,56 +803,90 @@ Only customers with a DELIVERED order containing the product may review (verifie
 
 ---
 
-## 9. Reselling Module (Full Spec)
+## 9. Reselling Module (Full Spec, Meesho-Style)
 
-### 9.1 Concept
-A reseller chooses a product, sets **their own margin (₹ per unit)** within admin limits, and receives a personal link. The buyer opens the link, sees **one final price (base + margin)**, orders, and Younora ships directly to the buyer. After delivery plus the hold period, the reseller earns the margin into a wallet. The buyer gets a **Reselling Invoice** at the final price. The internal invoice stays in the CRM.
+### 9.1 What the research found (and what is inferred)
+Meesho's internal CRM is not public. The behaviour below comes from Meesho's own help/academy articles, reseller guides and a community description of the same architecture; the CRM design in §9.8 is **inferred** from these flows.
 
-### 9.2 Onboarding
-Customer applies (`POST /reseller/apply` with business name, payout details) → status `PENDING` → admin approves/rejects → `APPROVED` (gets `resellerCode`). Admin can `SUSPEND`. `[CONFIRM KYC (PAN/bank) and open-vs-invite signup]`
+| Step | Meesho behaviour (public sources) | Younora equivalent |
+|---|---|---|
+| Sourcing | Reseller shares catalog on WhatsApp/social, collects an order from their own customer | Plain product sharing; no special link in v1 |
+| Ordering | Reseller places the order themselves with the **customer's address**; asks "Reselling the order?" and enters a final price | Same: checkout sheet, `finalPrice` input |
+| Prepaid | Reseller pays only the listed price online; collecting from the customer is outside the platform | `payableNow = orderTotal`; margin `OFFLINE`, no wallet |
+| COD | Reseller enters the final customer amount; the delivery partner collects it | `codCollectAmount = finalPrice` |
+| Margin payout | Credited to the reseller after delivery (sources say about 7 business days to 10 days) to bank/wallet | Wallet ledger; `holdDays` default 10; payout request + manual transfer |
+| Returns/cancels | Margin is lost when the order is cancelled/returned (complaints from resellers confirm this happens in practice) | Not credited / reversed |
+| Invoice | The customer invoice carries the display (final) amount; parcel looks like it came from the reseller | RESELLING invoice at final price; optional sender name on label |
+| COD limits | COD only under about ₹4,999 and only on serviceable pincodes; COD restricted for repeat offenders | `codMaxOrder`, pincode block-list, `codRestricted` |
+| Prepaid push | Prepaid discounts to reduce COD/RTO | `prepaidDiscount` setting |
+| Tax | Earnings are taxable; TDS may apply | CA decision before payouts go live |
 
-### 9.3 Margin rules
+### 9.2 Settlement model (decided: hybrid, as Meesho)
+- **Prepaid reseller order:** reseller pays `orderTotal` via Razorpay. The reseller collects `finalPrice` from their customer themselves. Younora records the margin on the order (`marginStatus = OFFLINE`) for the reseller's own records but creates **no wallet entry and holds no margin money**.
+- **COD reseller order:** the courier collects `finalPrice` from the end customer and remits it to Younora. Younora keeps `orderTotal` and owes the reseller `margin`. A wallet earning is created only after **delivery + COD collected**, then held for `holdDays`.
+- Alternative "platform collects final price online too" is **not** v1 (more money handling and compliance).
+
+### 9.3 Onboarding
+Logged-in customer taps "Reselling the order?" the first time → `POST /reseller/activate` creates the profile (`resellerStatus = APPROVED` when `autoApprove`, else `PENDING` until admin approves). PAN/bank-or-UPI details and KYC are required **before the first payout**, not before ordering. Admin can suspend or freeze a reseller. `[CONFIRM open vs approval mode]`
+
+### 9.4 Margin rules
 | Rule | Detail |
 |---|---|
-| Base price | Variant `sellingPrice` set by admin |
-| Margin | Per unit, set per share link; same for all variants of the product (v1) |
-| Limits | Admin min/max per category (default max 40% of base). Server rejects out-of-range values, also at order time |
-| Buyer price | base + margin as ONE price; must not exceed MRP `[CONFIRM]` |
-| Locking | Margin snapshotted on each order line; later edits never change old orders |
-| Coupons | Not applied to reseller orders by default |
-| Shipping/COD fee | Paid by buyer, not part of margin |
-| Commission | `marginPerUnit × qty` on delivered items. Excludes shipping and COD fee |
+| Single user input | `finalPrice` (rupees in the UI, paise in the API); margin is derived |
+| Limits | `minMargin`, `maxMarginAmount`, `maxMarginPercent` (admin settings), per-product `resellingEnabled` |
+| MRP cap | `margin ≤ Σ(MRP×qty) − Σ(discounted line totals)`; **the spread between your MRP and selling price is the reseller's maximum room — set MRPs accordingly** |
+| Coupons | Blocked on reseller orders by default (`allowWithCoupon`) |
+| Payment methods | `allowOnCOD`, `allowOnPrepaid` flags |
+| Locking | Margin, final price and per-line `resalePrice` are snapshotted on the order; later settings changes never alter old orders |
+| Not in margin | Shipping fee and COD fee belong to `orderTotal`, not to the reseller |
 
-### 9.4 Earning lifecycle
+### 9.5 Margin lifecycle (COD)
 ```mermaid
 stateDiagram-v2
-  [*] --> PENDING : order DELIVERED
+  [*] --> EXPECTED : COD reseller order placed
+  EXPECTED --> CANCELLED : cancelled or RTO
+  EXPECTED --> PENDING : delivered and COD collected, hold starts
   PENDING --> AVAILABLE : hold days passed, job releases
-  PENDING --> REVERSED : manual return or RTO
+  PENDING --> REVERSED : manual return during hold
   AVAILABLE --> REVERSED : manual return after release
   AVAILABLE --> PAID : payout marked paid
+  CANCELLED --> [*]
   REVERSED --> [*]
   PAID --> [*]
 ```
-COD reseller orders: `PENDING` starts only after COD collected. Cancelled/RTO: no earning. Reversal creates a **new negative ledger row**; rows are never edited.
-
-### 9.5 Abuse protection
-Reseller cannot buy through their own link (same user, phone, or address match); share tokens are random and revocable; suspended resellers' links stop taking new orders; payout details encrypted; wallet ledger immutable and idempotent (unique `idempotencyKey` per order item event).
+Ledger rows (`wallet_transactions`) are created from `PENDING` onward; `EXPECTED` lives only on the order. Reversals are **new negative rows**, proportional for partial returns. If a reversal arrives after payout, the balance may go negative: it is offset against future margin and payouts are blocked while negative; admin can write off with an audited ADJUSTMENT `[CONFIRM policy]`. All steps idempotent via `idempotencyKey = <type>:<orderId>[:<returnId>]`.
 
 ### 9.6 Payouts
-Reseller requests payout (≥ `minPayout`, ≤ available balance). Admin pays **outside the app** (UPI/bank) and marks `PAID` with a reference (permission `payouts.manage`, audited) or rejects with reason. Automatic payouts are deferred. GST/TDS treatment `[CONFIRM with CA before launch]`.
+Request rules: KYC verified (if required), amount ≥ `minPayout`, ≤ available balance, one open request, checked inside a transaction. Admin approves/rejects (reason) and **marks PAID with the bank UTR** after paying outside the app; CSV export for bulk bank transfers. Automatic payouts are deferred. TDS/PAN/GST on payouts `[CONFIRM with CA before launch]`.
 
-### 9.7 Hidden-details matrix (server-side `resellingView` serializer) `[CONFIRM each row]`
-| Detail | Buyer via link | Reseller | Reselling Invoice | Staff without permission |
+### 9.7 Privacy matrix (server-side `resellingView` serializer)
+| Detail | End customer (parcel, invoice, tracking, notifications) | Reseller (own orders) | Staff without `resellers.view-sensitive` | Staff with it |
 |---|---|---|---|---|
-| Base price | Hidden | Shown (needed to set margin) | Hidden | Shown |
-| Reseller margin | Hidden | Own margin only | Hidden | Hidden |
 | Final price | Shown | Shown | Shown | Shown |
-| Cost price / supplier | Hidden | Hidden | Hidden | Hidden (`inventory.view-cost`) |
-| Batch number | Public batch search only | Hidden | Hidden (default) | Inventory screens only |
-| Buyer phone / full address | Own | Name + city/state only | Buyer's own | Full (needed to ship) |
-| Other resellers' data | n/a | Never | n/a | `resellers.view-sensitive` |
-Hidden-field list stored in `settings.reselling.hiddenFields`. **Automated leak tests** assert forbidden keys never appear in reseller/buyer responses or the reselling PDF.
+| Order total (base) | **Hidden** | Shown | Hidden on reseller orders | Shown |
+| Margin | **Hidden** | Own only | Hidden | Shown |
+| Reseller identity / payout details | **Hidden** | Own only | Hidden | Shown (payout details masked) |
+| Cost price / supplier | Hidden | Hidden | Hidden (`inventory.view-cost`) | Per permission |
+| Batch number | Public batch search only | Hidden | Inventory screens only | Shown |
+| End-customer phone/address | Own | Shown (they supplied it) | Full (needed to ship) | Full |
+`resellers.view-sensitive` (already in the permission list) controls margin, base total and reseller identity. **Automated leak tests** assert forbidden keys never appear in customer-facing PDFs, labels, courier payloads, tracking responses and notifications.
+
+### 9.8 What the CRM must handle
+1. **Resellers:** `GET /admin/resellers`, `GET /:id`, `PATCH /:id/status` (approve/reject/suspend/reactivate/freeze), `PATCH /:id/kyc` (verify/reject), `GET /:id/wallet`, `POST /:id/wallet/adjust`, `GET /admin/wallet-transactions`, `GET /admin/payouts`, `POST /admin/payouts/:id/approve · /reject · /mark-paid` (UTR), `GET /admin/payouts/export`, `GET /admin/reselling/orders`, `GET /admin/reselling/invoices`, `GET /admin/reselling/invoices/:id/pdf`, `GET /admin/reports/reseller-margins`, `GET /admin/reports/reseller-liability`, `PATCH /admin/products/:id/resell`.
+2. **Orders:** "Reseller order" badge; columns order total, final price, margin, settlement mode, margin status (sensitive columns permission-gated); margin never on printables.
+3. **Margin ledger:** per-reseller ledger, balances computed from the ledger, reconciliation report (ledger sum = balance).
+4. **Payout queue:** requested/approved/paid/rejected, UTR entry, CSV export, guards (KYC, min payout, negative balance).
+5. **COD liability and reconciliation (finance):** per period — COD collected at final price, of which Younora revenue (order total), margin owed to resellers (pending / available), margin paid, outstanding liability. Courier COD remittance should match collected final prices.
+6. **Reselling Invoices section:** RESELLING and INTERNAL invoices, filter by reseller/date/order, download PDF.
+7. **Settings:** everything under `settings.reselling` plus `payments.prepaidDiscount` and COD max; **product toggle** `resellingEnabled`.
+8. **Reports:** margins by period, top resellers, return/RTO rate reseller vs normal orders, liability report.
+9. **Audit:** every settings change, KYC decision, payout decision, wallet adjustment.
+
+### 9.9 Abuse controls
+Margin caps and MRP cap; hold period; reversal on cancel/RTO/return; new-reseller daily order cap; flags for many orders to one address or phone; `codRestricted` for repeat offenders (manual, set by admin); wallet freeze and suspension; immutable idempotent ledger; payout details encrypted; permissioned and audited payout actions.
+
+### 9.10 Optional (default off): sender branding
+Meesho asks for a sender name/address on reseller orders so the parcel looks reseller-shipped. Optional `senderName` on the reseller profile, printed on the label if Bigship supports it `[VERIFY]` and `settings.reselling.senderBranding` is on.
 
 ---
 
@@ -851,7 +932,7 @@ Flow diagram: §6.5.
 | `review.created` | — | ✅ |
 | `reseller.applied` | — | ✅ |
 | `reseller.approved` | ✅ reseller | — |
-| `reseller.order.placed` / `reseller.earning.available` | ✅ reseller | — |
+| `reseller.margin.pending` / `available` / `reversed` | ✅ reseller | — |
 | `payout.requested` | — | ✅ |
 | `payout.paid` | ✅ reseller | — |
 | `manual_return.recorded` | — | (audit only) |
@@ -861,7 +942,7 @@ Endpoints: `GET /notifications`, `PATCH /notifications/:id/read`, `PATCH /notifi
 ---
 
 ## 13. Bigship Integration `[VERIFY everything against official docs and sandbox before coding]`
-Capabilities: auth/token cache, serviceability and rates, pickup warehouse setup, create forward shipment, AWB/courier selection, label/manifest, pickup request, tracking (webhook if available + cron sync), cancel, NDR/RTO visibility. **No reverse pickup** (returns are manual).
+Capabilities: auth/token cache, serviceability and rates, pickup warehouse setup, create forward shipment, AWB/courier selection, label/manifest, pickup request, tracking (webhook if available + cron sync), cancel, NDR/RTO visibility. **No reverse pickup** (returns are manual). Courier **order value and COD amount come from the order** (`codCollectAmount`: `finalPrice` for reseller COD orders, otherwise `orderTotal`); label/slip never show margin. Optional reseller sender name on the label `[VERIFY]`.
 
 Adapter interface (`shipping/providers/provider.interface.js`): `checkServiceability`, `getRates`, `createShipment`, `generateLabel`, `schedulePickup`, `track`, `cancel`, `parseWebhook`.
 
@@ -912,7 +993,7 @@ apps/backend/src/
 │  ├─ inventory/ (batch, movements, allocation, batchSearch)  storefront/ (public read)
 │  ├─ wishlist/  cart/  pricing/  coupons/  settings/
 │  ├─ checkout/  orders/ (+invoices)  payments/
-│  ├─ shipping/ (providers/bigship, jobs)  reselling/ (shares, earnings, wallet, payouts, resellingView)
+│  ├─ shipping/ (providers/bigship, jobs)  reselling/ (profile, margin, wallet, payouts, resellingView)
 │  ├─ manualReturns/  reviews/  cms/  enquiry/  reports/
 ├─ jobs/    # cron registrations: release reselling holds, expire unpaid orders, tracking sync
 ├─ seed/    # admin.seed.js, taxonomy seed, demo data
@@ -926,7 +1007,7 @@ apps/crm/src/        app/ (router, providers, guards)  components/ (ui, layout, 
                      features/ (auth dashboard catalog inventory orders shipping manualReturns reviews customers
                                 resellers coupons cms settings staff notifications reports)
                      lib/ (axios, socket, formatters)  store/  styles/
-apps/storefront/src/ app/ (shop, checkout, account, reseller, auth, content, batch, share/[token])
+apps/storefront/src/ app/ (shop, checkout, account, reseller, auth, content, batch)
                      components/ (ui, layout, product, cart, checkout, review, reseller, notification)
                      features/  lib/  styles/   public/ (manifest, icons)
 ```
@@ -952,13 +1033,13 @@ Base `/api/v1`. **Pub** = public, **C** = customer, **R** = approved reseller, *
 `CRUD /admin/batches`, `POST /admin/batches/:id/receive`, `GET /admin/batches/search`, `POST /admin/inventory/adjust`, `GET /admin/inventory/movements · /low-stock`, `GET /admin/reports/batch-wise`.
 
 ### 16.3 Storefront public
-`GET /store/home · /menu · /products · /products/:slug · /products/:slug/similar · /search · /search/suggest · /filters · /pincode/:pin · /pages/:slug · /banners`, **`GET /store/batch/:batchNo`**, **`GET /store/share/:token`**, `POST /store/enquiry`.
+`GET /store/home · /menu · /products · /products/:slug · /products/:slug/similar · /search · /search/suggest · /filters · /pincode/:pin · /pages/:slug · /banners`, **`GET /store/batch/:batchNo`**, `POST /store/enquiry`.
 
 ### 16.4 Customer actions
-`/cart` (GET, add, qty, remove, apply/remove coupon, merge-guest), `/wishlist`, `POST /checkout/preview`, `POST /checkout/place`, `POST /payments/razorpay/verify`, `POST /payments/razorpay/retry/:orderId`, `GET /orders`, `GET /orders/:id`, `POST /orders/:id/cancel`, `GET /orders/:id/invoice`, `GET /orders/:id/track`, `POST /reviews`, `GET /me/reviews`, `PATCH/DELETE /reviews/:id`, `POST /reviews/:id/report`, `POST /reviews/:id/helpful`, notifications (§12).
+`/cart` (GET, add, qty, remove, apply/remove coupon, merge-guest), `/wishlist`, `POST /checkout/preview`, `POST /checkout/place` (both accept `paymentMethod` and optional `reseller: { enabled, finalPrice }`), `POST /payments/razorpay/verify`, `POST /payments/razorpay/retry/:orderId`, `GET /orders`, `GET /orders/:id`, `POST /orders/:id/cancel`, `GET /orders/:id/invoice`, `GET /orders/:id/track`, `POST /reviews`, `GET /me/reviews`, `PATCH/DELETE /reviews/:id`, `POST /reviews/:id/report`, `POST /reviews/:id/helpful`, notifications (§12).
 
 ### 16.5 Reseller (R)
-`POST /reseller/apply` (C), `GET /reseller/me`, `PATCH /reseller/me` (payout details), `POST /reseller/shares`, `GET /reseller/shares`, `PATCH /reseller/shares/:id` (margin/active), `GET /reseller/orders`, `GET /reseller/wallet` (balance + ledger), `POST /reseller/payouts`, `GET /reseller/payouts`.
+`GET /reseller/settings` (public limits for the UI), `POST /reseller/activate` (C), `GET/PATCH /reseller/profile` (business name, sender name, payout details, KYC submit), `GET /reseller/orders`, `GET /reseller/summary` (expected / pending / available / paid / reversed), `GET /reseller/wallet` (balances + ledger), `POST /reseller/payouts`, `GET /reseller/payouts`, `GET /reseller/orders/:id/invoice` (customer-facing invoice).
 
 ### 16.6 Webhooks
 `POST /webhooks/razorpay`, `POST /webhooks/bigship` `[VERIFY]`.
@@ -1054,30 +1135,31 @@ Monorepo, lint/format, Express 5 app, env validation, pino, helmet/CORS/rate-lim
 ---
 
 ### Phase B7 — Cart, Pricing Engine, Coupons, Settings *(5–6 d, v0.7.0)*
-**Build:** pricing module per §8.1 (pure functions + service) including **reseller margin pricing and validation**; coupons CRUD + validation engine; cart (variant-aware, max qty, stock checks, guest merge, price/stock change warnings, `shareToken` carried on cart); settings module (store, GST, shipping, payments, reselling limits, reviews mode) with audit; pincode serviceability stub (local table until B9).
-**Tests:** **≥ 25 golden pricing cases** (coupon types, GST modes, intra/inter-state, rounding, COD fee, free shipping, **reseller margin within/outside limits, MRP cap, coupon blocked on reseller order**); coupon abuse; qty > stock; removed variant; guest merge.
+**Build:** pricing module per §8.1 (pure functions + service), signature `calculate({ items, coupon, address, paymentMethod, reseller?, settings })`: **prepaid discount (online only)**, coupons, GST, shipping, COD fee, and the **reseller margin step** (`finalPrice` input → margin, min/max/MRP-cap validation, proportional line allocation, `payableNow` and `codCollectAmount` outputs, recompute on payment-method switch); coupons CRUD + validation engine; cart (variant-aware, max qty, stock checks, guest merge, price/stock change warnings); settings module (store, GST, shipping, payments incl. prepaid discount and COD max, `reselling` limits, reviews mode) with audit; pincode serviceability stub (local table until B9).
+**Tests:** **≥ 25 golden pricing cases** (coupon types, GST modes, intra/inter-state, rounding, COD fee, free shipping, **prepaid discount on online only, reseller margin min/max/MRP cap, margin recompute when payment method switches, multi-line margin allocation with rounding remainder, coupon blocked on reseller order, feature flag OFF = unchanged results, and the worked example 378 → 345 → 400 (margin 55)**); coupon abuse; qty > stock; removed variant; guest merge.
 **Gate:** pricing tests reviewed and approved by the owner (+ CA review of GST logic).
 
 ---
 
 ### Phase B8 — Checkout, Orders, Payments, Invoices *(8–10 d, v0.8.0)* — *highest risk*
-**Build:** `orders`, `payments`, `invoices`; numbering; `checkout/preview` and `checkout/place` (idempotency key, transactional): recalc → COD rules → reserve + allocate batches → order snapshot incl. `batchNo`, base price, margin; Razorpay create/verify/**webhook** (raw body, signature, event log), retry, expiry job; COD flow + mark collected; order lifecycle service (§6.6), cancel rules, admin status updates, **manual (phone) order**, packing proof; **INTERNAL invoice PDF** (batch per line, GST breakup) and **RESELLING invoice PDF** (hidden fields stripped), packing slip; refund service (cancel before ship); events to notifications; customer/admin order APIs and export. Reseller attribution stored on the order (earnings logic comes in B10).
+**Build:** `orders`, `payments`, `invoices`; numbering; `checkout/preview` and `checkout/place` (idempotency key, transactional): recalc → COD rules → reserve + allocate batches → order snapshot incl. `batchNo`, base price, margin; Razorpay create (**amount = `payableNow` = order total, never the final price**)/verify/**webhook** (raw body, signature, event log), retry, expiry job; COD flow + mark collected; order lifecycle service (§6.6), cancel rules, admin status updates, **manual (phone) order**, packing proof; **INTERNAL invoice PDF** (batch per line, GST breakup) and **RESELLING invoice PDF** (hidden fields stripped), packing slip; refund service (cancel before ship); events to notifications; customer/admin order APIs and export. Reseller orders persist `order.reselling` (order total, final price, margin, end customer, settlement mode, `marginStatus`) and per-line `resalePrice`; RESELLING + INTERNAL invoices generated; packing slip shows final price only (earnings logic comes in B10).
 **Tests:** tampered price/margin ignored; duplicate submit → one order; two buyers last item → one wins; webhook replay idempotent; webhook before/after client verify; pay fail then retry; expiry releases stock; COD disabled/rules; invoice batch and totals correct; reselling invoice contains no margin/batch; illegal transitions rejected; refund idempotent.
 **Gate:** full e2e (browse → cart → checkout → Razorpay test pay → order → invoice) green, plus manual test with Razorpay test cards/UPI.
 
 ---
 
 ### Phase B9 — Shipping with Bigship *(6–8 d, v0.9.0)*
-**Build:** read Bigship docs and sandbox first; save samples to `docs/api/samples/`; client (token cache, retry, timeout, error normalisation); provider interface + mapper + status table; serviceability/rates wired to `/store/pincode/:pin` and checkout; **shipment job** (queue, retry, backoff, idempotency, weight/dimensions); label/manifest, pickup, cancel; tracking webhook + cron fallback updating order status and emitting events; admin retry, force-sync, manual AWB, shipments list; COD reconciliation (delivered → COD collected).
+**Build:** read Bigship docs and sandbox first; save samples to `docs/api/samples/`; client (token cache, retry, timeout, error normalisation); provider interface + mapper + status table; serviceability/rates wired to `/store/pincode/:pin` and checkout; **shipment job** (queue, retry, backoff, idempotency, weight/dimensions); label/manifest, pickup, cancel; tracking webhook + cron fallback updating order status and emitting events; admin retry, force-sync, manual AWB, shipments list; COD reconciliation (delivered → COD collected); **courier order value and COD amount come from the order (`codCollectAmount`, i.e. final price for reseller COD orders)**; label/slip never show margin; optional reseller sender name on label `[VERIFY Bigship support]`.
 **Tests:** sandbox e2e; API down → order still created, job retries, admin alerted; duplicate job → one shipment; unknown status handled; cancel after AWB; webhook auth.
 **Gate:** 3 real sandbox shipments (prepaid, COD, cancelled) reflected correctly in CRM data.
 
 ---
 
-### Phase B10 — Reselling *(6–8 d, v0.10.0)*
-**Build (per §9):** reseller apply/approve/reject/suspend; share links (margin validation, token, click count); public share endpoint; order attribution checks (self-purchase block); **earning creation on DELIVERED** (and on COD collected) as PENDING ledger rows; **hold-release job**; reversal on RTO/cancel; wallet ledger + balance computation; payout request/mark-paid/reject; admin wallet adjust (audited); reselling orders list for reseller and admin; admin reselling-invoices list + PDF download; `resellingView` serializer + settings-driven hidden fields; encrypted payout details; notifications (§12); reseller reports.
-**Tests:** margin limits enforced at share time and order time; earning created once (idempotent) on delivery; hold release; COD earning only after collection; reversal rows; balance equals ledger sum; payout cannot exceed available; self-purchase blocked; suspended link rejected; **leak tests** (no base price/margin/cost/batch where hidden; no other resellers' data); payout details encrypted at rest.
-**Gate:** full scenario passes: share → buyer orders → delivered → pending → released → payout paid; and the same with a return reversal.
+### Phase B10 — Reselling: Activation, Margin Lifecycle, Wallet & Payouts *(6–8 d, v0.10.0)*
+**Context:** margin pricing, validation and order storage were built in B7/B8. B10 builds everything that happens **after** the order (spec §9).
+**Build:** reseller activate/profile (auto-approve or admin approval; encrypted payout details and KYC fields); `GET /reseller/settings`; `marginStatus` transitions; **earning creation when a COD reseller order is DELIVERED and COD collected** (idempotent EARNING row `PENDING`, `availableOn = delivered + holdDays`); **hold-release job** (`PENDING → AVAILABLE`); cancel/RTO → `CANCELLED` (never credited); prepaid reseller orders → `OFFLINE` (no ledger rows); `reverseMargin(order, items)` service (proportional, new negative rows, negative-balance policy) used by B11; payout request rules (KYC, min payout, balance, one open request, transaction) with admin approve/reject/mark-paid (UTR) and CSV export; admin wallet adjust (audited); reseller orders/summary/wallet/payouts endpoints; customer-facing invoice download for the reseller; `resellingView` serializer (§9.7); admin reselling orders/invoices (+PDF); reseller margin and **COD liability** reports; abuse flags (daily cap for new resellers, many orders to one address/phone); notifications.
+**Tests:** earning created exactly once on delivery (idempotent, concurrent-safe); hold release; prepaid creates no ledger row; COD earning only after collection; cancel/RTO never credited; partial and full reversal math; reversal after payout → negative balance blocks payout; balance equals ledger sum (reconcile script); payout cannot exceed available or run twice; KYC gate; encrypted fields never returned in plain text; permission checks; **leak tests** (margin/base/reseller never in customer-facing invoice data, label, slip, courier payload, tracking, notifications).
+**Gate:** scenarios pass end to end: (1) COD reseller order → delivered → hold → available → payout paid; (2) prepaid reseller order → no wallet entry; (3) COD order RTO → nothing credited; (4) return after credit → reversal; (5) screenshot example 378/345/400/55.
 
 ---
 
@@ -1089,7 +1171,7 @@ Monorepo, lint/format, Express 5 app, env validation, pino, helmet/CORS/rate-lim
 ---
 
 ### Phase B12 — CMS, Enquiry, Dashboard, Reports *(4–5 d, v0.12.0)*
-**Build:** banners, home sections, static pages, announcement bar (admin CRUD + public read); enquiries with status/reply; dashboard KPIs (sales 1/7/30d, orders by status, AOV, top products/categories, low stock, pending reviews, COD vs prepaid, reselling sales and payouts due); reports (sales, GST invoice-wise, batch-wise, manual returns, reselling, customers) with Excel/CSV export; audit viewer filters; scheduled jobs registry.
+**Build:** banners, home sections, static pages, announcement bar (admin CRUD + public read); enquiries with status/reply; dashboard KPIs (sales 1/7/30d, orders by status, AOV, top products/categories, low stock, pending reviews, COD vs prepaid, reselling sales and payouts due); reports (sales, GST invoice-wise, batch-wise, manual returns, reseller margins and COD liability, customers) with Excel/CSV export; audit viewer filters; scheduled jobs registry.
 **Tests:** aggregations vs seeded data; date boundaries in IST; export content; jobs idempotent.
 **Gate:** dashboard reconciles with raw orders on a seeded dataset.
 
@@ -1128,22 +1210,29 @@ Orders table (filters, search, export); order detail (timeline, items with **bat
 **Manual Returns Register**: create from an order (items, qty, reason, condition, restock toggle, refund mode/amount/reference), list/detail, refund trigger. Reviews moderation (hide/show/reply/bulk, filters). Customers (list, order history, block/unblock, COD restrict, notes).
 
 ### Phase F6 — CRM Reselling *(5–6 d, fe-v0.6.0)*
-Resellers list with status filters, approve/reject/suspend, reseller detail (shares, orders, wallet ledger), wallet adjust, **payout queue** (mark paid with reference / reject), reselling orders, **Reselling Invoices section** (filter, preview, download PDF), reselling settings (margin limits per category, hold days, min payout, MRP cap, hidden-field toggles). Sensitive columns obey `resellers.view-sensitive`.
+Resellers list/detail (status, KYC, masked payout details, stats, margin by status); approve/reject/suspend/freeze; KYC verify/reject; **reseller orders** (badge, order total, final price, margin, settlement mode, margin status; sensitive columns need `resellers.view-sensitive`); wallet ledger + reconcile view; **payout queue** (approve/reject/mark paid with UTR, CSV export); **Reselling Invoices section** (RESELLING and INTERNAL, filter, preview, PDF); **reseller settings page** (enable, auto-approve, min/max margin, MRP cap, COD/prepaid allowed, coupons, hold days, min payout, KYC requirement, invoice mode, sender branding) plus **prepaid discount** and COD max in payment settings; product reselling toggle; reports (margins by period, **COD liability**, top resellers, return/RTO of reseller vs normal orders).
 
 ### Phase F7 — CRM Marketing, Settings, Dashboard, Notifications *(6–8 d, fe-v0.7.0)*
 Coupons, banners, home sections, static pages, enquiries inbox, settings pages (store, GST, shipping, payments, reviews, invoice), dashboard charts (Recharts) incl. reselling widgets, reports with Excel export, audit log viewer, **notification bell + live toasts** (Socket.IO).
 **CRM Release gate:** owner UAT on staging — full cycle catalog → batch → order → ship → manual return → reseller payout.
 
 ### Phase F8 — Storefront Core *(9–11 d, fe-v0.8.0)*
-Header, mega menu, mobile nav, footer; home sections; category listing with filters/sort (URL-synced, SSR/ISR); search with suggestions; **product page** (gallery by colour, swatches, size selector with availability, size chart modal, pincode check, reviews summary, similar products, share, **"Share & earn" button for approved resellers**); **batch search page/box**; SEO (metadata, JSON-LD, sitemap, robots); image optimisation; skeletons.
+Header, mega menu, mobile nav, footer; home sections; category listing with filters/sort (URL-synced, SSR/ISR); search with suggestions; **product page** (gallery by colour, swatches, size selector with availability, size chart modal, pincode check, reviews summary, similar products, WhatsApp/native share button for plain product links); **batch search page/box**; SEO (metadata, JSON-LD, sitemap, robots); image optimisation; skeletons.
 **Tests:** Lighthouse mobile ≥ 90 (performance/SEO) on key pages; filter URL sharing; a11y basics.
 
-### Phase F9 — Cart, Checkout & Payments *(7–8 d, fe-v0.9.0)*
-Mini-cart/cart, coupon apply, price breakup (buyer sees one final price), address select/add, payment step (Razorpay; COD shown only when allowed with reason when not), success/failure pages, retry payment, guest→login merge, **share-link landing `/s/[token]`** that carries `shareToken` through cart and checkout.
-**Tests:** every payment path in Razorpay test mode, double-submit protection, network-failure recovery, COD-disabled behaviour, share-link order.
+### Phase F9 — Cart, Checkout, Reselling Sheet & Payments *(7–9 d, fe-v0.9.0)*
+Mini-cart/cart, coupon apply, address select/add. **Payment step mirrors the Meesho flow (in Younora styling):**
+- **Cash on Delivery** and **Pay Online** cards. Online shows the struck-through price, the discounted amount and a gold/amber **"Save ₹X"** prepaid badge; COD is shown only when allowed (with the reason when not).
+- **"Reselling the order?" row** (logged-in customers, when enabled) opens a bottom sheet (mobile) / modal (desktop): **NO / YES** pill (NO default); YES shows "Order Total (₹X) + Your Margin" with a numeric ₹ input, live **"Your Margin: ₹Y"** from `/checkout/preview` (green when valid; red with the API message when below minimum, above cap or MRP), the note **"Final Price will be printed on the invoice"**, and Continue.
+- **Price details accordion:** Product Price, Total Discounts, Order Total, **Margin Earned** (reselling only), Final Price, savings banner.
+- **Sticky footer:** payable now (order total for online; for a reseller COD order show "Collect on delivery ₹Final").
+- Changing payment method re-calls preview, updates the margin and shows a toast if it changed.
+- Success/failure pages, retry payment, guest → login merge (resellers must be logged in).
+No client-side money math beyond formatting; every amount comes from the API.
+**Tests:** all Razorpay test-mode paths; online charge = order total (never final price); reseller COD order shows final price to collect; method-switch recompute; margin errors displayed; double-submit protection; COD-disabled behaviour; Playwright journey for reseller COD, reseller prepaid and normal orders.
 
 ### Phase F10 — Account, Reseller Panel, Reviews *(8–10 d, fe-v0.10.0)*
-Auth pages (register, login, verify email, forgot/reset), profile/addresses, orders list/detail with tracking and invoice download, cancel, review form (verified), wishlist, contact form, **Return Policy page + "Contact us to return" block**, policy pages, notification center and bell. **Reseller panel:** apply form, share link creator (margin input with limits shown, live buyer-price preview from API), my links (copy/share/deactivate), my orders (buyer name + city only), earnings dashboard (pending / available / paid), wallet ledger, payout request and history.
+Auth pages (register, login, verify email, forgot/reset), profile/addresses, orders list/detail with tracking and invoice download, cancel, review form (verified), wishlist, contact form, **Return Policy page + "Contact us to return" block**, policy pages, notification center and bell. **Reseller panel:** activation, business name and payout/KYC details, my orders with margin-status chips (expected / pending / available / paid / reversed / offline), earnings summary, wallet ledger, payout request and history, rules FAQ (hold period, reversals), download the customer-facing invoice to forward to the end customer.
 
 ### Phase F11 — QA, Performance, Accessibility, SEO & Launch *(6–8 d, v1.0.0)*
 Cross-browser/device QA, WCAG AA review, analytics `[CONFIRM GA4/Meta pixel]`, error tracking, legal pages (Terms, Privacy, Return, Shipping), domain/SSL, production env, Razorpay live keys, Bigship production, backups and monitoring, soft launch with real test orders, go-live checklist, owner handover and training.
@@ -1161,7 +1250,7 @@ Cross-browser/device QA, WCAG AA review, analytics `[CONFIRM GA4/Meta pixel]`, e
 | Leak tests | Supertest | reseller/buyer/staff responses never contain forbidden fields; batch lookup whitelist | B6, B10 |
 | Contract | OpenAPI validation | response shapes | B6, B13 |
 | Load | k6/Artillery | browse + checkout | B13 |
-| Frontend | Vitest + Testing Library, Playwright | forms, price display; CRM product create, storefront purchase, reseller share | F-phases, F7, F11 |
+| Frontend | Vitest + Testing Library, Playwright | forms, price display; CRM product create, storefront purchase, reseller COD and prepaid orders | F-phases, F7, F11 |
 | Manual | checklist in each sign-off | owner executes before the tag | Every phase |
 | UAT | owner on staging | end of CRM and storefront | F7, F11 |
 
@@ -1170,9 +1259,9 @@ Cross-browser/device QA, WCAG AA review, analytics `[CONFIRM GA4/Meta pixel]`, e
 ## 20. Security Checklist
 **Auth:** short-lived access token + rotating hashed refresh token; reuse detection; lockout; generic errors; separate admin/customer audiences; permissions enforced server-side on every admin route; sessions revoked on password change.
 **Input/data:** Zod everywhere; `express-mongo-sanitize`; `hpp`; payload limits; strict upload validation (mime + size); never trust client price, margin, total, stock, role, user id; **payout details encrypted at rest**; PII masked in logs.
-**Reselling:** server-side field hiding with leak tests; revocable random share tokens; self-purchase block; immutable idempotent wallet ledger; payout actions permissioned and audited.
+**Reselling:** server-side margin/MRP validation (client sends only `finalPrice`); server-side field hiding with leak tests; hold period and reversal; new-reseller velocity limits; immutable idempotent wallet ledger; encrypted payout/KYC data; payout actions permissioned and audited.
 **Payments:** webhook signature on raw body; idempotent handlers; amount/currency match; secrets server-side only.
-**Public endpoints:** batch lookup and share links rate-limited with whitelist serializers.
+**Public endpoints:** batch lookup and reseller endpoints rate-limited with whitelist serializers.
 **Infra:** helmet (CSP for Razorpay/Cloudinary), HTTPS only, CORS whitelist (storefront + CRM), cookies on same registrable domain (e.g. `api.younora.com`), secrets in env/secret manager, `.env` ignored, `npm audit`, lockfiles, backups with restore drill.
 **Old repo:** check git history for committed keys and **rotate** any Razorpay, Cloudinary, Shiprocket, SMTP, JWT secrets. Never reuse the old `.env`.
 **Compliance:** privacy policy, cookie consent if analytics, GST invoice rules and reseller payout tax treatment **`[CONFIRM with CA]`**.
@@ -1228,9 +1317,11 @@ Acceptance criteria met · §3 rules followed · inputs validated and errors han
 ## 23. Risks & Mitigations
 | Risk | Mitigation |
 |---|---|
-| Reselling tax treatment (second invoice, margin payouts, TDS) | CA sign-off before launch; rules settings-driven; invoices isolated in one service |
+| Invoice shows final price but prepaid margin never reaches Younora (GST value mismatch); payout TDS | CA decision on `invoiceMode` and payouts before B8 release; settings-driven; invoices isolated in one service |
+| Selling above printed MRP | MRP cap enforced server-side; set MRPs with enough spread for reseller room; legal check |
+| High COD RTO on reseller orders | COD max value and pincode rules, `codRestricted`, prepaid discount, nothing credited on RTO |
 | Sensitive data leaking to resellers/buyers/staff | Server-side serializer + automated leak tests + `resellers.view-sensitive` |
-| Reselling abuse (self-purchase, fake orders, wallet double-credit) | Self-purchase block, hold period, idempotent immutable ledger, admin audit |
+| Reselling abuse (inflated margins, fake COD orders, wallet double-credit) | Margin/MRP caps, hold period, reversal on return, new-reseller daily cap, address/phone flags, idempotent immutable ledger, admin audit |
 | Manual returns drift from system | One register entry updates stock, batch, refund and wallet together; audit |
 | Bigship API differences / outages | Sandbox spike at B9 start, adapter, retry job, manual AWB fallback |
 | Overselling, webhook duplicates | Atomic reservation, idempotency keys, concurrency tests |
@@ -1258,24 +1349,29 @@ In-app return requests with photo proof and exchange flow · customer risk score
 | D4 | In-app notifications (Socket.IO); no SMS/WhatsApp; Web Push later |
 | D5 | Variants (colour × size) + batches; money in paise |
 | D6 | **No in-app returns**; Manual Returns Register only |
-| D7 | **Reselling = reseller-set margin** (Meesho-style); buyer pays base + margin; reseller earns margin after delivery + hold |
-| D8 | **Reselling Invoice goes to the buyer** at final price; internal invoice (base, batch) stays in CRM |
+| D7 | **Meesho-style reselling:** reseller (the buyer) adds a margin at checkout for their own customer; hybrid settlement — prepaid: reseller pays order total online, margin handled offline; COD: courier collects final price, margin paid to wallet after delivery + hold |
+| D8 | Customer-facing **RESELLING invoice** shows the final price only; **INTERNAL invoice** (order total, margin, batch) stays in CRM; mode configurable pending CA |
 | D9 | Hidden fields enforced server-side, settings-driven, with leak tests |
 | D10 | Batch searchable in CRM and publicly (whitelisted fields) |
 | D11 | No Redis/BullMQ, no risk scoring, no Web Push in v1; jobs via `jobs` collection + node-cron |
 | D12 | Only `shared-constants` is a shared package; Zod per module |
 | D13 | Customer login = email + password + email verification |
 | D14 | Auth: DB-loaded permissions, rotating hashed refresh tokens, separate admin/customer cookies |
+| D15 | Prepaid discount is part of the pricing engine (online only) |
+| D16 | No share links/tokens in v1; the reseller shares plain product links and places the order themselves |
+| D17 | MRP cap enforced by default; margin cannot make the customer price exceed MRP |
+| D18 | Reseller activation is automatic by default (`autoApprove`); KYC/payout details required before the first payout |
+| D19 | `holdDays` default 10 (return window + 2–3 days); payouts manual with UTR |
 
 ### 25.2 Open questions (answer before the phase that needs them)
 | # | Question | Needed by |
 |---|---|---|
-| Q1 | Margin limits per category and whether final price may exceed MRP | B7 |
-| Q2 | Reselling Invoice: exact content and legal/GST treatment (CA); optional "Shared by" line | B8 |
-| Q3 | Reseller signup: open, approval, or invite; KYC (PAN/bank) | B10 |
-| Q4 | Hold days (7?), minimum payout, payout schedule | B10 |
-| Q5 | Guest checkout allowed? Guest buyers via share links? | B7 |
-| Q6 | COD allowed on reseller orders? COD limits and fee | B8 |
+| Q1 | Margin limits (min, max %, max ₹) and confirm the MRP cap; MRP vs selling-price spread for each product | B7 |
+| Q2 | **CA:** invoice at final price vs base price (`invoiceMode`), GST on margin, invoice series | B8 |
+| Q3 | Reseller activation: automatic or admin approval; KYC (PAN/bank/UPI) rules; negative-balance policy | B10 |
+| Q4 | Hold days (default 10), minimum payout, payout schedule, TDS on payouts (CA); sender-name-on-label wanted? | B10 |
+| Q5 | Guest checkout allowed for normal buyers? (Resellers must be logged in) | B7 |
+| Q6 | COD limits (Meesho uses under ₹4,999), fee, prepaid discount type and amount, COD on reseller orders | B8 |
 | Q7 | Batch definition and format; what customers see on public batch search | B5 |
 | Q8 | GSTIN, state, HSN codes, inclusive vs exclusive pricing | B7 |
 | Q9 | Bigship account, sandbox, pickup address, packaging sizes | B9 |
@@ -1306,7 +1402,9 @@ reports.read, audit.read, staff.manage
 - Reseller status: `NONE, PENDING, APPROVED, REJECTED, SUSPENDED`
 - Wallet type / status: `EARNING, REVERSAL, PAYOUT, ADJUSTMENT` / `PENDING, AVAILABLE, PAID, REVERSED`
 - Payout: `REQUESTED, PAID, REJECTED`
-- Invoice type: `INTERNAL, RESELLING`
+- Invoice type: `STANDARD, RESELLING, INTERNAL`
+- Order `reselling.marginStatus`: `NONE, EXPECTED, OFFLINE, PENDING, AVAILABLE, PAID, CANCELLED, REVERSED`
+- Reseller settlement mode: `PREPAID_OFFLINE, COD_WALLET`
 - Stock movement: `RECEIVE, RESERVE, RELEASE, SALE, RETURN_RESTOCK, DAMAGE, ADJUST, CANCEL`
 
 ### 26.3 Phase sign-off template (`docs/phases/<ID>-signoff.md`)
@@ -1347,4 +1445,4 @@ Paste §2 (Agent Operating Protocol) and §3 (Engineering Rules) verbatim, plus 
 ### 26.5 First command after adding this file
 Owner types in Antigravity: **"Start Phase B1"** — the agent reads this file and, per §2, shows the briefing for the remaining B1 slices (2–6) and asks for permission to write code.
 
-*End of document — Younora Luxury Fashion Master Plan v3.0*
+*End of document — Younora Luxury Fashion Master Plan v3.1*
