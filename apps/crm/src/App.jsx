@@ -24,6 +24,10 @@ import { ReceiveStockPage } from './pages/inventory/ReceiveStockPage';
 import { StockAdjustmentsPage } from './pages/inventory/StockAdjustmentsPage';
 import { MovementLedgerPage } from './pages/inventory/MovementLedgerPage';
 import { LowStockPage } from './pages/inventory/LowStockPage';
+import { OrderListPage } from './pages/orders/OrderListPage';
+import { OrderDetailPage } from './pages/orders/OrderDetailPage';
+import { ManualOrderPage } from './pages/orders/ManualOrderPage';
+import { ShipmentListPage } from './pages/shipping/ShipmentListPage';
 import { NotFound } from './pages/NotFound';
 
 const queryClient = new QueryClient({
@@ -148,6 +152,40 @@ export function App() {
                   element={
                     <PermissionGuard permission={PERMISSIONS.INVENTORY_READ}>
                       <LowStockPage />
+                    </PermissionGuard>
+                  }
+                />
+
+                {/* Sales & Fulfilment */}
+                <Route
+                  path="orders"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.ORDERS_READ}>
+                      <OrderListPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="orders/new"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.ORDERS_WRITE}>
+                      <ManualOrderPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="orders/:orderNo"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.ORDERS_READ}>
+                      <OrderDetailPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="shipments"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.SHIPPING_MANAGE}>
+                      <ShipmentListPage />
                     </PermissionGuard>
                   }
                 />

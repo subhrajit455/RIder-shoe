@@ -1,0 +1,449 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Button,
+  Input,
+  Select,
+  Badge,
+  Skeleton,
+  useToast,
+  formatPaise,
+} from '@younora/shared-ui';
+import { useAuth } from '../../context/AuthContext';
+import { orderService } from '../../services/order.service';
+import {
+  ShoppingBag,
+  Plus,
+  Search,
+  Filter,
+  Eye,
+  Calendar,
+  CreditCard,
+  Truck,
+  Download,
+  PhoneCall,
+  User,
+  Sparkles,
+} from 'lucide-react';
+import { ORDER_STATUS, PAYMENT_METHOD, PAYMENT_STATUS } from '@younora/shared-constants';
+
+const extractList = (res) => (Array.isArray(res) ? res : res?.data || []);
+
+export function OrderListPage() {
+  const navigate = useNavigate();
+  const { isSuperAdmin, hasPermission } = useAuth();
+  const { addToast } = useToast();
+
+  const canWrite = isSuperAdmin || hasPermission('orders.write');
+
+  const [orders, setOrders] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+
+  // Filters
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [paymentMethodFilter, setPaymentMethodFilter] = useState('');
+  const [paymentStatusFilter, setPaymentStatusFilter] = useState('');
+  const [resellerOnly, setResellerOnly] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const fetchOrders = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const params = {
+        page,
+        limit,
+      };
+      if (search.trim()) params.search = search.trim();
+      if (statusFilter) params.status = statusFilter;
+      if (paymentMethodFilter) params.paymentMethod = paymentMethodFilter;
+      if (paymentStatusFilter) params.paymentStatus = paymentStatusFilter;
+      if (resellerOnly) params.isResellerOrder = 'true';
+
+      const res = await orderService.listOrders(params);
+      const items = extractList(res);
+      setOrders(items);
+      setTotal(res?.meta?.total ?? (Array.isArray(res) ? res.length : items.length));
+    } catch (err) {
+      addToast({
+        title: 'Failed to load orders',
+        message: err.response?.data?.message || err.message,
+        type: 'error',
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [page, limit, search, statusFilter, paymentMethodFilter, paymentStatusFilter, resellerOnly, addToast]);
+
+  useEffect(() => {
+    fetchOrders();
+  }, [fetchOrders]);
+
+  const renderStatusBadge = (status) => {
+    switch (status) {
+      case ORDER_STATUS.CONFIRMED:
+        return <Badge variant="info">CONFIRMED</Badge>;
+      case ORDER_STATUS.PACKED:
+        return <Badge variant="outline" className="text-amber-700 border-amber-300 bg-amber-50">PACKED</Badge>;
+      case ORDER_STATUS.READY_TO_SHIP:
+        return <Badge variant="outline" className="text-blue-700 border-blue-300 bg-blue-50">READY TO SHIP</Badge>;
+      case ORDER_STATUS.SHIPPED:
+        return <Badge variant="outline" className="text-indigo-700 border-indigo-300 bg-indigo-50">SHIPPED</Badge>;
+      case ORDER_STATUS.DELIVERED:
+      case ORDER_STATUS.COMPLETED:
+        return <Badge variant="success">DELIVERED</Badge>;
+      case ORDER_STATUS.CANCELLED:
+        return <Badge variant="danger">CANCELLED</Badge>;
+      case ORDER_STATUS.RTO:
+        return <Badge variant="warning">RTO</Badge>;
+      default:
+        return <Badge variant="outline">{status}</Badge>;
+    }
+  };
+
+  const renderPaymentBadge = (method, status) => {
+    const isPaid = status === PAYMENT_STATUS.PAID || status === PAYMENT_STATUS.COD_COLLECTED;
+    const isCOD = method === PAYMENT_METHOD.COD;
+
+    return (
+      <div className="space-y-0.5">
+        <div className="flex items-center gap-1.5 font-mono text-xs font-semibold">
+          <span className={isCOD ? 'text-amber-700' : 'text-indigo-700'}>
+            {method || 'ONLINE'}
+          </span>
+          <span className="text-slate-300">&bull;</span>
+          <span className={isPaid ? 'text-emerald-700' : 'text-slate-500'}>
+            {status || 'PENDING'}
+          </span>
+        </div>
+      </div>
+    );
+  };
+
+  const totalPages = Math.ceil(total / limit) || 1;
+
+  return (
+    <div className="space-y-6">
+      {/* Top Banner & Actions */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide">
+              Customer Orders & Pipeline
+            </h1>
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#D4AF37]/15 text-[#B27D31] border border-[#D4AF37]/30">
+              {total} Orders Placed
+            </span>
+          </div>
+          <p className="text-xs text-slate-500 mt-1">
+            Fulfilment lifecycle command center: FIFO batch allocations, Bigship logistics manifests, and payments.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {canWrite ? (
+            <Button
+              size="sm"
+              onClick={() => navigate('/orders/new')}
+              className="bg-gradient-to-r from-[#E5C05B] via-[#D4AF37] to-[#B27D31] text-[#001244] font-semibold hover:brightness-105 shadow-sm shadow-[#D4AF37]/25"
+            >
+              <PhoneCall className="h-4 w-4 mr-1.5" />
+              Manual Phone Order
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      {/* Filter Toolbar */}
+      <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-xs space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+          <div className="md:col-span-2 relative">
+            <Input
+              placeholder="Search by order #, customer name, or phone..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              className="pl-9 bg-slate-50/70 border-slate-200 text-[#001244] placeholder:text-slate-400 focus:bg-white focus:border-[#D4AF37]"
+            />
+            <Search className="h-4 w-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+          </div>
+
+          <Select
+            value={statusFilter}
+            placeholder={null}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
+            className="bg-slate-50/70 border-slate-200 text-[#001244] focus:bg-white"
+          >
+            <option value="">All Order Statuses</option>
+            <option value={ORDER_STATUS.CONFIRMED}>Confirmed</option>
+            <option value={ORDER_STATUS.PACKED}>Packed</option>
+            <option value={ORDER_STATUS.READY_TO_SHIP}>Ready to Ship</option>
+            <option value={ORDER_STATUS.SHIPPED}>Shipped</option>
+            <option value={ORDER_STATUS.DELIVERED}>Delivered</option>
+            <option value={ORDER_STATUS.CANCELLED}>Cancelled</option>
+          </Select>
+
+          <Select
+            value={paymentMethodFilter}
+            placeholder={null}
+            onChange={(e) => {
+              setPaymentMethodFilter(e.target.value);
+              setPage(1);
+            }}
+            className="bg-slate-50/70 border-slate-200 text-[#001244] focus:bg-white"
+          >
+            <option value="">All Payment Modes</option>
+            <option value={PAYMENT_METHOD.ONLINE}>Prepaid Online (Razorpay)</option>
+            <option value={PAYMENT_METHOD.COD}>Cash on Delivery (COD)</option>
+          </Select>
+
+          <Select
+            value={paymentStatusFilter}
+            placeholder={null}
+            onChange={(e) => {
+              setPaymentStatusFilter(e.target.value);
+              setPage(1);
+            }}
+            className="bg-slate-50/70 border-slate-200 text-[#001244] focus:bg-white"
+          >
+            <option value="">All Payment Statuses</option>
+            <option value={PAYMENT_STATUS.PAID}>Paid</option>
+            <option value={PAYMENT_STATUS.PENDING}>Pending</option>
+            <option value={PAYMENT_STATUS.COD_PENDING}>COD Pending Collection</option>
+            <option value={PAYMENT_STATUS.REFUNDED}>Refunded</option>
+          </Select>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between pt-2 border-t border-slate-100 text-xs">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setResellerOnly(!resellerOnly);
+                setPage(1);
+              }}
+              className={`px-3 py-1 rounded-full text-xs font-semibold border transition-all ${
+                resellerOnly
+                  ? 'bg-purple-50 text-purple-800 border-purple-300 ring-1 ring-purple-200'
+                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              Affiliate Reseller Orders Only
+            </button>
+          </div>
+
+          <span className="text-slate-400 font-mono text-[11px]">
+            Operational Indian Standard Time (IST)
+          </span>
+        </div>
+      </div>
+
+      {/* Orders Table */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs text-slate-600">
+            <thead className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider font-semibold text-[#001244]">
+              <tr>
+                <th className="py-3 px-4">Order #</th>
+                <th className="py-3 px-4">Customer</th>
+                <th className="py-3 px-4">Line Items</th>
+                <th className="py-3 px-4">Total Amount (₹)</th>
+                <th className="py-3 px-4">Payment</th>
+                <th className="py-3 px-4">Order Status</th>
+                <th className="py-3 px-4">Placed On (IST)</th>
+                <th className="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-slate-100">
+              {isLoading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <tr key={i}>
+                    <td className="py-4 px-4"><Skeleton className="h-4 w-28" /></td>
+                    <td className="py-4 px-4"><Skeleton className="h-4 w-32" /></td>
+                    <td className="py-4 px-4"><Skeleton className="h-4 w-20" /></td>
+                    <td className="py-4 px-4"><Skeleton className="h-4 w-24" /></td>
+                    <td className="py-4 px-4"><Skeleton className="h-4 w-20" /></td>
+                    <td className="py-4 px-4"><Skeleton className="h-5 w-20 rounded-full" /></td>
+                    <td className="py-4 px-4"><Skeleton className="h-4 w-24" /></td>
+                    <td className="py-4 px-4 text-right"><Skeleton className="h-6 w-12 ml-auto" /></td>
+                  </tr>
+                ))
+              ) : orders.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-16 text-center text-slate-500">
+                    <ShoppingBag className="h-12 w-12 text-slate-300 mx-auto mb-3" />
+                    <p className="text-base font-serif font-bold text-[#001244]">No customer orders found</p>
+                    <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                      Orders placed via Storefront or manual phone booking will appear here.
+                    </p>
+                    {canWrite ? (
+                      <Button
+                        size="sm"
+                        onClick={() => navigate('/orders/new')}
+                        className="mt-4 bg-gradient-to-r from-[#E5C05B] via-[#D4AF37] to-[#B27D31] text-[#001244] font-semibold"
+                      >
+                        <Plus className="h-3.5 w-3.5 mr-1" />
+                        Create Manual Order
+                      </Button>
+                    ) : null}
+                  </td>
+                </tr>
+              ) : (
+                orders.map((order) => {
+                  const totalPaise = order.pricing?.finalPayable ?? order.pricing?.orderTotal ?? order.totalAmount ?? order.totalPaise ?? 0;
+                  const isReseller = order.reselling?.isResellerOrder;
+                  const itemCount = order.items?.reduce((acc, i) => acc + (i.qty || 1), 0) || order.items?.length || 0;
+
+                  return (
+                    <tr
+                      key={order._id}
+                      className="hover:bg-slate-50/70 transition-colors group cursor-pointer"
+                      onClick={() => navigate(`/orders/${order.orderNo}`)}
+                    >
+                      {/* Order # */}
+                      <td className="py-3 px-4">
+                        <div className="space-y-1">
+                          <span className="font-mono font-bold text-[#001244] block">
+                            {order.orderNo}
+                          </span>
+                          {isReseller ? (
+                            <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                              Reseller Order
+                            </span>
+                          ) : null}
+                        </div>
+                      </td>
+
+                      {/* Customer */}
+                      <td className="py-3 px-4">
+                        <div className="space-y-0.5">
+                          <span className="font-medium text-slate-800 block">
+                            {order.customer?.name || order.customer?.fullName || order.guest?.name || order.shippingAddress?.fullName || 'Customer'}
+                          </span>
+                          <span className="text-[11px] text-slate-400 font-mono block">
+                            {order.customer?.phone || order.guest?.phone || order.shippingAddress?.phone || '—'}
+                          </span>
+                        </div>
+                      </td>
+
+                      {/* Items */}
+                      <td className="py-3 px-4 font-mono text-slate-600">
+                        <span>{itemCount} {itemCount === 1 ? 'garment' : 'garments'}</span>
+                      </td>
+
+                      {/* Total Amount in ₹ (Rule 7) */}
+                      <td className="py-3 px-4 font-mono font-bold text-[#001244] text-sm">
+                        {formatPaise(totalPaise)}
+                      </td>
+
+                      {/* Payment */}
+                      <td className="py-3 px-4">
+                        {renderPaymentBadge(order.payment?.method || order.paymentMethod, order.payment?.status || order.paymentStatus)}
+                      </td>
+
+                      {/* Order Status */}
+                      <td className="py-3 px-4">
+                        {renderStatusBadge(order.status)}
+                      </td>
+
+                      {/* Placed On (IST) */}
+                      <td className="py-3 px-4 font-mono text-slate-500 text-[11px]">
+                        {order.createdAt
+                          ? new Date(order.createdAt).toLocaleString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })
+                          : '—'}
+                      </td>
+
+                      {/* Actions */}
+                      <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          title="View Order Details"
+                          onClick={() => navigate(`/orders/${order.orderNo}`)}
+                          className="h-8 w-8 p-0 text-slate-500 hover:text-[#001244] hover:bg-slate-100"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Pagination Footer */}
+        <div className="p-3.5 border-t border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-600">
+          <div>
+            Showing{' '}
+            <span className="font-semibold text-[#001244]">
+              {orders.length === 0 ? 0 : (page - 1) * limit + 1}
+            </span>{' '}
+            to{' '}
+            <span className="font-semibold text-[#001244]">
+              {Math.min(page * limit, total)}
+            </span>{' '}
+            of <span className="font-semibold text-[#001244]">{total}</span> orders
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Select
+              value={limit}
+              placeholder={null}
+              onChange={(e) => {
+                setLimit(Number(e.target.value));
+                setPage(1);
+              }}
+              className="h-8 py-1 px-2.5 text-xs bg-white border border-slate-200 text-slate-700 rounded-md focus:border-[#D4AF37]"
+            >
+              <option value={10}>10 per page</option>
+              <option value={20}>20 per page</option>
+              <option value={50}>50 per page</option>
+            </Select>
+
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page <= 1 || isLoading}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="h-8 bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+            >
+              Prev
+            </Button>
+
+            <span className="font-mono text-xs text-slate-700 px-1 font-semibold">
+              {page} / {totalPages}
+            </span>
+
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={page >= totalPages || isLoading}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="h-8 bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default OrderListPage;
