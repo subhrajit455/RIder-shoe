@@ -5,7 +5,16 @@ const { TOKEN_AUDIENCE } = require('@younora/shared-constants');
 
 const resellerRouter = express.Router();
 
+// Public route: reselling public configuration
+resellerRouter.get('/settings', (req, res, next) =>
+  resellerController.getSettings(req, res, next)
+);
+
 resellerRouter.use(authenticate(TOKEN_AUDIENCE.CUSTOMER));
+
+resellerRouter.post('/activate', (req, res, next) =>
+  resellerController.activate(req, res, next)
+);
 
 resellerRouter.post('/apply', (req, res, next) =>
   resellerController.apply(req, res, next)

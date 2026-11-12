@@ -123,7 +123,7 @@ app.use(
 );
 
 // Rate limiting
-const _limiter = rateLimit({
+const limiter = rateLimit({
   windowMs: env.RATE_LIMIT_WINDOW_MS,
   max: env.RATE_LIMIT_MAX,
   standardHeaders: true,

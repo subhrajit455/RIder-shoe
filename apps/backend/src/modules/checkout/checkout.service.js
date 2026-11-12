@@ -114,7 +114,23 @@ class CheckoutService {
       });
     }
 
-    // 2. Validate reseller share
+    // 2. Validate reseller (Meesho-style or legacy share)
+    let resellerInput = null;
+    if (body.reseller && body.reseller.enabled === true) {
+      if (!customerId) {
+        throw AppError.badRequest('Must be a registered customer to preview a reselling order');
+      }
+      if (customer?.resellerStatus !== 'APPROVED') {
+        throw AppError.badRequest('Reseller account is not active or approved');
+      }
+      resellerInput = {
+        enabled: true,
+        finalPrice: body.reseller.finalPrice,
+        resellerId: customerId.toString(),
+        resellerStatus: customer.resellerStatus,
+      };
+    }
+
     let resellerShareData = null;
     if (shareToken) {
       const share = await ResellerShare.findOne({ token: shareToken, isActive: true })
@@ -165,6 +181,7 @@ class CheckoutService {
     const deliveryAddress = body.shippingAddress || {};
     const pricing = calculatePriceBreakup({
       items: pricingEngineItems,
+      reseller: resellerInput,
       resellerShare: resellerShareData,
       coupon: validatedCoupon,
       deliveryAddress: {
@@ -276,7 +293,40 @@ class CheckoutService {
       });
     }
 
-    // 5. Validate reseller share
+    // 5. Validate reseller (Meesho-style or legacy share)
+    let resellerInput = null;
+    if (body.reseller && body.reseller.enabled === true) {
+      if (!customerId) {
+        throw AppError.badRequest('Must be a registered customer to place a reselling order');
+      }
+      if (customer?.resellerStatus !== 'APPROVED') {
+        throw AppError.badRequest('Reseller account is not active or approved');
+      }
+
+      // Check daily order cap (IST boundary)
+      const dailyCap = settings.reselling?.dailyOrderCap || 30;
+      const now = new Date();
+      const istOffsetMs = 5.5 * 60 * 60 * 1000;
+      const istTime = new Date(now.getTime() + istOffsetMs);
+      istTime.setUTCHours(0, 0, 0, 0);
+      const startOfTodayUtc = new Date(istTime.getTime() - istOffsetMs);
+
+      const ordersToday = await Order.countDocuments({
+        'reselling.reseller': customerId,
+        createdAt: { $gte: startOfTodayUtc },
+      });
+      if (ordersToday >= dailyCap) {
+        throw AppError.tooManyRequests(`Daily reselling order limit (${dailyCap}) reached for today`);
+      }
+
+      resellerInput = {
+        enabled: true,
+        finalPrice: body.reseller.finalPrice,
+        resellerId: customerId.toString(),
+        resellerStatus: customer.resellerStatus,
+      };
+    }
+
     let resellerShareData = null;
     let resellerShareDoc = null;
     if (shareToken) {
@@ -323,6 +373,7 @@ class CheckoutService {
     // 7. Calculate server-authoritative price breakup
     const pricing = calculatePriceBreakup({
       items: pricingEngineItems,
+      reseller: resellerInput,
       resellerShare: resellerShareData,
       coupon: validatedCoupon,
       deliveryAddress: {
@@ -418,6 +469,7 @@ class CheckoutService {
           baseSellingPrice: variant.sellingPrice,
           marginPerUnit: pLine.marginPerUnit || 0,
           sellingPrice: pLine.effectiveSellingPrice,
+          resalePrice: pLine.resalePrice || null,
           qty: alloc.qty,
           discount: splitDiscount,
           taxableValue: splitTaxable,
@@ -449,6 +501,10 @@ class CheckoutService {
         gstTotal: pricing.gstTotal,
         shippingFee: pricing.shippingFee,
         codFee: pricing.codFee,
+        prepaidDiscount: pricing.prepaidDiscount || 0,
+        finalPrice: pricing.finalPrice || null,
+        payableNow: pricing.payableNow ?? pricing.grandTotal,
+        codCollectAmount: pricing.codCollectAmount ?? (paymentMethod === PAYMENT_METHOD.COD ? pricing.grandTotal : 0),
         roundOff: pricing.roundOff,
         grandTotal: pricing.grandTotal,
       },
@@ -472,12 +528,14 @@ class CheckoutService {
       ],
       reselling: {
         isResellerOrder: pricing.reselling?.isResellerOrder || false,
-        reseller: resellerShareDoc?.reseller?._id || null,
+        reseller: resellerInput ? customerId : (resellerShareDoc?.reseller?._id || null),
         share: resellerShareDoc?._id || null,
         shareToken,
         baseAmount: pricing.reselling?.baseAmount || 0,
         marginTotal: pricing.reselling?.marginTotal || 0,
         buyerAmount: pricing.reselling?.buyerAmount || 0,
+        marginStatus: pricing.reseller?.marginStatus || 'NONE',
+        holdUntil: null,
       },
       expiresAt: isOnline ? new Date(Date.now() + 15 * 60 * 1000) : null,
       idempotencyKey,
@@ -486,10 +544,11 @@ class CheckoutService {
 
     let rzpOrder = null;
     if (isOnline) {
-      // 12a. Create Razorpay order
+      // 12a. Create Razorpay order (for reselling orders, reseller pays payableNow wholesale total)
+      const chargeAmount = pricing.payableNow ?? pricing.grandTotal;
       rzpOrder = await razorpayService.createOrder({
         orderNo,
-        amount: pricing.grandTotal,
+        amount: chargeAmount,
         currency: 'INR',
         notes: {
           customerName: customer ? customer.name : guestInfo.name,
@@ -505,19 +564,20 @@ class CheckoutService {
         orderNo,
         method: PAYMENT_METHOD.ONLINE,
         provider: 'RAZORPAY',
-        amount: pricing.grandTotal,
+        amount: chargeAmount,
         currency: 'INR',
         razorpayOrderId: rzpOrder.id,
         status: 'CREATED',
       });
     } else {
-      // 12b. COD Order placed immediately confirmed
+      // 12b. COD Order placed immediately confirmed (courier collects codCollectAmount from end-customer)
+      const collectAmount = pricing.codCollectAmount ?? pricing.grandTotal;
       await Payment.create({
         order: orderDoc._id,
         orderNo,
         method: PAYMENT_METHOD.COD,
         provider: 'COD',
-        amount: pricing.grandTotal,
+        amount: collectAmount,
         currency: 'INR',
         status: 'CREATED',
       });
@@ -577,13 +637,13 @@ class CheckoutService {
         ? {
             provider: 'RAZORPAY',
             razorpayOrderId: rzpOrder.id,
-            amount: pricing.grandTotal,
+            amount: pricing.payableNow ?? pricing.grandTotal,
             currency: 'INR',
             keyId: razorpayService.getClient().key_id || 'rzp_test_placeholder',
           }
         : {
             provider: 'COD',
-            amount: pricing.grandTotal,
+            amount: pricing.codCollectAmount ?? pricing.grandTotal,
             status: 'COD_PENDING',
           },
       isDuplicate: false,

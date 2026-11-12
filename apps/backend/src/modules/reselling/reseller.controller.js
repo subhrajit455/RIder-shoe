@@ -2,6 +2,31 @@ const resellerService = require('./reseller.service');
 const { sendSuccess } = require('../../core/http/response');
 
 class ResellerController {
+  async getSettings(req, res, next) {
+    try {
+      const data = await resellerService.getPublicResellingSettings();
+      return sendSuccess(res, {
+        message: 'Reselling settings retrieved successfully',
+        data,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
+  async activate(req, res, next) {
+    try {
+      const data = await resellerService.activateReseller(req.user._id, req.body);
+      return sendSuccess(res, {
+        statusCode: 200,
+        message: data.message,
+        data,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
   async apply(req, res, next) {
     try {
       const data = await resellerService.applyForReseller(req.user._id, req.body);

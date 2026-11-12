@@ -34,12 +34,18 @@ const checkoutItemSchema = z.object({
   qty: z.coerce.number().int().min(1).max(10).default(1),
 });
 
+const checkoutResellerSchema = z.object({
+  enabled: z.boolean().default(false),
+  finalPrice: z.coerce.number().int().positive().optional(),
+});
+
 const checkoutPreviewSchema = z.object({
   items: z.array(checkoutItemSchema).optional(),
   shippingAddress: addressSchema.optional(),
   billingAddress: addressSchema.optional(),
   couponCode: z.string().trim().optional().nullable(),
   shareToken: z.string().trim().optional().nullable(),
+  reseller: checkoutResellerSchema.optional(),
   paymentMethod: z.nativeEnum(PAYMENT_METHOD).default(PAYMENT_METHOD.ONLINE),
   guestToken: z.string().trim().optional().nullable(),
   guest: guestInfoSchema.optional(),
@@ -55,6 +61,7 @@ const checkoutPlaceSchema = z.object({
   billingAddress: addressSchema.optional(),
   couponCode: z.string().trim().optional().nullable(),
   shareToken: z.string().trim().optional().nullable(),
+  reseller: checkoutResellerSchema.optional(),
   paymentMethod: z.nativeEnum(PAYMENT_METHOD).default(PAYMENT_METHOD.ONLINE),
   guestToken: z.string().trim().optional().nullable(),
   guest: guestInfoSchema.optional(),

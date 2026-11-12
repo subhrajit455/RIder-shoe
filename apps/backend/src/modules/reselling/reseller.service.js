@@ -79,6 +79,72 @@ class ResellerService {
   }
 
   /**
+   * Customer-initiated reseller activation (Meesho model)
+   */
+  async activateReseller(customerId, { senderName } = {}) {
+    const customer = await Customer.findById(customerId);
+    if (!customer) {
+      throw AppError.notFound('Customer not found');
+    }
+
+    if (customer.resellerStatus === RESELLER_STATUS.SUSPENDED) {
+      throw AppError.forbidden('Your reseller account has been suspended. Please contact support.');
+    }
+
+    if (!customer.resellerCode) {
+      customer.resellerCode = await generateResellerCode();
+    }
+
+    if (senderName && typeof senderName === 'string' && senderName.trim().length > 0) {
+      customer.senderName = senderName.trim();
+    }
+
+    const wasAlreadyApproved = customer.resellerStatus === RESELLER_STATUS.APPROVED;
+    customer.resellerStatus = RESELLER_STATUS.APPROVED;
+    await customer.save();
+
+    if (!wasAlreadyApproved) {
+      safeEventBus.publish(EVENT_NAMES.RESELLER_ACTIVATED, {
+        customerId: customer._id,
+        resellerCode: customer.resellerCode,
+        name: customer.name,
+        email: customer.email,
+        phone: customer.phone,
+      });
+    }
+
+    return {
+      resellerStatus: customer.resellerStatus,
+      resellerCode: customer.resellerCode,
+      senderName: customer.senderName || null,
+      message: wasAlreadyApproved
+        ? 'Reseller account is already active'
+        : 'Reseller account activated successfully',
+    };
+  }
+
+  /**
+   * Public reselling configuration
+   */
+  async getPublicResellingSettings() {
+    const settings = await Settings.getSettings();
+    return {
+      enabled: settings.reselling?.enabled ?? false,
+      invoiceMode: settings.reselling?.invoiceMode ?? 'FINAL_PRICE',
+      senderNameEnabled: settings.reselling?.senderNameEnabled ?? false,
+      dailyOrderCap: settings.reselling?.dailyOrderCap ?? 30,
+      holdDays: settings.reselling?.holdDays ?? 10,
+      minPayout: settings.reselling?.minPayout ?? 50000,
+      defaultMaxMarginPercent: settings.reselling?.defaultMaxMarginPercent ?? 40,
+      prepaidDiscount: {
+        enabled: settings.payments?.prepaidDiscount?.enabled ?? false,
+        percent: settings.payments?.prepaidDiscount?.percent ?? 0,
+        maxPaise: settings.payments?.prepaidDiscount?.maxPaise ?? null,
+      },
+    };
+  }
+
+  /**
    * Get reseller profile for the authenticated customer
    */
   async getResellerProfile(customerId) {

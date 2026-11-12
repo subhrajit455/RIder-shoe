@@ -142,7 +142,7 @@ function calculatePriceBreakup({
       baseSellingPrice,
       marginPerUnit,
       effectiveSellingPrice,
-      resalePrice: baseSellingPrice, // initialized to baseSellingPrice, updated if Meesho reselling
+      resalePrice: null, // null for standard orders; set to customer unit price if Meesho reselling
       qty,
       lineBaseTotal,
       lineTotal,
@@ -408,6 +408,7 @@ function calculatePriceBreakup({
 
     // Proportional line item margin allocation with rounding remainder to largest line
     let distributedMargin = 0;
+    let distributedFinalPrice = 0;
     let largestLineIdx = 0;
     let maxLineBase = -1;
 
@@ -421,17 +422,27 @@ function calculatePriceBreakup({
       );
       processedItems[i].lineAllocatedMargin = lineAllocatedMargin;
       distributedMargin += lineAllocatedMargin;
+
+      const lineFinalPrice = Math.round(
+        (processedItems[i].lineBaseTotal / itemsBaseTotal) * resellerFinalPrice
+      );
+      processedItems[i].lineFinalPrice = lineFinalPrice;
+      distributedFinalPrice += lineFinalPrice;
     }
 
     // Allocate rounding remainder to the item with largest base line total
     const remainder = resellerMargin - distributedMargin;
     processedItems[largestLineIdx].lineAllocatedMargin += remainder;
 
+    const finalPriceRemainder = resellerFinalPrice - distributedFinalPrice;
+    processedItems[largestLineIdx].lineFinalPrice += finalPriceRemainder;
+
     for (let i = 0; i < processedItems.length; i += 1) {
       const it = processedItems[i];
       it.marginPerUnit = Math.round(it.lineAllocatedMargin / it.qty);
-      it.resalePrice = it.baseSellingPrice + it.marginPerUnit;
+      it.resalePrice = Math.round(it.lineFinalPrice / it.qty);
       delete it.lineAllocatedMargin;
+      delete it.lineFinalPrice;
     }
 
     // Payable Now & COD Collect Amount derivation

@@ -86,7 +86,7 @@ describe('Phase R2: Meesho-Style Reselling Pricing Engine Golden Tests (≥ 25 T
     expect(res.payableNow).toBe(34500);
     expect(res.codCollectAmount).toBe(0);
     expect(res.reseller.marginStatus).toBe('OFFLINE');
-    expect(res.items[0].resalePrice).toBe(43300); // 37800 + 5500
+    expect(res.items[0].resalePrice).toBe(40000); // customer resale price = finalPrice
   });
 
   // ---------------------------------------------------------------------------

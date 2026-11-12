@@ -32,6 +32,10 @@ class AppError extends Error {
     return new AppError(409, code, message);
   }
 
+  static tooManyRequests(message = 'Too many requests, please try again later', code = ERROR_CODES.RATE_LIMIT_EXCEEDED) {
+    return new AppError(429, code, message);
+  }
+
   static internal(message = 'An unexpected internal error occurred', code = ERROR_CODES.INTERNAL_SERVER_ERROR) {
     return new AppError(500, code, message);
   }
