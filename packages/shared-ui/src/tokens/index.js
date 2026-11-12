@@ -7,48 +7,52 @@
 
 export const colors = {
   navy: {
-    950: '#000D2E',       // Darkest midnight: hero banners, footers, contrast overlays
-    900: '#001244',       // Primary Brand Navy: logo lettermark 'Y', wordmark, primary buttons, major headings
-    800: '#071B4C',       // Secondary navy: hover states, CRM sidebars
-    700: '#0E2968',       // Active navigation item, elevated card accents
+    950: '#020B24',       // Deepest background: footer, hero overlays, dark sidebar
+    900: '#011748',       // Logo navy. Primary brand colour: headings, header, CRM sidebar/topbar
+    800: '#0C2B66',       // Elevated navy surfaces, hover on dark
+    700: '#1B3F8A',       // Links on light, focus rings, info
+    500: '#3A62B3',       // Secondary UI, chart series
+    100: '#E6ECF7',       // Selected rows, soft badges
+    50: '#F3F6FB',        // Subtle tinted backgrounds
   },
   gold: {
-    100: '#FBF6E9',       // Subtle champagne tint: luxury badge backgrounds
-    200: '#F3E5AB',       // Pale champagne highlight: subtle accents
-    300: '#E5C05B',       // Light gold gradient start
-    500: '#D4AF37',       // Primary Royal Gold: buttons, active borders, pricing accents
-    600: '#B27D31',       // Polished gold gradient end, high-contrast gold text
-    700: '#8C5E1A',       // Antique deep gold for borders on dark surfaces
+    100: '#FFF4D6',       // Prepaid saving pill background
+    200: '#FFEDB8',       // Pale gold highlight
+    300: '#FFE7A8',       // Highlights, text on navy
+    500: '#E3A41F',       // Primary accent: key CTAs, icons, active indicators
+    600: '#C98A0F',       // Gold hover/pressed
+    700: '#9A6700',       // Gold text on light backgrounds (passes WCAG AA 4.9:1)
   },
   pearl: {
-    50: '#FFFFFF',        // Pure canvas white, product card backgrounds
-    100: '#F8FAFC',       // Secondary surface: page background, alternating tables
-    200: '#F1F5F9',       // Elevated neutral surface, input backgrounds
+    50: '#FFFFFF',        // Pure white card background
+    100: '#F9F9F8',       // Page background (matches logo off-white)
+    200: '#EEF1F6',       // Mist: alternating sections
   },
   border: {
-    subtle: '#E2E8F0',    // Minimalist 1px clean slate dividers
-    gold: '#D4AF3740',    // Delicate 1px gold border
+    subtle: '#E2E6EE',    // Minimalist 1px clean line dividers
+    gold: 'rgba(227, 164, 31, 0.25)', // Delicate 1px gold border
   },
   semantic: {
-    success: '#1B5E20',   // Forest Emerald
-    warning: '#B78103',   // Warm Ochre
-    danger: '#B3261E',    // Deep Crimson
-    info: '#0284C7',      // Sky Blue
+    success: '#2E7D4F',
+    warning: '#D98E04',
+    danger: '#B3261E',
+    info: '#1B3F8A',
+    sale: '#C2273D',
   },
   text: {
-    heading: '#001244',   // Imperial Midnight Navy for all editorial titles
-    body: '#1E293B',      // High-legibility deep slate body text
-    muted: '#64748B',     // Metadata, stock counts, breadcrumbs
-    onDark: '#FFFFFF',
-    onDarkMuted: '#94A3B8',
-    goldAccent: '#9A7019',
+    heading: '#011748',   // Logo navy
+    body: '#011748',
+    muted: '#5B6478',     // Secondary text
+    onDark: '#F9F9F8',
+    onDarkMuted: '#B9C3DA',
+    goldAccent: '#9A6700',
   },
 };
 
 export const gradients = {
-  gold: 'linear-gradient(135deg, #E5C05B 0%, #D4AF37 50%, #B27D31 100%)',
-  navy: 'linear-gradient(180deg, #071B4C 0%, #001244 100%)',
-  hero: 'linear-gradient(135deg, #000D2E 0%, #001244 60%, #071B4C 100%)',
+  gold: 'linear-gradient(135deg, #FFE7A8 0%, #E3A41F 50%, #9A6700 100%)',
+  navy: 'linear-gradient(180deg, #0C2B66 0%, #011748 100%)',
+  hero: 'linear-gradient(135deg, #020B24 0%, #011748 60%, #0C2B66 100%)',
 };
 
 export const typography = {

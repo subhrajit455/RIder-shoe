@@ -152,7 +152,7 @@ export function Sidebar({ isOpen, onClose }) {
       {/* Mobile backdrop */}
       {isOpen ? (
         <div
-          className="fixed inset-0 z-40 bg-[#000D2E]/60 backdrop-blur-xs md:hidden"
+          className="fixed inset-0 z-40 bg-ynr-navy-950/60 backdrop-blur-xs md:hidden"
           onClick={onClose}
           aria-hidden="true"
         />
@@ -160,23 +160,23 @@ export function Sidebar({ isOpen, onClose }) {
 
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 w-64 bg-[#000D2E] text-white flex flex-col border-r border-[#071B4C] transition-transform duration-300 ease-in-out md:translate-x-0 md:static md:z-auto',
+          'fixed inset-y-0 left-0 z-50 w-64 bg-ynr-navy-950 text-white flex flex-col border-r border-ynr-navy-800 transition-transform duration-300 ease-in-out md:translate-x-0 md:static md:z-auto',
           isOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
         {/* Brand Header */}
-        <div className="h-16 flex items-center justify-between px-5 border-b border-[#071B4C]">
+        <div className="h-16 flex items-center justify-between px-5 border-b border-ynr-navy-800">
           <div className="flex items-center gap-3">
             <img
-              src="/logo.png"
+              src="/logo-dark.png"
               alt="Younora Logo"
-              className="h-9 w-9 object-contain rounded-full border border-[#D4AF37]/30"
+              className="h-10 w-10 object-contain rounded-full shadow-md ring-1 ring-ynr-gold-500/60 shrink-0"
             />
             <div>
               <span className="text-base font-serif font-bold tracking-widest text-white block leading-none">
                 YOUNORA
               </span>
-              <span className="text-[9px] uppercase tracking-[0.2em] text-[#D4AF37] font-semibold block mt-0.5">
+              <span className="text-[9px] uppercase tracking-[0.2em] text-ynr-gold-500 font-semibold block mt-1">
                 Luxury CRM
               </span>
             </div>
@@ -195,7 +195,7 @@ export function Sidebar({ isOpen, onClose }) {
         <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
           {filteredSections.map((section, idx) => (
             <div key={idx}>
-              <p className="px-3 text-[10px] uppercase tracking-[0.18em] font-semibold text-[#D4AF37]/80 mb-2">
+              <p className="px-3 text-[10px] uppercase tracking-[0.18em] font-semibold text-ynr-gold-500/80 mb-2">
                 {section.title}
               </p>
               <div className="space-y-0.5">
@@ -211,12 +211,12 @@ export function Sidebar({ isOpen, onClose }) {
                         cn(
                           'flex items-center gap-3 px-3 py-2 rounded-sm text-xs font-medium transition-colors select-none',
                           isActive
-                            ? 'bg-[#071B4C] text-[#F3E5AB] font-semibold border-l-2 border-[#D4AF37]'
-                            : 'text-slate-300 hover:text-white hover:bg-[#071B4C]/50'
+                            ? 'bg-ynr-navy-800 text-ynr-gold-300 font-semibold border-l-2 border-ynr-gold-500'
+                            : 'text-slate-300 hover:text-white hover:bg-ynr-navy-800/50'
                         )
                       }
                     >
-                      <Icon className="h-4 w-4 shrink-0 text-[#D4AF37]" />
+                      <Icon className="h-4 w-4 shrink-0 text-ynr-gold-500" />
                       <span>{item.label}</span>
                     </NavLink>
                   );
@@ -227,10 +227,10 @@ export function Sidebar({ isOpen, onClose }) {
         </div>
 
         {/* User Card & Logout Footer */}
-        <div className="p-4 border-t border-[#071B4C] bg-[#00081E]">
+        <div className="p-4 border-t border-ynr-navy-800 bg-ynr-navy-950">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5 overflow-hidden">
-              <div className="h-8 w-8 rounded-full bg-[#071B4C] border border-[#D4AF37]/50 flex items-center justify-center text-xs font-bold text-[#F3E5AB] shrink-0">
+              <div className="h-8 w-8 rounded-full bg-ynr-navy-800 border border-ynr-gold-500/50 flex items-center justify-center text-xs font-bold text-ynr-gold-300 shrink-0">
                 {user?.name ? user.name.charAt(0).toUpperCase() : 'A'}
               </div>
               <div className="overflow-hidden">

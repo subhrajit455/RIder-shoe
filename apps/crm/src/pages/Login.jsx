@@ -52,9 +52,9 @@ export function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-[#000D2E] flex flex-col justify-center items-center p-4 relative overflow-hidden">
+    <div className="min-h-screen bg-ynr-navy-950 flex flex-col justify-center items-center p-4 relative overflow-hidden">
       {/* Background radial glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#071B4C]/50 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-ynr-navy-800/50 rounded-full blur-3xl pointer-events-none" />
 
       {/* Login Card */}
       <div className="w-full max-w-md bg-white rounded-sm border border-slate-200/80 shadow-2xl p-8 relative z-10 animate-in fade-in zoom-in-95 duration-200">
@@ -63,12 +63,12 @@ export function Login() {
           <img
             src="/logo.png"
             alt="Younora Logo"
-            className="h-16 w-16 object-contain rounded-full border border-[#D4AF37]/40 shadow-sm mb-3"
+            className="h-20 w-20 object-contain drop-shadow-md mb-3"
           />
-          <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide">
+          <h1 className="text-2xl font-serif font-bold text-ynr-navy-900 tracking-wide">
             YOUNORA
           </h1>
-          <p className="text-[11px] uppercase tracking-[0.2em] font-semibold text-[#B27D31] mt-0.5">
+          <p className="text-[11px] uppercase tracking-[0.2em] font-semibold text-ynr-gold-600 mt-0.5">
             Haute Couture Administration
           </p>
         </div>

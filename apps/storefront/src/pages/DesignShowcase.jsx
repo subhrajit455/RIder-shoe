@@ -48,7 +48,7 @@ export function DesignShowcase() {
         </span>
         <a
           href="#batch-lookup"
-          className="text-[11px] uppercase tracking-wider text-slate-300 hover:text-[#D4AF37] transition-colors hidden sm:inline"
+          className="text-[11px] uppercase tracking-wider text-slate-300 hover:text-ynr-gold-500 transition-colors hidden sm:inline"
         >
           Verify Batch
         </a>
@@ -62,30 +62,30 @@ export function DesignShowcase() {
             <img
               src="/logo.png"
               alt="Younora Logo"
-              className="h-11 w-11 object-contain rounded-full border border-slate-200"
+              className="h-12 w-12 object-contain drop-shadow-sm"
             />
             <div>
-              <span className="text-2xl font-serif tracking-[0.12em] font-bold text-[#001244] block leading-none">
+              <span className="text-2xl font-serif tracking-[0.12em] font-bold text-ynr-navy-900 block leading-none">
                 YOUNORA
               </span>
-              <span className="text-[9px] uppercase tracking-[0.25em] text-[#B27D31] font-semibold mt-1 block">
+              <span className="text-[9px] uppercase tracking-[0.25em] text-ynr-gold-600 font-semibold mt-1 block">
                 Luxury Indian Haute Couture
               </span>
             </div>
           </div>
 
           {/* Navigation Menu */}
-          <nav className="hidden md:flex items-center gap-8 text-xs uppercase tracking-[0.12em] font-medium text-[#001244]">
-            <a href="#sarees" className="hover:text-[#D4AF37] transition-colors">
+          <nav className="hidden md:flex items-center gap-8 text-xs uppercase tracking-[0.12em] font-medium text-ynr-navy-900">
+            <a href="#sarees" className="hover:text-ynr-gold-500 transition-colors">
               Silk Sarees
             </a>
-            <a href="#lehengas" className="hover:text-[#D4AF37] transition-colors">
+            <a href="#lehengas" className="hover:text-ynr-gold-500 transition-colors">
               Bridal Lehengas
             </a>
-            <a href="#shawls" className="hover:text-[#D4AF37] transition-colors">
+            <a href="#shawls" className="hover:text-ynr-gold-500 transition-colors">
               Artisanal Shawls
             </a>
-            <a href="#reselling" className="text-[#B27D31] font-semibold hover:text-[#001244] transition-colors">
+            <a href="#reselling" className="text-ynr-gold-600 font-semibold hover:text-ynr-navy-900 transition-colors">
               Reseller Program
             </a>
           </nav>
@@ -94,7 +94,7 @@ export function DesignShowcase() {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              className="p-2 text-slate-600 hover:text-[#001244] transition-colors"
+              className="p-2 text-slate-600 hover:text-ynr-navy-900 transition-colors"
               aria-label="Search Catalog"
             >
               <Search className="h-4 w-4" />

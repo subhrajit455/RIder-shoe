@@ -152,7 +152,7 @@ export function DesignShowcase() {
             <img
               src="/logo.png"
               alt="Younora Logo"
-              className="h-12 w-12 object-contain rounded-full shadow-xs border border-slate-200"
+              className="h-12 w-12 object-contain drop-shadow-sm"
             />
             <div>
               <h1 className="text-xl font-serif font-bold text-[#001244] tracking-wide">
@@ -219,29 +219,29 @@ export function DesignShowcase() {
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
-            <div className="p-4 rounded-sm bg-[#000D2E] text-white shadow-xs">
-              <p className="text-xs font-mono font-semibold">#000D2E</p>
+            <div className="p-4 rounded-sm bg-ynr-navy-950 text-white shadow-xs">
+              <p className="text-xs font-mono font-semibold">#020B24</p>
               <p className="text-xs text-slate-400 mt-1">Navy 950</p>
             </div>
-            <div className="p-4 rounded-sm bg-[#001244] text-white shadow-xs">
-              <p className="text-xs font-mono font-semibold">#001244</p>
-              <p className="text-xs text-[#D4AF37] mt-1 font-semibold">Brand Navy</p>
+            <div className="p-4 rounded-sm bg-ynr-navy-900 text-white shadow-xs">
+              <p className="text-xs font-mono font-semibold">#011748</p>
+              <p className="text-xs text-ynr-gold-300 mt-1 font-semibold">Brand Navy</p>
             </div>
-            <div className="p-4 rounded-sm bg-[#071B4C] text-white shadow-xs">
-              <p className="text-xs font-mono font-semibold">#071B4C</p>
+            <div className="p-4 rounded-sm bg-ynr-navy-800 text-white shadow-xs">
+              <p className="text-xs font-mono font-semibold">#0C2B66</p>
               <p className="text-xs text-slate-300 mt-1">Navy 800</p>
             </div>
-            <div className="p-4 rounded-sm bg-[#D4AF37] text-[#001244] shadow-xs font-semibold">
-              <p className="text-xs font-mono">#D4AF37</p>
-              <p className="text-xs mt-1">Royal Gold</p>
+            <div className="p-4 rounded-sm bg-ynr-gold-500 text-ynr-navy-900 shadow-xs font-semibold">
+              <p className="text-xs font-mono">#E3A41F</p>
+              <p className="text-xs mt-1">Gold 500</p>
             </div>
-            <div className="p-4 rounded-sm bg-[#B27D31] text-white shadow-xs font-semibold">
-              <p className="text-xs font-mono">#B27D31</p>
-              <p className="text-xs mt-1">Gold 600</p>
+            <div className="p-4 rounded-sm bg-ynr-gold-300 text-ynr-navy-900 shadow-xs font-semibold">
+              <p className="text-xs font-mono">#FFE7A8</p>
+              <p className="text-xs mt-1">Gold 300</p>
             </div>
-            <div className="p-4 rounded-sm bg-[#F8FAFC] border border-slate-200 text-[#001244] shadow-xs">
-              <p className="text-xs font-mono font-semibold">#F8FAFC</p>
-              <p className="text-xs text-slate-500 mt-1">Porcelain Canvas</p>
+            <div className="p-4 rounded-sm bg-ynr-pearl-100 border border-slate-200 text-ynr-navy-900 shadow-xs">
+              <p className="text-xs font-mono font-semibold">#F9F9F8</p>
+              <p className="text-xs text-slate-500 mt-1">Pearl Canvas</p>
             </div>
           </div>
         </section>

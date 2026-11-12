@@ -1,11 +1,11 @@
 # YOUNORA LUXURY FASHION — E-Commerce Platform
-## Master Project Plan v3.1 (Final) — Architecture, Meesho-Style Reselling, Phase-Wise Build Guide
+## Master Project Plan v3.2 (Final) — Architecture, Meesho-Style Reselling, Phase-Wise Build Guide
 
 | | |
 |---|---|
 | **Project** | Younora Luxury Fashion — own-brand storefront + CRM + reseller panel |
 | **Stack** | MERN — MongoDB, Express 5, React (CRM) / Next.js (storefront), Node 20, **CommonJS** |
-| **Version** | 3.1 — 12 Nov 2026 (supersedes v1.0, v2.0, v3.0) |
+| **Version** | 3.2 — 12 Nov 2026 (supersedes v1.0, v2.0, v3.0, v3.1) |
 | **Build order** | Backend (fully tested) → CRM → Storefront (incl. Reseller panel) |
 | **Working style** | One phase at a time. Agent describes the phase → owner approves → agent codes → agent writes sign-off → agent gives commit + tag → STOP |
 | **Philosophy** | Simple application that works properly first. Advanced features come later (see §24). |
@@ -182,46 +182,68 @@ Then do nothing further. The agent never starts the next phase on its own.
 
 ---
 
-## 4. Brand & Design System
+## 4. Brand & Design System (updated for the new navy + gold logo)
 
-### 4.1 Logo mood
-Gold elegant serif wordmark with calligraphic swashes, amber silk drape, stylised woman with wide-brim hat, on deep black/espresso silk. Mood: luxurious, feminine, warm, premium.
+### 4.1 Logo analysis
+Circular emblem on white: a **deep-navy high-contrast serif "Y"** crossed by a **gold ribbon swoosh** that ends in a **gold four-point sparkle**, the **YOUNORA** wordmark in navy flared serif capitals with a thin **gold wave underline**, all inside a **thin gold ring**. Mood: trustworthy, elegant, modern luxury. (Replaces the earlier black/orange logo and its palette.)
 
-### 4.2 Colour tokens
+### 4.2 Colour tokens (sampled from the logo file; contrast checked)
 | Token | Hex | Usage |
 |---|---|---|
-| `--ynr-onyx` | `#0B0705` | Primary dark background, footer, hero |
-| `--ynr-espresso` | `#1A100B` | CRM sidebar/topbar, dark surfaces |
-| `--ynr-cocoa` | `#2C1B11` | Elevated dark surfaces |
-| `--ynr-gold-300` | `#F2CF85` | Highlights |
-| `--ynr-gold-500` | `#D9A441` | **Primary accent**: buttons, links, borders |
-| `--ynr-gold-700` | `#B07D2A` | Gold on light backgrounds, pressed states |
-| `--ynr-amber-500` | `#E8731A` | Sale badges, CTA highlights |
-| `--ynr-amber-700` | `#B8470A` | Amber pressed |
-| `--ynr-ivory` | `#F8F1E4` | Light page background |
-| `--ynr-cream` | `#EFE4D0` | Alternating sections |
-| `--ynr-sand` | `#E7DCC8` | Borders on light |
-| `--text-on-dark` / `--text-muted-on-dark` | `#F8F1E4` / `#BFAE98` | Text on dark |
-| `--text-on-light` / `--text-muted-on-light` | `#1A100B` / `#6B5A4B` | Text on light |
-| `--success` `--warning` `--danger` `--info` | `#2E7D4F` `#D98E04` `#B3261E` `#2F6F8F` | Semantic states |
+| `--ynr-navy-950` | `#020B24` | Deepest background: footer, hero overlays |
+| `--ynr-navy-900` | `#011748` | **Logo navy. Primary brand colour**: headings, header, CRM sidebar/topbar, primary buttons |
+| `--ynr-navy-800` | `#0C2B66` | Elevated navy surfaces, hover on dark |
+| `--ynr-navy-700` | `#1B3F8A` | Links on light, focus rings, info |
+| `--ynr-navy-500` | `#3A62B3` | Secondary UI, chart series |
+| `--ynr-navy-100` | `#E6ECF7` | Selected rows, soft badges |
+| `--ynr-navy-50` | `#F3F6FB` | Subtle tinted backgrounds |
+| `--ynr-gold-300` | `#FFE7A8` | Highlights, gradient light end, text on navy |
+| `--ynr-gold-500` | `#E3A41F` | **Primary accent**: key CTAs, icons, underlines, active indicators |
+| `--ynr-gold-600` | `#C98A0F` | Gold hover/pressed |
+| `--ynr-gold-700` | `#9A6700` | **Gold text on light backgrounds** (passes AA) |
+| `--ynr-white` | `#FFFFFF` | Cards |
+| `--ynr-pearl` | `#F9F9F8` | Page background (matches the logo's off-white) |
+| `--ynr-mist` | `#EEF1F6` | Alternating sections (navy-tinted neutral) |
+| `--ynr-line` | `#E2E6EE` | Borders and dividers |
+| `--text-on-light` / `--text-muted-on-light` | `#011748` / `#5B6478` | Text on light |
+| `--text-on-dark` / `--text-muted-on-dark` | `#F9F9F8` / `#B9C3DA` | Text on navy |
+| `--sale` | `#C2273D` | Sale/discount badges (white text) |
+| `--success` `--warning` `--danger` `--info` | `#2E7D4F` `#D98E04` `#B3261E` `#1B3F8A` | Semantic states |
 
-Gradients: gold `135deg #F2CF85 → #D9A441 → #B07D2A`; silk `135deg #E8731A → #B8470A`; dark `180deg #1A100B → #0B0705`.
+Gradients: gold `135deg #FFE7A8 → #E3A41F 50% → #A66F08`; navy `180deg #0C2B66 → #011748 → #020B24`.
 
-**Accessibility:** gold `#D9A441` fails contrast on ivory for small text; use gold-700 or onyx text on light. Verify WCAG AA (4.5:1).
-
-### 4.3 Surfaces
+### 4.3 Where each colour goes
 | Surface | Theme |
 |---|---|
-| Storefront | Ivory content, onyx header/footer/hero, gold accents, amber sale badges |
-| CRM | Espresso sidebar/topbar, ivory content, white cards, gold active states |
-| Reseller panel | Same as storefront account area, with gold "earnings" accents |
+| Storefront | Pearl/white content, **navy** header/footer/hero bands, gold accents, ruby sale badges; **Place Order / Buy** buttons use the gold gradient with navy text |
+| CRM | **Navy-900** sidebar and topbar, pearl content, white cards, gold active-item indicator, navy-100 selected rows |
+| Reseller area | Storefront account style; earnings/margin figures highlighted in gold-700 on light |
+| Invoices, packing slips, emails | Navy headings, gold hairline rules, white background (print-friendly) |
 
-### 4.4 Typography and UI tokens
-- **Headings (storefront):** Cormorant Garamond (or Playfair Display). **Body/UI:** Inter or Jost. **CRM:** Inter. Tabular numerals for prices.
-- Type scale (rem): 0.75 / 0.875 / 1 / 1.125 / 1.25 / 1.5 / 2 / 2.5 / 3.25.
-- Radius: 4px inputs/buttons, 8px cards, 999px pills. Spacing grid 4px. Shadow `0 8px 30px rgba(26,16,11,0.12)`. Border 1px sand. Motion 200–300ms ease-out, respect `prefers-reduced-motion`.
-- Buttons: primary = gold gradient + onyx text; secondary = outline; danger; ghost. Badges: sale = amber, new = gold outline, low stock = warning, out of stock = muted grey.
-- Logo: get SVG from client. Provide full-colour (dark bg), mono gold, mono onyx, icon mark, favicon set, OG image.
+### 4.4 Accessibility (verified contrast ratios)
+| Pair | Ratio | Use |
+|---|---|---|
+| Navy `#011748` on white | 17.3 | Body/headings ✔ |
+| Gold `#E3A41F` on navy `#011748` | 7.9 | Gold text/icons on dark ✔ |
+| Navy on gold `#E3A41F` | 7.9 | Gold buttons with navy text ✔ |
+| Gold-700 `#9A6700` on white | 4.9 | Gold text on light ✔ |
+| Gold `#E3A41F` on white | 2.2 | **Never for text on light** ✖ (decoration only) |
+| Muted `#5B6478` on white | 5.9 | Secondary text ✔ |
+| Muted-on-dark `#B9C3DA` on navy | 9.8 | ✔ |
+| White on sale `#C2273D` | 5.8 | ✔ |
+Rule: WCAG AA (4.5:1) for body text; never use plain gold as text on white or pearl.
+
+### 4.5 Typography and UI tokens
+- **Headings (storefront):** Cormorant Garamond (closest free match to the logo's elegant serif; Marcellus is an alternative for uppercase headings). **Body/UI:** Inter or Jost. **CRM:** Inter. Tabular numerals for prices.
+- Type scale (rem): 0.75 / 0.875 / 1 / 1.125 / 1.25 / 1.5 / 2 / 2.5 / 3.25. Radius 4px inputs/buttons, 8px cards, 999px pills. Spacing grid 4px. Shadow `0 8px 30px rgba(1,23,72,0.12)`. Motion 200–300ms ease-out, respect `prefers-reduced-motion`.
+- **Buttons:** primary CTA = gold gradient + navy text; standard = solid navy + white text; secondary = navy outline; danger; ghost. **Badges:** sale = ruby, new = gold outline, low stock = warning, out of stock = muted grey, prepaid saving = gold-700 text on gold-100 `#FFF4D6`.
+- Thin gold hairlines (1px) as the luxury accent, echoing the logo ring and underline.
+
+### 4.6 Logo usage
+- The supplied file is a raster image with a white background. Get the **SVG** (or a transparent PNG at 2000px+) from the designer.
+- Needed variants: full-colour on light (this logo), **reversed** for navy backgrounds (white/gold-300 wordmark, gold swoosh), mono navy, **icon-only** (Y with ribbon and star, no ring) for favicon/app icon/avatar, OG image.
+- Keep clear space equal to the height of the "Y". Do not recolour the gold or navy; do not place on busy photos.
+- Where the logo appears: storefront header (compact horizontal or icon + wordmark), footer (reversed), CRM sidebar (reversed), invoice/packing-slip header, emails, favicon set (32/180/512).
 
 ---
 
@@ -1222,7 +1244,7 @@ Header, mega menu, mobile nav, footer; home sections; category listing with filt
 
 ### Phase F9 — Cart, Checkout, Reselling Sheet & Payments *(7–9 d, fe-v0.9.0)*
 Mini-cart/cart, coupon apply, address select/add. **Payment step mirrors the Meesho flow (in Younora styling):**
-- **Cash on Delivery** and **Pay Online** cards. Online shows the struck-through price, the discounted amount and a gold/amber **"Save ₹X"** prepaid badge; COD is shown only when allowed (with the reason when not).
+- **Cash on Delivery** and **Pay Online** cards. Online shows the struck-through price, the discounted amount and a gold **"Save ₹X"** prepaid badge; COD is shown only when allowed (with the reason when not).
 - **"Reselling the order?" row** (logged-in customers, when enabled) opens a bottom sheet (mobile) / modal (desktop): **NO / YES** pill (NO default); YES shows "Order Total (₹X) + Your Margin" with a numeric ₹ input, live **"Your Margin: ₹Y"** from `/checkout/preview` (green when valid; red with the API message when below minimum, above cap or MRP), the note **"Final Price will be printed on the invoice"**, and Continue.
 - **Price details accordion:** Product Price, Total Discounts, Order Total, **Margin Earned** (reselling only), Final Price, savings banner.
 - **Sticky footer:** payable now (order total for online; for a reseller COD order show "Collect on delivery ₹Final").
@@ -1362,6 +1384,7 @@ In-app return requests with photo proof and exchange flow · customer risk score
 | D17 | MRP cap enforced by default; margin cannot make the customer price exceed MRP |
 | D18 | Reseller activation is automatic by default (`autoApprove`); KYC/payout details required before the first payout |
 | D19 | `holdDays` default 10 (return window + 2–3 days); payouts manual with UTR |
+| D20 | **Brand palette changed to navy + gold** to match the new logo (§4); old onyx/espresso/amber palette retired |
 
 ### 25.2 Open questions (answer before the phase that needs them)
 | # | Question | Needed by |
@@ -1445,4 +1468,4 @@ Paste §2 (Agent Operating Protocol) and §3 (Engineering Rules) verbatim, plus 
 ### 26.5 First command after adding this file
 Owner types in Antigravity: **"Start Phase B1"** — the agent reads this file and, per §2, shows the briefing for the remaining B1 slices (2–6) and asks for permission to write code.
 
-*End of document — Younora Luxury Fashion Master Plan v3.1*
+*End of document — Younora Luxury Fashion Master Plan v3.2*

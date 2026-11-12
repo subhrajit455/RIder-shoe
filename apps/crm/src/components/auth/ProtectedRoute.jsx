@@ -14,10 +14,10 @@ export function ProtectedRoute({ children }) {
           <img
             src="/logo.png"
             alt="Younora Logo"
-            className="h-16 w-16 object-contain rounded-full border border-slate-200 shadow-sm animate-pulse"
+            className="h-16 w-16 object-contain drop-shadow-sm animate-pulse"
           />
-          <div className="flex items-center gap-2 text-sm text-[#001244] font-medium">
-            <Loader2 className="h-4 w-4 animate-spin text-[#D4AF37]" />
+          <div className="flex items-center gap-2 text-sm text-ynr-navy-900 font-medium">
+            <Loader2 className="h-4 w-4 animate-spin text-ynr-gold-500" />
             <span>Verifying administrative session...</span>
           </div>
         </div>
