@@ -12,7 +12,8 @@ const { COUPON_TYPE, COUPON_SCOPE, PAYMENT_METHOD } = require('@younora/shared-c
  *
  * @param {Object} params
  * @param {Array<Object>} params.items - Validated line items loaded from DB
- * @param {Object} [params.resellerShare] - Reseller share token & margin details
+ * @param {Object} [params.reseller] - New Meesho reselling: { enabled, finalPrice, resellerId, resellerStatus }
+ * @param {Object} [params.resellerShare] - Legacy share token & margin details (dormant)
  * @param {Object} [params.coupon] - Validated coupon object
  * @param {Object} [params.deliveryAddress] - { stateCode, pincode }
  * @param {string} [params.paymentMethod='ONLINE'] - 'ONLINE' or 'COD'
@@ -21,6 +22,7 @@ const { COUPON_TYPE, COUPON_SCOPE, PAYMENT_METHOD } = require('@younora/shared-c
  */
 function calculatePriceBreakup({
   items = [],
+  reseller = null,
   resellerShare = null,
   coupon = null,
   deliveryAddress = {},
@@ -35,25 +37,48 @@ function calculatePriceBreakup({
   const storeStateCode = String(settings.store?.stateCode || '07').trim();
   const deliveryStateCode = String(deliveryAddress.stateCode || storeStateCode).trim();
   const isTaxInclusive = settings.tax?.pricesInclusiveOfTax !== false; // Default true per luxury standard
+  const isResellingGlobalEnabled = settings.reselling?.enabled === true;
+
+  // Determine if this is a Meesho-style reseller request
+  const isMeeshoResellerRequested = Boolean(reseller && reseller.enabled === true);
+
+  if (isMeeshoResellerRequested) {
+    if (!isResellingGlobalEnabled) {
+      throw AppError.badRequest('Reselling is currently disabled');
+    }
+
+    if (reseller.resellerStatus && reseller.resellerStatus !== 'APPROVED') {
+      throw AppError.badRequest('Reseller account is not active or approved');
+    }
+
+    // Verify all items are resellable
+    for (const item of items) {
+      if (item.resellingEnabled === false) {
+        throw AppError.badRequest(
+          `Item '${item.name || item.sku || 'Product'}' is not eligible for reselling`
+        );
+      }
+    }
+  }
 
   // ---------------------------------------------------------------------------
-  // Step 1: Reseller Margin & Effective Selling Price
+  // Step 1: Base Line Items & Legacy Share Handling
   // ---------------------------------------------------------------------------
-  let isResellerShareValid = false;
-  if (resellerShare && resellerShare.token) {
+  let isLegacyResellerShareValid = false;
+  if (!isMeeshoResellerRequested && resellerShare && resellerShare.token) {
     const isApproved = resellerShare.resellerStatus === 'APPROVED';
     const isActive = resellerShare.isActive === true;
-    const isResellingGlobalEnabled = settings.reselling?.enabled !== false;
 
     if (isApproved && isActive && isResellingGlobalEnabled) {
-      isResellerShareValid = true;
+      isLegacyResellerShareValid = true;
     } else {
       warnings.push('Reseller share token is invalid or inactive. Reverted to base prices.');
     }
   }
 
-  let totalResellerMargin = 0;
+  let totalLegacyResellerMargin = 0;
   let itemsBaseTotal = 0;
+  let itemsMrpTotal = 0;
   let itemsTotal = 0;
 
   const processedItems = items.map((item) => {
@@ -62,16 +87,16 @@ function calculatePriceBreakup({
     const qty = Math.max(1, Math.round(Number(item.qty) || 1));
     const gstPercent = Number(item.gstPercent) || 12;
 
-    itemsBaseTotal += baseSellingPrice * qty;
+    const lineBaseTotal = baseSellingPrice * qty;
+    itemsBaseTotal += lineBaseTotal;
+    itemsMrpTotal += mrp * qty;
 
     let marginPerUnit = 0;
-    let isItemResellable = false;
+    let isItemResellable = item.resellingEnabled !== false;
 
-    if (isResellerShareValid && item.resellingEnabled !== false) {
-      isItemResellable = true;
+    if (isLegacyResellerShareValid && isItemResellable) {
       const requestedMargin = Math.max(0, Math.round(Number(resellerShare.marginPerUnit) || 0));
 
-      // Check category margin limits
       const catIdStr = item.categoryId ? item.categoryId.toString() : null;
       const categoryLimits =
         settings.reselling?.marginLimitsByCategory instanceof Map
@@ -89,7 +114,6 @@ function calculatePriceBreakup({
 
       marginPerUnit = Math.min(requestedMargin, allowedMaxMargin);
 
-      // Enforce MRP ceiling unless priceMayExceedMrp is explicitly true
       const priceMayExceedMrp = Boolean(settings.reselling?.priceMayExceedMrp);
       if (!priceMayExceedMrp && baseSellingPrice + marginPerUnit > mrp) {
         marginPerUnit = Math.max(0, mrp - baseSellingPrice);
@@ -101,7 +125,7 @@ function calculatePriceBreakup({
     const lineMargin = marginPerUnit * qty;
 
     itemsTotal += lineTotal;
-    totalResellerMargin += lineMargin;
+    totalLegacyResellerMargin += lineMargin;
 
     return {
       variantId: item.variantId,
@@ -118,7 +142,9 @@ function calculatePriceBreakup({
       baseSellingPrice,
       marginPerUnit,
       effectiveSellingPrice,
+      resalePrice: baseSellingPrice, // initialized to baseSellingPrice, updated if Meesho reselling
       qty,
+      lineBaseTotal,
       lineTotal,
       isItemResellable,
       itemDiscount: 0,
@@ -126,8 +152,6 @@ function calculatePriceBreakup({
       gstAmount: 0,
     };
   });
-
-  const isResellerOrder = totalResellerMargin > 0;
 
   // ---------------------------------------------------------------------------
   // Step 2: Coupon Validation & Pro-ration
@@ -140,9 +164,11 @@ function calculatePriceBreakup({
       settings.reselling?.couponsAllowedOnResellerOrders
     );
 
-    if (isResellerOrder && !couponsAllowedOnReselling) {
+    if (isMeeshoResellerRequested && !couponsAllowedOnReselling) {
+      throw AppError.badRequest('Coupons cannot be applied to reseller orders');
+    } else if (totalLegacyResellerMargin > 0 && !couponsAllowedOnReselling) {
       warnings.push('Coupons cannot be applied to reseller orders.');
-    } else if (itemsTotal < (coupon.minCartValue || 0)) {
+    } else if (itemsBaseTotal < (coupon.minCartValue || 0)) {
       warnings.push(`Minimum cart value of ₹${(coupon.minCartValue / 100).toFixed(2)} required for coupon.`);
     } else if (
       coupon.paymentMethodRestriction &&
@@ -150,7 +176,6 @@ function calculatePriceBreakup({
     ) {
       warnings.push(`Coupon is valid only for ${coupon.paymentMethodRestriction} payments.`);
     } else {
-      // Find applicable items based on scope
       const applicableItems = processedItems.filter((item) => {
         if (!coupon.scope || coupon.scope === COUPON_SCOPE.ALL) return true;
         const scopeIds = (coupon.scopeIds || []).map((id) => id.toString());
@@ -183,7 +208,6 @@ function calculatePriceBreakup({
         if (couponDiscount > 0) {
           appliedCouponCode = coupon.code;
 
-          // Pro-rate discount across applicable line items
           let distributedSum = 0;
           for (let i = 0; i < applicableItems.length; i += 1) {
             const it = applicableItems[i];
@@ -200,44 +224,23 @@ function calculatePriceBreakup({
   }
 
   // ---------------------------------------------------------------------------
-  // Step 3: GST Calculation (Intra-state CGST+SGST vs Inter-state IGST)
+  // Step 3: Prepaid Discount Calculation (Online Only)
   // ---------------------------------------------------------------------------
-  let totalTaxableAmount = 0;
-  let totalCgst = 0;
-  let totalSgst = 0;
-  let totalIgst = 0;
-
-  const isIntraState = deliveryStateCode === storeStateCode;
-
-  for (const item of processedItems) {
-    const netBuyerLineTotal = Math.max(0, item.lineTotal - item.itemDiscount);
-    const gstRate = item.gstPercent / 100;
-
-    let lineTaxable = 0;
-    let lineGst = 0;
-
-    if (isTaxInclusive) {
-      lineTaxable = Math.round(netBuyerLineTotal / (1 + gstRate));
-      lineGst = netBuyerLineTotal - lineTaxable;
-    } else {
-      lineTaxable = netBuyerLineTotal;
-      lineGst = Math.round(lineTaxable * gstRate);
+  let prepaidDiscount = 0;
+  const prepaidConfig = settings.payments?.prepaidDiscount;
+  if (
+    paymentMethod === PAYMENT_METHOD.ONLINE &&
+    prepaidConfig &&
+    prepaidConfig.enabled === true &&
+    Number(prepaidConfig.percent) > 0
+  ) {
+    const netEligibleGoods = Math.max(0, itemsBaseTotal - couponDiscount);
+    let rawPrepaidDiscount = Math.round((netEligibleGoods * Number(prepaidConfig.percent)) / 100);
+    if (typeof prepaidConfig.maxPaise === 'number' && prepaidConfig.maxPaise > 0) {
+      rawPrepaidDiscount = Math.min(rawPrepaidDiscount, prepaidConfig.maxPaise);
     }
-
-    item.taxableValue = lineTaxable;
-    item.gstAmount = lineGst;
-    totalTaxableAmount += lineTaxable;
-
-    if (isIntraState) {
-      const halfGst = Math.round(lineGst / 2);
-      totalCgst += halfGst;
-      totalSgst += lineGst - halfGst;
-    } else {
-      totalIgst += lineGst;
-    }
+    prepaidDiscount = Math.min(rawPrepaidDiscount, netEligibleGoods);
   }
-
-  const totalGst = totalCgst + totalSgst + totalIgst;
 
   // ---------------------------------------------------------------------------
   // Step 4: Shipping Fee Calculation
@@ -287,23 +290,176 @@ function calculatePriceBreakup({
   }
 
   // ---------------------------------------------------------------------------
-  // Step 6: Grand Total & Round-off (Rule 7: integer paise)
+  // Step 6: GST Calculation (Intra-state CGST+SGST vs Inter-state IGST)
+  // ---------------------------------------------------------------------------
+  let totalTaxableAmount = 0;
+  let totalCgst = 0;
+  let totalSgst = 0;
+  let totalIgst = 0;
+
+  const isIntraState = deliveryStateCode === storeStateCode;
+
+  for (const item of processedItems) {
+    const netBuyerLineTotal = Math.max(0, item.lineTotal - item.itemDiscount);
+    const gstRate = item.gstPercent / 100;
+
+    let lineTaxable = 0;
+    let lineGst = 0;
+
+    if (isTaxInclusive) {
+      lineTaxable = Math.round(netBuyerLineTotal / (1 + gstRate));
+      lineGst = netBuyerLineTotal - lineTaxable;
+    } else {
+      lineTaxable = netBuyerLineTotal;
+      lineGst = Math.round(lineTaxable * gstRate);
+    }
+
+    item.taxableValue = lineTaxable;
+    item.gstAmount = lineGst;
+    totalTaxableAmount += lineTaxable;
+
+    if (isIntraState) {
+      const halfGst = Math.round(lineGst / 2);
+      totalCgst += halfGst;
+      totalSgst += lineGst - halfGst;
+    } else {
+      totalIgst += lineGst;
+    }
+  }
+
+  const totalGst = totalCgst + totalSgst + totalIgst;
+
+  // ---------------------------------------------------------------------------
+  // Step 7: Order Total (Wholesale Realized by Younora)
   // ---------------------------------------------------------------------------
   let exactGrandTotal = 0;
   if (isTaxInclusive) {
-    exactGrandTotal = netGoodsTotal + shippingFee + codFee;
+    exactGrandTotal = netGoodsTotal - prepaidDiscount + shippingFee + codFee;
   } else {
-    exactGrandTotal = totalTaxableAmount + totalGst + shippingFee + codFee;
+    exactGrandTotal = totalTaxableAmount + totalGst - prepaidDiscount + shippingFee + codFee;
   }
 
-  // Standard round-off to nearest integer paise (0 paise remainder)
   const roundOff = 0;
-  const grandTotal = exactGrandTotal + roundOff;
+  const orderTotal = Math.max(0, exactGrandTotal + roundOff);
+
+  // ---------------------------------------------------------------------------
+  // Step 8: Meesho-Style Reseller Margin Derivation & Proportional Allocation
+  // ---------------------------------------------------------------------------
+  let resellerMargin = 0;
+  let resellerFinalPrice = null;
+  let payableNow = orderTotal;
+  let codCollectAmount = paymentMethod === PAYMENT_METHOD.COD ? orderTotal : 0;
+
+  if (isMeeshoResellerRequested) {
+    if (
+      reseller.finalPrice === undefined ||
+      reseller.finalPrice === null ||
+      typeof reseller.finalPrice !== 'number' ||
+      !Number.isFinite(reseller.finalPrice) ||
+      reseller.finalPrice <= 0
+    ) {
+      throw AppError.badRequest('Final price must be a positive integer in paise');
+    }
+
+    resellerFinalPrice = Math.round(reseller.finalPrice);
+    resellerMargin = resellerFinalPrice - orderTotal;
+
+    if (resellerMargin <= 0) {
+      throw AppError.badRequest('Final price must be greater than the order total');
+    }
+
+    // MRP Ceiling validation
+    const priceMayExceedMrp = Boolean(settings.reselling?.priceMayExceedMrp);
+    const cumulativeMrp = itemsMrpTotal + shippingFee + codFee;
+    if (!priceMayExceedMrp && resellerFinalPrice > cumulativeMrp) {
+      throw AppError.badRequest('Final customer price cannot exceed the cumulative MRP');
+    }
+
+    // Category / Default Maximum Margin Caps
+    let maxAllowedMarginPaise = 0;
+    const defaultMaxPercent = Number(settings.reselling?.defaultMaxMarginPercent ?? 40);
+
+    for (const item of processedItems) {
+      const catIdStr = item.categoryId ? item.categoryId.toString() : null;
+      const categoryLimits =
+        settings.reselling?.marginLimitsByCategory instanceof Map
+          ? settings.reselling.marginLimitsByCategory.get(catIdStr)
+          : settings.reselling?.marginLimitsByCategory?.[catIdStr];
+
+      let itemMaxMargin = 0;
+      if (categoryLimits && typeof categoryLimits.maxPaise === 'number' && categoryLimits.maxPaise > 0) {
+        itemMaxMargin = categoryLimits.maxPaise * item.qty;
+      } else {
+        const percent = categoryLimits?.maxPercent ?? defaultMaxPercent;
+        itemMaxMargin = Math.round((item.lineBaseTotal * percent) / 100);
+      }
+      maxAllowedMarginPaise += itemMaxMargin;
+    }
+
+    if (maxAllowedMarginPaise > 0 && resellerMargin > maxAllowedMarginPaise) {
+      throw AppError.badRequest('Margin exceeds maximum allowed limit for items in your cart');
+    }
+
+    // Category / Default Minimum Margin Validation
+    const minMarginPaise = Number(settings.reselling?.minMarginPaise || 0);
+    if (minMarginPaise > 0 && resellerMargin < minMarginPaise) {
+      throw AppError.badRequest(`Minimum margin of ₹${(minMarginPaise / 100).toFixed(2)} required`);
+    }
+
+    // Proportional line item margin allocation with rounding remainder to largest line
+    let distributedMargin = 0;
+    let largestLineIdx = 0;
+    let maxLineBase = -1;
+
+    for (let i = 0; i < processedItems.length; i += 1) {
+      if (processedItems[i].lineBaseTotal > maxLineBase) {
+        maxLineBase = processedItems[i].lineBaseTotal;
+        largestLineIdx = i;
+      }
+      const lineAllocatedMargin = Math.round(
+        (processedItems[i].lineBaseTotal / itemsBaseTotal) * resellerMargin
+      );
+      processedItems[i].lineAllocatedMargin = lineAllocatedMargin;
+      distributedMargin += lineAllocatedMargin;
+    }
+
+    // Allocate rounding remainder to the item with largest base line total
+    const remainder = resellerMargin - distributedMargin;
+    processedItems[largestLineIdx].lineAllocatedMargin += remainder;
+
+    for (let i = 0; i < processedItems.length; i += 1) {
+      const it = processedItems[i];
+      it.marginPerUnit = Math.round(it.lineAllocatedMargin / it.qty);
+      it.resalePrice = it.baseSellingPrice + it.marginPerUnit;
+      delete it.lineAllocatedMargin;
+    }
+
+    // Payable Now & COD Collect Amount derivation
+    if (paymentMethod === PAYMENT_METHOD.ONLINE) {
+      payableNow = orderTotal;
+      codCollectAmount = 0;
+    } else {
+      payableNow = 0;
+      codCollectAmount = resellerFinalPrice;
+    }
+  } else {
+    // Standard Non-Reseller Order
+    if (paymentMethod === PAYMENT_METHOD.ONLINE) {
+      payableNow = orderTotal;
+      codCollectAmount = 0;
+    } else {
+      payableNow = 0;
+      codCollectAmount = orderTotal;
+    }
+  }
+
+  const isResellerOrder = isMeeshoResellerRequested || totalLegacyResellerMargin > 0;
 
   return {
     items: processedItems,
     itemsTotal,
     discount: couponDiscount,
+    prepaidDiscount,
     couponCode: appliedCouponCode,
     taxableAmount: totalTaxableAmount,
     gstTotal: {
@@ -316,14 +472,34 @@ function calculatePriceBreakup({
     shippingFee,
     codFee,
     roundOff,
-    grandTotal,
+    orderTotal,
+    grandTotal: orderTotal,
+    payableNow,
+    codCollectAmount,
+    margin: resellerMargin,
+    finalPrice: resellerFinalPrice,
+    reseller: isMeeshoResellerRequested
+      ? {
+          isResellerOrder: true,
+          resellerId: reseller.resellerId || null,
+          finalPrice: resellerFinalPrice,
+          margin: resellerMargin,
+          marginStatus: paymentMethod === PAYMENT_METHOD.ONLINE ? 'OFFLINE' : 'PENDING',
+          payableNow,
+          codCollectAmount,
+        }
+      : null,
     reselling: {
       isResellerOrder,
-      resellerId: isResellerOrder ? resellerShare.resellerId : null,
-      shareToken: isResellerOrder ? resellerShare.token : null,
+      resellerId: isMeeshoResellerRequested
+        ? reseller.resellerId || null
+        : isLegacyResellerShareValid
+        ? resellerShare.resellerId
+        : null,
+      shareToken: isLegacyResellerShareValid ? resellerShare.token : null,
       baseAmount: itemsBaseTotal,
-      marginTotal: totalResellerMargin,
-      buyerAmount: itemsTotal,
+      marginTotal: isMeeshoResellerRequested ? resellerMargin : totalLegacyResellerMargin,
+      buyerAmount: isMeeshoResellerRequested ? resellerFinalPrice : itemsTotal,
     },
     warnings,
   };
@@ -332,4 +508,3 @@ function calculatePriceBreakup({
 module.exports = {
   calculatePriceBreakup,
 };
-

@@ -123,7 +123,7 @@ app.use(
 );
 
 // Rate limiting
-const limiter = rateLimit({
+const _limiter = rateLimit({
   windowMs: env.RATE_LIMIT_WINDOW_MS,
   max: env.RATE_LIMIT_MAX,
   standardHeaders: true,
@@ -132,7 +132,7 @@ const limiter = rateLimit({
     next(new AppError(429, ERROR_CODES.RATE_LIMIT_EXCEEDED, 'Too many requests, please try again later'));
   },
 });
-// app.use(limiter);
+app.use(limiter);
 
 // Body and cookie parsing
 app.use(
