@@ -1,4 +1,5 @@
 const Wishlist = require('./models/wishlist.model');
+const Customer = require('../users/models/customer.model');
 const Product = require('../catalog/models/product.model');
 const AppError = require('../../core/errors/appError');
 
@@ -99,6 +100,62 @@ class WishlistService {
     return {
       productId,
       inWishlist: Boolean(exists),
+    };
+  }
+
+  /**
+   * Admin view of wishlists across all customers (ported & adapted from reference Green Tree AdminWishlist)
+   */
+  async listAdminWishlists({ search = '', page = 1, limit = 20 }) {
+    const currentPage = Math.max(1, parseInt(page, 10) || 1);
+    const perPage = Math.max(1, Math.min(100, parseInt(limit, 10) || 20));
+
+    let filter = {};
+
+    if (search && search.trim()) {
+      const q = search.trim();
+      const [matchingCustomers, matchingProducts] = await Promise.all([
+        Customer.find({
+          $or: [
+            { name: { $regex: q, $options: 'i' } },
+            { email: { $regex: q, $options: 'i' } },
+            { phone: { $regex: q, $options: 'i' } },
+          ],
+        }).select('_id'),
+        Product.find({
+          name: { $regex: q, $options: 'i' },
+        }).select('_id'),
+      ]);
+
+      const customerIds = matchingCustomers.map((c) => c._id);
+      const productIds = matchingProducts.map((p) => p._id);
+
+      filter.$or = [
+        { customer: { $in: customerIds } },
+        { product: { $in: productIds } },
+      ];
+    }
+
+    const total = await Wishlist.countDocuments(filter);
+    const wishlists = await Wishlist.find(filter)
+      .populate('customer', 'name email phone')
+      .populate({
+        path: 'product',
+        select: '_id name slug brand fabric colors priceRange rating totalStock status isDeleted',
+      })
+      .sort({ addedAt: -1 })
+      .skip((currentPage - 1) * perPage)
+      .limit(perPage)
+      .lean();
+
+    return {
+      data: wishlists,
+      meta: {
+        page: currentPage,
+        limit: perPage,
+        total,
+        totalPages: Math.ceil(total / perPage) || 1,
+      },
     };
   }
 }

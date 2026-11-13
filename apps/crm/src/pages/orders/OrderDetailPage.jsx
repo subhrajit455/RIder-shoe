@@ -56,7 +56,8 @@ export function OrderDetailPage() {
   // Manual AWB Modal
   const [isAwbModalOpen, setIsAwbModalOpen] = useState(false);
   const [awbCode, setAwbCode] = useState('');
-  const [courierName, setCourierName] = useState('Manual Courier');
+  const [courierName, setCourierName] = useState('Blue Dart');
+  const [advanceToShipped, setAdvanceToShipped] = useState(true);
   const [isSavingAwb, setIsSavingAwb] = useState(false);
 
   // Packing Proof Uploading
@@ -92,6 +93,13 @@ export function OrderDetailPage() {
     e.preventDefault();
     if (!targetStatus) return;
 
+    if (targetStatus === ORDER_STATUS.SHIPPED && !order?.shipping?.awb && !order?.awbNumber) {
+      setIsStatusModalOpen(false);
+      setAdvanceToShipped(true);
+      setIsAwbModalOpen(true);
+      return;
+    }
+
     setIsUpdatingStatus(true);
     try {
       await orderService.updateOrderStatus(orderNo, {
@@ -123,13 +131,27 @@ export function OrderDetailPage() {
 
     setIsSavingAwb(true);
     try {
+      const selectedCourier = courierName.trim() || 'Blue Dart';
       await orderService.manualAwbOverride(orderNo, {
         awb: awbCode.trim(),
-        courierName: courierName.trim() || 'Manual Logistics',
+        courier: selectedCourier,
+        courierName: selectedCourier,
       });
+
+      if (
+        advanceToShipped &&
+        order.status !== ORDER_STATUS.SHIPPED &&
+        order.status !== ORDER_STATUS.DELIVERED
+      ) {
+        await orderService.updateOrderStatus(orderNo, {
+          status: ORDER_STATUS.SHIPPED,
+          note: `Dispatched via ${selectedCourier} (AWB: ${awbCode.trim()})`,
+        });
+      }
+
       addToast({
-        title: 'AWB Override Applied',
-        message: `AWB ${awbCode} assigned to order.`,
+        title: 'Shipping Details Updated',
+        message: `AWB ${awbCode} assigned via ${selectedCourier}.`,
         type: 'success',
       });
       setIsAwbModalOpen(false);
@@ -793,19 +815,44 @@ export function OrderDetailPage() {
         <Modal
           isOpen={isAwbModalOpen}
           onClose={() => setIsAwbModalOpen(false)}
-          title="Manual AWB Override"
-          description="Assign manual courier tracking number if Bigship automated dispatch is bypassed."
+          title="Shipping Details & AWB Update"
+          description="Assign courier partner and tracking code for logistics dispatch (Bigship)."
           size="md"
         >
           <form onSubmit={handleManualAwb} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-[#001244] uppercase mb-1">
-                Courier Partner
+              <label className="block text-xs font-semibold text-[#001244] uppercase mb-1.5">
+                Select Courier Partner
               </label>
+              <div className="flex flex-wrap gap-1.5 mb-2.5">
+                {[
+                  'Blue Dart',
+                  'Delhivery',
+                  'Shadowfax',
+                  'XpressBees',
+                  'DTDC',
+                  'Ekart',
+                  'Amazon Shipping',
+                  'India Post',
+                ].map((partner) => (
+                  <button
+                    key={partner}
+                    type="button"
+                    onClick={() => setCourierName(partner)}
+                    className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
+                      courierName === partner
+                        ? 'bg-[#001244] text-white border-[#001244]'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {partner}
+                  </button>
+                ))}
+              </div>
               <Input
                 value={courierName}
                 onChange={(e) => setCourierName(e.target.value)}
-                placeholder="e.g. Blue Dart Express, Delhivery, DTDC"
+                placeholder="Or type custom courier name..."
                 className="w-full bg-slate-50 border-slate-200"
               />
             </div>
@@ -817,10 +864,22 @@ export function OrderDetailPage() {
               <Input
                 value={awbCode}
                 onChange={(e) => setAwbCode(e.target.value.toUpperCase())}
-                placeholder="e.g. BLUEDART782194301"
+                placeholder="e.g. BLUEDART782194301 or 14389102391"
                 className="w-full bg-slate-50 border-slate-200 font-mono uppercase"
               />
             </div>
+
+            {order?.status !== ORDER_STATUS.SHIPPED && order?.status !== ORDER_STATUS.DELIVERED ? (
+              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700 pt-1">
+                <input
+                  type="checkbox"
+                  checked={advanceToShipped}
+                  onChange={(e) => setAdvanceToShipped(e.target.checked)}
+                  className="rounded border-slate-300 text-[#001244] focus:ring-[#D4AF37]"
+                />
+                <span className="font-medium">Automatically advance order status to SHIPPED</span>
+              </label>
+            ) : null}
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
               <Button
@@ -837,7 +896,7 @@ export function OrderDetailPage() {
                 disabled={isSavingAwb || !awbCode.trim()}
                 className="bg-[#001244] text-white hover:bg-[#001c66]"
               >
-                {isSavingAwb ? 'Saving...' : 'Save AWB Code'}
+                {isSavingAwb ? 'Saving...' : 'Update Shipping'}
               </Button>
             </div>
           </form>

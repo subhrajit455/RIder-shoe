@@ -79,8 +79,8 @@ class ShippingController {
     try {
       const data = await shippingService.manualAwbOverride({
         orderNo: req.params.orderNo,
-        courier: req.body.courier,
-        awb: req.body.awb,
+        courier: req.body.courier || req.body.courierName || req.body.courierCompany,
+        awb: req.body.awb || req.body.awbNumber,
         trackingUrl: req.body.trackingUrl,
       });
       return sendSuccess(res, {

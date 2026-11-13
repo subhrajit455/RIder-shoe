@@ -1,4 +1,5 @@
 const Cart = require('./models/cart.model');
+const Customer = require('../users/models/customer.model');
 const Variant = require('../catalog/models/variant.model');
 const _Product = require('../catalog/models/product.model');
 const ResellerShare = require('../pricing/models/resellerShare.model');
@@ -439,6 +440,93 @@ class CartService {
     await Cart.findByIdAndDelete(guestCart._id);
 
     return this.getCartDetails({ customerId });
+  }
+
+  /**
+   * Admin view of active carts (ported & adapted from reference Green Tree AdminCart)
+   */
+  async listAdminCarts({ search = '', page = 1, limit = 20 }) {
+    const currentPage = Math.max(1, parseInt(page, 10) || 1);
+    const perPage = Math.max(1, Math.min(100, parseInt(limit, 10) || 20));
+
+    let filter = { 'items.0': { $exists: true } };
+
+    if (search && search.trim()) {
+      const q = search.trim();
+      const [matchingCustomers, matchingProducts] = await Promise.all([
+        Customer.find({
+          $or: [
+            { name: { $regex: q, $options: 'i' } },
+            { email: { $regex: q, $options: 'i' } },
+            { phone: { $regex: q, $options: 'i' } },
+          ],
+        }).select('_id'),
+        _Product.find({
+          name: { $regex: q, $options: 'i' },
+        }).select('_id'),
+      ]);
+
+      const customerIds = matchingCustomers.map((c) => c._id);
+      const productIds = matchingProducts.map((p) => p._id);
+
+      filter.$or = [
+        { customer: { $in: customerIds } },
+        { 'items.product': { $in: productIds } },
+      ];
+    }
+
+    const total = await Cart.countDocuments(filter);
+    const carts = await Cart.find(filter)
+      .populate('customer', 'name email phone')
+      .populate({
+        path: 'items.product',
+        select: 'name slug brand fabric colors priceRange status',
+      })
+      .populate({
+        path: 'items.variant',
+        select: 'sku size color colorName sellingPrice mrp stock',
+      })
+      .sort({ updatedAt: -1 })
+      .skip((currentPage - 1) * perPage)
+      .limit(perPage)
+      .lean();
+
+    const enriched = carts.map((cart) => {
+      let totalPaise = 0;
+      let totalUnits = 0;
+      const validItems = (cart.items || []).filter((i) => i.product && i.variant);
+
+      validItems.forEach((i) => {
+        const price = i.variant?.sellingPrice || 0;
+        const qty = i.qty || 1;
+        totalPaise += price * qty;
+        totalUnits += qty;
+      });
+
+      return {
+        _id: cart._id,
+        customer: cart.customer || null,
+        guestToken: cart.guestToken || null,
+        isGuest: !cart.customer,
+        couponCode: cart.couponCode || null,
+        itemsCount: validItems.length,
+        totalUnits,
+        totalPaise,
+        items: validItems,
+        updatedAt: cart.updatedAt,
+        createdAt: cart.createdAt,
+      };
+    });
+
+    return {
+      data: enriched,
+      meta: {
+        page: currentPage,
+        limit: perPage,
+        total,
+        totalPages: Math.ceil(total / perPage) || 1,
+      },
+    };
   }
 }
 

@@ -5,6 +5,7 @@ import {
   Input,
   Select,
   Badge,
+  Modal,
   Skeleton,
   useToast,
   formatPaise,
@@ -48,6 +49,13 @@ export function OrderListPage() {
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('');
   const [resellerOnly, setResellerOnly] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Quick Shipping / Bigship Modal
+  const [shippingModalOrder, setShippingModalOrder] = useState(null);
+  const [shippingAwb, setShippingAwb] = useState('');
+  const [shippingCourier, setShippingCourier] = useState('Blue Dart');
+  const [advanceStatus, setAdvanceStatus] = useState(true);
+  const [isUpdatingShipping, setIsUpdatingShipping] = useState(false);
 
   const fetchOrders = useCallback(async () => {
     setIsLoading(true);
@@ -120,6 +128,56 @@ export function OrderListPage() {
         </div>
       </div>
     );
+  };
+
+  const openShippingModal = (order) => {
+    setShippingModalOrder(order);
+    setShippingAwb(order.shipping?.awb || order.awbNumber || '');
+    setShippingCourier(order.shipping?.courier || order.courierCompany || 'Blue Dart');
+    setAdvanceStatus(order.status !== ORDER_STATUS.SHIPPED && order.status !== ORDER_STATUS.DELIVERED);
+  };
+
+  const handleQuickShippingUpdate = async (e) => {
+    e.preventDefault();
+    if (!shippingModalOrder || !shippingAwb.trim()) return;
+
+    setIsUpdatingShipping(true);
+    try {
+      const selectedCourier = shippingCourier.trim() || 'Blue Dart';
+      await orderService.manualAwbOverride(shippingModalOrder.orderNo, {
+        awb: shippingAwb.trim(),
+        courier: selectedCourier,
+        courierName: selectedCourier,
+      });
+
+      if (
+        advanceStatus &&
+        shippingModalOrder.status !== ORDER_STATUS.SHIPPED &&
+        shippingModalOrder.status !== ORDER_STATUS.DELIVERED
+      ) {
+        await orderService.updateOrderStatus(shippingModalOrder.orderNo, {
+          status: ORDER_STATUS.SHIPPED,
+          note: `Dispatched via ${selectedCourier} (AWB: ${shippingAwb.trim()})`,
+        });
+      }
+
+      addToast({
+        title: 'Shipping Assigned',
+        message: `AWB ${shippingAwb} assigned to order ${shippingModalOrder.orderNo}.`,
+        type: 'success',
+      });
+      setShippingModalOrder(null);
+      setShippingAwb('');
+      fetchOrders();
+    } catch (err) {
+      addToast({
+        title: 'Shipping Update Failed',
+        message: err.response?.data?.message || err.message,
+        type: 'error',
+      });
+    } finally {
+      setIsUpdatingShipping(false);
+    }
   };
 
   const totalPages = Math.ceil(total / limit) || 1;
@@ -349,9 +407,16 @@ export function OrderListPage() {
                         {renderPaymentBadge(order.payment?.method || order.paymentMethod, order.payment?.status || order.paymentStatus)}
                       </td>
 
-                      {/* Order Status */}
+                      {/* Order Status & Shipping Info */}
                       <td className="py-3 px-4">
-                        {renderStatusBadge(order.status)}
+                        <div className="space-y-1">
+                          {renderStatusBadge(order.status)}
+                          {order.shipping?.awb || order.awbNumber ? (
+                            <span className="font-mono text-[10px] text-slate-500 block">
+                              AWB: {order.shipping?.awb || order.awbNumber}
+                            </span>
+                          ) : null}
+                        </div>
                       </td>
 
                       {/* Placed On (IST) */}
@@ -369,15 +434,28 @@ export function OrderListPage() {
 
                       {/* Actions */}
                       <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          title="View Order Details"
-                          onClick={() => navigate(`/orders/${order.orderNo}`)}
-                          className="h-8 w-8 p-0 text-slate-500 hover:text-[#001244] hover:bg-slate-100"
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                        </Button>
+                        <div className="flex items-center justify-end gap-1">
+                          {canWrite ? (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              title="Update Shipping / AWB (Bigship)"
+                              onClick={() => openShippingModal(order)}
+                              className="h-8 w-8 p-0 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50"
+                            >
+                              <Truck className="h-3.5 w-3.5" />
+                            </Button>
+                          ) : null}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            title="View Order Details"
+                            onClick={() => navigate(`/orders/${order.orderNo}`)}
+                            className="h-8 w-8 p-0 text-slate-500 hover:text-[#001244] hover:bg-slate-100"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -442,6 +520,100 @@ export function OrderListPage() {
           </div>
         </div>
       </div>
+
+      {/* Quick Shipping / AWB Modal (Like Green Tree) */}
+      {shippingModalOrder && (
+        <Modal
+          isOpen={Boolean(shippingModalOrder)}
+          onClose={() => setShippingModalOrder(null)}
+          title={`Shipping Update — Order ${shippingModalOrder.orderNo}`}
+          description="Enter AWB Number and select Courier Partner for logistics dispatch."
+          size="md"
+        >
+          <form onSubmit={handleQuickShippingUpdate} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-[#001244] uppercase mb-1.5">
+                Popular Courier Partners
+              </label>
+              <div className="flex flex-wrap gap-1.5 mb-2.5">
+                {[
+                  'Blue Dart',
+                  'Delhivery',
+                  'Shadowfax',
+                  'XpressBees',
+                  'DTDC',
+                  'Ekart',
+                  'Amazon Shipping',
+                  'India Post',
+                ].map((partner) => (
+                  <button
+                    key={partner}
+                    type="button"
+                    onClick={() => setShippingCourier(partner)}
+                    className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
+                      shippingCourier === partner
+                        ? 'bg-[#001244] text-white border-[#001244]'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {partner}
+                  </button>
+                ))}
+              </div>
+              <Input
+                value={shippingCourier}
+                onChange={(e) => setShippingCourier(e.target.value)}
+                placeholder="Or type custom courier company..."
+                className="w-full bg-slate-50 border-slate-200"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#001244] uppercase mb-1">
+                Enter AWB Number *
+              </label>
+              <Input
+                value={shippingAwb}
+                onChange={(e) => setShippingAwb(e.target.value.toUpperCase())}
+                placeholder="Enter AWB Number here..."
+                className="w-full bg-slate-50 border-slate-200 font-mono uppercase"
+              />
+            </div>
+
+            {shippingModalOrder.status !== ORDER_STATUS.SHIPPED &&
+            shippingModalOrder.status !== ORDER_STATUS.DELIVERED ? (
+              <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700 pt-1">
+                <input
+                  type="checkbox"
+                  checked={advanceStatus}
+                  onChange={(e) => setAdvanceStatus(e.target.checked)}
+                  className="rounded border-slate-300 text-[#001244] focus:ring-[#D4AF37]"
+                />
+                <span className="font-medium">Update order status to SHIPPED</span>
+              </label>
+            ) : null}
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                onClick={() => setShippingModalOrder(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                type="submit"
+                disabled={isUpdatingShipping || !shippingAwb.trim()}
+                className="bg-[#001244] text-white hover:bg-[#001c66]"
+              >
+                {isUpdatingShipping ? 'Updating...' : 'Update Shipping'}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 }

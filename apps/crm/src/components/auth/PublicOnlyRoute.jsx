@@ -11,8 +11,9 @@ export function PublicOnlyRoute({ children }) {
   }
 
   if (isAuthenticated) {
-    const from = location.state?.from?.pathname || '/';
-    return <Navigate to={from} replace />;
+    const from = location.state?.from?.pathname;
+    const destination = from && from !== '/login' ? from : '/';
+    return <Navigate to={destination} replace />;
   }
 
   return children;

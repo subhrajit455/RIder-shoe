@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Button, Input } from '@younora/shared-ui';
@@ -14,9 +14,17 @@ export function Login() {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { login } = useAuth();
+  const { login, isAuthenticated, isLoading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+
+  useEffect(() => {
+    if (isAuthenticated && !isLoading) {
+      const from = location.state?.from?.pathname;
+      const destination = from && from !== '/login' ? from : '/';
+      navigate(destination, { replace: true });
+    }
+  }, [isAuthenticated, isLoading, location.state, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -30,7 +38,8 @@ export function Login() {
 
     try {
       await login(email.trim(), password);
-      const destination = location.state?.from?.pathname || '/';
+      const from = location.state?.from?.pathname;
+      const destination = from && from !== '/login' ? from : '/';
       navigate(destination, { replace: true });
     } catch (err) {
       setError(err.message || 'Invalid credentials. Please verify your email and password.');

@@ -60,6 +60,21 @@ class WishlistController {
       return next(err);
     }
   }
+
+  async getAdminWishlists(req, res, next) {
+    try {
+      const { search = '', page = 1, limit = 20 } = req.query;
+      const result = await wishlistService.listAdminWishlists({ search, page, limit });
+
+      return sendSuccess(res, {
+        message: 'Admin wishlists retrieved successfully',
+        data: result.data,
+        meta: result.meta,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  }
 }
 
 module.exports = new WishlistController();

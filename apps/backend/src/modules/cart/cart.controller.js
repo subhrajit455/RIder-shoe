@@ -159,6 +159,21 @@ class CartController {
       return next(err);
     }
   }
+
+  async getAdminCarts(req, res, next) {
+    try {
+      const { search = '', page = 1, limit = 20 } = req.query;
+      const result = await cartService.listAdminCarts({ search, page, limit });
+
+      return sendSuccess(res, {
+        message: 'Admin carts retrieved successfully',
+        data: result.data,
+        meta: result.meta,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  }
 }
 
 module.exports = new CartController();

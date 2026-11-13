@@ -338,10 +338,10 @@ class DashboardService {
    */
   async getCatalogStats() {
     const [audiences, audiencesCount, categoriesCount, productsCount] = await Promise.all([
-      Audience.find({ isDeleted: false }).sort({ sortOrder: 1, createdAt: -1 }).limit(10).lean(),
-      Audience.countDocuments({ isDeleted: false }),
-      Category.countDocuments({ isDeleted: false }),
-      Product.countDocuments({ isDeleted: false }),
+      Audience.find({ isDeleted: { $ne: true } }).sort({ sortOrder: 1, createdAt: -1 }).limit(10).lean(),
+      Audience.countDocuments({ isDeleted: { $ne: true } }),
+      Category.countDocuments({ isDeleted: { $ne: true } }),
+      Product.countDocuments({ isDeleted: { $ne: true } }),
     ]);
 
     return {

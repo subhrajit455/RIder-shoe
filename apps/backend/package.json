@@ -5,7 +5,7 @@
   "main": "src/server.js",
   "private": true,
   "scripts": {
-    "dev": "cross-env NODE_ENV=development node src/server.js",
+    "dev": "cross-env NODE_ENV=development node --watch src/server.js",
     "start": "cross-env NODE_ENV=production node src/server.js",
     "seed:admin": "cross-env NODE_ENV=development node src/seed/admin.seed.js",
     "seed:demo": "cross-env NODE_ENV=development node src/scripts/demo.seed.js",

@@ -9,6 +9,8 @@ const ROUTE_LABELS = {
   inventory: 'Inventory',
   batches: 'Batch Lineage',
   orders: 'Orders & Payments',
+  'cart-items': 'Customer Carts',
+  'wishlist-items': 'Customer Wishlists',
   shipments: 'Bigship Shipping',
   returns: 'Manual Returns',
   resellers: 'Reseller Accounts',

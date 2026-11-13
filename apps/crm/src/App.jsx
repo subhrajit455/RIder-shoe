@@ -28,6 +28,8 @@ import { OrderListPage } from './pages/orders/OrderListPage';
 import { OrderDetailPage } from './pages/orders/OrderDetailPage';
 import { ManualOrderPage } from './pages/orders/ManualOrderPage';
 import { ShipmentListPage } from './pages/shipping/ShipmentListPage';
+import { CartListPage } from './pages/marketing/CartListPage';
+import { WishlistListPage } from './pages/marketing/WishlistListPage';
 import { NotFound } from './pages/NotFound';
 
 const queryClient = new QueryClient({
@@ -162,6 +164,22 @@ export function App() {
                   element={
                     <PermissionGuard permission={PERMISSIONS.ORDERS_READ}>
                       <OrderListPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="cart-items"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.ORDERS_READ}>
+                      <CartListPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="wishlist-items"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.ORDERS_READ}>
+                      <WishlistListPage />
                     </PermissionGuard>
                   }
                 />

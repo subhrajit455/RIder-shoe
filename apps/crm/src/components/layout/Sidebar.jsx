@@ -20,6 +20,8 @@ import {
   PlusCircle,
   SlidersHorizontal,
   AlertTriangle,
+  ShoppingCart,
+  Heart,
 } from 'lucide-react';
 import { cn } from '@younora/shared-ui';
 
@@ -98,6 +100,18 @@ export function Sidebar({ isOpen, onClose }) {
           label: 'Orders & Payments',
           path: '/orders',
           icon: ShoppingBag,
+          permission: PERMISSIONS.ORDERS_READ,
+        },
+        {
+          label: 'Customer Carts',
+          path: '/cart-items',
+          icon: ShoppingCart,
+          permission: PERMISSIONS.ORDERS_READ,
+        },
+        {
+          label: 'Customer Wishlists',
+          path: '/wishlist-items',
+          icon: Heart,
           permission: PERMISSIONS.ORDERS_READ,
         },
         {

@@ -52,9 +52,9 @@ class ProductService {
   async createProduct(data) {
     // 1. Verify taxonomy relations exist
     const [audience, category, subcategory] = await Promise.all([
-      Audience.findOne({ _id: data.audience, isDeleted: false }),
-      Category.findOne({ _id: data.category, isDeleted: false }),
-      Subcategory.findOne({ _id: data.subcategory, isDeleted: false }),
+      Audience.findOne({ _id: data.audience, isDeleted: { $ne: true } }),
+      Category.findOne({ _id: data.category, isDeleted: { $ne: true } }),
+      Subcategory.findOne({ _id: data.subcategory, isDeleted: { $ne: true } }),
     ]);
 
     if (!audience) throw AppError.notFound('Audience not found');
@@ -75,7 +75,7 @@ class ProductService {
     const slug = data.slug ? generateSlug(data.slug) : generateSlug(data.name);
     if (!slug) throw AppError.badRequest('Valid name or slug is required');
 
-    const existingSlug = await Product.findOne({ slug, isDeleted: false });
+    const existingSlug = await Product.findOne({ slug, isDeleted: { $ne: true } });
     if (existingSlug) {
       throw AppError.conflict(`Product with slug '${slug}' already exists`);
     }
@@ -150,7 +150,7 @@ class ProductService {
    * Atomic update of Product and its Variant matrix in a transaction
    */
   async updateProduct(id, data) {
-    const product = await Product.findOne({ _id: id, isDeleted: false });
+    const product = await Product.findOne({ _id: id, isDeleted: { $ne: true } });
     if (!product) throw AppError.notFound('Product not found');
 
     return withTransaction(async (session) => {
@@ -162,7 +162,7 @@ class ProductService {
         const existing = await Product.findOne({
           slug: newSlug,
           _id: { $ne: id },
-          isDeleted: false,
+          isDeleted: { $ne: true },
         });
         if (existing) {
           throw AppError.conflict(`Product with slug '${newSlug}' already exists`);
@@ -260,7 +260,7 @@ class ProductService {
    * Retrieve single product with variants (redacting costPrice if unauthorized)
    */
   async getProductById(id, { canViewCost = false } = {}) {
-    const product = await Product.findOne({ _id: id, isDeleted: false })
+    const product = await Product.findOne({ _id: id, isDeleted: { $ne: true } })
       .populate('audience', 'name slug')
       .populate('category', 'name slug')
       .populate('subcategory', 'name slug')
@@ -298,7 +298,7 @@ class ProductService {
       sortOrder = 'desc',
     } = query;
 
-    const filter = { isDeleted: false };
+    const filter = { isDeleted: { $ne: true } };
     if (audience) filter.audience = audience;
     if (category) filter.category = category;
     if (subcategory) filter.subcategory = subcategory;
@@ -364,7 +364,7 @@ class ProductService {
    * Update product status (DRAFT, ACTIVE, HIDDEN)
    */
   async updateProductStatus(id, status) {
-    const product = await Product.findOne({ _id: id, isDeleted: false });
+    const product = await Product.findOne({ _id: id, isDeleted: { $ne: true } });
     if (!product) throw AppError.notFound('Product not found');
 
     product.status = status;
@@ -376,7 +376,7 @@ class ProductService {
    * Toggle reselling status and optional maxResellerMarginPercent for a product
    */
   async toggleReselling(id, { resellingEnabled, maxResellerMarginPercent }, adminUser = null) {
-    const product = await Product.findOne({ _id: id, isDeleted: false });
+    const product = await Product.findOne({ _id: id, isDeleted: { $ne: true } });
     if (!product) throw AppError.notFound('Product not found');
 
     const before = {
@@ -419,7 +419,7 @@ class ProductService {
    * Duplicate product as a DRAFT copy with unique slug and new SKUs
    */
   async duplicateProduct(id) {
-    const original = await Product.findOne({ _id: id, isDeleted: false }).lean();
+    const original = await Product.findOne({ _id: id, isDeleted: { $ne: true } }).lean();
     if (!original) throw AppError.notFound('Product not found');
 
     const originalVariants = await Variant.find({ product: id }).lean();
@@ -469,7 +469,7 @@ class ProductService {
    * Soft delete a product and deactivate its variants
    */
   async deleteProduct(id) {
-    const product = await Product.findOne({ _id: id, isDeleted: false });
+    const product = await Product.findOne({ _id: id, isDeleted: { $ne: true } });
     if (!product) throw AppError.notFound('Product not found');
 
     product.isDeleted = true;

@@ -12,7 +12,7 @@ class CatalogService {
   // ==========================================
 
   async listAudiences({ page = 1, limit = 20, search, isActive, includeInactive = false } = {}) {
-    const filter = { isDeleted: false };
+    const filter = { isDeleted: { $ne: true } };
 
     if (isActive !== undefined) {
       filter.isActive = isActive;
@@ -43,7 +43,7 @@ class CatalogService {
   }
 
   async getAudienceById(id) {
-    const audience = await Audience.findOne({ _id: id, isDeleted: false }).lean();
+    const audience = await Audience.findOne({ _id: id, isDeleted: { $ne: true } }).lean();
     if (!audience) {
       throw AppError.notFound('Audience not found');
     }
@@ -56,7 +56,7 @@ class CatalogService {
       throw AppError.badRequest('Valid name or slug is required');
     }
 
-    const existing = await Audience.findOne({ slug, isDeleted: false });
+    const existing = await Audience.findOne({ slug, isDeleted: { $ne: true } });
     if (existing) {
       throw AppError.conflict(`Audience with slug '${slug}' already exists`);
     }
@@ -70,7 +70,7 @@ class CatalogService {
   }
 
   async updateAudience(id, data) {
-    const audience = await Audience.findOne({ _id: id, isDeleted: false });
+    const audience = await Audience.findOne({ _id: id, isDeleted: { $ne: true } });
     if (!audience) {
       throw AppError.notFound('Audience not found');
     }
@@ -80,7 +80,7 @@ class CatalogService {
       const existing = await Audience.findOne({
         slug: newSlug,
         _id: { $ne: id },
-        isDeleted: false,
+        isDeleted: { $ne: true },
       });
       if (existing) {
         throw AppError.conflict(`Audience with slug '${newSlug}' already exists`);
@@ -98,7 +98,7 @@ class CatalogService {
   }
 
   async deleteAudience(id) {
-    const audience = await Audience.findOne({ _id: id, isDeleted: false });
+    const audience = await Audience.findOne({ _id: id, isDeleted: { $ne: true } });
     if (!audience) {
       throw AppError.notFound('Audience not found');
     }
@@ -106,7 +106,7 @@ class CatalogService {
     // Check if active or non-deleted categories exist under this audience
     const categoryCount = await Category.countDocuments({
       audience: id,
-      isDeleted: false,
+      isDeleted: { $ne: true },
     });
     if (categoryCount > 0) {
       throw AppError.conflict('Cannot delete audience with active categories. Please delete or reassign them first.');
@@ -124,7 +124,7 @@ class CatalogService {
   // ==========================================
 
   async listCategories({ audience, page = 1, limit = 20, search, isActive } = {}) {
-    const filter = { isDeleted: false };
+    const filter = { isDeleted: { $ne: true } };
     if (audience) filter.audience = audience;
     if (isActive !== undefined) filter.isActive = isActive;
     if (search) filter.name = { $regex: search, $options: 'i' };
@@ -150,7 +150,7 @@ class CatalogService {
   }
 
   async getCategoryById(id) {
-    const category = await Category.findOne({ _id: id, isDeleted: false })
+    const category = await Category.findOne({ _id: id, isDeleted: { $ne: true } })
       .populate('audience', 'name slug')
       .populate('defaultSizeChart', 'name unit')
       .lean();
@@ -163,7 +163,7 @@ class CatalogService {
 
   async createCategory(data) {
     // Verify audience exists
-    const audience = await Audience.findOne({ _id: data.audience, isDeleted: false });
+    const audience = await Audience.findOne({ _id: data.audience, isDeleted: { $ne: true } });
     if (!audience) {
       throw AppError.notFound('Audience not found');
     }
@@ -176,7 +176,7 @@ class CatalogService {
     const existing = await Category.findOne({
       audience: data.audience,
       slug,
-      isDeleted: false,
+      isDeleted: { $ne: true },
     });
     if (existing) {
       throw AppError.conflict(`Category with slug '${slug}' already exists under this audience`);
@@ -191,14 +191,14 @@ class CatalogService {
   }
 
   async updateCategory(id, data) {
-    const category = await Category.findOne({ _id: id, isDeleted: false });
+    const category = await Category.findOne({ _id: id, isDeleted: { $ne: true } });
     if (!category) {
       throw AppError.notFound('Category not found');
     }
 
     const targetAudience = data.audience || category.audience;
     if (data.audience && data.audience.toString() !== category.audience.toString()) {
-      const audienceExists = await Audience.findOne({ _id: data.audience, isDeleted: false });
+      const audienceExists = await Audience.findOne({ _id: data.audience, isDeleted: { $ne: true } });
       if (!audienceExists) {
         throw AppError.notFound('Audience not found');
       }
@@ -211,7 +211,7 @@ class CatalogService {
         audience: targetAudience,
         slug: newSlug,
         _id: { $ne: id },
-        isDeleted: false,
+        isDeleted: { $ne: true },
       });
       if (existing) {
         throw AppError.conflict(`Category with slug '${newSlug}' already exists under this audience`);
@@ -230,7 +230,7 @@ class CatalogService {
   }
 
   async deleteCategory(id) {
-    const category = await Category.findOne({ _id: id, isDeleted: false });
+    const category = await Category.findOne({ _id: id, isDeleted: { $ne: true } });
     if (!category) {
       throw AppError.notFound('Category not found');
     }
@@ -238,7 +238,7 @@ class CatalogService {
     // Check if non-deleted subcategories exist under this category
     const subcategoryCount = await Subcategory.countDocuments({
       category: id,
-      isDeleted: false,
+      isDeleted: { $ne: true },
     });
     if (subcategoryCount > 0) {
       throw AppError.conflict('Cannot delete category with active subcategories. Please delete or reassign them first.');
@@ -256,7 +256,7 @@ class CatalogService {
   // ==========================================
 
   async listSubcategories({ category, page = 1, limit = 20, search, isActive } = {}) {
-    const filter = { isDeleted: false };
+    const filter = { isDeleted: { $ne: true } };
     if (category) filter.category = category;
     if (isActive !== undefined) filter.isActive = isActive;
     if (search) filter.name = { $regex: search, $options: 'i' };
@@ -285,7 +285,7 @@ class CatalogService {
   }
 
   async getSubcategoryById(id) {
-    const subcategory = await Subcategory.findOne({ _id: id, isDeleted: false })
+    const subcategory = await Subcategory.findOne({ _id: id, isDeleted: { $ne: true } })
       .populate({
         path: 'category',
         select: 'name slug audience',
@@ -300,7 +300,7 @@ class CatalogService {
   }
 
   async createSubcategory(data) {
-    const category = await Category.findOne({ _id: data.category, isDeleted: false });
+    const category = await Category.findOne({ _id: data.category, isDeleted: { $ne: true } });
     if (!category) {
       throw AppError.notFound('Category not found');
     }
@@ -313,7 +313,7 @@ class CatalogService {
     const existing = await Subcategory.findOne({
       category: data.category,
       slug,
-      isDeleted: false,
+      isDeleted: { $ne: true },
     });
     if (existing) {
       throw AppError.conflict(`Subcategory with slug '${slug}' already exists under this category`);
@@ -328,14 +328,14 @@ class CatalogService {
   }
 
   async updateSubcategory(id, data) {
-    const subcategory = await Subcategory.findOne({ _id: id, isDeleted: false });
+    const subcategory = await Subcategory.findOne({ _id: id, isDeleted: { $ne: true } });
     if (!subcategory) {
       throw AppError.notFound('Subcategory not found');
     }
 
     const targetCategory = data.category || subcategory.category;
     if (data.category && data.category.toString() !== subcategory.category.toString()) {
-      const categoryExists = await Category.findOne({ _id: data.category, isDeleted: false });
+      const categoryExists = await Category.findOne({ _id: data.category, isDeleted: { $ne: true } });
       if (!categoryExists) {
         throw AppError.notFound('Category not found');
       }
@@ -348,7 +348,7 @@ class CatalogService {
         category: targetCategory,
         slug: newSlug,
         _id: { $ne: id },
-        isDeleted: false,
+        isDeleted: { $ne: true },
       });
       if (existing) {
         throw AppError.conflict(`Subcategory with slug '${newSlug}' already exists under this category`);
@@ -366,7 +366,7 @@ class CatalogService {
   }
 
   async deleteSubcategory(id) {
-    const subcategory = await Subcategory.findOne({ _id: id, isDeleted: false });
+    const subcategory = await Subcategory.findOne({ _id: id, isDeleted: { $ne: true } });
     if (!subcategory) {
       throw AppError.notFound('Subcategory not found');
     }
@@ -400,7 +400,7 @@ class CatalogService {
 
   async getStoreMenu() {
     // 1. Fetch active, non-deleted audiences
-    const audiences = await Audience.find({ isActive: true, isDeleted: false })
+    const audiences = await Audience.find({ isActive: true, isDeleted: { $ne: true } })
       .select('_id name slug image sortOrder')
       .sort({ sortOrder: 1, createdAt: 1 })
       .lean();
@@ -415,7 +415,7 @@ class CatalogService {
     const categories = await Category.find({
       audience: { $in: audienceIds },
       isActive: true,
-      isDeleted: false,
+      isDeleted: { $ne: true },
     })
       .select('_id audience name slug image sortOrder defaultSizeChart')
       .sort({ sortOrder: 1, createdAt: 1 })
@@ -427,7 +427,7 @@ class CatalogService {
     const subcategories = await Subcategory.find({
       category: { $in: categoryIds },
       isActive: true,
-      isDeleted: false,
+      isDeleted: { $ne: true },
     })
       .select('_id category name slug image sortOrder')
       .sort({ sortOrder: 1, createdAt: 1 })
@@ -557,7 +557,7 @@ class CatalogService {
   // ==========================================
 
   async listSizeCharts({ category, page = 1, limit = 20, search } = {}) {
-    const filter = { isDeleted: false };
+    const filter = { isDeleted: { $ne: true } };
     if (category) filter.category = category;
     if (search) filter.name = { $regex: search, $options: 'i' };
 
@@ -581,7 +581,7 @@ class CatalogService {
   }
 
   async getSizeChartById(id) {
-    const sizeChart = await SizeChart.findOne({ _id: id, isDeleted: false })
+    const sizeChart = await SizeChart.findOne({ _id: id, isDeleted: { $ne: true } })
       .populate('category', 'name slug')
       .lean();
 
@@ -593,7 +593,7 @@ class CatalogService {
 
   async createSizeChart(data) {
     if (data.category) {
-      const category = await Category.findOne({ _id: data.category, isDeleted: false });
+      const category = await Category.findOne({ _id: data.category, isDeleted: { $ne: true } });
       if (!category) {
         throw AppError.notFound('Category not found');
       }
@@ -604,13 +604,13 @@ class CatalogService {
   }
 
   async updateSizeChart(id, data) {
-    const sizeChart = await SizeChart.findOne({ _id: id, isDeleted: false });
+    const sizeChart = await SizeChart.findOne({ _id: id, isDeleted: { $ne: true } });
     if (!sizeChart) {
       throw AppError.notFound('Size chart not found');
     }
 
     if (data.category) {
-      const category = await Category.findOne({ _id: data.category, isDeleted: false });
+      const category = await Category.findOne({ _id: data.category, isDeleted: { $ne: true } });
       if (!category) {
         throw AppError.notFound('Category not found');
       }
@@ -629,7 +629,7 @@ class CatalogService {
   }
 
   async deleteSizeChart(id) {
-    const sizeChart = await SizeChart.findOne({ _id: id, isDeleted: false });
+    const sizeChart = await SizeChart.findOne({ _id: id, isDeleted: { $ne: true } });
     if (!sizeChart) {
       throw AppError.notFound('Size chart not found');
     }
