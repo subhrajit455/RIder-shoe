@@ -16,6 +16,7 @@ const colorImageSchema = z.object({
 const colorOptionSchema = z.object({
   name: z.string().trim().min(1, 'Color name is required'),
   hex: z.string().trim().optional().default(''),
+  batchNo: z.string().trim().optional().default(''),
   images: z.array(colorImageSchema).min(1, 'At least 1 image is required per color'),
   video: z
     .object({
@@ -30,6 +31,7 @@ const variantInputSchema = z.object({
   id: objectIdSchema.optional(),
   sku: z.string().trim().toUpperCase().optional(),
   barcode: z.string().trim().nullable().optional(),
+  batchNo: z.string().trim().optional().default(''),
   color: z.object({
     name: z.string().trim().min(1, 'Color name is required'),
     hex: z.string().trim().optional().default(''),
@@ -37,7 +39,7 @@ const variantInputSchema = z.object({
   size: z.string().trim().toUpperCase().min(1, 'Size is required'),
   mrp: z.number().int().nonnegative('MRP must be a non-negative integer in paise'),
   sellingPrice: z.number().int().nonnegative('Selling price must be a non-negative integer in paise'),
-  costPrice: z.number().int().nonnegative('Cost price must be a non-negative integer in paise'),
+  costPrice: z.number().int().nonnegative('Cost price must be a non-negative integer in paise').default(0),
   stock: z.number().int().nonnegative('Stock must be non-negative').default(0),
   lowStockThreshold: z.number().int().nonnegative().default(5),
   weightGrams: z.number().nonnegative().optional().default(0),
@@ -55,7 +57,7 @@ const createProductSchema = z
     highlights: z.array(z.string().trim()).optional().default([]),
     audience: objectIdSchema,
     category: objectIdSchema,
-    subcategory: objectIdSchema,
+    subcategory: objectIdSchema.optional().nullable(),
     brand: z.string().trim().default('Younora'),
     fabric: z.string().trim().optional().default(''),
     fit: z.string().trim().optional().default(''),
@@ -64,7 +66,11 @@ const createProductSchema = z
     careInstructions: z.string().trim().optional().default(''),
     countryOfOrigin: z.string().trim().default('India'),
     hsnCode: z.string().trim().optional().default(''),
-    gstPercent: z.enum(['0', '5', '12', '18', '28']).transform(Number).default('12'),
+    gstPercent: z
+      .union([z.number(), z.string()])
+      .transform((v) => Number(v))
+      .refine((v) => [0, 5, 12, 18, 28].includes(v), { message: 'Invalid GST rate' })
+      .default(12),
     sizeChart: objectIdSchema.nullable().optional(),
     tags: z.array(z.string().trim()).optional().default([]),
     seo: z
@@ -103,7 +109,7 @@ const updateProductSchema = z
     highlights: z.array(z.string().trim()).optional(),
     audience: objectIdSchema.optional(),
     category: objectIdSchema.optional(),
-    subcategory: objectIdSchema.optional(),
+    subcategory: objectIdSchema.optional().nullable(),
     brand: z.string().trim().optional(),
     fabric: z.string().trim().optional(),
     fit: z.string().trim().optional(),
@@ -112,7 +118,11 @@ const updateProductSchema = z
     careInstructions: z.string().trim().optional(),
     countryOfOrigin: z.string().trim().optional(),
     hsnCode: z.string().trim().optional(),
-    gstPercent: z.enum(['0', '5', '12', '18', '28']).transform(Number).optional(),
+    gstPercent: z
+      .union([z.number(), z.string()])
+      .transform((v) => Number(v))
+      .refine((v) => [0, 5, 12, 18, 28].includes(v), { message: 'Invalid GST rate' })
+      .optional(),
     sizeChart: objectIdSchema.nullable().optional(),
     tags: z.array(z.string().trim()).optional(),
     seo: z

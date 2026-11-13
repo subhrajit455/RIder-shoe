@@ -3,6 +3,7 @@ const Variant = require('./models/variant.model');
 const Audience = require('./models/audience.model');
 const Category = require('./models/category.model');
 const Subcategory = require('./models/subcategory.model');
+const Batch = require('../inventory/models/batch.model');
 const { generateSlug } = require('../../core/utils/slug');
 const { generateSku } = require('../../core/utils/sku');
 const { withTransaction } = require('../../core/db/transaction');
@@ -51,15 +52,18 @@ class ProductService {
    */
   async createProduct(data) {
     // 1. Verify taxonomy relations exist
-    const [audience, category, subcategory] = await Promise.all([
+    const [audience, category] = await Promise.all([
       Audience.findOne({ _id: data.audience, isDeleted: { $ne: true } }),
       Category.findOne({ _id: data.category, isDeleted: { $ne: true } }),
-      Subcategory.findOne({ _id: data.subcategory, isDeleted: { $ne: true } }),
     ]);
 
     if (!audience) throw AppError.notFound('Audience not found');
     if (!category) throw AppError.notFound('Category not found');
-    if (!subcategory) throw AppError.notFound('Subcategory not found');
+
+    if (data.subcategory) {
+      const subcategory = await Subcategory.findOne({ _id: data.subcategory, isDeleted: { $ne: true } });
+      if (!subcategory) throw AppError.notFound('Subcategory not found');
+    }
 
     // 2. Validate color names
     const definedColorNames = new Set(data.colors.map((c) => c.name.toLowerCase()));
@@ -139,6 +143,47 @@ class ProductService {
       }));
 
       const createdVariants = await Variant.insertMany(variantDocs, createOptions);
+
+      // Initialize batches per color if batchNo and stock are provided
+      for (const color of (data.colors || [])) {
+        const cNameLower = color.name.toLowerCase();
+        const colorVariants = createdVariants.filter(
+          (cv) => cv.color.name.toLowerCase() === cNameLower
+        );
+        const batchNo = color.batchNo || colorVariants.find((cv) => cv.batchNo)?.batchNo;
+        const totalColorStock = colorVariants.reduce((sum, cv) => sum + (cv.stock || 0), 0);
+
+        if (batchNo && totalColorStock > 0) {
+          const batchItems = colorVariants
+            .filter((cv) => (cv.stock || 0) > 0)
+            .map((cv) => ({
+              variant: cv._id,
+              qtyReceived: cv.stock,
+              qtyAvailable: cv.stock,
+              costPerUnit: cv.costPrice,
+            }));
+
+          if (batchItems.length > 0) {
+            try {
+              await Batch.create(
+                [
+                  {
+                    batchNo: batchNo.toUpperCase().trim(),
+                    product: product._id,
+                    receivedOn: new Date(),
+                    items: batchItems,
+                    status: 'ACTIVE',
+                    notes: `Auto-initialized during product creation for color ${color.name}`,
+                  },
+                ],
+                createOptions
+              );
+            } catch {
+              // Ignore batch collision or handle gracefully
+            }
+          }
+        }
+      }
 
       const result = product.toObject();
       result.variants = createdVariants.map((v) => v.toObject());

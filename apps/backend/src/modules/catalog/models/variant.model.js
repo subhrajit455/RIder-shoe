@@ -20,6 +20,12 @@ const variantSchema = new mongoose.Schema(
       trim: true,
       default: null,
     },
+    batchNo: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: '',
+    },
     color: {
       name: {
         type: String,

@@ -11,6 +11,7 @@ export function VariantMatrixEditor({
   variants = [],
   onChange,
   canViewCost = false,
+  errors = {},
 }) {
   // Derive active sizes present in the current variant list
   const activeSizes = Array.from(new Set(variants.map((v) => v.size).filter(Boolean)));
@@ -36,7 +37,10 @@ export function VariantMatrixEditor({
         );
 
         if (existing) {
-          nextVariants.push(existing);
+          nextVariants.push({
+            ...existing,
+            batchNo: color.batchNo || existing.batchNo || '',
+          });
         } else {
           // Auto-generate unique SKU: SLUG-COLOR-SIZE
           const colorToken = (color.name || 'CLR').substring(0, 3).toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -45,11 +49,13 @@ export function VariantMatrixEditor({
 
           nextVariants.push({
             size,
-            color: { name: color.name, code: color.code },
+            color: { name: color.name, code: color.code || color.hex },
+            batchNo: color.batchNo || '',
             sku: autoSku,
             mrp: 0,
             sellingPrice: 0,
             costPrice: 0,
+            stock: 0,
             isActive: true,
           });
         }
@@ -93,6 +99,14 @@ export function VariantMatrixEditor({
       ...v,
       [type === 'MRP' ? 'mrp' : type === 'Selling Price' ? 'sellingPrice' : 'costPrice']: paiseVal,
     }));
+    onChange(updated);
+  };
+
+  const handleBatchFillStock = () => {
+    const promptVal = window.prompt('Enter Stock (Units) to apply across all variants:');
+    if (promptVal === null || promptVal === '' || isNaN(Number(promptVal))) return;
+    const stockVal = Math.max(0, parseInt(promptVal, 10));
+    const updated = variants.map((v) => ({ ...v, stock: stockVal }));
     onChange(updated);
   };
 
@@ -180,31 +194,53 @@ export function VariantMatrixEditor({
                 Fill Cost Price
               </Button>
             )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleBatchFillStock}
+              className="bg-amber-50/50 border-amber-300 text-amber-800 hover:bg-amber-100"
+            >
+              Fill Stock Units
+            </Button>
           </div>
         </div>
       )}
 
       {/* Matrix Table */}
       {variants.length === 0 ? (
-        <div className="text-center py-10 border border-dashed border-[#CBD5E1] rounded-xl bg-white">
+        <div
+          className={`text-center py-10 border border-dashed rounded-xl bg-white ${
+            errors.variants ? 'border-rose-400 bg-rose-50/20' : 'border-[#CBD5E1]'
+          }`}
+        >
           <p className="text-sm font-medium text-[#64748B]">No variants generated yet.</p>
           <p className="text-xs text-[#94A3B8] mt-1">
             Ensure you have added at least one Color in Step 2 and selected at least one Size above.
           </p>
+          {errors.variants && (
+            <p className="text-xs text-rose-600 font-semibold mt-2">{errors.variants}</p>
+          )}
         </div>
       ) : (
-        <div className="border border-[#E2E8F0] rounded-xl overflow-hidden bg-white shadow-sm">
+        <div
+          className={`border rounded-xl overflow-hidden bg-white shadow-sm ${
+            errors.variants ? 'border-rose-400 ring-1 ring-rose-300' : 'border-[#E2E8F0]'
+          }`}
+        >
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] font-semibold">
-                  <th className="py-3 px-4">Variant (Color / Size)</th>
-                  <th className="py-3 px-4">SKU</th>
-                  <th className="py-3 px-4">MRP (₹)</th>
-                  <th className="py-3 px-4">Selling Price (₹)</th>
-                  {canViewCost && <th className="py-3 px-4">Cost Price (₹)</th>}
-                  <th className="py-3 px-4">Active</th>
-                  <th className="py-3 px-4">Validation</th>
+                  <th className="py-3 px-3">Variant (Color / Size)</th>
+                  <th className="py-3 px-3">Batch #</th>
+                  <th className="py-3 px-3">SKU</th>
+                  <th className="py-3 px-3">MRP (₹)</th>
+                  <th className="py-3 px-3">Selling Price (₹)</th>
+                  {canViewCost && <th className="py-3 px-3">Cost Price (₹)</th>}
+                  <th className="py-3 px-3">Stock (Units)</th>
+                  <th className="py-3 px-3">Active</th>
+                  <th className="py-3 px-3">Validation</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F1F5F9]">
@@ -213,15 +249,17 @@ export function VariantMatrixEditor({
                   const sellVal = Number(v.sellingPrice || 0);
                   const isPriceInvalid = sellVal > mrpVal && mrpVal > 0;
                   const isMissingRequired = !v.sku || mrpVal <= 0 || sellVal <= 0;
+                  const colorObj = colors.find((c) => c.name === (v.color?.name || v.color));
+                  const currentBatchNo = v.batchNo || colorObj?.batchNo || '—';
 
                   return (
                     <tr key={idx} className="hover:bg-[#F8FAFC]/50 transition-colors">
                       {/* Color & Size */}
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-3">
                         <div className="flex items-center gap-2">
                           <span
                             className="w-3.5 h-3.5 rounded-full border border-black/10 shrink-0"
-                            style={{ backgroundColor: v.color?.code || '#000000' }}
+                            style={{ backgroundColor: v.color?.code || colorObj?.code || '#000000' }}
                           />
                           <span className="font-medium text-[#0F172A]">{v.color?.name || 'Color'}</span>
                           <span className="text-[#94A3B8]">/</span>
@@ -229,8 +267,15 @@ export function VariantMatrixEditor({
                         </div>
                       </td>
 
+                      {/* Color Batch Number */}
+                      <td className="py-2 px-3">
+                        <span className="font-mono text-[11px] font-bold text-[#001244] bg-slate-100 px-2 py-0.5 rounded border border-slate-200 uppercase whitespace-nowrap">
+                          {currentBatchNo}
+                        </span>
+                      </td>
+
                       {/* SKU */}
-                      <td className="py-2 px-4 w-44">
+                      <td className="py-2 px-3 w-40">
                         <Input
                           size="sm"
                           value={v.sku || ''}
@@ -239,7 +284,7 @@ export function VariantMatrixEditor({
                       </td>
 
                       {/* MRP */}
-                      <td className="py-2 px-4 w-32">
+                      <td className="py-2 px-3 w-28">
                         <Input
                           size="sm"
                           type="number"
@@ -248,11 +293,12 @@ export function VariantMatrixEditor({
                           onChange={(e) =>
                             handleUpdateVariant(idx, 'mrp', rupeesToPaise(e.target.value))
                           }
+                          className={mrpVal <= 0 ? 'border-amber-300' : ''}
                         />
                       </td>
 
                       {/* Selling Price */}
-                      <td className="py-2 px-4 w-32">
+                      <td className="py-2 px-3 w-28">
                         <Input
                           size="sm"
                           type="number"
@@ -265,12 +311,13 @@ export function VariantMatrixEditor({
                               rupeesToPaise(e.target.value)
                             )
                           }
+                          className={isPriceInvalid ? 'border-rose-500 bg-rose-50/20' : ''}
                         />
                       </td>
 
                       {/* Cost Price (Guarded) */}
                       {canViewCost && (
-                        <td className="py-2 px-4 w-32">
+                        <td className="py-2 px-3 w-28">
                           <Input
                             size="sm"
                             type="number"
@@ -286,6 +333,25 @@ export function VariantMatrixEditor({
                           />
                         </td>
                       )}
+
+                      {/* Stock (Units) */}
+                      <td className="py-2 px-3 w-28">
+                        <Input
+                          size="sm"
+                          type="number"
+                          min="0"
+                          placeholder="0"
+                          value={v.stock ?? ''}
+                          onChange={(e) =>
+                            handleUpdateVariant(
+                              idx,
+                              'stock',
+                              Math.max(0, parseInt(e.target.value, 10) || 0)
+                            )
+                          }
+                          className="font-mono text-center font-bold text-[#001244] bg-slate-50 focus:bg-white"
+                        />
+                      </td>
 
                       {/* Active Toggle */}
                       <td className="py-3 px-4">

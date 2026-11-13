@@ -648,8 +648,20 @@ export function OrderDetailPage() {
                         <span className="font-mono font-semibold text-[#001244] block">
                           {item.sku || '—'}
                         </span>
-                        <span className="text-[11px] text-slate-400 block">
-                          Size: {item.size || '—'} &bull; Color: {item.color || '—'}
+                        <span className="text-[11px] text-slate-500 flex items-center gap-1.5 flex-wrap">
+                          <span>Size: {item.size || '—'}</span>
+                          <span>&bull;</span>
+                          <span className="inline-flex items-center gap-1">
+                            {typeof item.color === 'object' && (item.color?.hex || item.color?.code) ? (
+                              <span
+                                className="w-2.5 h-2.5 rounded-full border border-black/15 inline-block shrink-0"
+                                style={{ backgroundColor: item.color.hex || item.color.code }}
+                              />
+                            ) : null}
+                            <span>
+                              Color: {typeof item.color === 'object' ? item.color?.name || '—' : item.color || '—'}
+                            </span>
+                          </span>
                         </span>
                       </div>
                     </td>

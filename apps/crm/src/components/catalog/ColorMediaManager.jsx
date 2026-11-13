@@ -3,28 +3,47 @@ import { Button, Input, useToast } from '@younora/shared-ui';
 import { catalogService } from '../../services/catalog.service';
 import { Plus, Trash2, ImagePlus, Star, Loader2 } from 'lucide-react';
 
-export function ColorMediaManager({ colors = [], onChange }) {
+export function ColorMediaManager({ colors = [], onChange, errors = {} }) {
   const [newColorName, setNewColorName] = useState('');
   const [newColorHex, setNewColorHex] = useState('#B8860B');
+  const [newColorBatch, setNewColorBatch] = useState('');
   const [uploadingColorIdx, setUploadingColorIdx] = useState(null);
   const { addToast } = useToast();
+
+  const generateAutoBatch = () => {
+    const year = new Date().getFullYear();
+    const rand = Math.floor(100 + Math.random() * 900);
+    return `YN-${year}-B${rand}`;
+  };
 
   const handleAddColor = () => {
     if (!newColorName.trim()) {
       addToast({ type: 'warning', title: 'Color Name Required', message: 'Please enter a color name (e.g. Royal Ruby)' });
       return;
     }
+    const batchNumber = newColorBatch.trim() ? newColorBatch.trim().toUpperCase() : generateAutoBatch();
     const updated = [
       ...colors,
       {
         name: newColorName.trim(),
         code: newColorHex,
+        batchNo: batchNumber,
         images: [],
       },
     ];
     onChange(updated);
     setNewColorName('');
     setNewColorHex('#B8860B');
+    setNewColorBatch('');
+  };
+
+  const handleUpdateColorBatch = (index, batchNo) => {
+    const updated = [...colors];
+    updated[index] = {
+      ...updated[index],
+      batchNo: batchNo.toUpperCase(),
+    };
+    onChange(updated);
   };
 
   const handleRemoveColor = (index) => {
@@ -93,16 +112,39 @@ export function ColorMediaManager({ colors = [], onChange }) {
     <div className="space-y-6">
       {/* Add New Color Section */}
       <div className="p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl flex flex-wrap items-end gap-4">
-        <div className="flex-1 min-w-[200px]">
-          <label className="block text-xs font-medium text-[#475569] mb-1">Color Name</label>
+        <div className="flex-1 min-w-[180px]">
+          <label className="block text-xs font-semibold text-[#001244] uppercase mb-1">Color Name *</label>
           <Input
             placeholder="e.g. Crimson Silk, Ivory Gold"
             value={newColorName}
             onChange={(e) => setNewColorName(e.target.value)}
           />
         </div>
-        <div className="w-32">
-          <label className="block text-xs font-medium text-[#475569] mb-1">Swatch Hex</label>
+
+        <div className="flex-1 min-w-[180px]">
+          <label className="block text-xs font-semibold text-[#001244] uppercase mb-1">Batch Number for Color</label>
+          <div className="flex items-center gap-1.5">
+            <Input
+              placeholder="e.g. YN-2026-B101"
+              value={newColorBatch}
+              onChange={(e) => setNewColorBatch(e.target.value.toUpperCase())}
+              className="font-mono uppercase"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setNewColorBatch(generateAutoBatch())}
+              className="shrink-0 text-xs"
+              title="Auto-generate batch code"
+            >
+              Auto
+            </Button>
+          </div>
+        </div>
+
+        <div className="w-28">
+          <label className="block text-xs font-semibold text-[#001244] uppercase mb-1">Swatch Hex</label>
           <div className="flex items-center gap-2">
             <input
               type="color"
@@ -113,6 +155,7 @@ export function ColorMediaManager({ colors = [], onChange }) {
             <span className="text-xs font-mono text-[#64748B] uppercase">{newColorHex}</span>
           </div>
         </div>
+
         <Button variant="secondary" onClick={handleAddColor} className="flex items-center gap-2">
           <Plus className="w-4 h-4" /> Add Color Option
         </Button>
@@ -120,40 +163,72 @@ export function ColorMediaManager({ colors = [], onChange }) {
 
       {/* List of Colors and Image Galleries */}
       {colors.length === 0 ? (
-        <div className="text-center py-8 border border-dashed border-[#CBD5E1] rounded-xl">
+        <div className={`text-center py-8 border border-dashed rounded-xl ${errors.colors ? 'border-rose-400 bg-rose-50/20' : 'border-[#CBD5E1]'}`}>
           <p className="text-sm font-medium text-[#64748B]">No color options created yet.</p>
-          <p className="text-xs text-[#94A3B8] mt-1">Add at least one color to upload product photography.</p>
+          <p className="text-xs text-[#94A3B8] mt-1">Add at least one color to upload product photography and assign batches.</p>
+          {errors.colors && <p className="text-xs text-rose-600 font-semibold mt-2">{errors.colors}</p>}
         </div>
       ) : (
         <div className="space-y-6">
           {colors.map((color, colorIdx) => (
             <div
               key={colorIdx}
-              className="border border-[#E2E8F0] rounded-xl p-5 bg-white shadow-sm space-y-4"
+              className={`border rounded-xl p-5 bg-white shadow-sm space-y-4 ${
+                !color.images || color.images.length === 0 ? 'border-amber-300' : 'border-[#E2E8F0]'
+              }`}
             >
-              {/* Color Header */}
-              <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3">
+              {/* Color Header & Batch Info */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#F1F5F9] pb-3">
                 <div className="flex items-center gap-3">
                   <div
-                    className="w-6 h-6 rounded-full border border-black/10 shadow-inner"
+                    className="w-7 h-7 rounded-full border border-black/10 shadow-inner shrink-0"
                     style={{ backgroundColor: color.code || '#000000' }}
                   />
                   <div>
-                    <h4 className="text-sm font-semibold text-[#0F172A]">{color.name}</h4>
-                    <p className="text-xs text-[#64748B]">
+                    <h4 className="text-sm font-bold text-[#001244]">{color.name}</h4>
+                    <span className="text-[11px] text-[#64748B]">
                       {color.images?.length || 0} media file(s) attached
-                    </p>
+                    </span>
                   </div>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
-                  onClick={() => handleRemoveColor(colorIdx)}
-                >
-                  <Trash2 className="w-4 h-4 mr-1" /> Remove Color
-                </Button>
+
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold text-[#001244] uppercase whitespace-nowrap">
+                      Batch #:
+                    </span>
+                    <input
+                      type="text"
+                      placeholder="YN-2026-B..."
+                      value={color.batchNo || ''}
+                      onChange={(e) => handleUpdateColorBatch(colorIdx, e.target.value)}
+                      className="h-8 px-2.5 text-xs font-mono font-bold uppercase rounded border border-slate-300 bg-slate-50 text-[#001244] w-36 focus:bg-white focus:border-[#D4AF37] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateColorBatch(colorIdx, generateAutoBatch())}
+                      className="text-[11px] px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium"
+                    >
+                      Gen
+                    </button>
+                  </div>
+
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 h-8"
+                    onClick={() => handleRemoveColor(colorIdx)}
+                  >
+                    <Trash2 className="w-4 h-4 mr-1" /> Remove
+                  </Button>
+                </div>
               </div>
+
+              {!color.images || color.images.length === 0 ? (
+                <div className="p-2.5 rounded bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center justify-between">
+                  <span>At least 1 photo is required for <strong>{color.name}</strong>.</span>
+                </div>
+              ) : null}
 
               {/* Gallery Thumbnails */}
               <div className="flex flex-wrap gap-4 items-center">

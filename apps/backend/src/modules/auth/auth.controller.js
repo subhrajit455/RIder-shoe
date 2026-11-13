@@ -19,6 +19,7 @@ class AuthController {
         message: 'Admin login successful',
         data: {
           accessToken: result.accessToken,
+          refreshToken: result.refreshToken,
           user: result.user,
         },
       });
@@ -44,7 +45,7 @@ class AuthController {
 
   static async refreshAdmin(req, res, next) {
     try {
-      const refreshToken = req.cookies?.[COOKIE_NAMES.ADMIN];
+      const refreshToken = req.cookies?.[COOKIE_NAMES.ADMIN] || req.body?.refreshToken;
       const result = await AuthService.refreshAdminToken({
         refreshTokenRaw: refreshToken,
         ip: req.ip,

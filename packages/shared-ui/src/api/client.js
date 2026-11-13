@@ -87,9 +87,17 @@ export function createApiClient({
         isRefreshing = true;
 
         try {
-          // Attempt refresh using credentials (cookie)
-          const refreshRes = await client.post(refreshEndpoint, {}, { _retry: true });
-          const newAccessToken = refreshRes.data?.accessToken;
+          // Attempt refresh using credentials (cookie) and fallback payload
+          const fallbackToken =
+            typeof window !== 'undefined'
+              ? window.localStorage?.getItem('ynr_admin_rt') || window.localStorage?.getItem('ynr_cust_rt')
+              : null;
+          const refreshRes = await client.post(
+            refreshEndpoint,
+            fallbackToken ? { refreshToken: fallbackToken } : {},
+            { _retry: true }
+          );
+          const newAccessToken = refreshRes?.data?.accessToken || refreshRes?.accessToken;
 
           if (newAccessToken) {
             setAccessToken(newAccessToken);

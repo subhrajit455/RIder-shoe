@@ -45,6 +45,7 @@ export function ProductFormPage() {
   const canViewCost = isSuperAdmin || hasPermission('inventory.view-cost');
 
   const [currentStep, setCurrentStep] = useState(1);
+  const [errors, setErrors] = useState({});
 
   // Form State
   const [formData, setFormData] = useState({
@@ -130,6 +131,87 @@ export function ProductFormPage() {
       name,
       slug: isEdit ? prev.slug : autoSlug,
     }));
+    if (errors.name) {
+      setErrors((prev) => ({ ...prev, name: null }));
+    }
+  };
+
+  // Step-level and whole-form validation
+  const validateStep = (step) => {
+    const stepErrors = {};
+
+    if (!step || step === 1) {
+      if (!formData.name.trim()) stepErrors.name = 'Garment title is mandatory';
+      if (!formData.slug.trim()) stepErrors.slug = 'URL slug is mandatory';
+      if (!formData.audience) stepErrors.audience = 'Audience selection is mandatory';
+      if (!formData.category) stepErrors.category = 'Category selection is mandatory';
+      if (!formData.description.trim()) stepErrors.description = 'Garment description is mandatory';
+    }
+
+    if (!step || step === 2) {
+      if (!formData.colors || formData.colors.length === 0) {
+        stepErrors.colors = 'At least one color option is mandatory';
+      } else {
+        const missingPhoto = formData.colors.find((c) => !c.images || c.images.length === 0);
+        if (missingPhoto) {
+          stepErrors.colors = `Color "${missingPhoto.name}" must have at least 1 photo uploaded`;
+        }
+      }
+    }
+
+    if (!step || step === 3) {
+      if (!formData.variants || formData.variants.length === 0) {
+        stepErrors.variants = 'At least one variant must be configured in matrix';
+      } else {
+        const missingSku = formData.variants.find((v) => !v.sku || !v.sku.trim());
+        const missingMrp = formData.variants.find((v) => !v.mrp || Number(v.mrp) <= 0);
+        const missingSell = formData.variants.find((v) => !v.sellingPrice || Number(v.sellingPrice) <= 0);
+        const invalidPrice = formData.variants.find((v) => Number(v.sellingPrice) > Number(v.mrp));
+
+        if (missingSku) {
+          stepErrors.variants = 'All variants must have a unique SKU code';
+        } else if (missingMrp) {
+          stepErrors.variants = 'All variants must have an MRP greater than ₹0';
+        } else if (missingSell) {
+          stepErrors.variants = 'All variants must have a Selling Price greater than ₹0';
+        } else if (invalidPrice) {
+          stepErrors.variants = 'Selling price cannot exceed MRP for any variant';
+        }
+      }
+    }
+
+    return stepErrors;
+  };
+
+  const handleNextStep = () => {
+    const stepErrors = validateStep(currentStep);
+    if (Object.keys(stepErrors).length > 0) {
+      setErrors((prev) => ({ ...prev, ...stepErrors }));
+      const firstMsg = Object.values(stepErrors)[0];
+      addToast({
+        type: 'warning',
+        title: 'Mandatory Fields Missing',
+        message: firstMsg || 'Please complete all required fields highlighted in red.',
+      });
+      return;
+    }
+    // Clear resolved errors for this step
+    setErrors((prev) => {
+      const updated = { ...prev };
+      if (currentStep === 1) {
+        delete updated.name;
+        delete updated.slug;
+        delete updated.audience;
+        delete updated.category;
+        delete updated.description;
+      } else if (currentStep === 2) {
+        delete updated.colors;
+      } else if (currentStep === 3) {
+        delete updated.variants;
+      }
+      return updated;
+    });
+    setCurrentStep((prev) => Math.min(5, prev + 1));
   };
 
   // Submit Mutation
@@ -148,48 +230,101 @@ export function ProductFormPage() {
       navigate('/catalog/products');
     },
     onError: (err) => {
+      const serverErrors = err.response?.data?.errors;
+      const serverMessage =
+        Array.isArray(serverErrors) && serverErrors.length > 0
+          ? serverErrors.map((e) => `${e.path?.join('.') || 'field'}: ${e.message}`).join(', ')
+          : err.response?.data?.message || err.message || 'Could not save product';
+
+      if (Array.isArray(serverErrors)) {
+        const fieldErrors = {};
+        serverErrors.forEach((e) => {
+          const field = e.path?.[0] || 'general';
+          fieldErrors[field] = e.message;
+        });
+        setErrors((prev) => ({ ...prev, ...fieldErrors }));
+      }
+
       addToast({
         type: 'error',
         title: 'Save Failed',
-        message: err.message || 'Could not save product',
+        message: serverMessage,
       });
     },
   });
 
   const handleSubmit = (finalStatus = 'ACTIVE') => {
-    // Validation pre-flight
-    if (!formData.name.trim()) {
-      addToast({ type: 'warning', title: 'Missing Title', message: 'Garment name is required.' });
-      setCurrentStep(1);
+    const allErrors = validateStep();
+    if (Object.keys(allErrors).length > 0) {
+      setErrors(allErrors);
+      // Automatically route user to the first step containing an error
+      if (
+        allErrors.name ||
+        allErrors.slug ||
+        allErrors.audience ||
+        allErrors.category ||
+        allErrors.description
+      ) {
+        setCurrentStep(1);
+      } else if (allErrors.colors) {
+        setCurrentStep(2);
+      } else if (allErrors.variants) {
+        setCurrentStep(3);
+      }
+
+      const firstMsg = Object.values(allErrors)[0];
+      addToast({
+        type: 'error',
+        title: 'Missing Mandatory Fields',
+        message: firstMsg || 'Please complete all required fields highlighted in red.',
+      });
       return;
     }
-    if (!formData.audience || !formData.category) {
-      addToast({ type: 'warning', title: 'Taxonomy Required', message: 'Please select an audience and category.' });
-      setCurrentStep(1);
-      return;
-    }
-    if (formData.colors.length === 0) {
-      addToast({ type: 'warning', title: 'Color Required', message: 'At least one color option is required.' });
-      setCurrentStep(2);
-      return;
-    }
-    if (formData.variants.length === 0) {
-      addToast({ type: 'warning', title: 'Variants Required', message: 'At least one variant must be created.' });
-      setCurrentStep(3);
-      return;
-    }
+
+    // Sanitize color array with hex and batchNo
+    const sanitizedColors = formData.colors.map((c) => ({
+      name: c.name?.trim(),
+      hex: c.hex || c.code || '#000000',
+      batchNo: c.batchNo ? String(c.batchNo).trim().toUpperCase() : '',
+      images: (c.images || []).map((img, idx) => ({
+        url: img.url,
+        publicId: img.publicId || img.key || `img-${Date.now()}-${idx}`,
+        alt: img.alt || c.name || 'Garment photo',
+      })),
+    }));
+
+    // Sanitize variant matrix with batchNo, stock (units), and money in paise
+    const sanitizedVariants = formData.variants.map((v) => {
+      const parentColor = sanitizedColors.find((c) => c.name === (v.color?.name || v.color));
+      const colorBatch = parentColor?.batchNo || '';
+
+      return {
+        sku: v.sku?.trim().toUpperCase(),
+        size: v.size,
+        color: {
+          name: v.color?.name || v.color,
+          hex: v.color?.hex || v.color?.code || parentColor?.hex || '#000000',
+        },
+        batchNo: v.batchNo ? String(v.batchNo).trim().toUpperCase() : colorBatch,
+        stock: Math.max(0, parseInt(v.stock, 10) || 0),
+        mrp: Number(v.mrp || 0),
+        sellingPrice: Number(v.sellingPrice || 0),
+        costPrice: Number(v.costPrice || 0),
+        isActive: v.isActive !== false,
+      };
+    });
 
     const payload = {
       name: formData.name.trim(),
       slug: formData.slug.trim(),
       audience: formData.audience,
       category: formData.category,
-      subcategory: formData.subcategory || undefined,
+      subcategory: formData.subcategory || null,
       description: formData.description.trim(),
-      hsnCode: formData.hsnCode,
+      hsnCode: formData.hsnCode?.trim() || '6204',
       gstPercent: Number(formData.gstRate),
-      colors: formData.colors,
-      variants: formData.variants,
+      colors: sanitizedColors,
+      variants: sanitizedVariants,
       resellingEnabled: Boolean(formData.resellingEnabled),
       maxResellerMarginPercent: Number(formData.maxResellerMarginPercent),
       tags: formData.tags ? formData.tags.split(',').map((t) => t.trim()).filter(Boolean) : [],
@@ -256,6 +391,10 @@ export function ProductFormPage() {
           {STEPS.map((step, idx) => {
             const isPassed = step.id < currentStep;
             const isCurrent = step.id === currentStep;
+            const hasError =
+              (step.id === 1 && (errors.name || errors.slug || errors.audience || errors.category || errors.description)) ||
+              (step.id === 2 && errors.colors) ||
+              (step.id === 3 && errors.variants);
 
             return (
               <React.Fragment key={step.id}>
@@ -265,19 +404,23 @@ export function ProductFormPage() {
                   className="flex items-center gap-2.5 shrink-0 group focus:outline-none"
                 >
                   <div
-                    className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold transition-all ${
-                      isPassed
+                    className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold transition-all relative ${
+                      hasError
+                        ? 'bg-rose-600 text-white ring-2 ring-rose-300'
+                        : isPassed
                         ? 'bg-[#0F172A] text-white'
                         : isCurrent
                         ? 'bg-[#D4AF37] text-white shadow-md'
                         : 'bg-[#F1F5F9] text-[#64748B]'
                     }`}
                   >
-                    {isPassed ? <Check className="w-3.5 h-3.5" /> : step.id}
+                    {isPassed && !hasError ? <Check className="w-3.5 h-3.5" /> : step.id}
                   </div>
                   <span
-                    className={`text-xs font-medium transition-colors ${
-                      isCurrent
+                    className={`text-xs font-medium transition-colors flex items-center gap-1.5 ${
+                      hasError
+                        ? 'text-rose-600 font-bold'
+                        : isCurrent
                         ? 'text-[#0F172A] font-bold'
                         : isPassed
                         ? 'text-[#475569]'
@@ -285,6 +428,7 @@ export function ProductFormPage() {
                     }`}
                   >
                     {step.title}
+                    {hasError && <span className="w-1.5 h-1.5 rounded-full bg-rose-600 inline-block" />}
                   </span>
                 </button>
                 {idx < STEPS.length - 1 && (
@@ -308,28 +452,43 @@ export function ProductFormPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-[#475569] mb-1.5">Garment Title *</label>
+                <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#001244] mb-1.5">
+                  Garment Title *
+                </label>
                 <Input
                   placeholder="e.g. Royal Zardozi Silk Bridal Lehenga"
                   value={formData.name}
                   onChange={(e) => handleNameChange(e.target.value)}
+                  error={errors.name}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1.5">URL Slug *</label>
+                <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#001244] mb-1.5">
+                  URL Slug *
+                </label>
                 <Input
                   placeholder="royal-zardozi-silk-bridal-lehenga"
                   value={formData.slug}
-                  onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, slug: e.target.value });
+                    if (errors.slug) setErrors((prev) => ({ ...prev, slug: null }));
+                  }}
+                  error={errors.slug}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1.5">Audience *</label>
+                <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#001244] mb-1.5">
+                  Audience *
+                </label>
                 <Select
                   value={formData.audience}
-                  onChange={(e) => setFormData({ ...formData, audience: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, audience: e.target.value });
+                    if (errors.audience) setErrors((prev) => ({ ...prev, audience: null }));
+                  }}
+                  error={errors.audience}
                 >
                   <option value="">Select Audience...</option>
                   {audiences.map((aud) => (
@@ -341,12 +500,16 @@ export function ProductFormPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1.5">Category *</label>
+                <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#001244] mb-1.5">
+                  Category *
+                </label>
                 <Select
                   value={formData.category}
-                  onChange={(e) =>
-                    setFormData({ ...formData, category: e.target.value, subcategory: '' })
-                  }
+                  onChange={(e) => {
+                    setFormData({ ...formData, category: e.target.value, subcategory: '' });
+                    if (errors.category) setErrors((prev) => ({ ...prev, category: null }));
+                  }}
+                  error={errors.category}
                 >
                   <option value="">Select Category...</option>
                   {categories.map((cat) => (
@@ -358,7 +521,9 @@ export function ProductFormPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1.5">Subcategory</label>
+                <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#001244] mb-1.5">
+                  Subcategory
+                </label>
                 <Select
                   value={formData.subcategory}
                   onChange={(e) => setFormData({ ...formData, subcategory: e.target.value })}
@@ -374,7 +539,9 @@ export function ProductFormPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1.5">HSN Code</label>
+                <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#001244] mb-1.5">
+                  HSN Code
+                </label>
                 <Input
                   placeholder="6204"
                   value={formData.hsnCode}
@@ -383,7 +550,9 @@ export function ProductFormPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1.5">GST Rate (%)</label>
+                <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#001244] mb-1.5">
+                  GST Rate (%)
+                </label>
                 <Select
                   value={formData.gstRate}
                   onChange={(e) => setFormData({ ...formData, gstRate: Number(e.target.value) })}
@@ -395,14 +564,26 @@ export function ProductFormPage() {
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-[#475569] mb-1.5">Garment Description</label>
+                <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#001244] mb-1.5">
+                  Garment Description *
+                </label>
                 <textarea
                   rows={4}
                   placeholder="Describe the fabric weave, embroidery craftsmanship, silhouette, and artisanal details..."
                   value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full text-xs p-3 rounded-lg border border-[#CBD5E1] focus:ring-1 focus:ring-[#D4AF37] focus:border-[#D4AF37] outline-none"
+                  onChange={(e) => {
+                    setFormData({ ...formData, description: e.target.value });
+                    if (errors.description) setErrors((prev) => ({ ...prev, description: null }));
+                  }}
+                  className={`w-full text-xs p-3 rounded-sm border transition-colors outline-none ${
+                    errors.description
+                      ? 'border-[#B3261E] focus:border-[#B3261E] focus:ring-1 focus:ring-[#B3261E] bg-rose-50/20'
+                      : 'border-slate-300 focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37]'
+                  }`}
                 />
+                {errors.description && (
+                  <p className="text-xs font-medium text-[#B3261E] mt-1">{errors.description}</p>
+                )}
               </div>
             </div>
           </div>
@@ -417,9 +598,18 @@ export function ProductFormPage() {
                 Upload high-resolution editorial photography grouped by color option.
               </p>
             </div>
+            {errors.colors && (
+              <div className="p-3 rounded-lg bg-rose-50 border border-rose-300 text-xs font-semibold text-rose-800">
+                {errors.colors}
+              </div>
+            )}
             <ColorMediaManager
               colors={formData.colors}
-              onChange={(colors) => setFormData({ ...formData, colors })}
+              errors={errors}
+              onChange={(colors) => {
+                setFormData({ ...formData, colors });
+                if (errors.colors) setErrors((prev) => ({ ...prev, colors: null }));
+              }}
             />
           </div>
         )}
@@ -433,12 +623,21 @@ export function ProductFormPage() {
                 Auto-generate size and color permutations. Configure SKUs, MRPs, and buyer selling prices.
               </p>
             </div>
+            {errors.variants && (
+              <div className="p-3 rounded-lg bg-rose-50 border border-rose-300 text-xs font-semibold text-rose-800">
+                {errors.variants}
+              </div>
+            )}
             <VariantMatrixEditor
               productSlug={formData.slug}
               colors={formData.colors}
               variants={formData.variants}
               canViewCost={canViewCost}
-              onChange={(variants) => setFormData({ ...formData, variants })}
+              errors={errors}
+              onChange={(variants) => {
+                setFormData({ ...formData, variants });
+                if (errors.variants) setErrors((prev) => ({ ...prev, variants: null }));
+              }}
             />
           </div>
         )}
@@ -594,7 +793,7 @@ export function ProductFormPage() {
                   {formData.variants.map((v, i) => (
                     <tr key={i} className="hover:bg-[#F8FAFC]/50">
                       <td className="py-2.5 px-3 font-medium text-[#0F172A]">
-                        {v.color?.name || v.color} / {v.size}
+                        {typeof v.color === 'object' ? v.color?.name || 'Color' : v.color || 'Color'} / {v.size}
                       </td>
                       <td className="py-2.5 px-3 font-mono text-[#64748B]">{v.sku}</td>
                       <td className="py-2.5 px-3">{formatPaise(v.mrp || 0)}</td>
@@ -633,7 +832,7 @@ export function ProductFormPage() {
             <Button
               type="button"
               variant="secondary"
-              onClick={() => setCurrentStep((prev) => Math.min(5, prev + 1))}
+              onClick={handleNextStep}
               className="flex items-center gap-1.5"
             >
               Next Step <ArrowRight className="w-4 h-4" />

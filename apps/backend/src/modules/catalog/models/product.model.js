@@ -38,6 +38,12 @@ const colorOptionSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    batchNo: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: '',
+    },
     images: {
       type: [colorImageSchema],
       validate: {
@@ -118,7 +124,7 @@ const productSchema = new mongoose.Schema(
     subcategory: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Subcategory',
-      required: [true, 'Subcategory is required'],
+      default: null,
       index: true,
     },
     brand: {

@@ -12,6 +12,9 @@ export const authService = {
     if (payload?.accessToken) {
       setAdminToken(payload.accessToken);
     }
+    if (payload?.refreshToken && typeof window !== 'undefined') {
+      window.localStorage.setItem('ynr_admin_rt', payload.refreshToken);
+    }
     const adminUser = payload?.user || payload?.admin;
     return {
       accessToken: payload?.accessToken,
@@ -28,6 +31,9 @@ export const authService = {
       await api.post('/auth/admin/logout');
     } finally {
       setAdminToken(null);
+      if (typeof window !== 'undefined') {
+        window.localStorage.removeItem('ynr_admin_rt');
+      }
     }
   },
 
