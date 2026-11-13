@@ -23,6 +23,7 @@ import {
   ShoppingCart,
   Heart,
   Star,
+  FileText,
 } from 'lucide-react';
 import { cn } from '@younora/shared-ui';
 
@@ -160,6 +161,24 @@ export function Sidebar({ isOpen, onClose }) {
           path: '/payouts',
           icon: Wallet,
           permission: PERMISSIONS.PAYOUTS_MANAGE,
+        },
+        {
+          label: 'Reselling Orders',
+          path: '/reselling/orders',
+          icon: ShoppingBag,
+          permission: PERMISSIONS.RESELLERS_MANAGE,
+        },
+        {
+          label: 'Trade Invoices',
+          path: '/reselling/invoices',
+          icon: FileText,
+          permission: PERMISSIONS.RESELLING_INVOICES_READ,
+        },
+        {
+          label: 'Programme Settings',
+          path: '/reselling/settings',
+          icon: Settings,
+          permission: PERMISSIONS.SETTINGS_MANAGE,
         },
       ],
     },

@@ -35,6 +35,12 @@ import { ReturnDetailPage } from './pages/returns/ReturnDetailPage';
 import { ReviewListPage } from './pages/reviews/ReviewListPage';
 import { CustomerListPage } from './pages/customers/CustomerListPage';
 import { CustomerDetailPage } from './pages/customers/CustomerDetailPage';
+import { ResellerListPage } from './pages/resellers/ResellerListPage';
+import { ResellerDetailPage } from './pages/resellers/ResellerDetailPage';
+import { PayoutListPage } from './pages/resellers/PayoutListPage';
+import { ResellerOrderListPage } from './pages/resellers/ResellerOrderListPage';
+import { ResellerInvoiceListPage } from './pages/resellers/ResellerInvoiceListPage';
+import { ResellerSettingsPage } from './pages/resellers/ResellerSettingsPage';
 import { NotFound } from './pages/NotFound';
 
 const queryClient = new QueryClient({
@@ -249,6 +255,56 @@ export function App() {
                   element={
                     <PermissionGuard permission={PERMISSIONS.CUSTOMERS_READ}>
                       <CustomerDetailPage />
+                    </PermissionGuard>
+                  }
+                />
+
+                {/* Reselling Programme Routes */}
+                <Route
+                  path="resellers"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.RESELLERS_MANAGE}>
+                      <ResellerListPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="resellers/:id"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.RESELLERS_MANAGE}>
+                      <ResellerDetailPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="payouts"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.PAYOUTS_MANAGE}>
+                      <PayoutListPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="reselling/orders"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.RESELLERS_MANAGE}>
+                      <ResellerOrderListPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="reselling/invoices"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.RESELLING_INVOICES_READ}>
+                      <ResellerInvoiceListPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="reselling/settings"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.SETTINGS_MANAGE}>
+                      <ResellerSettingsPage />
                     </PermissionGuard>
                   }
                 />
