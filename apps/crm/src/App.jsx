@@ -30,6 +30,11 @@ import { ManualOrderPage } from './pages/orders/ManualOrderPage';
 import { ShipmentListPage } from './pages/shipping/ShipmentListPage';
 import { CartListPage } from './pages/marketing/CartListPage';
 import { WishlistListPage } from './pages/marketing/WishlistListPage';
+import { ReturnListPage } from './pages/returns/ReturnListPage';
+import { ReturnDetailPage } from './pages/returns/ReturnDetailPage';
+import { ReviewListPage } from './pages/reviews/ReviewListPage';
+import { CustomerListPage } from './pages/customers/CustomerListPage';
+import { CustomerDetailPage } from './pages/customers/CustomerDetailPage';
 import { NotFound } from './pages/NotFound';
 
 const queryClient = new QueryClient({
@@ -204,6 +209,46 @@ export function App() {
                   element={
                     <PermissionGuard permission={PERMISSIONS.SHIPPING_MANAGE}>
                       <ShipmentListPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="returns"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.MANUAL_RETURNS_MANAGE}>
+                      <ReturnListPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="returns/:id"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.MANUAL_RETURNS_MANAGE}>
+                      <ReturnDetailPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="reviews"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.REVIEWS_MANAGE}>
+                      <ReviewListPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="customers"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.CUSTOMERS_READ}>
+                      <CustomerListPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="customers/:id"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.CUSTOMERS_READ}>
+                      <CustomerDetailPage />
                     </PermissionGuard>
                   }
                 />

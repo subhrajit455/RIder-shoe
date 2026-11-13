@@ -22,6 +22,7 @@ import {
   AlertTriangle,
   ShoppingCart,
   Heart,
+  Star,
 } from 'lucide-react';
 import { cn } from '@younora/shared-ui';
 
@@ -125,6 +126,23 @@ export function Sidebar({ isOpen, onClose }) {
           path: '/returns',
           icon: RotateCcw,
           permission: PERMISSIONS.MANUAL_RETURNS_MANAGE,
+        },
+      ],
+    },
+    {
+      title: 'Customer Relations',
+      items: [
+        {
+          label: 'Customer Registry',
+          path: '/customers',
+          icon: Users,
+          permission: PERMISSIONS.CUSTOMERS_READ,
+        },
+        {
+          label: 'Product Reviews',
+          path: '/reviews',
+          icon: Star,
+          permission: PERMISSIONS.REVIEWS_MANAGE,
         },
       ],
     },

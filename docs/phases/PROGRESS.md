@@ -21,5 +21,6 @@
 | F2 | CRM Catalog & Variant Matrix | `fe-v0.2.0` | ✅ Done | [`docs/phases/F2-signoff.md`](./F2-signoff.md) |
 | F3 | CRM Inventory & Batches | `fe-v0.3.0` | ✅ Done | [`docs/phases/F3-signoff.md`](./F3-signoff.md) |
 | F4 | CRM Orders, Shipping & Payments | `fe-v0.4.0` | ✅ Done | [`docs/phases/F4-signoff.md`](./F4-signoff.md) |
-| F5 | CRM Returns, Reviews, Customers | `fe-v0.5.0` | ⏳ Up Next | [`docs/phases/F5-signoff.md`](./F5-signoff.md) |
+| F5 | CRM Returns, Reviews, Customers | `fe-v0.5.0` | ✅ Done | [`docs/phases/F5-signoff.md`](./F5-signoff.md) |
+| F6 | CRM Reselling | `fe-v0.6.0` | ⏳ Up Next | [`docs/phases/F6-signoff.md`](./F6-signoff.md) |
 

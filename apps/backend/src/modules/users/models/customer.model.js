@@ -145,6 +145,13 @@ const customerSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    adminNotes: [
+      {
+        note: { type: String, required: true, trim: true },
+        author: { type: String, required: true, trim: true },
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
   },
   {
     timestamps: true,
