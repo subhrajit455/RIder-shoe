@@ -95,6 +95,39 @@ export const storefrontService = {
     const res = await api.get(`/store/share/${token}`);
     return res.data || res;
   },
+
+  // ---------------------------------------------------------------------------
+  // Checkout, Payments & Orders (Phase F9)
+  // ---------------------------------------------------------------------------
+  async previewCheckout(payload) {
+    const res = await api.post('/checkout/preview', payload);
+    return res.data || res;
+  },
+
+  async placeOrder(payload) {
+    const res = await api.post('/checkout/place', payload);
+    return res.data || res;
+  },
+
+  async verifyPayment(payload) {
+    const res = await api.post('/payments/razorpay/verify', payload);
+    return res.data || res;
+  },
+
+  async getOrder(orderNo) {
+    const res = await api.get(`/orders/${orderNo}`);
+    return res.data || res;
+  },
+
+  async applyCoupon(code) {
+    const res = await api.post('/cart/coupon/apply', { code });
+    return res.data || res;
+  },
+
+  async getCustomerProfile() {
+    const res = await api.get('/users/customer/me');
+    return res.data || res;
+  },
 };
 
 export default storefrontService;

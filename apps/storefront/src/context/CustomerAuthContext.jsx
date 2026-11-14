@@ -1,0 +1,110 @@
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { api, setCustomerToken } from '../services/api';
+
+const CustomerAuthContext = createContext(null);
+
+const CUSTOMER_PROFILE_KEY = 'ynr_cust_profile';
+
+export function CustomerAuthProvider({ children }) {
+  const [customer, setCustomer] = useState(() => {
+    try {
+      const saved = localStorage.getItem(CUSTOMER_PROFILE_KEY);
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    if (customer) {
+      localStorage.setItem(CUSTOMER_PROFILE_KEY, JSON.stringify(customer));
+    } else {
+      localStorage.removeItem(CUSTOMER_PROFILE_KEY);
+    }
+  }, [customer]);
+
+  const login = async (email, password) => {
+    setIsLoading(true);
+    try {
+      const res = await api.post('/auth/customer/login', { email, password });
+      const data = res?.data || res;
+      const user = data.user || data.customer;
+      const token = data.accessToken || data.token;
+      if (token) {
+        setCustomerToken(token);
+      }
+      setCustomer(user);
+      return user;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const register = async (payload) => {
+    setIsLoading(true);
+    try {
+      const res = await api.post('/auth/customer/register', payload);
+      const data = res?.data || res;
+      const user = data.user || data.customer;
+      const token = data.accessToken || data.token;
+      if (token) {
+        setCustomerToken(token);
+      }
+      setCustomer(user);
+      return user;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await api.post('/auth/customer/logout').catch(() => {});
+    } finally {
+      setCustomerToken(null);
+      setCustomer(null);
+      localStorage.removeItem(CUSTOMER_PROFILE_KEY);
+    }
+  };
+
+  const isReseller = customer?.resellerStatus === 'APPROVED' || customer?.isReseller === true;
+
+  return (
+    <CustomerAuthContext.Provider
+      value={{
+        customer,
+        isAuthenticated: Boolean(customer),
+        isReseller,
+        isLoading,
+        login,
+        register,
+        logout,
+        setCustomer,
+      }}
+    >
+      {children}
+    </CustomerAuthContext.Provider>
+  );
+}
+
+export function useCustomerAuth() {
+  const ctx = useContext(CustomerAuthContext);
+  if (!ctx) {
+    return {
+      customer: null,
+      isAuthenticated: false,
+      isReseller: false,
+      isLoading: false,
+      login: async () => {},
+      register: async () => {},
+      logout: async () => {},
+      setCustomer: () => {},
+    };
+  }
+  return ctx;
+}
+
+export default CustomerAuthContext;
+

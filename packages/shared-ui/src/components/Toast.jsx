@@ -43,7 +43,33 @@ export function useToast() {
   if (!ctx) {
     throw new Error('useToast must be used within a ToastProvider');
   }
-  return ctx;
+  return {
+    ...ctx,
+    success: (msg, title) =>
+      ctx.addToast({
+        message: typeof msg === 'object' ? msg.message : msg,
+        title: typeof msg === 'object' ? msg.title : title,
+        type: 'success',
+      }),
+    error: (msg, title) =>
+      ctx.addToast({
+        message: typeof msg === 'object' ? msg.message : msg,
+        title: typeof msg === 'object' ? msg.title : title,
+        type: 'error',
+      }),
+    info: (msg, title) =>
+      ctx.addToast({
+        message: typeof msg === 'object' ? msg.message : msg,
+        title: typeof msg === 'object' ? msg.title : title,
+        type: 'info',
+      }),
+    warning: (msg, title) =>
+      ctx.addToast({
+        message: typeof msg === 'object' ? msg.message : msg,
+        title: typeof msg === 'object' ? msg.title : title,
+        type: 'warning',
+      }),
+  };
 }
 
 function ToastItem({ toast, onClose }) {
