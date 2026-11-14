@@ -156,7 +156,8 @@ export function Footer() {
               </button>
             </li>
             <li><Link to="/pages/about-us" className="hover:text-white transition-colors">Atelier Heritage & Craft</Link></li>
-            <li><Link to="/pages/shipping-returns" className="hover:text-white transition-colors">Insured Shipping & 7-Day Returns</Link></li>
+            <li><Link to="/pages/shipping-returns" className="hover:text-white transition-colors">Insured Shipping & Policies</Link></li>
+            <li><Link to="/returns" className="hover:text-[#FFE7A8] transition-colors font-medium">Concierge Returns & Exchanges Desk</Link></li>
             <li><Link to="/pages/care-guide" className="hover:text-white transition-colors">Fabric Care & Muslin Storage</Link></li>
             <li><Link to="/pages/privacy-policy" className="hover:text-white transition-colors">Privacy & Data Governance</Link></li>
             <li><Link to="/pages/terms" className="hover:text-white transition-colors">Terms of Haute Couture Sale</Link></li>

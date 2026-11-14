@@ -89,15 +89,7 @@ export const storefrontService = {
   },
 
   // ---------------------------------------------------------------------------
-  // Reseller Public Share Links
-  // ---------------------------------------------------------------------------
-  async getPublicShare(token) {
-    const res = await api.get(`/store/share/${token}`);
-    return res.data || res;
-  },
-
-  // ---------------------------------------------------------------------------
-  // Checkout, Payments & Orders (Phase F9)
+  // Checkout, Payments & Coupons (Phase F9)
   // ---------------------------------------------------------------------------
   async previewCheckout(payload) {
     const res = await api.post('/checkout/preview', payload);
@@ -114,21 +106,268 @@ export const storefrontService = {
     return res.data || res;
   },
 
-  async getOrder(orderNo) {
-    const res = await api.get(`/orders/${orderNo}`);
-    return res.data || res;
-  },
-
   async applyCoupon(code) {
     const res = await api.post('/cart/coupon/apply', { code });
     return res.data || res;
   },
 
+  // ---------------------------------------------------------------------------
+  // Customer Auth (Phase F10)
+  // ---------------------------------------------------------------------------
+  async customerLogin(credentials) {
+    const res = await api.post('/auth/customer/login', credentials);
+    return res.data || res;
+  },
+
+  async customerRegister(data) {
+    const res = await api.post('/auth/customer/register', data);
+    return res.data || res;
+  },
+
+  async customerLogout() {
+    const res = await api.post('/auth/customer/logout');
+    return res.data || res;
+  },
+
+  async customerForgotPassword(data) {
+    const res = await api.post('/auth/customer/forgot-password', data);
+    return res.data || res;
+  },
+
+  async customerResetPassword(data) {
+    const res = await api.post('/auth/customer/reset-password', data);
+    return res.data || res;
+  },
+
+  async customerVerifyEmail(data) {
+    const res = await api.post('/auth/customer/verify-email', data);
+    return res.data || res;
+  },
+
+  async customerResendVerification(data) {
+    const res = await api.post('/auth/customer/resend-verification', data);
+    return res.data || res;
+  },
+
+  // ---------------------------------------------------------------------------
+  // Customer Profile & Addresses (Phase F10)
+  // ---------------------------------------------------------------------------
   async getCustomerProfile() {
-    const res = await api.get('/users/customer/me');
+    const res = await api.get('/me');
+    return res.data || res;
+  },
+
+  async updateCustomerProfile(data) {
+    const res = await api.patch('/me', data);
+    return res.data || res;
+  },
+
+  async changeCustomerPassword(data) {
+    const res = await api.post('/me/change-password', data);
+    return res.data || res;
+  },
+
+  async listAddresses() {
+    const res = await api.get('/addresses');
+    return res.data || res;
+  },
+
+  async createAddress(data) {
+    const res = await api.post('/addresses', data);
+    return res.data || res;
+  },
+
+  async getAddress(id) {
+    const res = await api.get(`/addresses/${id}`);
+    return res.data || res;
+  },
+
+  async updateAddress(id, data) {
+    const res = await api.patch(`/addresses/${id}`, data);
+    return res.data || res;
+  },
+
+  async deleteAddress(id) {
+    const res = await api.delete(`/addresses/${id}`);
+    return res.data || res;
+  },
+
+  async setDefaultAddress(id) {
+    const res = await api.patch(`/addresses/${id}/default`);
+    return res.data || res;
+  },
+
+  // ---------------------------------------------------------------------------
+  // Customer Orders & Tracking (Phase F10)
+  // ---------------------------------------------------------------------------
+  async getCustomerOrders(params = {}) {
+    const res = await api.get('/orders', { params });
+    return res.data || res;
+  },
+
+  async getOrder(orderNo) {
+    const res = await api.get(`/orders/${orderNo}`);
+    return res.data || res;
+  },
+
+  async cancelOrder(orderNo, reason) {
+    const res = await api.post(`/orders/${orderNo}/cancel`, { reason });
+    return res.data || res;
+  },
+
+  async getOrderTrack(orderNo) {
+    const res = await api.get(`/orders/${orderNo}/track`);
+    return res.data || res;
+  },
+
+  async downloadInvoice(orderNo, type = 'TAX') {
+    const res = await api.get(`/orders/${orderNo}/invoices/${type}`, {
+      responseType: 'blob',
+    });
+    return res;
+  },
+
+  // ---------------------------------------------------------------------------
+  // Customer Reviews (Phase F10)
+  // ---------------------------------------------------------------------------
+  async submitReview(data) {
+    const res = await api.post('/reviews', data);
+    return res.data || res;
+  },
+
+  async getCustomerReviews() {
+    const res = await api.get('/reviews/me');
+    return res.data || res;
+  },
+
+  async updateReview(id, data) {
+    const res = await api.patch(`/reviews/${id}`, data);
+    return res.data || res;
+  },
+
+  async deleteReview(id) {
+    const res = await api.delete(`/reviews/${id}`);
+    return res.data || res;
+  },
+
+  async getProductReviews(slug, params = {}) {
+    const res = await api.get(`/reviews/product/${slug}`, { params });
+    return res.data || res;
+  },
+
+  // ---------------------------------------------------------------------------
+  // Wishlist (Phase F10)
+  // ---------------------------------------------------------------------------
+  async getWishlist(params = {}) {
+    const res = await api.get('/wishlist', { params });
+    return res.data || res;
+  },
+
+  async addToWishlist(productId) {
+    const res = await api.post(`/wishlist/${productId}`);
+    return res.data || res;
+  },
+
+  async removeFromWishlist(productId) {
+    const res = await api.delete(`/wishlist/${productId}`);
+    return res.data || res;
+  },
+
+  async checkInWishlist(productId) {
+    const res = await api.get(`/wishlist/check/${productId}`);
+    return res.data || res;
+  },
+
+  // ---------------------------------------------------------------------------
+  // Notifications (Phase F10)
+  // ---------------------------------------------------------------------------
+  async getNotifications(params = {}) {
+    const res = await api.get('/notifications', { params });
+    return res.data || res;
+  },
+
+  async getUnreadNotificationsCount() {
+    const res = await api.get('/notifications/unread-count');
+    return res.data || res;
+  },
+
+  async markAllNotificationsRead() {
+    const res = await api.patch('/notifications/read-all');
+    return res.data || res;
+  },
+
+  async markNotificationRead(id) {
+    const res = await api.patch(`/notifications/${id}/read`);
+    return res.data || res;
+  },
+
+  async deleteNotification(id) {
+    const res = await api.delete(`/notifications/${id}`);
+    return res.data || res;
+  },
+
+  // ---------------------------------------------------------------------------
+  // Reseller Panel & Wallet (Phase F10)
+  // ---------------------------------------------------------------------------
+  async getResellerSettings() {
+    const res = await api.get('/reseller/settings');
+    return res.data || res;
+  },
+
+  async getResellerProfile() {
+    const res = await api.get('/reseller/me');
+    return res.data || res;
+  },
+
+  async updateResellerProfile(data) {
+    const res = await api.patch('/reseller/me', data);
+    return res.data || res;
+  },
+
+  async activateReseller(data = {}) {
+    const res = await api.post('/reseller/activate', data);
+    return res.data || res;
+  },
+
+  async applyReseller(data) {
+    const res = await api.post('/reseller/apply', data);
+    return res.data || res;
+  },
+
+  async getResellerWallet(params = {}) {
+    const res = await api.get('/reseller/wallet', { params });
+    return res.data || res;
+  },
+
+  async requestResellerPayout(data) {
+    const res = await api.post('/reseller/payouts', data);
+    return res.data || res;
+  },
+
+  async getResellerPayouts(params = {}) {
+    const res = await api.get('/reseller/payouts', { params });
+    return res.data || res;
+  },
+
+  async getResellerOrders(params = {}) {
+    const res = await api.get('/reseller/orders', { params });
+    return res.data || res;
+  },
+
+  async createResellerShare(data) {
+    const res = await api.post('/reseller/shares', data);
+    return res.data || res;
+  },
+
+  async listResellerShares(params = {}) {
+    const res = await api.get('/reseller/shares', { params });
+    return res.data || res;
+  },
+
+  async getPublicShare(token) {
+    const res = await api.get(`/store/share/${token}`);
     return res.data || res;
   },
 };
 
 export default storefrontService;
-

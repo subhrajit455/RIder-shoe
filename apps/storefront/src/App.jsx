@@ -5,6 +5,8 @@ import { ToastProvider } from '@younora/shared-ui';
 import { CustomerAuthProvider } from './context/CustomerAuthContext';
 import { CartProvider } from './context/CartContext';
 import { StorefrontLayout } from './layouts/StorefrontLayout';
+
+// Catalog & Checkout Pages
 import { HomePage } from './pages/HomePage';
 import { ProductListingPage } from './pages/ProductListingPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
@@ -15,6 +17,31 @@ import { OrderFailedPage } from './pages/OrderFailedPage';
 import { BatchLookupPage } from './pages/BatchLookupPage';
 import { StaticCmsPage } from './pages/StaticCmsPage';
 import { DesignShowcase } from './pages/DesignShowcase';
+
+// Customer Auth Pages (Phase F10)
+import { LoginPage } from './pages/auth/LoginPage';
+import { RegisterPage } from './pages/auth/RegisterPage';
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
+import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
+
+// Customer Account Portal Pages (Phase F10)
+import { AccountLayout } from './pages/account/AccountLayout';
+import { AccountProfilePage } from './pages/account/AccountProfilePage';
+import { CustomerOrdersPage } from './pages/account/CustomerOrdersPage';
+import { CustomerOrderDetailPage } from './pages/account/CustomerOrderDetailPage';
+import { WishlistPage } from './pages/account/WishlistPage';
+import { CustomerNotificationsPage } from './pages/account/CustomerNotificationsPage';
+
+// Return Policy & Concierge Desk (Phase F10)
+import { ReturnPolicyPage } from './pages/ReturnPolicyPage';
+
+// Reseller Panel Pages (Phase F10)
+import { ResellerLayout } from './pages/reseller/ResellerLayout';
+import { ResellerDashboardPage } from './pages/reseller/ResellerDashboardPage';
+import { ResellerOrdersPage } from './pages/reseller/ResellerOrdersPage';
+import { ResellerWalletPage } from './pages/reseller/ResellerWalletPage';
+import { ResellerOnboardingPage } from './pages/reseller/ResellerOnboardingPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -36,6 +63,7 @@ export function App() {
               <Routes>
                 {/* Luxury Storefront Shell Layout */}
                 <Route element={<StorefrontLayout />}>
+                  {/* Public Catalog & Browsing */}
                   <Route path="/" element={<HomePage />} />
                   <Route path="/products" element={<ProductListingPage />} />
                   <Route path="/category/:slug" element={<ProductListingPage />} />
@@ -47,6 +75,37 @@ export function App() {
                   <Route path="/batches" element={<BatchLookupPage />} />
                   <Route path="/pages/:slug" element={<StaticCmsPage />} />
                   <Route path="/design" element={<DesignShowcase />} />
+
+                  {/* Standalone Wishlist & Return Concierge */}
+                  <Route path="/wishlist" element={<WishlistPage />} />
+                  <Route path="/returns" element={<ReturnPolicyPage />} />
+                  <Route path="/pages/return-policy" element={<ReturnPolicyPage />} />
+
+                  {/* Customer Authentication */}
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/register" element={<RegisterPage />} />
+                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                  <Route path="/reset-password" element={<ResetPasswordPage />} />
+                  <Route path="/verify-email" element={<VerifyEmailPage />} />
+
+                  {/* Customer Account Portal */}
+                  <Route path="/account" element={<AccountLayout />}>
+                    <Route index element={<AccountProfilePage />} />
+                    <Route path="profile" element={<AccountProfilePage />} />
+                    <Route path="orders" element={<CustomerOrdersPage />} />
+                    <Route path="orders/:orderNo" element={<CustomerOrderDetailPage />} />
+                    <Route path="wishlist" element={<WishlistPage />} />
+                    <Route path="notifications" element={<CustomerNotificationsPage />} />
+                  </Route>
+
+                  {/* Dedicated Reseller Partner Portal */}
+                  <Route path="/reseller" element={<ResellerLayout />}>
+                    <Route index element={<ResellerDashboardPage />} />
+                    <Route path="orders" element={<ResellerOrdersPage />} />
+                    <Route path="wallet" element={<ResellerWalletPage />} />
+                    <Route path="activate" element={<ResellerOnboardingPage />} />
+                    <Route path="onboarding" element={<ResellerOnboardingPage />} />
+                  </Route>
                 </Route>
 
                 {/* Catch-all redirect to Home */}

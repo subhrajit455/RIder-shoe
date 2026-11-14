@@ -69,6 +69,20 @@ export function CustomerAuthProvider({ children }) {
     }
   };
 
+  const refreshProfile = async () => {
+    try {
+      const res = await api.get('/me');
+      const data = res?.data || res;
+      if (data) {
+        setCustomer((prev) => ({ ...prev, ...data }));
+        return data;
+      }
+    } catch {
+      // Ignore if unauthenticated
+    }
+    return null;
+  };
+
   const isReseller = customer?.resellerStatus === 'APPROVED' || customer?.isReseller === true;
 
   return (
@@ -81,6 +95,7 @@ export function CustomerAuthProvider({ children }) {
         login,
         register,
         logout,
+        refreshProfile,
         setCustomer,
       }}
     >
@@ -100,6 +115,7 @@ export function useCustomerAuth() {
       login: async () => {},
       register: async () => {},
       logout: async () => {},
+      refreshProfile: async () => {},
       setCustomer: () => {},
     };
   }

@@ -26,5 +26,6 @@
 | F7 | CRM Marketing, Settings, Dashboard, Notifications | `fe-v0.7.0` | ✅ Done | [`docs/phases/F7-signoff.md`](./F7-signoff.md) |
 | F8 | Storefront Core, Catalog Browsing & Cart | `fe-v0.8.0` | ✅ Done | [`docs/phases/F8-signoff.md`](./F8-signoff.md) |
 | F9 | Storefront Checkout, Payments & Guest/Customer Orders | `fe-v0.9.0` | ✅ Done | [`docs/phases/F9-signoff.md`](./F9-signoff.md) |
-| F10 | Customer Account, Reseller Portal, Reviews & Returns | `fe-v0.10.0` | ⏳ Up Next | [`docs/phases/F10-signoff.md`](./F10-signoff.md) |
+| F10 | Customer Account, Reseller Portal, Reviews & Returns | `fe-v0.10.0` | ✅ Done | [`docs/phases/F10-signoff.md`](./F10-signoff.md) |
+| F11 | QA, Performance, Accessibility, SEO & Launch | `v1.0.0` | ⏳ Up Next | [`docs/phases/F11-signoff.md`](./F11-signoff.md) |
 

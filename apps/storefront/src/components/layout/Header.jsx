@@ -10,18 +10,24 @@ import {
   ArrowRight,
   Sparkles,
   Phone,
+  User,
+  Bell,
+  Briefcase,
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { useCustomerAuth } from '../../context/CustomerAuthContext';
 import { storefrontService } from '../../services/storefront.service';
 import { MobileNav } from './MobileNav';
 
 export function Header() {
   const navigate = useNavigate();
   const { openCart, totalCount, wishlist, openBatchModal } = useCart();
+  const { customer, isAuthenticated, isReseller } = useCustomerAuth();
 
   const [menu, setMenu] = useState([]);
   const [activeMegaMenu, setActiveMegaMenu] = useState(null);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
 
   // Search State
   const [searchQuery, setSearchQuery] = useState('');
@@ -72,6 +78,28 @@ export function Header() {
     }
     loadMenu();
   }, []);
+
+  // Fetch Unread Notifications
+  useEffect(() => {
+    let isMounted = true;
+    async function loadNotificationsCount() {
+      if (isAuthenticated && typeof storefrontService.getUnreadNotificationsCount === 'function') {
+        try {
+          const res = await storefrontService.getUnreadNotificationsCount();
+          const count = res?.count ?? res?.unreadCount ?? res?.data?.count ?? 0;
+          if (isMounted) setUnreadNotifications(Number(count) || 0);
+        } catch {
+          // Ignore
+        }
+      } else if (isMounted) {
+        setUnreadNotifications(0);
+      }
+    }
+    loadNotificationsCount();
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthenticated]);
 
   // Autocomplete debounce
   useEffect(() => {
@@ -310,7 +338,7 @@ export function Header() {
 
             {/* Wishlist Button */}
             <Link
-              to="/products?wishlist=true"
+              to="/wishlist"
               className="p-2 text-slate-600 hover:text-[#001244] hover:bg-[#FAF7F2] rounded-full transition-colors relative"
               aria-label="Wishlist"
               title="Saved Wishlist"
@@ -320,6 +348,39 @@ export function Header() {
                 <span className="absolute top-1 right-1 flex items-center justify-center min-w-[16px] h-4 px-1 text-[9px] font-bold text-white bg-[#001244] rounded-full">
                   {wishlist.length}
                 </span>
+              )}
+            </Link>
+
+            {/* Notification Bell (Authenticated Customers) */}
+            {isAuthenticated && (
+              <Link
+                to="/account/notifications"
+                className="p-2 text-slate-600 hover:text-[#001244] hover:bg-[#FAF7F2] rounded-full transition-colors relative"
+                aria-label="Notifications"
+                title="Atelier Notifications"
+              >
+                <Bell className="w-5 h-5" />
+                {unreadNotifications > 0 && (
+                  <span className="absolute top-1 right-1 flex items-center justify-center min-w-[16px] h-4 px-1 text-[9px] font-bold text-[#001244] bg-[#D4AF37] rounded-full">
+                    {unreadNotifications}
+                  </span>
+                )}
+              </Link>
+            )}
+
+            {/* Customer Account / Login Button */}
+            <Link
+              to={isAuthenticated ? '/account' : '/login'}
+              className="p-2 text-slate-600 hover:text-[#001244] hover:bg-[#FAF7F2] rounded-full transition-colors relative"
+              aria-label="Atelier Account"
+              title={isAuthenticated ? `Atelier Account (${customer?.name || 'Client'})` : 'Sign In to Atelier'}
+            >
+              <User className="w-5 h-5" />
+              {isReseller && (
+                <span
+                  className="absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full bg-[#D4AF37] border-2 border-white ring-1 ring-[#001244]/20"
+                  title="Verified Reseller"
+                />
               )}
             </Link>
 
