@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 import { GlobalBatchSearchModal } from '../inventory/GlobalBatchSearchModal';
+import { NotificationBell } from '../notifications/NotificationBell';
 
 export function Topbar({ onToggleSidebar }) {
   const { user, isSuperAdmin, logout } = useAuth();
@@ -48,7 +49,7 @@ export function Topbar({ onToggleSidebar }) {
   };
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200 sticky top-0 z-30 px-4 md:px-8 flex items-center justify-between shadow-xs">
+    <header className="h-16 shrink-0 bg-white border-b border-slate-200 z-30 px-4 md:px-8 flex items-center justify-between shadow-xs">
       {/* Left: Mobile Toggle & Global Batch Lookup */}
       <div className="flex items-center gap-4 flex-1 max-w-md">
         <button
@@ -86,6 +87,9 @@ export function Topbar({ onToggleSidebar }) {
           <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
           <span>IST &bull; UTC+05:30</span>
         </div>
+
+        {/* Live Administrative Notifications Bell */}
+        <NotificationBell />
 
         {/* User Profile Dropdown */}
         <div className="relative" ref={dropdownRef}>

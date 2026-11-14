@@ -41,6 +41,14 @@ import { PayoutListPage } from './pages/resellers/PayoutListPage';
 import { ResellerOrderListPage } from './pages/resellers/ResellerOrderListPage';
 import { ResellerInvoiceListPage } from './pages/resellers/ResellerInvoiceListPage';
 import { ResellerSettingsPage } from './pages/resellers/ResellerSettingsPage';
+import { CouponListPage } from './pages/marketing/CouponListPage';
+import { BannerListPage } from './pages/marketing/BannerListPage';
+import { HomeSectionsPage } from './pages/marketing/HomeSectionsPage';
+import { StaticPagesPage } from './pages/marketing/StaticPagesPage';
+import { EnquiryListPage } from './pages/marketing/EnquiryListPage';
+import { SettingsPage } from './pages/settings/SettingsPage';
+import { ReportsPage } from './pages/reports/ReportsPage';
+import { AuditLogPage } from './pages/audit/AuditLogPage';
 import { NotFound } from './pages/NotFound';
 
 const queryClient = new QueryClient({
@@ -305,6 +313,74 @@ export function App() {
                   element={
                     <PermissionGuard permission={PERMISSIONS.SETTINGS_MANAGE}>
                       <ResellerSettingsPage />
+                    </PermissionGuard>
+                  }
+                />
+
+                {/* Marketing & Content CMS Routes */}
+                <Route
+                  path="marketing/coupons"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.COUPONS_MANAGE}>
+                      <CouponListPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="marketing/banners"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.CMS_MANAGE}>
+                      <BannerListPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="marketing/home-sections"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.CMS_MANAGE}>
+                      <HomeSectionsPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="marketing/pages"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.CMS_MANAGE}>
+                      <StaticPagesPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="marketing/enquiries"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.CMS_MANAGE}>
+                      <EnquiryListPage />
+                    </PermissionGuard>
+                  }
+                />
+
+                {/* Platform Administration, Reports & Audit */}
+                <Route
+                  path="settings"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.SETTINGS_MANAGE}>
+                      <SettingsPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="reports"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.REPORTS_READ}>
+                      <ReportsPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="audit"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.AUDIT_READ}>
+                      <AuditLogPage />
                     </PermissionGuard>
                   }
                 />

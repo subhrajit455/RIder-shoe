@@ -24,6 +24,11 @@ import {
   Heart,
   Star,
   FileText,
+  Ticket,
+  Image as ImageIcon,
+  LayoutGrid,
+  MessageSquare,
+  BarChart3,
 } from 'lucide-react';
 import { cn } from '@younora/shared-ui';
 
@@ -183,6 +188,41 @@ export function Sidebar({ isOpen, onClose }) {
       ],
     },
     {
+      title: 'Marketing & Content',
+      items: [
+        {
+          label: 'Coupons & Promos',
+          path: '/marketing/coupons',
+          icon: Ticket,
+          permission: PERMISSIONS.COUPONS_MANAGE,
+        },
+        {
+          label: 'Promotional Banners',
+          path: '/marketing/banners',
+          icon: ImageIcon,
+          permission: PERMISSIONS.CMS_MANAGE,
+        },
+        {
+          label: 'Homepage Builder',
+          path: '/marketing/home-sections',
+          icon: LayoutGrid,
+          permission: PERMISSIONS.CMS_MANAGE,
+        },
+        {
+          label: 'Static Pages',
+          path: '/marketing/pages',
+          icon: FileText,
+          permission: PERMISSIONS.CMS_MANAGE,
+        },
+        {
+          label: 'Patron Enquiries',
+          path: '/marketing/enquiries',
+          icon: MessageSquare,
+          permission: PERMISSIONS.CMS_MANAGE,
+        },
+      ],
+    },
+    {
       title: 'Administration',
       items: [
         {
@@ -196,6 +236,12 @@ export function Sidebar({ isOpen, onClose }) {
           path: '/settings',
           icon: Settings,
           permission: PERMISSIONS.SETTINGS_MANAGE,
+        },
+        {
+          label: 'Business Statements',
+          path: '/reports',
+          icon: BarChart3,
+          permission: PERMISSIONS.REPORTS_READ,
         },
         {
           label: 'Audit Ledger',
@@ -238,12 +284,12 @@ export function Sidebar({ isOpen, onClose }) {
 
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 w-64 bg-ynr-navy-950 text-white flex flex-col border-r border-ynr-navy-800 transition-transform duration-300 ease-in-out md:translate-x-0 md:static md:z-auto',
+          'fixed inset-y-0 left-0 z-50 w-64 h-full bg-ynr-navy-950 text-white flex flex-col shrink-0 border-r border-ynr-navy-800 transition-transform duration-300 ease-in-out md:static md:translate-x-0 md:z-auto',
           isOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
         {/* Brand Header */}
-        <div className="h-16 flex items-center justify-between px-5 border-b border-ynr-navy-800">
+        <div className="h-16 shrink-0 flex items-center justify-between px-5 border-b border-ynr-navy-800">
           <div className="flex items-center gap-3">
             <img
               src="/logo-dark.png"
@@ -269,8 +315,8 @@ export function Sidebar({ isOpen, onClose }) {
           </button>
         </div>
 
-        {/* Scrollable Navigation */}
-        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+        {/* Scrollable Navigation - Independent Scrolling Context */}
+        <div className="flex-1 overflow-y-auto overscroll-contain sidebar-scroll px-3 py-4 space-y-6">
           {filteredSections.map((section, idx) => (
             <div key={idx}>
               <p className="px-3 text-[10px] uppercase tracking-[0.18em] font-semibold text-ynr-gold-500/80 mb-2">
@@ -305,7 +351,7 @@ export function Sidebar({ isOpen, onClose }) {
         </div>
 
         {/* User Card & Logout Footer */}
-        <div className="p-4 border-t border-ynr-navy-800 bg-ynr-navy-950">
+        <div className="shrink-0 p-4 border-t border-ynr-navy-800 bg-ynr-navy-950">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5 overflow-hidden">
               <div className="h-8 w-8 rounded-full bg-ynr-navy-800 border border-ynr-gold-500/50 flex items-center justify-center text-xs font-bold text-ynr-gold-300 shrink-0">
