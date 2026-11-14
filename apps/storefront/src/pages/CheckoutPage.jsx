@@ -20,6 +20,29 @@ import { storefrontService } from '../services/storefront.service';
 import { ResellingSheet } from '../components/checkout/ResellingSheet';
 import { formatPaise, Button, Input, useToast } from '@younora/shared-ui';
 
+const loadRazorpayScript = () => {
+  return new Promise((resolve) => {
+    if (typeof window !== 'undefined' && window.Razorpay) {
+      return resolve(true);
+    }
+    if (typeof document === 'undefined') {
+      return resolve(false);
+    }
+    const existing = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(true));
+      existing.addEventListener('error', () => resolve(false));
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+};
+
 export function CheckoutPage() {
   const navigate = useNavigate();
   const toast = useToast();
@@ -289,11 +312,16 @@ export function CheckoutPage() {
       // If ONLINE: Trigger Razorpay payment gateway
       const paymentInfo = data?.payment || {};
       const rzpOrderId = paymentInfo.razorpayOrderId;
-      const keyId = paymentInfo.keyId || 'rzp_test_placeholder';
+      const keyId =
+        paymentInfo.keyId ||
+        import.meta.env.VITE_RAZORPAY_KEY_ID ||
+        'rzp_test_nRkrV0ODyqs6co';
 
-      // Load Razorpay Checkout handler
-      if (typeof window !== 'undefined' && window.Razorpay) {
-        const rzp = new window.Razorpay({
+      // Ensure Razorpay SDK is loaded
+      const isSdkLoaded = await loadRazorpayScript();
+
+      if (typeof window !== 'undefined' && window.Razorpay && isSdkLoaded) {
+        const options = {
           key: keyId,
           amount: paymentInfo.amount || payableNowPaise,
           currency: 'INR',
@@ -303,6 +331,7 @@ export function CheckoutPage() {
           order_id: rzpOrderId,
           handler: async (response) => {
             try {
+              toast.info('Verifying payment signature with bank gateway...');
               await storefrontService.verifyPayment({
                 orderNo: order.orderNo,
                 razorpayOrderId: response.razorpay_order_id,
@@ -312,19 +341,32 @@ export function CheckoutPage() {
               clearCart();
               toast.success(`Payment verified! Order ${order.orderNo} confirmed.`);
               navigate(`/order-success/${order.orderNo}`);
-            } catch {
-              toast.error('Payment verification failed. Please contact concierge support.');
+            } catch (vErr) {
+              toast.error(vErr?.response?.data?.message || 'Payment verification failed. Please contact concierge support.');
               navigate(`/order-failed?orderNo=${order.orderNo}`);
             }
           },
           prefill: {
             name: formData.name,
             email: formData.email,
-            contact: formData.phone,
+            contact: cleanPhone,
           },
           theme: {
             color: '#001244',
           },
+          modal: {
+            ondismiss: () => {
+              toast.info('Payment was cancelled or closed.');
+              setIsSubmitting(false);
+            },
+          },
+        };
+
+        const rzp = new window.Razorpay(options);
+
+        rzp.on('payment.failed', function (failureRes) {
+          toast.error(failureRes.error?.description || 'Payment declined by bank.');
+          setIsSubmitting(false);
         });
 
         rzp.open();

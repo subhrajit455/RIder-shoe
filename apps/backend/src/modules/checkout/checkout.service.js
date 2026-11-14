@@ -13,6 +13,7 @@ const razorpayService = require('../payments/razorpay.service');
 const invoiceService = require('../orders/invoice.service');
 const jobRunner = require('../../core/jobs');
 const { generateOrderNo } = require('../../core/utils/counters');
+const { env } = require('../../config/env');
 const eventBus = require('../../core/events/eventBus');
 const AppError = require('../../core/errors/appError');
 const logger = require('../../core/logger');
@@ -732,7 +733,7 @@ class CheckoutService {
             razorpayOrderId: rzpOrder.id,
             amount: pricing.payableNow ?? pricing.grandTotal,
             currency: 'INR',
-            keyId: razorpayService.getClient().key_id || 'rzp_test_placeholder',
+            keyId: env.RAZORPAY_KEY_ID || 'rzp_test_nRkrV0ODyqs6co',
           }
         : {
             provider: 'COD',
