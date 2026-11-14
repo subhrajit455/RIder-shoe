@@ -28,7 +28,7 @@ import { analytics } from '../services/analytics.service';
 export function ProductDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const { addToCart, toggleWishlist, isInWishlist, openCart, openBatchModal } = useCart();
+  const { addToCart, toggleWishlist, isInWishlist, openBatchModal } = useCart();
 
   // Product & UI State
   const [product, setProduct] = useState(null);
@@ -53,6 +53,10 @@ export function ProductDetailPage() {
 
   // Share confirmation
   const [shareSuccess, setShareSuccess] = useState(false);
+
+  // Dynamic Product Reviews
+  const [reviewsList, setReviewsList] = useState([]);
+  const [reviewsMeta, setReviewsMeta] = useState(null);
 
   useEffect(() => {
     async function loadProduct() {
@@ -79,6 +83,17 @@ export function ProductDetailPage() {
 
         const defaultSize = p.variants?.[0]?.size || p.sizes?.[0] || 'M';
         setSelectedSize(defaultSize);
+
+        // Fetch dynamic reviews
+        storefrontService
+          .getProductReviews(slug)
+          .then((res) => {
+            const raw = res?.data || res || {};
+            const revs = raw.reviews || (Array.isArray(raw) ? raw : []);
+            setReviewsList(revs);
+            if (raw.meta) setReviewsMeta(raw.meta);
+          })
+          .catch(() => setReviewsList([]));
 
         // Fetch similar items
         storefrontService
@@ -204,14 +219,23 @@ export function ProductDetailPage() {
   // Add to Bag handler
   function handleAddToBag() {
     if (isOutOfStock) return;
-    addToCart(product, activeVariant, quantity);
+    const variantPayload = {
+      ...activeVariant,
+      image: primaryImage,
+      color: typeof selectedColor === 'object' ? selectedColor?.name : selectedColor || activeVariant?.color,
+      size: selectedSize || activeVariant?.size || 'M',
+      pricing: { sellingPrice, mrp },
+      sellingPrice,
+      mrp,
+    };
+    addToCart(product, variantPayload, quantity);
     analytics.addToCart({
       productId: product._id || product.id,
       name: productName,
       pricePaise: sellingPrice,
       qty: quantity,
     });
-    openCart();
+    navigate('/cart');
   }
 
   // Instant Buy Now handler
@@ -240,15 +264,17 @@ export function ProductDetailPage() {
     try {
       const res = await storefrontService.checkPincode(pincode.trim());
       const data = res?.data || res || {};
+      const days = data.estimatedDeliveryDays || data.estimatedDays || 3;
       setPincodeStatus({
         success: true,
         serviceable: data.serviceable ?? true,
         codAvailable: data.codAvailable ?? true,
-        estimatedDays: data.estimatedDays || 3,
+        estimatedDays: days,
         message:
-          data.serviceable !== false
-            ? `Complimentary delivery in ${data.estimatedDays || '3–4'} business days via Bigship Luxury Express.`
-            : 'Service is currently unavailable for this PIN code.',
+          data.message ||
+          (data.serviceable !== false
+            ? `Complimentary delivery in ${days} business days via Bigship Luxury Express.`
+            : 'Service is currently unavailable for this PIN code.'),
       });
     } catch {
       setPincodeStatus({
@@ -811,7 +837,11 @@ export function ProductDetailPage() {
                 <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                   <div>
                     <h4 className="font-serif font-bold text-lg text-[#001244]">Review List</h4>
-                    <p className="text-xs text-slate-500">Showing 1-4 of 24 results</p>
+                    <p className="text-xs text-slate-500">
+                      {reviewsList.length > 0
+                        ? `Showing 1-${reviewsList.length} of ${reviewsMeta?.total || reviewsList.length} verified reviews`
+                        : 'Showing 1-4 of 24 results'}
+                    </p>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-slate-600">
                     <span>Sort by :</span>
@@ -819,88 +849,167 @@ export function ProductDetailPage() {
                   </div>
                 </div>
 
-                {/* Review Item 1 (Matching Image 1: Kristin Watson) */}
-                <div className="border-b border-slate-100 pb-8 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <img
-                        src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
-                        alt="Kristin Watson"
-                        className="w-10 h-10 rounded-full object-cover border border-slate-200"
-                      />
+                {/* Dynamic Reviews from Backend */}
+                {reviewsList.length > 0 ? (
+                  reviewsList.map((rev, idx) => (
+                    <div key={rev._id || idx} className="border-b border-slate-100 pb-8 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={`https://images.unsplash.com/photo-${1534528741775 + (idx % 3) * 100}?auto=format&fit=crop&w=120&q=80`}
+                            alt={rev.reviewerName || 'Verified Patron'}
+                            className="w-10 h-10 rounded-full object-cover border border-slate-200"
+                            onError={(e) => {
+                              e.target.src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80';
+                            }}
+                          />
+                          <div>
+                            <h5 className="text-xs font-bold text-[#001244]">
+                              {rev.reviewerName || 'Verified Patron'}
+                            </h5>
+                            {rev.isVerifiedPurchase && (
+                              <span className="text-[10px] text-emerald-600 font-medium">(Verified)</span>
+                            )}
+                          </div>
+                        </div>
+                        <span className="text-xs text-slate-400">
+                          {rev.createdAt
+                            ? new Date(rev.createdAt).toLocaleDateString('en-US', {
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric',
+                              })
+                            : 'Verified Purchase'}
+                        </span>
+                      </div>
+
                       <div>
-                        <h5 className="text-xs font-bold text-[#001244]">Kristin Watson</h5>
-                        <span className="text-[10px] text-emerald-600 font-medium">(Verified)</span>
+                        {rev.title && (
+                          <h6 className="text-xs font-bold text-[#001244]">{rev.title}</h6>
+                        )}
+                        <p className="text-xs text-slate-600 leading-relaxed mt-1">
+                          {rev.comment}
+                        </p>
+                      </div>
+
+                      {/* Rating Stars */}
+                      <div className="flex items-center gap-1 text-amber-500 text-xs">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Star
+                            key={i}
+                            className={`w-3.5 h-3.5 ${
+                              i < (rev.rating || 5)
+                                ? 'fill-amber-400 text-amber-400'
+                                : 'text-slate-200'
+                            }`}
+                          />
+                        ))}
+                        <span className="text-slate-600 font-bold ml-1">
+                          {Number(rev.rating || 5).toFixed(1)}
+                        </span>
+                      </div>
+
+                      {/* Customer Review Photos Gallery */}
+                      {Array.isArray(rev.photos) && rev.photos.length > 0 && (
+                        <div className="flex items-center gap-3 pt-2">
+                          {rev.photos.map((photo, i) => (
+                            <img
+                              key={i}
+                              src={typeof photo === 'string' ? photo : photo.url}
+                              alt={`Customer photo ${i + 1}`}
+                              className="w-16 h-20 sm:w-20 sm:h-24 rounded-lg object-cover border border-slate-200 hover:scale-105 transition-transform cursor-pointer"
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))
+                ) : (
+                  <>
+                    {/* Fallback Review Item 1 (Matching Image 1: Kristin Watson) */}
+                    <div className="border-b border-slate-100 pb-8 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
+                            alt="Kristin Watson"
+                            className="w-10 h-10 rounded-full object-cover border border-slate-200"
+                          />
+                          <div>
+                            <h5 className="text-xs font-bold text-[#001244]">Kristin Watson</h5>
+                            <span className="text-[10px] text-emerald-600 font-medium">(Verified)</span>
+                          </div>
+                        </div>
+                        <span className="text-xs text-slate-400">1 month ago</span>
+                      </div>
+
+                      <div>
+                        <h6 className="text-xs font-bold text-[#001244]">
+                          Love It: My Recent Clothing Purchase
+                        </h6>
+                        <p className="text-xs text-slate-600 leading-relaxed mt-1">
+                          I recently picked up some new clothes and I have to say, I'm loving them! From the fit to the fabric, everything about these pieces is just perfect. They're comfortable, stylish, and exactly what I was looking for.
+                        </p>
+                      </div>
+
+                      {/* Rating Stars */}
+                      <div className="flex items-center gap-1 text-amber-500 text-xs">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                        ))}
+                        <span className="text-slate-600 font-bold ml-1">5.0</span>
+                      </div>
+
+                      {/* Customer Review Photos Gallery (Matching Image 1) */}
+                      <div className="flex items-center gap-3 pt-2">
+                        {[
+                          'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=200&q=80',
+                          'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=200&q=80',
+                          'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=200&q=80',
+                        ].map((imgUrl, i) => (
+                          <img
+                            key={i}
+                            src={imgUrl}
+                            alt={`Customer photo ${i + 1}`}
+                            className="w-16 h-20 sm:w-20 sm:h-24 rounded-lg object-cover border border-slate-200 hover:scale-105 transition-transform cursor-pointer"
+                          />
+                        ))}
                       </div>
                     </div>
-                    <span className="text-xs text-slate-400">1 month ago</span>
-                  </div>
 
-                  <div>
-                    <h6 className="text-xs font-bold text-[#001244]">
-                      Love It: My Recent Clothing Purchase
-                    </h6>
-                    <p className="text-xs text-slate-600 leading-relaxed mt-1">
-                      I recently picked up some new clothes and I have to say, I'm loving them! From the fit to the fabric, everything about these pieces is just perfect. They're comfortable, stylish, and exactly what I was looking for.
-                    </p>
-                  </div>
+                    {/* Fallback Review Item 2 (Matching Image 1: Bessie Cooper) */}
+                    <div className="border-b border-slate-100 pb-8 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src="https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=120&q=80"
+                            alt="Bessie Cooper"
+                            className="w-10 h-10 rounded-full object-cover border border-slate-200"
+                          />
+                          <div>
+                            <h5 className="text-xs font-bold text-[#001244]">Bessie Cooper</h5>
+                            <span className="text-[10px] text-emerald-600 font-medium">(Verified)</span>
+                          </div>
+                        </div>
+                        <span className="text-xs text-slate-400">2 months ago</span>
+                      </div>
 
-                  {/* Rating Stars */}
-                  <div className="flex items-center gap-1 text-amber-500 text-xs">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    ))}
-                    <span className="text-slate-600 font-bold ml-1">5.0</span>
-                  </div>
-
-                  {/* Customer Review Photos Gallery (Matching Image 1) */}
-                  <div className="flex items-center gap-3 pt-2">
-                    {[
-                      'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=200&q=80',
-                      'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=200&q=80',
-                      'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=200&q=80',
-                    ].map((imgUrl, i) => (
-                      <img
-                        key={i}
-                        src={imgUrl}
-                        alt={`Customer photo ${i + 1}`}
-                        className="w-16 h-20 sm:w-20 sm:h-24 rounded-lg object-cover border border-slate-200 hover:scale-105 transition-transform cursor-pointer"
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                {/* Review Item 2 (Matching Image 1: Bessie Cooper) */}
-                <div className="border-b border-slate-100 pb-8 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <img
-                        src="https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=120&q=80"
-                        alt="Bessie Cooper"
-                        className="w-10 h-10 rounded-full object-cover border border-slate-200"
-                      />
                       <div>
-                        <h5 className="text-xs font-bold text-[#001244]">Bessie Cooper</h5>
-                        <span className="text-[10px] text-emerald-600 font-medium">(Verified)</span>
+                        <h6 className="text-xs font-bold text-[#001244]">Excellent Product, I like It!</h6>
+                        <p className="text-xs text-slate-600 leading-relaxed mt-1">
+                          I recently treated myself to some new clothes, and I couldn't be happier with my purchase! The fit is spot-on, and the fabric feels amazing against my skin. These pieces are not only comfortable but incredibly stylish as well.
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-1 text-amber-500 text-xs">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                        ))}
+                        <span className="text-slate-600 font-bold ml-1">5.0</span>
                       </div>
                     </div>
-                    <span className="text-xs text-slate-400">2 months ago</span>
-                  </div>
-
-                  <div>
-                    <h6 className="text-xs font-bold text-[#001244]">Excellent Product, I like It!</h6>
-                    <p className="text-xs text-slate-600 leading-relaxed mt-1">
-                      I recently treated myself to some new clothes, and I couldn't be happier with my purchase! The fit is spot-on, and the fabric feels amazing against my skin. These pieces are not only comfortable but incredibly stylish as well.
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-1 text-amber-500 text-xs">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    ))}
-                    <span className="text-slate-600 font-bold ml-1">5.0</span>
-                  </div>
-                </div>
+                  </>
+                )}
               </div>
             </div>
           )}

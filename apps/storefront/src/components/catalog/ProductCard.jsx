@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Heart, ShoppingBag } from 'lucide-react';
 import { formatPaise } from '@younora/shared-ui';
 import { useCart } from '../../context/CartContext';
 
 export function ProductCard({ product, badge, onQuickAdd }) {
+  const navigate = useNavigate();
   const { toggleWishlist, isInWishlist, addToCart } = useCart();
   const [isHovered, setIsHovered] = useState(false);
 
@@ -63,7 +64,20 @@ export function ProductCard({ product, badge, onQuickAdd }) {
     if (onQuickAdd) {
       onQuickAdd(product);
     } else {
-      addToCart(product, product.variants?.[0] || null, 1);
+      const firstColor = product.colors?.[0];
+      const colorName = typeof firstColor === 'object' ? firstColor?.name : firstColor || 'Pristine Ivory';
+      const variantPayload = {
+        ...(product.variants?.[0] || {}),
+        sku: product.variants?.[0]?.sku || `${product.sku || 'YNR'}-${product.sizes?.[0] || 'M'}`,
+        size: product.variants?.[0]?.size || product.sizes?.[0] || 'M',
+        color: colorName,
+        image: primaryImage,
+        pricing: { sellingPrice, mrp },
+        sellingPrice,
+        mrp,
+      };
+      addToCart(product, variantPayload, 1);
+      navigate('/cart');
     }
   };
 

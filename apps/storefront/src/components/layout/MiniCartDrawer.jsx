@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { formatPaise, Button } from '@younora/shared-ui';
@@ -183,9 +184,16 @@ export function MiniCartDrawer() {
                 </div>
               </div>
 
-              <div className="pt-2">
+              <div className="pt-2 flex flex-col gap-2">
+                <Link
+                  to="/cart"
+                  onClick={closeCart}
+                  className="w-full text-center py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xs text-xs font-semibold tracking-wider transition-colors"
+                >
+                  View Full Cart
+                </Link>
                 <Button
-                  className="w-full bg-gradient-to-r from-[#E5C05B] via-[#D4AF37] to-[#B27D31] text-[#001244] font-serif font-bold py-3 hover:brightness-105 shadow-md flex items-center justify-center gap-2"
+                  className="w-full bg-[#2A1810] hover:bg-[#1E110B] text-white font-medium py-3 rounded-xs shadow-md flex items-center justify-center gap-2"
                   onClick={() => {
                     closeCart();
                     window.location.href = '/checkout';

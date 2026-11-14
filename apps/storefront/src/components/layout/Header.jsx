@@ -21,7 +21,7 @@ import { MobileNav } from './MobileNav';
 
 export function Header() {
   const navigate = useNavigate();
-  const { openCart, totalCount, wishlist, openBatchModal } = useCart();
+  const { totalCount, wishlist, openBatchModal } = useCart();
   const { customer, isAuthenticated, isReseller } = useCustomerAuth();
 
   const [menu, setMenu] = useState([]);
@@ -110,8 +110,15 @@ export function Header() {
     const timer = setTimeout(async () => {
       try {
         const res = await storefrontService.suggestSearch(searchQuery.trim());
-        const data = res?.suggestions || res?.data || res || [];
-        setSuggestions(Array.isArray(data) ? data : []);
+        const raw = res?.data || res || {};
+        const list = Array.isArray(raw?.products)
+          ? raw.products
+          : Array.isArray(raw?.suggestions)
+          ? raw.suggestions
+          : Array.isArray(raw)
+          ? raw
+          : [];
+        setSuggestions(list);
       } catch {
         setSuggestions([]);
       }
@@ -322,14 +329,27 @@ export function Header() {
                           const query = typeof item === 'string' ? item : item.title || item.name;
                           setSearchQuery(query);
                           setIsSearchOpen(false);
-                          navigate(`/products?search=${encodeURIComponent(query)}`);
+                          if (item.slug) {
+                            navigate(`/products/${item.slug}`);
+                          } else {
+                            navigate(`/products?search=${encodeURIComponent(query)}`);
+                          }
                         }}
-                        className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-[#FAF7F2] hover:text-[#001244] flex items-center justify-between transition-colors"
+                        className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-[#FAF7F2] hover:text-[#001244] flex items-center justify-between transition-colors gap-2"
                       >
-                        <span className="font-serif truncate">
-                          {typeof item === 'string' ? item : item.title || item.name}
-                        </span>
-                        <ArrowRight className="w-3 h-3 text-slate-300" />
+                        <div className="flex items-center gap-2.5 truncate">
+                          {item.image && (
+                            <img
+                              src={item.image}
+                              alt=""
+                              className="w-7 h-7 rounded-md object-cover shrink-0"
+                            />
+                          )}
+                          <span className="truncate">
+                            {typeof item === 'string' ? item : item.title || item.name}
+                          </span>
+                        </div>
+                        <ArrowRight className="w-3 h-3 text-slate-300 shrink-0" />
                       </button>
                     ))}
                   </div>
@@ -397,9 +417,8 @@ export function Header() {
             </Link>
 
             {/* Cart Button */}
-            <button
-              type="button"
-              onClick={openCart}
+            <Link
+              to="/cart"
               className="p-2 text-slate-600 hover:text-[#001244] hover:bg-[#FAF7F2] rounded-full transition-colors relative"
               aria-label="Bag"
               title="Shopping Bag"
@@ -410,7 +429,7 @@ export function Header() {
                   {totalCount}
                 </span>
               )}
-            </button>
+            </Link>
           </div>
         </div>
       </header>

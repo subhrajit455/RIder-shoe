@@ -616,7 +616,7 @@ function generatePackingSlipPdf(order, _storeSettings = {}) {
       doc.fontSize(7.5).font('Helvetica').fillColor('#475569');
       if (isCod) {
         const codAmt = order.pricing?.codCollectAmount || order.pricing?.grandTotal || order.totalAmount || 0;
-        doc.text(`Amount to Collect from Buyer: ${formatPaise(codAmt)}`, rightCardX + 8, cardY + 32);
+        doc.text(`COD TO COLLECT: ${formatPaise(codAmt)}`, rightCardX + 8, cardY + 32);
       } else {
         doc.text('Payment verified via Razorpay Secured Checkout.', rightCardX + 8, cardY + 32);
       }

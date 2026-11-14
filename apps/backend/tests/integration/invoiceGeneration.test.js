@@ -278,7 +278,7 @@ describe('Slice 5: PDF Invoice Generation & Reseller Privacy Leak Tests', () => 
       expect(pdfText).toContain(resellerOrder.orderNo);
       // Warehouse packing slip must have the batch number to pick from
       expect(pdfText).toContain('YNR-2611-WMN-LEAKTEST');
-      expect(pdfText).toContain('Quality Checked By');
+      expect(pdfText).toContain('Quality Inspected By');
     });
   });
 });

@@ -32,6 +32,7 @@ vi.mock('../services/storefront.service', () => ({
     suggestSearch: vi.fn(),
     lookupBatch: vi.fn(),
     getSettings: vi.fn(),
+    getProductReviews: vi.fn().mockResolvedValue({ data: { reviews: [], meta: {} } }),
   },
 }));
 

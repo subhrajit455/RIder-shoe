@@ -1,32 +1,63 @@
 const { z } = require('zod');
 const { PAYMENT_METHOD } = require('@younora/shared-constants');
 
+const phoneValidation = z
+  .string()
+  .trim()
+  .transform((val) => {
+    let clean = val.replace(/\D/g, '');
+    if (clean.length === 12 && clean.startsWith('91')) clean = clean.slice(2);
+    if (clean.length === 11 && clean.startsWith('0')) clean = clean.slice(1);
+    return clean;
+  })
+  .refine((val) => /^[6-9]\d{9}$/.test(val), {
+    message: 'Please enter a valid 10-digit Indian phone number',
+  });
+
+const pincodeValidation = z
+  .string()
+  .trim()
+  .transform((val) => val.replace(/\D/g, ''))
+  .refine((val) => /^[1-9][0-9]{5}$/.test(val), {
+    message: 'Please enter a valid 6-digit Indian PIN code',
+  });
+
 const addressSchema = z.object({
   name: z.string().min(1, 'Name is required').trim(),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^[6-9]\d{9}$/, 'Please enter a valid 10-digit Indian phone number'),
+  phone: phoneValidation,
   line1: z.string().min(1, 'Address line 1 is required').trim(),
   line2: z.string().trim().optional().default(''),
   landmark: z.string().trim().optional().default(''),
   city: z.string().min(1, 'City is required').trim(),
   state: z.string().min(1, 'State is required').trim(),
   stateCode: z.string().length(2, 'State code must be 2 digits (e.g. 07)').trim().default('07'),
-  pincode: z
-    .string()
-    .trim()
-    .regex(/^[1-9][0-9]{5}$/, 'Please enter a valid 6-digit Indian PIN code'),
+  pincode: pincodeValidation,
   country: z.string().default('IN'),
+});
+
+const previewAddressSchema = z.object({
+  name: z.string().trim().optional(),
+  phone: z.string().trim().optional(),
+  line1: z.string().trim().optional(),
+  line2: z.string().trim().optional(),
+  landmark: z.string().trim().optional(),
+  city: z.string().trim().optional(),
+  state: z.string().trim().optional(),
+  stateCode: z.string().trim().optional().default('07'),
+  pincode: z.string().trim().optional(),
+  country: z.string().trim().optional().default('IN'),
 });
 
 const guestInfoSchema = z.object({
   name: z.string().min(1, 'Guest name is required').trim(),
   email: z.string().email('Please enter a valid email address').trim().toLowerCase(),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^[6-9]\d{9}$/, 'Please enter a valid 10-digit Indian phone number'),
+  phone: phoneValidation,
+});
+
+const previewGuestSchema = z.object({
+  name: z.string().trim().optional(),
+  email: z.string().trim().optional(),
+  phone: z.string().trim().optional(),
 });
 
 const checkoutItemSchema = z.object({
@@ -41,14 +72,14 @@ const checkoutResellerSchema = z.object({
 
 const checkoutPreviewSchema = z.object({
   items: z.array(checkoutItemSchema).optional(),
-  shippingAddress: addressSchema.optional(),
-  billingAddress: addressSchema.optional(),
+  shippingAddress: previewAddressSchema.optional(),
+  billingAddress: previewAddressSchema.optional(),
   couponCode: z.string().trim().optional().nullable(),
   shareToken: z.string().trim().optional().nullable(),
   reseller: checkoutResellerSchema.optional(),
   paymentMethod: z.nativeEnum(PAYMENT_METHOD).default(PAYMENT_METHOD.ONLINE),
   guestToken: z.string().trim().optional().nullable(),
-  guest: guestInfoSchema.optional(),
+  guest: previewGuestSchema.optional(),
 });
 
 const checkoutPlaceSchema = z.object({
@@ -69,7 +100,9 @@ const checkoutPlaceSchema = z.object({
 
 module.exports = {
   addressSchema,
+  previewAddressSchema,
   guestInfoSchema,
+  previewGuestSchema,
   checkoutPreviewSchema,
   checkoutPlaceSchema,
 };

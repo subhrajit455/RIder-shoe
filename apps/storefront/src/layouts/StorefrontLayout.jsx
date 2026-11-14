@@ -2,7 +2,6 @@ import React from 'react';
 import { Outlet } from 'react-router-dom';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
-import { MiniCartDrawer } from '../components/layout/MiniCartDrawer';
 import { BatchLookupModal } from '../components/batch/BatchLookupModal';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
 
@@ -29,9 +28,6 @@ export function StorefrontLayout() {
 
       {/* Global Brand Footer */}
       <Footer />
-
-      {/* Slide-over MiniCart Drawer */}
-      <MiniCartDrawer />
 
       {/* Global Batch Lineage Verification Modal */}
       <BatchLookupModal />

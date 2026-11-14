@@ -1,6 +1,8 @@
+const mongoose = require('mongoose');
 const Order = require('../orders/models/order.model');
 const Payment = require('../payments/models/payment.model');
 const Cart = require('../cart/models/cart.model');
+const Product = require('../catalog/models/product.model');
 const Variant = require('../catalog/models/variant.model');
 const ResellerShare = require('../pricing/models/resellerShare.model');
 const Settings = require('../settings/models/settings.model');
@@ -25,6 +27,67 @@ const {
 } = require('@younora/shared-constants');
 
 class CheckoutService {
+  /**
+   * Robust variant resolver: resolves by ObjectId, SKU, ProductId, or product slug
+   */
+  async resolveVariant(variantIdentifier) {
+    if (!variantIdentifier) return null;
+    const strId = String(variantIdentifier).trim();
+    const isObjectId = mongoose.Types.ObjectId.isValid(strId);
+
+    // 1. Direct lookup by _id or sku
+    let variant = await Variant.findOne({
+      $or: [
+        ...(isObjectId ? [{ _id: strId }] : []),
+        { sku: strId },
+      ],
+      isActive: true,
+    })
+      .populate('product')
+      .lean();
+
+    if (variant) return variant;
+
+    // 2. Lookup by product _id
+    if (isObjectId) {
+      variant = await Variant.findOne({ product: strId, isActive: true })
+        .populate('product')
+        .lean();
+      if (variant) return variant;
+    }
+
+    // 3. Lookup by product slug
+    const matchedProd = await Product.findOne({
+      $or: [
+        { slug: strId.toLowerCase() },
+        { name: new RegExp(`^${strId}$`, 'i') },
+      ],
+      status: 'ACTIVE',
+      isDeleted: false,
+    }).lean();
+
+    if (matchedProd) {
+      variant = await Variant.findOne({ product: matchedProd._id, isActive: true })
+        .populate('product')
+        .lean();
+      if (variant) return variant;
+    }
+
+    // 4. Fallback: partial SKU match
+    const cleanAlpha = strId.replace(/[^a-zA-Z0-9_-]/g, '');
+    if (cleanAlpha.length >= 3) {
+      variant = await Variant.findOne({
+        sku: new RegExp(cleanAlpha, 'i'),
+        isActive: true,
+      })
+        .populate('product')
+        .lean();
+      if (variant) return variant;
+    }
+
+    return null;
+  }
+
   /**
    * Previews checkout calculations and validates stock without committing any reservations.
    */
@@ -53,20 +116,35 @@ class CheckoutService {
       if (!couponCode && cart.couponCode) couponCode = cart.couponCode;
     }
 
-    const variantIds = lineItems.map((i) => i.variantId);
-    const variants = await Variant.find({ _id: { $in: variantIds } })
+    const variantIds = lineItems.map((i) => i.variantId).filter(Boolean);
+    const objectIds = variantIds.filter((id) => mongoose.Types.ObjectId.isValid(String(id)));
+    const skuList = variantIds.map((id) => String(id));
+
+    const variants = await Variant.find({
+      $or: [
+        ...(objectIds.length ? [{ _id: { $in: objectIds } }] : []),
+        { sku: { $in: skuList } },
+      ],
+      isActive: true,
+    })
       .populate('product')
       .lean();
 
     const variantMap = new Map();
-    variants.forEach((v) => variantMap.set(v._id.toString(), v));
+    variants.forEach((v) => {
+      variantMap.set(v._id.toString(), v);
+      if (v.sku) variantMap.set(v.sku, v);
+    });
 
     const pricingEngineItems = [];
     const populatedItems = [];
     const warnings = [];
 
     for (const item of lineItems) {
-      const variant = variantMap.get(item.variantId.toString());
+      let variant = variantMap.get(item.variantId.toString());
+      if (!variant) {
+        variant = await this.resolveVariant(item.variantId);
+      }
       if (!variant) {
         throw AppError.badRequest(`Variant ${item.variantId} not found`);
       }
@@ -264,17 +342,32 @@ class CheckoutService {
     }
 
     // 4. Load all variants and products
-    const variantIds = lineItems.map((i) => i.variantId);
-    const variants = await Variant.find({ _id: { $in: variantIds } })
+    const variantIds = lineItems.map((i) => i.variantId).filter(Boolean);
+    const objectIds = variantIds.filter((id) => mongoose.Types.ObjectId.isValid(String(id)));
+    const skuList = variantIds.map((id) => String(id));
+
+    const variants = await Variant.find({
+      $or: [
+        ...(objectIds.length ? [{ _id: { $in: objectIds } }] : []),
+        { sku: { $in: skuList } },
+      ],
+      isActive: true,
+    })
       .populate('product')
       .lean();
 
     const variantMap = new Map();
-    variants.forEach((v) => variantMap.set(v._id.toString(), v));
+    variants.forEach((v) => {
+      variantMap.set(v._id.toString(), v);
+      if (v.sku) variantMap.set(v.sku, v);
+    });
 
     const pricingEngineItems = [];
     for (const item of lineItems) {
-      const variant = variantMap.get(item.variantId.toString());
+      let variant = variantMap.get(item.variantId.toString());
+      if (!variant) {
+        variant = await this.resolveVariant(item.variantId);
+      }
       if (!variant) throw AppError.badRequest(`Variant ${item.variantId} not found`);
       const product = variant.product;
       if (!product || product.isDeleted || product.status !== PRODUCT_STATUS.ACTIVE) {

@@ -5,7 +5,6 @@ const { TOKEN_AUDIENCE } = require('@younora/shared-constants');
 
 const wishlistRouter = express.Router();
 
-// Wishlist requires authenticated Customer token
 wishlistRouter.use(authenticate(TOKEN_AUDIENCE.CUSTOMER));
 
 wishlistRouter.get('/', (req, res, next) => wishlistController.getWishlist(req, res, next));

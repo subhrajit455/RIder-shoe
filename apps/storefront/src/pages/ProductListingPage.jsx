@@ -7,11 +7,11 @@ import { Button, Skeleton } from '@younora/shared-ui';
 import { Seo } from '../components/common/Seo';
 
 const SORT_OPTIONS = [
-  { value: 'featured', label: 'Featured Atelier' },
   { value: 'newest', label: 'New Arrivals' },
+  { value: 'popular', label: 'Popular & Best Sellers' },
   { value: 'price_asc', label: 'Price: Low to High' },
   { value: 'price_desc', label: 'Price: High to Low' },
-  { value: 'discount', label: 'Highest Discount' },
+  { value: 'rating', label: 'Top Rated' },
 ];
 
 const STANDARD_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', 'FREE_SIZE'];
@@ -38,14 +38,15 @@ export function ProductListingPage() {
 
   // Current applied filters from searchParams
   const currentCategory = categorySlug || searchParams.get('category') || '';
+  const currentAudience = searchParams.get('audience') || '';
   const currentSubcategory = searchParams.get('subcategory') || '';
   const currentColor = searchParams.get('color') || '';
   const currentSize = searchParams.get('size') || '';
   const currentMinPrice = searchParams.get('minPrice') || '';
   const currentMaxPrice = searchParams.get('maxPrice') || '';
   const currentInStock = searchParams.get('inStock') === 'true';
-  const currentSort = searchParams.get('sort') || 'featured';
-  const currentQuery = searchParams.get('q') || '';
+  const currentSort = searchParams.get('sort') || 'newest';
+  const currentQuery = searchParams.get('q') || searchParams.get('search') || '';
   const currentPage = Number(searchParams.get('page')) || 1;
 
   // Local draft inputs for price
@@ -56,7 +57,10 @@ export function ProductListingPage() {
   useEffect(() => {
     async function fetchFilters() {
       try {
-        const res = await storefrontService.getFilters({ category: currentCategory });
+        const filterParams = {};
+        if (currentCategory) filterParams.category = currentCategory;
+        if (currentAudience) filterParams.audience = currentAudience;
+        const res = await storefrontService.getFilters(filterParams);
         const data = res?.data || res || {};
         if (data) {
           setFilterMeta((prev) => ({
@@ -72,7 +76,7 @@ export function ProductListingPage() {
       }
     }
     fetchFilters();
-  }, [currentCategory]);
+  }, [currentCategory, currentAudience]);
 
   // Load products based on query params
   useEffect(() => {
@@ -86,12 +90,13 @@ export function ProductListingPage() {
         };
 
         if (currentCategory) params.category = currentCategory;
+        if (currentAudience) params.audience = currentAudience;
         if (currentSubcategory) params.subcategory = currentSubcategory;
         if (currentColor) params.color = currentColor;
         if (currentSize) params.size = currentSize;
         if (currentMinPrice) params.minPrice = currentMinPrice;
         if (currentMaxPrice) params.maxPrice = currentMaxPrice;
-        if (currentInStock) params.inStock = true;
+        if (currentInStock) params.inStockOnly = true;
         if (currentQuery) params.search = currentQuery;
 
         const res = await storefrontService.listProducts(params);
@@ -115,6 +120,7 @@ export function ProductListingPage() {
     currentPage,
     currentSort,
     currentCategory,
+    currentAudience,
     currentSubcategory,
     currentColor,
     currentSize,

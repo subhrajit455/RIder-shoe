@@ -172,6 +172,29 @@ class StoreProductService {
       Product.countDocuments(filter),
     ]);
 
+    if (products.length > 0) {
+      const pIds = products.map((p) => p._id);
+      const variants = await Variant.find({
+        product: { $in: pIds },
+        isActive: true,
+      })
+        .select('_id product sku color size mrp sellingPrice stock')
+        .lean();
+
+      const variantsByProd = new Map();
+      for (const v of variants) {
+        const idStr = v.product.toString();
+        if (!variantsByProd.has(idStr)) {
+          variantsByProd.set(idStr, []);
+        }
+        variantsByProd.get(idStr).push(v);
+      }
+
+      for (const p of products) {
+        p.variants = variantsByProd.get(p._id.toString()) || [];
+      }
+    }
+
     return {
       data: products,
       meta: {

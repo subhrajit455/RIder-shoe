@@ -20,7 +20,7 @@ class WishlistService {
         .populate({
           path: 'product',
           select:
-            '_id name slug brand fabric colors priceRange rating totalStock status isDeleted',
+            '_id name slug brand fabric colors media priceRange rating totalStock status isDeleted',
           match: { isDeleted: false, status: 'ACTIVE' },
         })
         .lean(),

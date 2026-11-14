@@ -3,6 +3,7 @@ const CmsPage = require('./models/cmsPage.model');
 const Enquiry = require('./models/enquiry.model');
 const HomeSection = require('./models/homeSection.model');
 const Product = require('../catalog/models/product.model');
+const Variant = require('../catalog/models/variant.model');
 const Category = require('../catalog/models/category.model');
 const AuditService = require('../audit/audit.service');
 const AppError = require('../../core/errors/appError');
@@ -40,17 +41,23 @@ class CmsService {
       await Promise.all([
         this.getActiveBanners('HERO_MAIN'),
         Product.find({ status: 'ACTIVE', isDeleted: false, isFeatured: true })
-          .select('_id name slug brand colors pricing priceRange rating isFeatured isNewArrival isBestSeller')
+          .select('_id name slug brand colors pricing priceRange rating isFeatured isNewArrival isBestSeller category audience')
+          .populate('category', 'name slug')
+          .populate('audience', 'name slug')
           .sort({ createdAt: -1 })
           .limit(12)
           .lean(),
         Product.find({ status: 'ACTIVE', isDeleted: false, isNewArrival: true })
-          .select('_id name slug brand colors pricing priceRange rating isFeatured isNewArrival isBestSeller')
+          .select('_id name slug brand colors pricing priceRange rating isFeatured isNewArrival isBestSeller category audience')
+          .populate('category', 'name slug')
+          .populate('audience', 'name slug')
           .sort({ createdAt: -1 })
           .limit(12)
           .lean(),
         Product.find({ status: 'ACTIVE', isDeleted: false, isBestSeller: true })
-          .select('_id name slug brand colors pricing priceRange rating isFeatured isNewArrival isBestSeller')
+          .select('_id name slug brand colors pricing priceRange rating isFeatured isNewArrival isBestSeller category audience')
+          .populate('category', 'name slug')
+          .populate('audience', 'name slug')
           .sort({ createdAt: -1 })
           .limit(12)
           .lean(),
@@ -71,6 +78,30 @@ class CmsService {
           .sort({ sortOrder: 1 })
           .lean(),
       ]);
+
+    const allProducts = [...featured, ...newArrivals, ...bestSellers];
+    if (allProducts.length > 0) {
+      const productIds = allProducts.map((p) => p._id);
+      const variants = await Variant.find({
+        product: { $in: productIds },
+        isActive: true,
+      })
+        .select('_id product sku color size mrp sellingPrice stock')
+        .lean();
+
+      const variantsByProd = new Map();
+      for (const v of variants) {
+        const pId = v.product.toString();
+        if (!variantsByProd.has(pId)) {
+          variantsByProd.set(pId, []);
+        }
+        variantsByProd.get(pId).push(v);
+      }
+
+      for (const p of allProducts) {
+        p.variants = variantsByProd.get(p._id.toString()) || [];
+      }
+    }
 
     return {
       banners,

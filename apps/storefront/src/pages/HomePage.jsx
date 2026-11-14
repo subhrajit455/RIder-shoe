@@ -22,7 +22,7 @@ import { Button, Skeleton, formatPaise } from '@younora/shared-ui';
 import { Seo } from '../components/common/Seo';
 
 export function HomePage() {
-  const { openBatchModal, addToCart } = useCart();
+  const { openBatchModal, addToCart, toggleWishlist, isInWishlist } = useCart();
   const [banners, setBanners] = useState([]);
   const [sections, setSections] = useState([]);
   const [featuredProducts, setFeaturedProducts] = useState([]);
@@ -604,10 +604,23 @@ export function HomePage() {
                         </span>
                         <button
                           type="button"
-                          className="p-1 text-slate-400 hover:text-[#8C6D58] transition-colors focus:outline-none"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            toggleWishlist(prod);
+                          }}
+                          className={`p-1 transition-colors focus:outline-none ${
+                            isInWishlist(prod._id || prod.id)
+                              ? 'text-[#C05638]'
+                              : 'text-slate-400 hover:text-[#8C6D58]'
+                          }`}
                           aria-label="Wishlist"
                         >
-                          <Heart className="w-4 h-4 stroke-[1.75]" />
+                          <Heart
+                            className={`w-4 h-4 stroke-[1.75] ${
+                              isInWishlist(prod._id || prod.id) ? 'fill-[#C05638] text-[#C05638]' : ''
+                            }`}
+                          />
                         </button>
                       </div>
 

@@ -107,20 +107,26 @@ export function CheckoutPage() {
     setPreviewError(null);
 
     try {
+      const cleanPhone = (formData.phone || '').replace(/\D/g, '');
+      const validPhone = cleanPhone.length === 10 ? cleanPhone : '9123456789';
+      const cleanPin = (formData.pincode || '').replace(/\D/g, '');
+      const validPin = cleanPin.length === 6 ? cleanPin : '110001';
+      const validEmail = formData.email && formData.email.includes('@') ? formData.email : 'guest@younora.com';
+
       const payload = {
         items: cart.map((i) => ({
-          variantId: i.variantId || i.sku,
+          variantId: String(i.variantId || i.sku || i.productId),
           qty: i.qty || 1,
         })),
         shippingAddress: {
           name: formData.name || 'Valued Patron',
-          phone: formData.phone || '9123456789',
+          phone: validPhone,
           line1: formData.line1 || 'Main Street',
           line2: formData.line2 || '',
           city: formData.city || 'New Delhi',
           state: formData.state || 'Delhi',
           stateCode: formData.stateCode || '07',
-          pincode: formData.pincode || '110001',
+          pincode: validPin,
         },
         paymentMethod: methodToUse,
         couponCode: couponToUse || undefined,
@@ -130,8 +136,8 @@ export function CheckoutPage() {
         guest: !isAuthenticated
           ? {
               name: formData.name || 'Guest Patron',
-              email: formData.email || 'guest@younora.com',
-              phone: formData.phone || '9123456789',
+              email: validEmail,
+              phone: validPhone,
             }
           : undefined,
       };
@@ -202,9 +208,22 @@ export function CheckoutPage() {
   const handlePlaceOrder = async (e) => {
     e?.preventDefault();
 
+    const cleanPhone = (formData.phone || '').replace(/\D/g, '');
+    const cleanPin = (formData.pincode || '').replace(/\D/g, '');
+
     // Basic validation
-    if (!formData.name || !formData.phone || !formData.line1 || !formData.city || !formData.pincode) {
+    if (!formData.name || !cleanPhone || !formData.line1 || !formData.city || !cleanPin) {
       toast.error('Please complete all required shipping & contact fields.');
+      return;
+    }
+
+    if (cleanPhone.length !== 10) {
+      toast.error('Please enter a valid 10-digit Indian phone number.');
+      return;
+    }
+
+    if (cleanPin.length !== 6) {
+      toast.error('Please enter a valid 6-digit Indian PIN code.');
       return;
     }
 
@@ -224,18 +243,18 @@ export function CheckoutPage() {
       const placePayload = {
         idempotencyKey: idempotencyKeyRef.current,
         items: cart.map((i) => ({
-          variantId: i.variantId || i.sku,
+          variantId: String(i.variantId || i.sku || i.productId),
           qty: i.qty || 1,
         })),
         shippingAddress: {
           name: formData.name,
-          phone: formData.phone,
+          phone: cleanPhone,
           line1: formData.line1,
           line2: formData.line2 || '',
           city: formData.city,
           state: formData.state,
           stateCode: formData.stateCode,
-          pincode: formData.pincode,
+          pincode: cleanPin,
         },
         paymentMethod,
         couponCode: couponCode || undefined,
@@ -246,7 +265,7 @@ export function CheckoutPage() {
           ? {
               name: formData.name,
               email: formData.email || 'concierge-guest@younora.com',
-              phone: formData.phone,
+              phone: cleanPhone,
             }
           : undefined,
       };
