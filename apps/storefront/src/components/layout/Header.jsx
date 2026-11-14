@@ -192,8 +192,20 @@ export function Header() {
             </Link>
           </div>
 
-          {/* Center: Desktop Mega Menu Nav */}
-          <nav className="hidden lg:flex items-center gap-8 h-full">
+          {/* Center: Desktop Mega Menu Nav (Matching Luxora Modern Clean Sans-Serif) */}
+          <nav className="hidden lg:flex items-center gap-7 h-full">
+            <Link
+              to="/"
+              className="text-sm font-medium text-slate-800 hover:text-[#B33924] py-2 transition-colors"
+            >
+              Home
+            </Link>
+            <Link
+              to="/products"
+              className="text-sm font-medium text-slate-800 hover:text-[#B33924] py-2 transition-colors"
+            >
+              Shop
+            </Link>
             {menu.map((audience, idx) => (
               <div
                 key={audience._id || idx}
@@ -203,10 +215,10 @@ export function Header() {
               >
                 <Link
                   to={`/products?audience=${audience.slug || audience._id}`}
-                  className="font-serif text-xs uppercase tracking-widest font-bold text-[#001244] hover:text-[#9A6700] py-2 flex items-center gap-1 transition-colors"
+                  className="text-sm font-medium text-slate-800 hover:text-[#B33924] py-2 flex items-center gap-1 transition-colors"
                 >
                   <span>{audience.name}</span>
-                  <ChevronDown className="w-3 h-3 text-slate-400 group-hover:text-[#9A6700]" />
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#B33924]" />
                 </Link>
 
                 {/* Mega Menu Dropdown */}

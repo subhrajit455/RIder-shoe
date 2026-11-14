@@ -40,19 +40,19 @@ class CmsService {
       await Promise.all([
         this.getActiveBanners('HERO_MAIN'),
         Product.find({ status: 'ACTIVE', isDeleted: false, isFeatured: true })
-          .select('_id name slug brand colors priceRange rating isFeatured isNewArrival isBestSeller')
+          .select('_id name slug brand colors pricing priceRange rating isFeatured isNewArrival isBestSeller')
           .sort({ createdAt: -1 })
-          .limit(8)
+          .limit(12)
           .lean(),
         Product.find({ status: 'ACTIVE', isDeleted: false, isNewArrival: true })
-          .select('_id name slug brand colors priceRange rating isFeatured isNewArrival isBestSeller')
+          .select('_id name slug brand colors pricing priceRange rating isFeatured isNewArrival isBestSeller')
           .sort({ createdAt: -1 })
-          .limit(8)
+          .limit(12)
           .lean(),
         Product.find({ status: 'ACTIVE', isDeleted: false, isBestSeller: true })
-          .select('_id name slug brand colors priceRange rating isFeatured isNewArrival isBestSeller')
+          .select('_id name slug brand colors pricing priceRange rating isFeatured isNewArrival isBestSeller')
           .sort({ createdAt: -1 })
-          .limit(8)
+          .limit(12)
           .lean(),
         Category.find({ isActive: true, isDeleted: false })
           .select('_id name slug image sortOrder audience')
