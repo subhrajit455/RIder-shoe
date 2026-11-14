@@ -1,0 +1,354 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  Search,
+  ShoppingBag,
+  Heart,
+  ShieldCheck,
+  Menu,
+  ChevronDown,
+  ArrowRight,
+  Sparkles,
+  Phone,
+} from 'lucide-react';
+import { useCart } from '../../context/CartContext';
+import { storefrontService } from '../../services/storefront.service';
+import { MobileNav } from './MobileNav';
+
+export function Header() {
+  const navigate = useNavigate();
+  const { openCart, totalCount, wishlist, openBatchModal } = useCart();
+
+  const [menu, setMenu] = useState([]);
+  const [activeMegaMenu, setActiveMegaMenu] = useState(null);
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+
+  // Search State
+  const [searchQuery, setSearchQuery] = useState('');
+  const [suggestions, setSuggestions] = useState([]);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const searchRef = useRef(null);
+
+  // Fetch Store Menu
+  useEffect(() => {
+    async function loadMenu() {
+      try {
+        const res = await storefrontService.getStoreMenu();
+        const data = Array.isArray(res) ? res : res?.data || [];
+        setMenu(data);
+      } catch {
+        // Fallback static taxonomy
+        setMenu([
+          {
+            _id: 'wmn',
+            name: 'Women',
+            slug: 'women',
+            categories: [
+              { _id: 'anarkali', name: 'Anarkali Suits', slug: 'anarkali-suits' },
+              { _id: 'lehenga', name: 'Bridal Lehengas', slug: 'bridal-lehengas' },
+              { _id: 'sarees', name: 'Banarasi Sarees', slug: 'banarasi-sarees' },
+            ],
+          },
+          {
+            _id: 'men',
+            name: 'Men',
+            slug: 'men',
+            categories: [
+              { _id: 'sherwani', name: 'Royal Sherwanis', slug: 'royal-sherwanis' },
+              { _id: 'kurta', name: 'Silk Kurta Sets', slug: 'silk-kurta-sets' },
+            ],
+          },
+          {
+            _id: 'bridal',
+            name: 'Bridal Couture',
+            slug: 'bridal-couture',
+            categories: [
+              { _id: 'trousseau', name: 'Wedding Trousseau', slug: 'wedding-trousseau' },
+              { _id: 'dupatta', name: 'Artisanal Dupattas', slug: 'artisanal-dupattas' },
+            ],
+          },
+        ]);
+      }
+    }
+    loadMenu();
+  }, []);
+
+  // Autocomplete debounce
+  useEffect(() => {
+    if (!searchQuery.trim() || searchQuery.trim().length < 2) {
+      setSuggestions([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await storefrontService.suggestSearch(searchQuery.trim());
+        const data = res?.suggestions || res?.data || res || [];
+        setSuggestions(Array.isArray(data) ? data : []);
+      } catch {
+        setSuggestions([]);
+      }
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Click outside search
+  useEffect(() => {
+    function handleClickOutside(e) {
+      if (searchRef.current && !searchRef.current.contains(e.target)) {
+        setIsSearchOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      setIsSearchOpen(false);
+      navigate(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
+    }
+  };
+
+  return (
+    <>
+      <header className="sticky top-0 z-40 bg-white border-b border-[#E2E6EE] shadow-xs">
+        {/* Top Luxury Announcement Bar */}
+        <div className="bg-[#001244] text-[#FAF7F2] text-[11px] py-1.5 px-4 font-mono tracking-wider flex items-center justify-between border-b border-[#D4AF37]/30">
+          <div className="hidden sm:flex items-center gap-2">
+            <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+            <span>Complimentary Insured Pan-India Dispatch on Orders Above ₹5,000</span>
+          </div>
+          <div className="mx-auto sm:mx-0 flex items-center gap-4 text-[10px]">
+            <span className="text-[#FFE7A8]">100% Certified Handloom Silks</span>
+            <span className="hidden md:inline-block text-slate-400">&bull;</span>
+            <span className="hidden md:flex items-center gap-1 text-slate-300">
+              <Phone className="w-3 h-3 text-[#D4AF37]" />
+              Concierge: +91 91234 56789
+            </span>
+          </div>
+        </div>
+
+        {/* Main Header Bar */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+          {/* Left: Mobile Nav Toggle & Desktop Mega Nav Links */}
+          <div className="flex items-center gap-6">
+            <button
+              type="button"
+              onClick={() => setIsMobileNavOpen(true)}
+              className="lg:hidden p-2 text-[#001244] hover:text-[#9A6700] focus:outline-none"
+              aria-label="Open mobile navigation"
+            >
+              <Menu className="w-6 h-6" />
+            </button>
+
+            {/* Brand Logo */}
+            <Link to="/" className="flex items-center gap-3 shrink-0">
+              <img
+                src="/logo.png"
+                alt="Younora"
+                className="h-11 w-11 object-contain rounded-full shadow-sm ring-1 ring-[#D4AF37]/60"
+                onError={(e) => {
+                  e.target.style.display = 'none';
+                }}
+              />
+              <div>
+                <span className="font-serif font-bold text-xl tracking-[0.25em] text-[#001244] block leading-none">
+                  YOUNORA
+                </span>
+                <span className="text-[9px] uppercase tracking-[0.25em] text-[#9A6700] font-semibold block mt-1">
+                  Haute Couture
+                </span>
+              </div>
+            </Link>
+          </div>
+
+          {/* Center: Desktop Mega Menu Nav */}
+          <nav className="hidden lg:flex items-center gap-8 h-full">
+            {menu.map((audience, idx) => (
+              <div
+                key={audience._id || idx}
+                className="h-full flex items-center"
+                onMouseEnter={() => setActiveMegaMenu(audience)}
+                onMouseLeave={() => setActiveMegaMenu(null)}
+              >
+                <Link
+                  to={`/products?audience=${audience.slug || audience._id}`}
+                  className="font-serif text-xs uppercase tracking-widest font-bold text-[#001244] hover:text-[#9A6700] py-2 flex items-center gap-1 transition-colors"
+                >
+                  <span>{audience.name}</span>
+                  <ChevronDown className="w-3 h-3 text-slate-400 group-hover:text-[#9A6700]" />
+                </Link>
+
+                {/* Mega Menu Dropdown */}
+                {activeMegaMenu && activeMegaMenu._id === audience._id && (
+                  <div className="absolute top-full left-0 w-full bg-white border-b border-[#E2E6EE] shadow-2xl py-8 px-12 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                    <div className="max-w-7xl mx-auto grid grid-cols-4 gap-8">
+                      {/* Category Columns */}
+                      <div className="col-span-3 grid grid-cols-3 gap-6">
+                        {(audience.categories || []).map((cat) => (
+                          <div key={cat._id || cat.slug} className="space-y-2">
+                            <Link
+                              to={`/products?category=${cat.slug || cat._id}`}
+                              className="font-serif font-bold text-sm text-[#001244] hover:text-[#9A6700] block border-b border-slate-100 pb-1"
+                            >
+                              {cat.name}
+                            </Link>
+                            {Array.isArray(cat.subcategories) && (
+                              <ul className="space-y-1 text-xs text-slate-600">
+                                {cat.subcategories.map((sub) => (
+                                  <li key={sub._id || sub.slug}>
+                                    <Link
+                                      to={`/products?subcategory=${sub.slug || sub._id}`}
+                                      className="hover:text-[#001244] hover:translate-x-1 inline-block transition-transform py-0.5"
+                                    >
+                                      {sub.name}
+                                    </Link>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Editorial Highlight Spotlight */}
+                      <div className="col-span-1 bg-[#FAF7F2] p-5 rounded-sm border border-[#E2E6EE] flex flex-col justify-between">
+                        <div>
+                          <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#9A6700] block mb-1">
+                            Atelier Spotlight
+                          </span>
+                          <h4 className="font-serif font-bold text-base text-[#001244] leading-snug">
+                            The Royal Chanderi & Banarasi Silk Edit
+                          </h4>
+                          <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                            Bespoke bridal silhouettes crafted with hand-spun metallic Zari threads and pure raw silks.
+                          </p>
+                        </div>
+                        <Link
+                          to="/products"
+                          className="mt-4 text-xs font-serif font-bold text-[#001244] hover:text-[#9A6700] flex items-center gap-1.5"
+                        >
+                          <span>Discover Collection</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+
+            <Link
+              to="/products"
+              className="font-serif text-xs uppercase tracking-widest font-bold text-[#001244] hover:text-[#9A6700] py-2 transition-colors"
+            >
+              All Garments
+            </Link>
+          </nav>
+
+          {/* Right: Search, Batch Lookup, Wishlist, Cart */}
+          <div className="flex items-center gap-3">
+            {/* Search Input Box */}
+            <div className="relative" ref={searchRef}>
+              <form onSubmit={handleSearchSubmit} className="relative hidden md:block w-48 lg:w-64">
+                <input
+                  type="text"
+                  placeholder="Search silhouettes, silks, zari..."
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setIsSearchOpen(true);
+                  }}
+                  onFocus={() => setIsSearchOpen(true)}
+                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-full border border-slate-300 bg-slate-50 focus:bg-white focus:border-[#D4AF37] focus:outline-none transition-all placeholder:text-slate-400"
+                />
+                <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-2 pointer-events-none" />
+              </form>
+
+              {/* Autocomplete Dropdown */}
+              {isSearchOpen && suggestions.length > 0 && (
+                <div className="absolute right-0 mt-2 w-72 bg-white border border-[#E2E6EE] shadow-xl rounded-sm z-50 overflow-hidden py-2 animate-in fade-in duration-150">
+                  <span className="px-3 py-1 text-[10px] font-mono uppercase tracking-wider text-slate-400 block border-b border-slate-100">
+                    Suggested Silhouettes
+                  </span>
+                  <div className="max-h-60 overflow-y-auto">
+                    {suggestions.map((item, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => {
+                          const query = typeof item === 'string' ? item : item.title || item.name;
+                          setSearchQuery(query);
+                          setIsSearchOpen(false);
+                          navigate(`/products?search=${encodeURIComponent(query)}`);
+                        }}
+                        className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-[#FAF7F2] hover:text-[#001244] flex items-center justify-between transition-colors"
+                      >
+                        <span className="font-serif truncate">
+                          {typeof item === 'string' ? item : item.title || item.name}
+                        </span>
+                        <ArrowRight className="w-3 h-3 text-slate-300" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Batch Lineage Lookup Button */}
+            <button
+              type="button"
+              onClick={() => openBatchModal()}
+              className="p-2 text-slate-600 hover:text-[#001244] hover:bg-[#FAF7F2] rounded-full transition-colors relative"
+              title="Verify Garment Batch Lineage"
+              aria-label="Verify Batch"
+            >
+              <ShieldCheck className="w-5 h-5" />
+            </button>
+
+            {/* Wishlist Button */}
+            <Link
+              to="/products?wishlist=true"
+              className="p-2 text-slate-600 hover:text-[#001244] hover:bg-[#FAF7F2] rounded-full transition-colors relative"
+              aria-label="Wishlist"
+              title="Saved Wishlist"
+            >
+              <Heart className="w-5 h-5" />
+              {wishlist.length > 0 && (
+                <span className="absolute top-1 right-1 flex items-center justify-center min-w-[16px] h-4 px-1 text-[9px] font-bold text-white bg-[#001244] rounded-full">
+                  {wishlist.length}
+                </span>
+              )}
+            </Link>
+
+            {/* Cart Button */}
+            <button
+              type="button"
+              onClick={openCart}
+              className="p-2 text-slate-600 hover:text-[#001244] hover:bg-[#FAF7F2] rounded-full transition-colors relative"
+              aria-label="Bag"
+              title="Shopping Bag"
+            >
+              <ShoppingBag className="w-5 h-5" />
+              {totalCount > 0 && (
+                <span className="absolute top-1 right-1 flex items-center justify-center min-w-[16px] h-4 px-1 text-[9px] font-bold text-[#001244] bg-[#D4AF37] rounded-full shadow-xs">
+                  {totalCount}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Drawer Navigation */}
+      <MobileNav
+        isOpen={isMobileNavOpen}
+        onClose={() => setIsMobileNavOpen(false)}
+        menu={menu}
+      />
+    </>
+  );
+}
+
