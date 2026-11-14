@@ -20,6 +20,8 @@ import { useCart } from '../context/CartContext';
 import { ProductCard } from '../components/catalog/ProductCard';
 import { SizeChartModal } from '../components/catalog/SizeChartModal';
 import { formatPaise, Button, Skeleton } from '@younora/shared-ui';
+import { Seo } from '../components/common/Seo';
+import { analytics } from '../services/analytics.service';
 
 export function ProductDetailPage() {
   const { slug } = useParams();
@@ -60,6 +62,7 @@ export function ProductDetailPage() {
           return;
         }
         setProduct(p);
+        analytics.viewItem(p);
 
         // Set default variant selections
         const defaultColor = p.colors?.[0] || (typeof p.variants?.[0]?.color === 'object' ? p.variants[0].color?.name : p.variants?.[0]?.color) || null;
@@ -156,6 +159,12 @@ export function ProductDetailPage() {
   function handleAddToBag() {
     if (isOutOfStock) return;
     addToCart(product, activeVariant, 1);
+    analytics.addToCart({
+      productId: product._id || product.id,
+      name: product.title,
+      pricePaise: sellingPrice,
+      qty: 1,
+    });
     openCart();
   }
 
@@ -222,6 +231,27 @@ export function ProductDetailPage() {
   return (
     <div className="bg-[#FAF7F2] min-h-screen py-8 md:py-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <Seo
+          title={product.title}
+          description={product.shortDescription || product.description || `Bespoke handcrafted ${product.title} in pure handloom silk.`}
+          image={primaryImage}
+          canonicalUrl={`/products/${product.slug}`}
+          productSchema={{
+            name: product.title,
+            image: primaryImage,
+            description: product.shortDescription || product.description,
+            price: sellingPrice,
+            inStock: !isOutOfStock,
+            sku: activeVariant?.sku || product.sku,
+            brand: product.brand || 'Younora Atelier',
+          }}
+          breadcrumbs={[
+            { name: 'Home', path: '/' },
+            { name: 'Garments', path: '/products' },
+            { name: product.title, path: `/products/${product.slug}` },
+          ]}
+        />
+
         {/* Breadcrumb Navigation */}
         <nav className="flex items-center space-x-2 text-xs text-slate-500 mb-6" aria-label="Breadcrumb">
           <Link to="/" className="hover:text-[#9A6700] transition-colors">

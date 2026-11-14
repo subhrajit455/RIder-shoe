@@ -5,6 +5,7 @@ import { storefrontService } from '../services/storefront.service';
 import { ProductCard } from '../components/catalog/ProductCard';
 import { useCart } from '../context/CartContext';
 import { Button, Skeleton } from '@younora/shared-ui';
+import { Seo } from '../components/common/Seo';
 
 export function HomePage() {
   const { openBatchModal } = useCart();
@@ -64,6 +65,11 @@ export function HomePage() {
 
   return (
     <div className="space-y-16 pb-20">
+      <Seo
+        title="Artisanal Handloom Silks & Bridal Couture"
+        description="Bespoke Indian ethnic and contemporary bridal haute couture, handcrafted Chanderi and Banarasi silks, and verified atomic batch provenance."
+        canonicalUrl="/"
+      />
       {/* 1. Hero Editorial Carousel */}
       <section className="relative w-full h-[520px] md:h-[640px] bg-[#001244] overflow-hidden">
         {activeBanners.map((banner, idx) => (

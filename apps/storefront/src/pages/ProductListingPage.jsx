@@ -4,6 +4,7 @@ import { Filter, X, ChevronDown, Check, SlidersHorizontal, ArrowUpDown } from 'l
 import { storefrontService } from '../services/storefront.service';
 import { ProductCard } from '../components/catalog/ProductCard';
 import { Button, Skeleton } from '@younora/shared-ui';
+import { Seo } from '../components/common/Seo';
 
 const SORT_OPTIONS = [
   { value: 'featured', label: 'Featured Atelier' },
@@ -176,6 +177,16 @@ export function ProductListingPage() {
   return (
     <div className="bg-[#FAF7F2] min-h-screen py-6 md:py-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <Seo
+          title={categorySlug ? `${categorySlug.replace(/-/g, ' ')} Couture Collection` : 'All Garments & Silks'}
+          description={`Explore the Younora luxury trousseau edit: authentic Chanderi, Banarasi, and Mulberry silks.`}
+          canonicalUrl={categorySlug ? `/category/${categorySlug}` : '/products'}
+          breadcrumbs={[
+            { name: 'Home', path: '/' },
+            { name: 'Collections', path: '/products' },
+            ...(categorySlug ? [{ name: categorySlug, path: `/category/${categorySlug}` }] : []),
+          ]}
+        />
         {/* Breadcrumb Navigation */}
         <nav className="flex items-center space-x-2 text-xs text-slate-500 mb-4" aria-label="Breadcrumb">
           <Link to="/" className="hover:text-[#9A6700] transition-colors">

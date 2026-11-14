@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { Sparkles, ArrowLeft, ShieldCheck, HelpCircle, FileText } from 'lucide-react';
 import { storefrontService } from '../services/storefront.service';
 import { Skeleton } from '@younora/shared-ui';
+import { Seo } from '../components/common/Seo';
 
 export function StaticCmsPage() {
   const { slug } = useParams();
@@ -25,7 +26,13 @@ export function StaticCmsPage() {
     }
 
     loadPage();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    try {
+      if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    } catch {
+      // Ignore in jsdom environments
+    }
   }, [slug]);
 
   function getStaticFallback(pageSlug) {
@@ -59,6 +66,66 @@ export function StaticCmsPage() {
             <p>To qualify for a refund or exchange, garments must remain unworn, unwashed, and in their original pristine state with the atelier security tag intact.</p>
           `,
         };
+      case 'care-guide':
+        return {
+          title: 'Artisanal Fabric Care & Muslin Storage',
+          subtitle: 'Preserving the radiance of authentic metallic Zari and handloom silks across generations.',
+          content: `
+            <h3>Dry Clean Only Protocol</h3>
+            <p>Due to the pure silk fibers and hand-embroidered metallic Zari work (Dabka, Nakshi, and Zardozi), all Younora garments must strictly be dry cleaned by specialists experienced with heritage textiles. Never hand-wash, tumble-dry, or machine-spin handloom silks.</p>
+
+            <h3>Muslin Preservation Bags</h3>
+            <p>Plastic covers emit chemical fumes over time that cause genuine silver and gold Zari to oxidize. Always store your garments in the complimentary 100% breathable unbleached muslin dust bags provided with every order.</p>
+
+            <h3>Storage & Ventilation</h3>
+            <p>Store garments in a dark, climate-neutral wardrobe away from direct sunlight and moisture. Refold along alternative crease lines every four to six months to prevent fiber strain. Insert natural neem leaves or cedar blocks rather than direct naphthalene balls.</p>
+
+            <h3>Low-Heat Reverse Ironing</h3>
+            <p>If pressing is required, iron strictly on the reverse side of the garment at the lowest silk temperature setting with a protective cotton pressing cloth between the iron and the fabric. Never steam directly onto metallic thread embroidery.</p>
+          `,
+        };
+      case 'terms':
+        return {
+          title: 'Terms of Haute Couture Sale & Service',
+          subtitle: 'Statutory contract governing bespoke commerce, payments, deliveries, and intellectual property.',
+          content: `
+            <h3>1. Introduction & Acceptance of Contract</h3>
+            <p>These Terms of Service govern your use of the Younora Atelier portal and the purchase of all handcrafted garments, bridal trousseaus, and luxury accessories. By accessing our platform or placing an order, you agree to be bound by these Terms and our Privacy Policy.</p>
+
+            <h3>2. Pricing & Paise Integrity (Rule 7)</h3>
+            <p>All prices are listed in Indian Rupees (INR) and calculated in statutory integer paise. All retail prices are inclusive of integrated Goods and Services Tax (GST) at statutory rates. Promotional coupon codes must be redeemed prior to order placement.</p>
+
+            <h3>3. Reseller Commercial Terms</h3>
+            <p>Approved Younora Reseller Partners are independent commercial operators. The final retail collection price determined by the reseller represents their agreed contract with the end buyer. Reseller margins are disbursed post the 7-day return inspection window. Reseller commissions are subject to Section 194-O TDS deductions under Indian Tax Laws.</p>
+
+            <h3>4. Dispatch, Courier Risk & Handover</h3>
+            <p>Orders are dispatched through verified air-express logistics partners (Bigship). Risk of loss transfers upon verified digital handover at the client destination. Tamper-evident seals must be inspected before accepting delivery.</p>
+
+            <h3>5. Jurisdiction & Disputes</h3>
+            <p>All commercial transactions and legal disputes arising from use of the Younora portal are subject to the exclusive jurisdiction of the Courts of New Delhi, India.</p>
+          `,
+        };
+      case 'privacy-policy':
+        return {
+          title: 'Privacy Governance & Data Protection Policy',
+          subtitle: 'Our strict adherence to client confidentiality and the Information Technology Act 2000.',
+          content: `
+            <h3>1. Client Data Confidentiality</h3>
+            <p>At Younora Atelier, client privacy is paramount. We collect only the data necessary to craft, process, insure, and dispatch your bespoke orders. We never sell, rent, or trade your personal data to third-party marketing brokers.</p>
+
+            <h3>2. Payment Security & Encryption</h3>
+            <p>All online financial transactions are processed through Razorpay using bank-grade 256-bit SSL encryption and PCI-DSS Level 1 compliant gateways. Younora servers never store raw credit card numbers or banking passwords.</p>
+
+            <h3>3. Reseller Payout Security</h3>
+            <p>Sensitive banking details, IFSC codes, and PAN credentials submitted by Reseller Partners are encrypted at rest using AES-256 vault encryption. Payout records are maintained solely for statutory tax compliance and audit tracing.</p>
+
+            <h3>4. Cookies & Session Storage</h3>
+            <p>We use functional cookies to manage your shopping bag, preserve your wishlist, and maintain authenticated sessions. You may modify your browser settings to decline cookies, though this may restrict checkout functionality.</p>
+
+            <h3>5. Grievance Redressal Officer</h3>
+            <p>In accordance with the Information Technology Act 2000 and SPDI Rules, contact our designated Grievance Officer at privacy@younora.com for data access or erasure requests.</p>
+          `,
+        };
       case 'faqs':
         return {
           title: 'Frequently Asked Questions',
@@ -86,6 +153,15 @@ export function StaticCmsPage() {
   return (
     <div className="bg-[#FAF7F2] min-h-screen py-10 md:py-16">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+        <Seo
+          title={page?.title || 'Atelier Information'}
+          description={page?.subtitle || 'Younora Luxury Indian Ethnic & Contemporary Haute Couture.'}
+          canonicalUrl={`/pages/${slug}`}
+          breadcrumbs={[
+            { name: 'Home', path: '/' },
+            { name: page?.title || slug, path: `/pages/${slug}` },
+          ]}
+        />
         {/* Breadcrumb Navigation */}
         <nav className="flex items-center space-x-2 text-xs text-slate-500 mb-6" aria-label="Breadcrumb">
           <Link to="/" className="hover:text-[#9A6700] transition-colors">
