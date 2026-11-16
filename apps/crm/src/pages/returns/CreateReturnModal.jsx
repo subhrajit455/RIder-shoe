@@ -55,9 +55,10 @@ export function CreateReturnModal({
         qty: 1,
         maxQty: it.qty || 1,
         unitPrice: it.sellingPrice || it.unitPrice || 0,
-        condition: CONDITION.NEW_UNOPENED,
-        reason: RETURN_REASONS.SIZE_MISFIT,
+        condition: CONDITION.RESELLABLE || 'RESELLABLE',
+        reason: RETURN_REASONS.WRONG_SIZE || 'WRONG_SIZE',
         reasonDetails: '',
+        restock: true, // Default: restock into FIFO batch
         name: it.title || it.name || it.productName || 'Garment',
         sku: it.sku,
         batchNo: it.batchNo || '—',
@@ -146,6 +147,7 @@ export function CreateReturnModal({
         condition: it.condition,
         reason: it.reason,
         reasonDetails: it.reasonDetails?.trim() || undefined,
+        restock: it.restock !== false,
       }));
 
     if (itemsToReturn.length === 0) {
@@ -168,12 +170,14 @@ export function CreateReturnModal({
     const payload = {
       orderId: selectedOrder._id,
       items: itemsToReturn,
+      restock: itemsToReturn.some((it) => it.restock !== false),
       refund: {
         mode: refundMode,
         amount: refundAmountRs ? rupeesToPaise(refundAmountRs) : computedRefundPaise,
         reference: refundReference.trim() || undefined,
       },
       notes: notes.trim() || undefined,
+      callNotes: notes.trim() || undefined,
     };
 
     setIsSubmitting(true);
@@ -318,10 +322,8 @@ export function CreateReturnModal({
                               onChange={(e) => handleUpdateItemField(vId, 'condition', e.target.value)}
                               className="h-8 text-xs"
                             >
-                              <option value={CONDITION.NEW_UNOPENED}>NEW_UNOPENED (Restock)</option>
-                              <option value={CONDITION.LIKE_NEW}>LIKE_NEW (Restock)</option>
-                              <option value={CONDITION.DAMAGED}>DAMAGED (Quarantine)</option>
-                              <option value={CONDITION.DEFECTIVE}>DEFECTIVE (Quarantine)</option>
+                              <option value="RESELLABLE">Resellable / Unworn (Restock)</option>
+                              <option value="DAMAGED">Damaged / Defective (QC Quarantine)</option>
                             </Select>
                           </div>
 
@@ -334,13 +336,27 @@ export function CreateReturnModal({
                               onChange={(e) => handleUpdateItemField(vId, 'reason', e.target.value)}
                               className="h-8 text-xs"
                             >
-                              <option value={RETURN_REASONS.SIZE_MISFIT}>Size Misfit</option>
-                              <option value={RETURN_REASONS.COLOR_MISMATCH}>Color Mismatch</option>
-                              <option value={RETURN_REASONS.DEFECTIVE}>Manufacturing Defect</option>
-                              <option value={RETURN_REASONS.WRONG_ITEM}>Wrong Item Shipped</option>
-                              <option value={RETURN_REASONS.BUYER_REMORSE}>Buyer Remorse</option>
-                              <option value={RETURN_REASONS.TRANSIT_DAMAGE}>Transit Damage</option>
+                              <option value="WRONG_SIZE">Size Misfit</option>
+                              <option value="DEFECTIVE">Manufacturing Defect</option>
+                              <option value="DAMAGED">Transit Damage</option>
+                              <option value="WRONG_ITEM">Wrong Item Shipped</option>
+                              <option value="NOT_AS_DESCRIBED">Color / Description Mismatch</option>
+                              <option value="OTHER">Other Reason</option>
                             </Select>
+                          </div>
+
+                          <div className="sm:col-span-3 pt-1">
+                            <label className="flex items-center gap-2 text-[11px] font-semibold text-emerald-800 cursor-pointer select-none bg-emerald-50/70 border border-emerald-200/60 rounded px-2.5 py-1.5">
+                              <input
+                                type="checkbox"
+                                checked={item.restock !== false}
+                                onChange={(e) =>
+                                  handleUpdateItemField(vId, 'restock', e.target.checked)
+                                }
+                                className="w-3.5 h-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                              />
+                              <span>Restock into FIFO batch inventory ({item.batchNo})</span>
+                            </label>
                           </div>
                         </div>
                       )}
@@ -398,10 +414,10 @@ export function CreateReturnModal({
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-slate-700 mb-1">Internal CRM Notes</label>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Phone Call Notes / Patron Reason</label>
                 <textarea
                   rows={2}
-                  placeholder="Customer confirmed package sealed, verified by concierge..."
+                  placeholder="Customer called requesting size exchange / return, unworn with original atelier tags..."
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   className="w-full text-xs p-2.5 rounded border border-slate-300 outline-none focus:border-[#D4AF37]"

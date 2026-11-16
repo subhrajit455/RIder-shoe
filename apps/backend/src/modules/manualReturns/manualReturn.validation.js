@@ -7,20 +7,40 @@ const {
 
 const objectIdRegex = /^[0-9a-fA-F]{24}$/;
 
+const returnConditionSchema = z.preprocess((val) => {
+  if (val === 'NEW_UNOPENED' || val === 'LIKE_NEW') return CONDITION.RESELLABLE;
+  if (val === 'DEFECTIVE') return CONDITION.DAMAGED;
+  return val;
+}, z.nativeEnum(CONDITION));
+
+const returnReasonSchema = z.preprocess((val) => {
+  if (val === 'SIZE_MISFIT') return RETURN_REASONS.WRONG_SIZE;
+  if (val === 'COLOR_MISMATCH' || val === 'BUYER_REMORSE') return RETURN_REASONS.NOT_AS_DESCRIBED;
+  if (val === 'TRANSIT_DAMAGE') return RETURN_REASONS.DAMAGED;
+  return val;
+}, z.nativeEnum(RETURN_REASONS));
+
+const returnRefundModeSchema = z.preprocess((val) => {
+  if (val === 'STORE_CREDIT' || val === 'CASH') return RETURN_REFUND_MODE.NONE;
+  return val;
+}, z.nativeEnum(RETURN_REFUND_MODE));
+
 const returnItemSchema = z.object({
   variantId: z.string().regex(objectIdRegex, 'Invalid variantId'),
   qty: z.number().int().min(1, 'Quantity must be at least 1'),
-  condition: z.nativeEnum(CONDITION),
-  reason: z.nativeEnum(RETURN_REASONS),
+  condition: returnConditionSchema,
+  reason: returnReasonSchema,
   reasonDetails: z.string().trim().max(500).optional(),
+  restock: z.boolean().optional().default(true),
 });
 
 const createManualReturnSchema = z.object({
   orderId: z.string().regex(objectIdRegex, 'Invalid orderId'),
   items: z.array(returnItemSchema).min(1, 'At least one item must be returned'),
+  restock: z.boolean().optional().default(true),
   refund: z
     .object({
-      mode: z.nativeEnum(RETURN_REFUND_MODE),
+      mode: returnRefundModeSchema,
       amount: z.number().int().min(0, 'Refund amount cannot be negative').optional(),
       reference: z.string().trim().max(100).optional(),
     })
@@ -37,6 +57,7 @@ const createManualReturnSchema = z.object({
       }
     ),
   notes: z.string().trim().max(1000).optional(),
+  callNotes: z.string().trim().max(1000).optional(),
 });
 
 const listManualReturnsQuerySchema = z.object({

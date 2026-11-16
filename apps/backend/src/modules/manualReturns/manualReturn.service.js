@@ -150,17 +150,21 @@ class ManualReturnService {
       const reason = inputItem.reason;
       const reasonDetails = inputItem.reasonDetails || '';
 
-      // Update inventory (Restock to original batch or log damage write-off)
-      await fifoService.processManualReturnStock({
-        variantId: orderItem.variant,
-        batchId: orderItem.batch,
-        batchNo: orderItem.batchNo,
-        qty: returnQty,
-        condition,
-        returnId: returnNo,
-        actor: adminUser?._id,
-        note: `Manual return ${returnNo}: ${reason} - ${reasonDetails}`,
-      });
+      const shouldRestock = inputItem.restock !== false && payload.restock !== false;
+
+      // Update inventory (Restock to original batch or log damage write-off) if restock is chosen
+      if (shouldRestock) {
+        await fifoService.processManualReturnStock({
+          variantId: orderItem.variant,
+          batchId: orderItem.batch,
+          batchNo: orderItem.batchNo,
+          qty: returnQty,
+          condition,
+          returnId: returnNo,
+          actor: adminUser?._id,
+          note: `Manual return ${returnNo}: ${reason} - ${reasonDetails}`,
+        });
+      }
 
       // Mark order line item status as RETURNED
       orderItem.itemStatus = ORDER_ITEM_STATUS.RETURNED;
@@ -178,7 +182,11 @@ class ManualReturnService {
         reasonDetails,
         itemPrice: orderItem.sellingPrice,
         itemRefundAmount,
-        restocked: condition === CONDITION.RESELLABLE,
+        restocked:
+          shouldRestock &&
+          (condition === CONDITION.NEW_UNOPENED ||
+            condition === CONDITION.LIKE_NEW ||
+            condition === CONDITION.RESELLABLE),
       });
     }
 
@@ -222,7 +230,7 @@ class ManualReturnService {
         processedAt: refundStatus === 'PROCESSED' ? new Date() : null,
       },
       resellerReversal: resellerReversalDoc,
-      notes: notes || '',
+      notes: notes || payload.callNotes || '',
       createdBy: {
         id: adminUser?._id,
         name: adminUser?.name || 'Staff',

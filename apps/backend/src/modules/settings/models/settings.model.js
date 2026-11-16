@@ -12,6 +12,7 @@ const settingsSchema = new mongoose.Schema(
       name: { type: String, default: 'Younora' },
       email: { type: String, default: 'concierge@younora.com' },
       phone: { type: String, default: '+91 98765 43210' },
+      returnPhone: { type: String, default: '+91 98765 43210' },
       address: { type: String, default: 'Mehrauli Heritage Lane, New Delhi - 110030' },
       gstin: { type: String, default: '07AAAAA0000A1Z5' },
       stateCode: { type: String, default: '07' }, // Delhi state code
@@ -44,6 +45,7 @@ const settingsSchema = new mongoose.Schema(
         default: 'Complimentary 7-day concierge returns for unworn handcrafted garments with tags attached.',
       },
       windowDays: { type: Number, default: 7 },
+      returnPhone: { type: String, default: '+91 98765 43210' },
     },
     tax: {
       pricesInclusiveOfTax: { type: Boolean, default: true },

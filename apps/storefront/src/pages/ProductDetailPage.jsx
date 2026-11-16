@@ -50,6 +50,7 @@ export function ProductDetailPage() {
   const [pincode, setPincode] = useState('');
   const [pincodeStatus, setPincodeStatus] = useState(null);
   const [isCheckingPin, setIsCheckingPin] = useState(false);
+  const [returnPhone, setReturnPhone] = useState('+91 98765 43210');
 
   // Share confirmation
   const [shareSuccess, setShareSuccess] = useState(false);
@@ -103,6 +104,24 @@ export function ProductDetailPage() {
             setSimilarProducts(Array.isArray(list) ? list : []);
           })
           .catch(() => setSimilarProducts([]));
+
+        // Fetch store settings for return phone
+        if (typeof storefrontService?.getSettings === 'function') {
+          try {
+            const resPromise = storefrontService.getSettings();
+            if (resPromise?.then) {
+              resPromise
+                .then((res) => {
+                  const s = res?.data || res || {};
+                  const phone = s?.store?.returnPhone || s?.returns?.returnPhone || s?.store?.phone;
+                  if (phone) setReturnPhone(phone);
+                })
+                .catch(() => {});
+            }
+          } catch {
+            // Ignore settings fetch failure
+          }
+        }
       } catch (err) {
         setError(err.message || 'Unable to retrieve garment details');
       } finally {
@@ -700,6 +719,25 @@ export function ProductDetailPage() {
               )}
             </div>
 
+            {/* Call Us to Return / Exchange Concierge Block (§6.7 / §7.5) */}
+            <div className="p-3.5 bg-[#FAF7F2] rounded-xl border border-[#EDE8DF] flex items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-full bg-white border border-[#D4AF37]/40 flex items-center justify-center text-[#9A6700] shrink-0">
+                  <RotateCcw className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="font-serif font-bold text-[#001244] block">Easy Returns & Exchanges</span>
+                  <span className="text-[11px] text-slate-500">To return or exchange, call our concierge</span>
+                </div>
+              </div>
+              <a
+                href={`tel:${returnPhone.replace(/\s+/g, '')}`}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#001244] text-[#FFE7A8] hover:bg-[#001a5e] rounded-lg font-mono text-xs font-semibold shrink-0 transition-colors"
+              >
+                <span>Call {returnPhone}</span>
+              </a>
+            </div>
+
             {/* FIFO Batch Lineage Modal Trigger */}
             <div className="p-3 bg-white border border-[#EDE8DF] rounded-xl flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
@@ -902,20 +940,6 @@ export function ProductDetailPage() {
                           {Number(rev.rating || 5).toFixed(1)}
                         </span>
                       </div>
-
-                      {/* Customer Review Photos Gallery */}
-                      {Array.isArray(rev.photos) && rev.photos.length > 0 && (
-                        <div className="flex items-center gap-3 pt-2">
-                          {rev.photos.map((photo, i) => (
-                            <img
-                              key={i}
-                              src={typeof photo === 'string' ? photo : photo.url}
-                              alt={`Customer photo ${i + 1}`}
-                              className="w-16 h-20 sm:w-20 sm:h-24 rounded-lg object-cover border border-slate-200 hover:scale-105 transition-transform cursor-pointer"
-                            />
-                          ))}
-                        </div>
-                      )}
                     </div>
                   ))
                 ) : (
@@ -952,22 +976,6 @@ export function ProductDetailPage() {
                           <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                         ))}
                         <span className="text-slate-600 font-bold ml-1">5.0</span>
-                      </div>
-
-                      {/* Customer Review Photos Gallery (Matching Image 1) */}
-                      <div className="flex items-center gap-3 pt-2">
-                        {[
-                          'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=200&q=80',
-                          'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=200&q=80',
-                          'https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=200&q=80',
-                        ].map((imgUrl, i) => (
-                          <img
-                            key={i}
-                            src={imgUrl}
-                            alt={`Customer photo ${i + 1}`}
-                            className="w-16 h-20 sm:w-20 sm:h-24 rounded-lg object-cover border border-slate-200 hover:scale-105 transition-transform cursor-pointer"
-                          />
-                        ))}
                       </div>
                     </div>
 

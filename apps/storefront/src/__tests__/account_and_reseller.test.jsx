@@ -54,6 +54,7 @@ vi.mock('../services/storefront.service', () => ({
     markNotificationRead: vi.fn(),
     deleteNotification: vi.fn(),
     submitEnquiry: vi.fn(),
+    getSettings: vi.fn().mockResolvedValue({ data: { store: { returnPhone: '+91 98765 43210' } } }),
     getResellerProfile: vi.fn(),
     activateReseller: vi.fn(),
     applyReseller: vi.fn(),

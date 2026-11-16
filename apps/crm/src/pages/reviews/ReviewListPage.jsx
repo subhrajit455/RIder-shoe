@@ -126,7 +126,7 @@ export function ReviewListPage() {
 
   const handleOpenReplyModal = (rev) => {
     setReplyingReview(rev);
-    setReplyText(rev.adminReply?.reply || '');
+    setReplyText(rev.adminReply?.text || rev.adminReply?.reply || '');
   };
 
   const handleSendReply = async (e) => {
@@ -136,6 +136,7 @@ export function ReviewListPage() {
     setIsSubmittingReply(true);
     try {
       await reviewService.replyToReview(replyingReview._id, {
+        text: replyText.trim(),
         reply: replyText.trim(),
       });
       queryClient.invalidateQueries({ queryKey: ['adminReviews'] });
@@ -159,7 +160,7 @@ export function ReviewListPage() {
 
   // KPI aggregates
   const pendingCount = reviews.filter((r) => r.status === 'PENDING').length;
-  const approvedCount = reviews.filter((r) => r.status === 'APPROVED').length;
+  const visibleCount = reviews.filter((r) => r.status === 'VISIBLE' || r.status === 'APPROVED').length;
   const avgRating =
     reviews.length > 0
       ? (reviews.reduce((acc, r) => acc + (r.rating || 5), 0) / reviews.length).toFixed(1)
@@ -213,10 +214,10 @@ export function ReviewListPage() {
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
-            Approved & Live
+            Visible & Live
           </span>
           <span className="text-xl font-serif font-bold text-emerald-700 mt-1 block">
-            {approvedCount}
+            {visibleCount}
           </span>
         </div>
 
@@ -256,10 +257,9 @@ export function ReviewListPage() {
             className="w-40 text-xs"
           >
             <option value="">All Statuses</option>
-            <option value="PENDING">Pending Review</option>
-            <option value="APPROVED">Approved (Visible)</option>
+            <option value="VISIBLE">Visible (Live)</option>
+            <option value="PENDING">Pending Moderation</option>
             <option value="HIDDEN">Hidden from Store</option>
-            <option value="REJECTED">Rejected</option>
           </Select>
 
           <Select
@@ -301,11 +301,11 @@ export function ReviewListPage() {
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => bulkStatusMutation.mutate({ ids: selectedReviewIds, status: 'APPROVED' })}
+                onClick={() => bulkStatusMutation.mutate({ ids: selectedReviewIds, status: 'VISIBLE' })}
                 disabled={bulkStatusMutation.isPending}
                 className="h-7 text-xs bg-white text-emerald-700 hover:bg-emerald-50 border-emerald-300"
               >
-                Approve
+                Show
               </Button>
               <Button
                 size="sm"
@@ -315,15 +315,6 @@ export function ReviewListPage() {
                 className="h-7 text-xs bg-white text-slate-700 hover:bg-slate-50"
               >
                 Hide
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => bulkStatusMutation.mutate({ ids: selectedReviewIds, status: 'REJECTED' })}
-                disabled={bulkStatusMutation.isPending}
-                className="h-7 text-xs bg-white text-rose-700 hover:bg-rose-50 border-rose-300"
-              >
-                Reject
               </Button>
             </div>
           )}
@@ -387,17 +378,15 @@ export function ReviewListPage() {
                   <div className="flex items-center gap-2">
                     <Badge
                       variant={
-                        rev.status === 'APPROVED'
+                        rev.status === 'VISIBLE' || rev.status === 'APPROVED'
                           ? 'success'
                           : rev.status === 'PENDING'
                           ? 'warning'
-                          : rev.status === 'HIDDEN'
-                          ? 'secondary'
-                          : 'danger'
+                          : 'secondary'
                       }
                       size="sm"
                     >
-                      {rev.status}
+                      {rev.status === 'APPROVED' ? 'VISIBLE' : rev.status}
                     </Badge>
 
                     <span className="text-[11px] text-slate-400 whitespace-nowrap">
@@ -414,7 +403,7 @@ export function ReviewListPage() {
                     </span>
                     {rev.isVerifiedBuyer && (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
-                        <ShieldCheck className="w-3 h-3" /> Verified Buyer
+                        <ShieldCheck className="w-3.5 h-3.5" /> Verified Buyer
                       </span>
                     )}
                   </div>
@@ -426,26 +415,26 @@ export function ReviewListPage() {
                 </div>
 
                 {/* Staff Reply Display */}
-                {rev.adminReply?.reply && (
+                {(rev.adminReply?.text || rev.adminReply?.reply) && (
                   <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1 ml-4 border-l-2 border-l-[#D4AF37]">
                     <span className="font-bold text-[#001244] flex items-center gap-1">
                       <Reply className="w-3.5 h-3.5 text-[#D4AF37]" /> Younora Atelier Response
                     </span>
-                    <p className="text-slate-600">{rev.adminReply.reply}</p>
+                    <p className="text-slate-600">{rev.adminReply.text || rev.adminReply.reply}</p>
                   </div>
                 )}
 
                 {/* Action Controls */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
                   <div className="flex items-center gap-2">
-                    {rev.status !== 'APPROVED' && (
+                    {rev.status !== 'VISIBLE' && rev.status !== 'APPROVED' && (
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => statusMutation.mutate({ id: rev._id, status: 'APPROVED' })}
+                        onClick={() => statusMutation.mutate({ id: rev._id, status: 'VISIBLE' })}
                         className="text-xs h-7 text-emerald-700 hover:bg-emerald-50 border-emerald-300 flex items-center gap-1"
                       >
-                        <CheckCircle className="w-3.5 h-3.5" /> Approve
+                        <CheckCircle className="w-3.5 h-3.5" /> Show
                       </Button>
                     )}
 
@@ -459,17 +448,6 @@ export function ReviewListPage() {
                         <EyeOff className="w-3.5 h-3.5" /> Hide
                       </Button>
                     )}
-
-                    {rev.status !== 'REJECTED' && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => statusMutation.mutate({ id: rev._id, status: 'REJECTED' })}
-                        className="text-xs h-7 text-rose-700 hover:bg-rose-50 border-rose-300 flex items-center gap-1"
-                      >
-                        <XCircle className="w-3.5 h-3.5" /> Reject
-                      </Button>
-                    )}
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -480,7 +458,7 @@ export function ReviewListPage() {
                       className="text-xs h-7 text-[#001244] hover:bg-slate-100 flex items-center gap-1"
                     >
                       <Reply className="w-3.5 h-3.5 text-[#D4AF37]" />
-                      {rev.adminReply?.reply ? 'Edit Reply' : 'Reply'}
+                      {rev.adminReply?.text || rev.adminReply?.reply ? 'Edit Reply' : 'Reply'}
                     </Button>
 
                     <Button

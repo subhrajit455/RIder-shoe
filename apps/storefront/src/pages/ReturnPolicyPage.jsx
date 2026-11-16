@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import {
   RotateCcw,
@@ -22,6 +22,7 @@ export function ReturnPolicyPage() {
   const { customer } = useCustomerAuth();
   const toast = useToast();
 
+  const [returnPhone, setReturnPhone] = useState('+91 98765 43210');
   const [formData, setFormData] = useState({
     orderNo: prefillOrderNo,
     name: customer?.name || '',
@@ -34,6 +35,25 @@ export function ReturnPolicyPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (typeof storefrontService?.getSettings === 'function') {
+      try {
+        const resPromise = storefrontService.getSettings();
+        if (resPromise?.then) {
+          resPromise
+            .then((res) => {
+              const s = res?.data || res || {};
+              const p = s?.store?.returnPhone || s?.returns?.returnPhone || s?.store?.phone;
+              if (p) setReturnPhone(p);
+            })
+            .catch(() => {});
+        }
+      } catch {
+        // Ignore settings fetch failure
+      }
+    }
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -124,6 +144,29 @@ export function ReturnPolicyPage() {
               Once approved by our concierge, Bigship couriers will inspect and collect the parcel directly from your home.
             </p>
           </div>
+        </div>
+
+        {/* Direct Phone Concierge Box (§6.7 / §7.8) */}
+        <div className="bg-[#FAF7F2] rounded-xl border border-[#D4AF37]/40 shadow-xs p-6 mb-12 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-full bg-white border border-[#D4AF37] flex items-center justify-center text-[#9A6700] shrink-0 shadow-xs">
+              <RotateCcw className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-serif text-base font-bold text-[#001244]">
+                Call Us to Initiate Return / Exchange
+              </h3>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Speak directly with a concierge specialist for instant return approvals and reverse pickup scheduling.
+              </p>
+            </div>
+          </div>
+          <a
+            href={`tel:${returnPhone.replace(/\s+/g, '')}`}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#001244] text-[#FFE7A8] hover:bg-[#001a5e] text-xs font-semibold font-mono shadow-xs transition-colors shrink-0"
+          >
+            <span>Call {returnPhone}</span>
+          </a>
         </div>
 
         {/* Return Concierge Form Desk */}

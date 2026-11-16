@@ -29,6 +29,7 @@ export function CustomerOrderDetailPage() {
   const [tracking, setTracking] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [returnPhone, setReturnPhone] = useState('+91 98765 43210');
 
   // Review Modal State
   const [selectedReviewItem, setSelectedReviewItem] = useState(null);
@@ -61,6 +62,24 @@ export function CustomerOrderDetailPage() {
       } catch {
         // Tracking might not be initialized yet for newly placed orders
         setTracking(null);
+      }
+
+      // Load return contact phone from store settings
+      if (typeof storefrontService?.getSettings === 'function') {
+        try {
+          const resPromise = storefrontService.getSettings();
+          if (resPromise?.then) {
+            resPromise
+              .then((res) => {
+                const s = res?.data || res || {};
+                const p = s?.store?.returnPhone || s?.returns?.returnPhone || s?.store?.phone;
+                if (p) setReturnPhone(p);
+              })
+              .catch(() => {});
+          }
+        } catch {
+          // Ignore settings fetch failure
+        }
       }
     } catch (err) {
       setError(err?.response?.data?.message || err?.message || 'Failed to retrieve order');
@@ -490,6 +509,37 @@ export function CustomerOrderDetailPage() {
               </div>
             )}
           </div>
+        </div>
+      </div>
+
+      {/* Concierge Returns Support Card (§6.7 / §7.8) */}
+      <div className="bg-[#FAF7F2] rounded-lg border border-[#EDE8DF] shadow-xs p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-white border border-[#D4AF37]/50 flex items-center justify-center text-[#9A6700] shrink-0">
+            <RotateCcw className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="font-serif text-sm font-bold text-[#001244]">
+              Concierge Returns & Exchanges
+            </h3>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Every garment is backed by our 7-day inspection window. To initiate a return, call our concierge desk or request online.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <a
+            href={`tel:${returnPhone.replace(/\s+/g, '')}`}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#001244] text-[#FFE7A8] hover:bg-[#001a5e] text-xs font-semibold font-mono transition-colors"
+          >
+            <span>Call {returnPhone}</span>
+          </a>
+          <Link
+            to={`/returns?orderNo=${order.orderNo}`}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded border border-slate-300 text-slate-700 hover:bg-white text-xs font-medium transition-colors"
+          >
+            <span>Lodge Online</span>
+          </Link>
         </div>
       </div>
 

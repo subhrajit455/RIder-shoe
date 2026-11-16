@@ -103,7 +103,7 @@ class ReviewService {
    * Customer creates a review (Verified purchase only, max 1 review per product per order).
    */
   async createReview(customerId, payload) {
-    const { productId, orderId, variantId, rating, title, comment, photos, fitFeedback } = payload;
+    const { productId, orderId, variantId, rating, title, comment, _photos, fitFeedback } = payload;
 
     // 1. Verify product exists
     const product = await Product.findById(productId);
@@ -160,7 +160,7 @@ class ReviewService {
       status = REVIEW_STATUS.PENDING;
     }
 
-    // 5. Create Review
+    // 5. Create Review (S6: review photos removed; clean empty array saved)
     const review = await Review.create({
       customer: customerId,
       product: productId,
@@ -170,7 +170,7 @@ class ReviewService {
       rating,
       title: title || '',
       comment,
-      photos: photos || [],
+      photos: [],
       fitFeedback: fitFeedback || FIT_FEEDBACK.TRUE_TO_SIZE,
       status,
       bannedWordsDetected,
@@ -278,7 +278,7 @@ class ReviewService {
         rating: r.rating,
         title: r.title,
         comment: r.comment,
-        photos: r.photos,
+        photos: [], // S6: dropped photo attachments from public storefront responses
         fitFeedback: r.fitFeedback,
         isVerifiedPurchase: r.isVerifiedPurchase,
         helpfulCount: r.helpfulCount,
@@ -355,7 +355,7 @@ class ReviewService {
     if (payload.rating !== undefined) review.rating = payload.rating;
     if (payload.title !== undefined) review.title = payload.title;
     if (payload.comment !== undefined) review.comment = payload.comment;
-    if (payload.photos !== undefined) review.photos = payload.photos;
+    if (payload.photos !== undefined) review.photos = [];
     if (payload.fitFeedback !== undefined) review.fitFeedback = payload.fitFeedback;
 
     // Re-check banned words if title or comment changed

@@ -195,17 +195,17 @@ describe('Phase F5: CRM Returns, Reviews & Customer Accounts', () => {
       expect(screen.getByText('Banarasi Brocade Sherwani')).toBeDefined();
       expect(screen.getByText('PENDING')).toBeDefined();
 
-      // Moderate to APPROVED
+      // Moderate to VISIBLE / Show (§6.7)
       reviewService.updateReviewStatus.mockResolvedValueOnce({
-        message: 'Review approved successfully',
+        message: 'Review status updated successfully',
       });
 
-      const approveBtn = screen.getByRole('button', { name: /approve/i });
-      fireEvent.click(approveBtn);
+      const showBtn = screen.getByRole('button', { name: /(show|approve)/i });
+      fireEvent.click(showBtn);
 
       await waitFor(() => {
         expect(reviewService.updateReviewStatus).toHaveBeenCalledWith('rev-001', {
-          status: 'APPROVED',
+          status: 'VISIBLE',
         });
       });
     });
