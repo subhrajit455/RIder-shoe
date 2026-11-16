@@ -36,7 +36,7 @@ export function Breadcrumbs() {
         <li>
           <Link
             to="/"
-            className="flex items-center gap-1 hover:text-[#001244] transition-colors"
+            className="flex items-center gap-1 hover:text-ynr-espresso transition-colors"
           >
             <Home className="h-3 w-3 text-slate-400" />
             <span>Dashboard</span>
@@ -52,13 +52,13 @@ export function Breadcrumbs() {
             <li key={path} className="flex items-center gap-1.5">
               <ChevronRight className="h-3 w-3 text-slate-300" />
               {isLast ? (
-                <span className="font-semibold text-[#001244] capitalize">
+                <span className="font-semibold text-ynr-espresso capitalize">
                   {label}
                 </span>
               ) : (
                 <Link
                   to={path}
-                  className="hover:text-[#001244] transition-colors capitalize"
+                  className="hover:text-ynr-espresso transition-colors capitalize"
                 >
                   {label}
                 </Link>

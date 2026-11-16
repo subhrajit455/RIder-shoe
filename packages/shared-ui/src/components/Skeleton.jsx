@@ -2,13 +2,13 @@ import React from 'react';
 import { cn } from '../utils/cn';
 
 /**
- * Shimmering loading skeleton for data placeholders.
+ * Shimmering loading skeleton with warm artisanal cream tones.
  */
 export function Skeleton({ className, ...props }) {
   return (
     <div
       className={cn(
-        'animate-pulse rounded bg-[#EFE4D0]/70',
+        'animate-pulse rounded bg-[#EFE4D0]/80',
         className
       )}
       {...props}
@@ -19,9 +19,9 @@ export function Skeleton({ className, ...props }) {
 /**
  * Pre-composed Card Skeleton for product listings or dashboard widgets.
  */
-export function CardSkeleton() {
+export function CardSkeleton({ className }) {
   return (
-    <div className="rounded-lg border border-[#E7DCC8] bg-white p-4 space-y-3">
+    <div className={cn('rounded-lg border border-[#E7DCC8] bg-white p-4 space-y-3', className)}>
       <Skeleton className="h-48 w-full rounded" />
       <Skeleton className="h-4 w-3/4" />
       <Skeleton className="h-4 w-1/2" />
@@ -33,3 +33,4 @@ export function CardSkeleton() {
   );
 }
 
+export default Skeleton;

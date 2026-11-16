@@ -55,7 +55,7 @@ export function Topbar({ onToggleSidebar }) {
         <button
           type="button"
           onClick={onToggleSidebar}
-          className="p-2 text-slate-600 hover:text-[#001244] md:hidden rounded hover:bg-slate-100"
+          className="p-2 text-slate-600 hover:text-ynr-espresso md:hidden rounded hover:bg-slate-100"
           aria-label="Toggle navigation"
         >
           <Menu className="h-5 w-5" />
@@ -72,7 +72,7 @@ export function Topbar({ onToggleSidebar }) {
             onChange={(e) => setBatchQuery(e.target.value)}
             onKeyDown={handleBatchSearch}
             placeholder="Search batch # (e.g. YN-2026-B001)..."
-            className="w-full pl-9 pr-12 py-1.5 text-xs rounded-sm border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#D4AF37] focus:outline-none focus:ring-1 focus:ring-[#D4AF37] transition-all placeholder:text-slate-400"
+            className="w-full pl-9 pr-12 py-1.5 text-xs rounded-sm border border-slate-200 bg-slate-50 focus:bg-white focus:border-ynr-gold-500 focus:outline-none focus:ring-1 focus:ring-ynr-gold-500 transition-all placeholder:text-slate-400"
           />
           <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-mono bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-400 hidden sm:inline-block">
             ↵ Enter
@@ -98,11 +98,11 @@ export function Topbar({ onToggleSidebar }) {
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
             className="flex items-center gap-2.5 p-1 rounded-sm hover:bg-slate-100 transition-colors focus:outline-none"
           >
-            <div className="h-8 w-8 rounded-full bg-[#001244] text-[#D4AF37] border border-[#D4AF37]/50 flex items-center justify-center text-xs font-bold font-serif">
+            <div className="h-8 w-8 rounded-full bg-ynr-espresso text-ynr-gold-500 border border-ynr-gold-500/50 flex items-center justify-center text-xs font-bold font-serif">
               {user?.name ? user.name.charAt(0).toUpperCase() : 'A'}
             </div>
             <div className="hidden sm:block text-left">
-              <p className="text-xs font-semibold text-[#001244] leading-tight">
+              <p className="text-xs font-semibold text-ynr-espresso leading-tight">
                 {user?.name || 'Admin'}
               </p>
               <p className="text-[10px] text-slate-500 font-mono">
@@ -116,10 +116,10 @@ export function Topbar({ onToggleSidebar }) {
           {isDropdownOpen ? (
             <div className="absolute right-0 mt-2 w-56 rounded-sm bg-white border border-slate-200 shadow-xl py-1 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
               <div className="px-4 py-2.5 border-b border-slate-100 bg-slate-50/50">
-                <p className="text-xs font-semibold text-[#001244] truncate">{user?.name}</p>
+                <p className="text-xs font-semibold text-ynr-espresso truncate">{user?.name}</p>
                 <p className="text-[11px] text-slate-500 truncate">{user?.email}</p>
                 <div className="mt-1.5">
-                  <span className="inline-flex text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-[#001244] text-[#D4AF37]">
+                  <span className="inline-flex text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-ynr-espresso text-ynr-gold-500">
                     {user?.role === ROLES.SUPER_ADMIN ? 'Super Administrator' : 'Staff Member'}
                   </span>
                 </div>
@@ -129,7 +129,7 @@ export function Topbar({ onToggleSidebar }) {
                 <Link
                   to="/profile"
                   onClick={() => setIsDropdownOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2 text-xs text-[#1E293B] hover:bg-slate-50 hover:text-[#001244] transition-colors"
+                  className="flex items-center gap-2.5 px-4 py-2 text-xs text-[#1E293B] hover:bg-slate-50 hover:text-ynr-espresso transition-colors"
                 >
                   <User className="h-3.5 w-3.5 text-slate-400" />
                   <span>Account & Profile</span>
@@ -138,7 +138,7 @@ export function Topbar({ onToggleSidebar }) {
                 <Link
                   to="/profile#security"
                   onClick={() => setIsDropdownOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2 text-xs text-[#1E293B] hover:bg-slate-50 hover:text-[#001244] transition-colors"
+                  className="flex items-center gap-2.5 px-4 py-2 text-xs text-[#1E293B] hover:bg-slate-50 hover:text-ynr-espresso transition-colors"
                 >
                   <KeyRound className="h-3.5 w-3.5 text-slate-400" />
                   <span>Change Password</span>
@@ -148,7 +148,7 @@ export function Topbar({ onToggleSidebar }) {
                   <Link
                     to="/staff"
                     onClick={() => setIsDropdownOpen(false)}
-                    className="flex items-center gap-2.5 px-4 py-2 text-xs text-[#1E293B] hover:bg-slate-50 hover:text-[#001244] transition-colors"
+                    className="flex items-center gap-2.5 px-4 py-2 text-xs text-[#1E293B] hover:bg-slate-50 hover:text-ynr-espresso transition-colors"
                   >
                     <Shield className="h-3.5 w-3.5 text-slate-400" />
                     <span>Manage Staff</span>

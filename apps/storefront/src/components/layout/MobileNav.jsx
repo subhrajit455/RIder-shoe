@@ -17,14 +17,14 @@ export function MobileNav({ isOpen, onClose, menu = [] }) {
     <div className="fixed inset-0 z-50 lg:hidden">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-[#001244]/70 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
+        className="fixed inset-0 bg-[#1A100B]/70 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
         onClick={onClose}
         aria-hidden="true"
       />
 
       <div className="fixed inset-y-0 left-0 w-4/5 max-w-sm bg-white shadow-2xl flex flex-col animate-in slide-in-from-left duration-300">
         {/* Header */}
-        <div className="h-16 px-5 bg-[#001244] text-white flex items-center justify-between border-b border-[#D4AF37]/30">
+        <div className="h-16 px-5 bg-[#1A100B] text-white flex items-center justify-between border-b border-[#D9A441]/30">
           <div>
             <span className="font-serif font-bold text-base tracking-widest block leading-none">
               YOUNORA
@@ -54,24 +54,24 @@ export function MobileNav({ isOpen, onClose, menu = [] }) {
                 <button
                   type="button"
                   onClick={() => toggleExpand(idx)}
-                  className="w-full flex items-center justify-between py-2 text-sm font-serif font-bold text-[#001244] uppercase tracking-wide hover:text-[#9A6700]"
+                  className="w-full flex items-center justify-between py-2 text-sm font-serif font-bold text-[#1A100B] uppercase tracking-wide hover:text-[#B07D2A]"
                 >
                   <span>{audience.name}</span>
                   <ChevronDown
                     className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
-                      isExpanded ? 'rotate-180 text-[#D4AF37]' : ''
+                      isExpanded ? 'rotate-180 text-[#D9A441]' : ''
                     }`}
                   />
                 </button>
 
                 {isExpanded && categories.length > 0 && (
-                  <div className="pl-3 py-1 space-y-2 bg-[#FAF7F2] rounded-sm p-3 mt-1">
+                  <div className="pl-3 py-1 space-y-2 bg-[#F8F1E4] rounded-sm p-3 mt-1">
                     {categories.map((cat) => (
                       <div key={cat._id || cat.slug} className="space-y-1">
                         <Link
                           to={`/products?category=${cat.slug || cat._id}`}
                           onClick={onClose}
-                          className="font-medium text-xs text-[#001244] hover:text-[#9A6700] block py-1 font-serif"
+                          className="font-medium text-xs text-[#1A100B] hover:text-[#B07D2A] block py-1 font-serif"
                         >
                           {cat.name}
                         </Link>
@@ -82,7 +82,7 @@ export function MobileNav({ isOpen, onClose, menu = [] }) {
                                 key={sub._id || sub.slug}
                                 to={`/products?subcategory=${sub.slug || sub._id}`}
                                 onClick={onClose}
-                                className="text-[11px] text-slate-600 hover:text-[#001244] block py-0.5"
+                                className="text-[11px] text-slate-600 hover:text-[#1A100B] block py-0.5"
                               >
                                 {sub.name}
                               </Link>
@@ -101,9 +101,9 @@ export function MobileNav({ isOpen, onClose, menu = [] }) {
             <Link
               to="/products"
               onClick={onClose}
-              className="flex items-center gap-2 py-2 text-[#001244] font-semibold hover:text-[#9A6700]"
+              className="flex items-center gap-2 py-2 text-[#1A100B] font-semibold hover:text-[#B07D2A]"
             >
-              <Sparkles className="w-4 h-4 text-[#D4AF37]" />
+              <Sparkles className="w-4 h-4 text-[#D9A441]" />
               <span>Explore All Garments</span>
             </Link>
 
@@ -113,16 +113,16 @@ export function MobileNav({ isOpen, onClose, menu = [] }) {
                 onClose();
                 openBatchModal();
               }}
-              className="w-full flex items-center gap-2 py-2 text-slate-700 font-medium hover:text-[#001244]"
+              className="w-full flex items-center gap-2 py-2 text-slate-700 font-medium hover:text-[#1A100B]"
             >
-              <ShieldCheck className="w-4 h-4 text-[#D4AF37]" />
+              <ShieldCheck className="w-4 h-4 text-[#D9A441]" />
               <span>Verify Garment Batch</span>
             </button>
 
             <Link
               to="/pages/about-us"
               onClick={onClose}
-              className="block py-2 text-slate-600 hover:text-[#001244]"
+              className="block py-2 text-slate-600 hover:text-[#1A100B]"
             >
               Atelier Heritage & Craftsmanship
             </Link>
@@ -130,7 +130,7 @@ export function MobileNav({ isOpen, onClose, menu = [] }) {
             <Link
               to="/pages/shipping-returns"
               onClick={onClose}
-              className="block py-2 text-slate-600 hover:text-[#001244]"
+              className="block py-2 text-slate-600 hover:text-[#1A100B]"
             >
               Complimentary Shipping & Returns
             </Link>
@@ -138,9 +138,9 @@ export function MobileNav({ isOpen, onClose, menu = [] }) {
         </div>
 
         {/* Footer */}
-        <div className="p-4 bg-[#FAF7F2] border-t border-slate-200 text-xs text-slate-600 space-y-2">
+        <div className="p-4 bg-[#F8F1E4] border-t border-slate-200 text-xs text-slate-600 space-y-2">
           <div className="flex items-center gap-2 text-[11px]">
-            <Phone className="w-3.5 h-3.5 text-[#9A6700]" />
+            <Phone className="w-3.5 h-3.5 text-[#B07D2A]" />
             <span>Concierge Hotline: +91 91234 56789</span>
           </div>
           <p className="text-[10px] text-slate-400">

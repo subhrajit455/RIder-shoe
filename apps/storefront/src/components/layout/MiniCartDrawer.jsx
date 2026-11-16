@@ -26,7 +26,7 @@ export function MiniCartDrawer() {
     <div className="fixed inset-0 z-50 overflow-hidden">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-[#001244]/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
+        className="fixed inset-0 bg-[#1A100B]/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
         onClick={closeCart}
         aria-hidden="true"
       />
@@ -34,9 +34,9 @@ export function MiniCartDrawer() {
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
         <div className="w-screen max-w-md bg-white shadow-2xl flex flex-col animate-in slide-in-from-right duration-300">
           {/* Header */}
-          <div className="h-16 px-6 bg-[#001244] text-white flex items-center justify-between border-b border-[#D4AF37]/30">
+          <div className="h-16 px-6 bg-[#1A100B] text-white flex items-center justify-between border-b border-[#D9A441]/30">
             <div className="flex items-center gap-2.5">
-              <ShoppingBag className="w-5 h-5 text-[#D4AF37]" />
+              <ShoppingBag className="w-5 h-5 text-[#D9A441]" />
               <h2 className="font-serif font-bold text-base tracking-wide">
                 Your Atelier Bag ({totalCount})
               </h2>
@@ -52,16 +52,16 @@ export function MiniCartDrawer() {
           </div>
 
           {/* Free Shipping Progress Indicator */}
-          <div className="p-4 bg-[#FAF7F2] border-b border-[#E2E6EE]">
+          <div className="p-4 bg-[#F8F1E4] border-b border-[#E7DCC8]">
             <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="font-medium text-[#001244]">
+              <span className="font-medium text-[#1A100B]">
                 {remainingForFreeShipping === 0 ? (
                   <span className="text-emerald-700 font-semibold flex items-center gap-1">
                     ✓ You unlocked Complimentary Insured Dispatch
                   </span>
                 ) : (
                   <>
-                    Add <span className="font-bold text-[#9A6700]">{formatPaise(remainingForFreeShipping)}</span> more for Free Shipping
+                    Add <span className="font-bold text-[#B07D2A]">{formatPaise(remainingForFreeShipping)}</span> more for Free Shipping
                   </>
                 )}
               </span>
@@ -69,7 +69,7 @@ export function MiniCartDrawer() {
             </div>
             <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-[#D4AF37] to-[#B27D31] transition-all duration-300"
+                className="h-full bg-gradient-to-r from-[#D9A441] to-[#B27D31] transition-all duration-300"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -80,14 +80,14 @@ export function MiniCartDrawer() {
             {cart.length === 0 ? (
               <div className="py-20 text-center flex flex-col items-center justify-center">
                 <ShoppingBag className="w-12 h-12 text-slate-300 stroke-[1.2] mb-3" />
-                <h3 className="font-serif font-bold text-lg text-[#001244]">Your Bag is Empty</h3>
+                <h3 className="font-serif font-bold text-lg text-[#1A100B]">Your Bag is Empty</h3>
                 <p className="text-xs text-slate-500 max-w-xs mt-1 leading-relaxed">
                   Explore our curated bridal edits and authentic handwoven silks to add to your luxury wardrobe.
                 </p>
                 <Button
                   size="sm"
                   onClick={closeCart}
-                  className="mt-6 bg-[#001244] text-white hover:bg-[#001244]/90"
+                  className="mt-6 bg-[#1A100B] text-white hover:bg-[#1A100B]/90"
                 >
                   Continue Shopping
                 </Button>
@@ -110,7 +110,7 @@ export function MiniCartDrawer() {
                   {/* Details */}
                   <div className="flex-1 min-w-0 flex flex-col justify-between">
                     <div>
-                      <h4 className="font-serif font-semibold text-xs text-[#001244] line-clamp-1">
+                      <h4 className="font-serif font-semibold text-xs text-[#1A100B] line-clamp-1">
                         {item.name}
                       </h4>
                       <p className="text-[11px] text-slate-500 mt-0.5">
@@ -120,7 +120,7 @@ export function MiniCartDrawer() {
                         )}
                       </p>
                       <div className="flex items-center gap-2 mt-1">
-                        <span className="font-serif font-bold text-xs text-[#001244]">
+                        <span className="font-serif font-bold text-xs text-[#1A100B]">
                           {formatPaise(item.pricePaise)}
                         </span>
                         {item.mrpPaise && item.mrpPaise > item.pricePaise && (
@@ -137,7 +137,7 @@ export function MiniCartDrawer() {
                         <button
                           type="button"
                           onClick={() => updateQty(item.sku, item.qty - 1)}
-                          className="p-1 text-slate-500 hover:text-[#001244] hover:bg-slate-50"
+                          className="p-1 text-slate-500 hover:text-[#1A100B] hover:bg-slate-50"
                           aria-label="Decrease quantity"
                         >
                           <Minus className="w-3.5 h-3.5" />
@@ -148,7 +148,7 @@ export function MiniCartDrawer() {
                         <button
                           type="button"
                           onClick={() => updateQty(item.sku, item.qty + 1)}
-                          className="p-1 text-slate-500 hover:text-[#001244] hover:bg-slate-50"
+                          className="p-1 text-slate-500 hover:text-[#1A100B] hover:bg-slate-50"
                           aria-label="Increase quantity"
                         >
                           <Plus className="w-3.5 h-3.5" />
@@ -172,11 +172,11 @@ export function MiniCartDrawer() {
 
           {/* Footer Checkout CTA */}
           {cart.length > 0 && (
-            <div className="p-6 bg-[#FAF7F2] border-t border-[#E2E6EE] space-y-4">
+            <div className="p-6 bg-[#F8F1E4] border-t border-[#E7DCC8] space-y-4">
               <div className="space-y-1.5 text-xs">
                 <div className="flex justify-between text-slate-600">
                   <span>Subtotal</span>
-                  <span className="font-serif font-bold text-[#001244]">{formattedSubtotal}</span>
+                  <span className="font-serif font-bold text-[#1A100B]">{formattedSubtotal}</span>
                 </div>
                 <div className="flex justify-between text-slate-500 text-[11px]">
                   <span>Insured Shipping & Taxes</span>
@@ -205,7 +205,7 @@ export function MiniCartDrawer() {
               </div>
 
               <div className="flex items-center justify-center gap-1.5 text-[10px] text-slate-500 text-center">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#D9A441]" />
                 <span>100% Authentic Haute Couture &bull; Secure Encrypted Checkout</span>
               </div>
             </div>

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck, Sparkles, Send, CheckCircle2, Phone, Mail, MapPin } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
-import { Button, Input, useToast } from '@younora/shared-ui';
+import { Input, useToast } from '@younora/shared-ui';
 
 export function Footer() {
   const { openBatchModal } = useCart();
@@ -24,16 +24,16 @@ export function Footer() {
   };
 
   return (
-    <footer className="bg-[#020B24] text-white border-t border-[#D4AF37]/30">
+    <footer className="bg-[#0B0705] text-white border-t border-[#D9A441]/30">
       {/* Heritage & Values Ribbon */}
-      <div className="border-b border-white/10 bg-[#001244]/60 py-8 px-4 sm:px-6 lg:px-8">
+      <div className="border-b border-white/10 bg-[#1A100B]/80 py-8 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-6 text-center md:text-left">
           <div className="flex flex-col md:flex-row items-center md:items-start gap-3">
-            <div className="p-2.5 rounded-full bg-white/5 border border-[#D4AF37]/40 text-[#D4AF37]">
+            <div className="p-2.5 rounded-full bg-white/5 border border-[#D9A441]/40 text-[#D9A441]">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-serif font-bold text-sm tracking-wide text-[#FAF7F2]">
+              <h4 className="font-serif font-bold text-sm tracking-wide text-[#F8F1E4]">
                 100% Certified Silks
               </h4>
               <p className="text-xs text-slate-400 mt-0.5">
@@ -43,11 +43,11 @@ export function Footer() {
           </div>
 
           <div className="flex flex-col md:flex-row items-center md:items-start gap-3">
-            <div className="p-2.5 rounded-full bg-white/5 border border-[#D4AF37]/40 text-[#D4AF37]">
+            <div className="p-2.5 rounded-full bg-white/5 border border-[#D9A441]/40 text-[#D9A441]">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-serif font-bold text-sm tracking-wide text-[#FAF7F2]">
+              <h4 className="font-serif font-bold text-sm tracking-wide text-[#F8F1E4]">
                 FIFO Batch Lineage
               </h4>
               <p className="text-xs text-slate-400 mt-0.5">
@@ -57,11 +57,11 @@ export function Footer() {
           </div>
 
           <div className="flex flex-col md:flex-row items-center md:items-start gap-3">
-            <div className="p-2.5 rounded-full bg-white/5 border border-[#D4AF37]/40 text-[#D4AF37]">
+            <div className="p-2.5 rounded-full bg-white/5 border border-[#D9A441]/40 text-[#D9A441]">
               <CheckCircle2 className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-serif font-bold text-sm tracking-wide text-[#FAF7F2]">
+              <h4 className="font-serif font-bold text-sm tracking-wide text-[#F8F1E4]">
                 Insured Dispatch
               </h4>
               <p className="text-xs text-slate-400 mt-0.5">
@@ -71,11 +71,11 @@ export function Footer() {
           </div>
 
           <div className="flex flex-col md:flex-row items-center md:items-start gap-3">
-            <div className="p-2.5 rounded-full bg-white/5 border border-[#D4AF37]/40 text-[#D4AF37]">
+            <div className="p-2.5 rounded-full bg-white/5 border border-[#D9A441]/40 text-[#D9A441]">
               <Phone className="w-5 h-5" />
             </div>
             <div>
-              <h4 className="font-serif font-bold text-sm tracking-wide text-[#FAF7F2]">
+              <h4 className="font-serif font-bold text-sm tracking-wide text-[#F8F1E4]">
                 Bridal Concierge
               </h4>
               <p className="text-xs text-slate-400 mt-0.5">
@@ -94,7 +94,7 @@ export function Footer() {
             <img
               src="/logo.png"
               alt="Younora Logo"
-              className="h-10 w-10 object-contain rounded-full shadow-md ring-1 ring-[#D4AF37]/60"
+              className="h-10 w-10 object-contain rounded-full shadow-md ring-1 ring-[#D9A441]/60"
               onError={(e) => {
                 e.target.style.display = 'none';
               }}
@@ -103,7 +103,7 @@ export function Footer() {
               <span className="font-serif font-bold text-xl tracking-[0.2em] text-white block leading-none">
                 YOUNORA
               </span>
-              <span className="text-[9px] uppercase tracking-[0.2em] text-[#D4AF37] font-semibold block mt-1">
+              <span className="text-[9px] uppercase tracking-[0.2em] text-[#D9A441] font-semibold block mt-1">
                 Luxury Indian Haute Couture
               </span>
             </div>
@@ -115,11 +115,11 @@ export function Footer() {
 
           <div className="pt-2 text-xs text-slate-400 space-y-1 font-mono text-[11px]">
             <p className="flex items-center gap-2">
-              <MapPin className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <MapPin className="w-3.5 h-3.5 text-[#D9A441]" />
               <span>Atelier flagship: Mehrauli Couture District, New Delhi 110030</span>
             </p>
             <p className="flex items-center gap-2">
-              <Mail className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <Mail className="w-3.5 h-3.5 text-[#D9A441]" />
               <span>concierge@younora.com</span>
             </p>
           </div>
@@ -127,7 +127,7 @@ export function Footer() {
 
         {/* Collections */}
         <div className="space-y-3">
-          <h4 className="font-serif font-bold text-xs uppercase tracking-widest text-[#D4AF37]">
+          <h4 className="font-serif font-bold text-xs uppercase tracking-widest text-[#D9A441]">
             Haute Collections
           </h4>
           <ul className="space-y-2 text-xs text-slate-300">
@@ -142,7 +142,7 @@ export function Footer() {
 
         {/* Concierge & Policies */}
         <div className="space-y-3">
-          <h4 className="font-serif font-bold text-xs uppercase tracking-widest text-[#D4AF37]">
+          <h4 className="font-serif font-bold text-xs uppercase tracking-widest text-[#D9A441]">
             Client Care
           </h4>
           <ul className="space-y-2 text-xs text-slate-300">
@@ -150,14 +150,14 @@ export function Footer() {
               <button
                 type="button"
                 onClick={openBatchModal}
-                className="hover:text-white transition-colors text-left font-semibold text-[#FFE7A8]"
+                className="hover:text-white transition-colors text-left font-semibold text-[#F2CF85]"
               >
                 Verify Garment Batch Lineage
               </button>
             </li>
             <li><Link to="/pages/about-us" className="hover:text-white transition-colors">Atelier Heritage & Craft</Link></li>
             <li><Link to="/pages/shipping-returns" className="hover:text-white transition-colors">Insured Shipping & Policies</Link></li>
-            <li><Link to="/returns" className="hover:text-[#FFE7A8] transition-colors font-medium">Concierge Returns & Exchanges Desk</Link></li>
+            <li><Link to="/returns" className="hover:text-[#F2CF85] transition-colors font-medium">Concierge Returns & Exchanges Desk</Link></li>
             <li><Link to="/pages/care-guide" className="hover:text-white transition-colors">Fabric Care & Muslin Storage</Link></li>
             <li><Link to="/pages/privacy-policy" className="hover:text-white transition-colors">Privacy & Data Governance</Link></li>
             <li><Link to="/pages/terms" className="hover:text-white transition-colors">Terms of Haute Couture Sale</Link></li>
@@ -166,7 +166,7 @@ export function Footer() {
 
         {/* Newsletter Subscription */}
         <div className="space-y-3">
-          <h4 className="font-serif font-bold text-xs uppercase tracking-widest text-[#D4AF37]">
+          <h4 className="font-serif font-bold text-xs uppercase tracking-widest text-[#D9A441]">
             Private Previews
           </h4>
           <p className="text-xs text-slate-300 leading-relaxed">
@@ -185,7 +185,7 @@ export function Footer() {
               />
               <button
                 type="submit"
-                className="absolute right-1 top-1 p-1.5 text-[#D4AF37] hover:text-white"
+                className="absolute right-1 top-1 p-1.5 text-[#D9A441] hover:text-white"
                 aria-label="Subscribe"
               >
                 <Send className="w-3.5 h-3.5" />
@@ -205,22 +205,22 @@ export function Footer() {
       </div>
 
       {/* Bottom Bar & Statutory GST Notice */}
-      <div className="border-t border-white/10 bg-[#00091A] py-6 px-4 sm:px-6 lg:px-8 text-xs text-slate-400">
+      <div className="border-t border-white/10 bg-[#0B0705] py-6 px-4 sm:px-6 lg:px-8 text-xs text-slate-400">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
           <div className="space-y-1">
             <p className="font-mono text-[11px] text-slate-300">
-              GSTIN: 07AAAAA0000A1Z5 &bull; State Code: 07 (Delhi) &bull; CIN: U18101DL2026PTC109823
+              GSTIN: 07AAAAA0000A1Z5 • State Code: 07 (Delhi) • CIN: U18101DL2026PTC109823
             </p>
             <p className="text-[10px] text-slate-500">
-              YOUNORA LUXURY ATELIER PVT. LTD. &bull; All Rights Reserved &bull; Authentic Indian Haute Couture
+              YOUNORA LUXURY ATELIER PVT. LTD. • All Rights Reserved • Authentic Indian Haute Couture
             </p>
           </div>
 
           <div className="flex items-center gap-4 text-[11px] text-slate-400 font-serif">
             <Link to="/pages/terms" className="hover:text-white transition-colors">Terms of Sale</Link>
-            <span>&bull;</span>
+            <span>•</span>
             <Link to="/pages/privacy-policy" className="hover:text-white transition-colors">Privacy</Link>
-            <span>&bull;</span>
+            <span>•</span>
             <Link to="/batches" className="hover:text-white transition-colors">Batch Registry</Link>
           </div>
         </div>

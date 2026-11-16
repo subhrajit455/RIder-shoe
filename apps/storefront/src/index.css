@@ -1,3 +1,5 @@
+@import "../../../packages/shared-ui/src/tokens/tokens.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -9,9 +11,9 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: #F8F1E4;
-  color: #1A100B;
-  font-family: 'Inter', system-ui, sans-serif;
+  background-color: var(--ynr-ivory, #F8F1E4);
+  color: var(--ynr-espresso, #1A100B);
+  font-family: var(--font-sans);
 }
 
 /* Luxury Silk Scrollbar */
@@ -21,15 +23,14 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #F8F1E4;
+  background: var(--ynr-ivory, #F8F1E4);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #D9A441;
+  background: var(--ynr-gold-500, #D9A441);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #B07D2A;
+  background: var(--ynr-gold-700, #B07D2A);
 }
-

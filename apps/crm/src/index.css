@@ -1,3 +1,5 @@
+@import "../../../packages/shared-ui/src/tokens/tokens.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -9,9 +11,9 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: #F8F1E4;
-  color: #1A100B;
-  font-family: 'Inter', system-ui, sans-serif;
+  background-color: var(--ynr-ivory, #F8F1E4);
+  color: var(--ynr-espresso, #1A100B);
+  font-family: var(--font-sans);
 }
 
 /* Custom Luxury Scrollbar */
@@ -21,22 +23,22 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #EFE4D0;
+  background: var(--ynr-cream, #EFE4D0);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #D9A441;
+  background: var(--ynr-gold-500, #D9A441);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #B07D2A;
+  background: var(--ynr-gold-700, #B07D2A);
 }
 
 /* Independent Luxury Sidebar Scrollbar */
 .sidebar-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(212, 175, 55, 0.3) transparent;
+  scrollbar-color: rgba(217, 164, 65, 0.3) transparent;
 }
 
 .sidebar-scroll::-webkit-scrollbar {
@@ -48,12 +50,10 @@ body {
 }
 
 .sidebar-scroll::-webkit-scrollbar-thumb {
-  background: rgba(212, 175, 55, 0.3);
+  background: rgba(217, 164, 65, 0.3);
   border-radius: 9999px;
 }
 
 .sidebar-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(212, 175, 55, 0.6);
+  background: rgba(217, 164, 65, 0.6);
 }
-
-

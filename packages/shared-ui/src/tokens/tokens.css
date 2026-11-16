@@ -1,0 +1,38 @@
+/**
+ * @file tokens.css
+ * Younora Luxury Fashion Design System — CSS Custom Properties.
+ * Single source of truth for color palette, spacing, and typography variables.
+ * Reference: docs/YOUNORA_SIMPLIFY_AND_MOBILE_UX_PLAN.md §7.1
+ */
+
+:root {
+  /* Dark Surfaces & Header/Footer */
+  --ynr-onyx: #0B0705;
+  --ynr-espresso: #1A100B;
+
+  /* Gold Palette (Accents, Buttons, Badges) */
+  --ynr-gold-100: #FFF4D6;
+  --ynr-gold-200: #FFEDB8;
+  --ynr-gold-300: #F2CF85;
+  --ynr-gold-500: #D9A441;
+  --ynr-gold-600: #C98A0F;
+  --ynr-gold-700: #B07D2A;
+
+  /* Accent Highlight */
+  --ynr-amber-500: #E8731A;
+
+  /* Light Backgrounds & Warm Dividers */
+  --ynr-ivory: #F8F1E4;
+  --ynr-cream: #EFE4D0;
+  --ynr-sand: #E7DCC8;
+
+  /* Semantic Status Indicators */
+  --ynr-success: #2E7D4F;
+  --ynr-warning: #D98E04;
+  --ynr-danger: #B3261E;
+  --ynr-info: #2F6F8F;
+
+  /* Typography Stacks */
+  --font-serif: "Cormorant Garamond", "Cinzel", "Playfair Display", Georgia, serif;
+  --font-sans: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}

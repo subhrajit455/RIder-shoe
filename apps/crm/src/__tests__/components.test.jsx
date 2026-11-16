@@ -10,6 +10,12 @@ import {
   Switch,
   Tabs,
   Tooltip,
+  BottomSheet,
+  BottomTabBar,
+  StatusChip,
+  PageHeader,
+  EmptyState,
+  Skeleton,
   formatPaise,
   paiseToRupees,
   rupeesToPaise,
@@ -101,6 +107,74 @@ describe('Phase F0: Core Design System & Components', () => {
         </Tooltip>
       );
       expect(screen.getByText(/rule 7/i)).toBeDefined();
+    });
+
+    it('renders StatusChip with semantic color variant and status bullet', () => {
+      render(<StatusChip status="DELIVERED" />);
+      expect(screen.getByText(/delivered/i)).toBeDefined();
+    });
+
+    it('renders StatusChip with custom warning and explicit label', () => {
+      render(<StatusChip status="LOW_STOCK" label="Only 2 Left" variant="warning" />);
+      expect(screen.getByText(/only 2 left/i)).toBeDefined();
+    });
+
+    it('renders PageHeader with title, subtitle, and action buttons', () => {
+      render(
+        <PageHeader
+          title="Product Catalog"
+          subtitle="Manage artisanal inventory"
+          actions={<button type="button">Add Product</button>}
+        />
+      );
+      expect(screen.getByRole('heading', { level: 1, name: /product catalog/i })).toBeDefined();
+      expect(screen.getByText(/manage artisanal inventory/i)).toBeDefined();
+      expect(screen.getByRole('button', { name: /add product/i })).toBeDefined();
+    });
+
+    it('renders BottomSheet when open and hides when closed', () => {
+      const { rerender } = render(
+        <BottomSheet isOpen={false} onClose={() => {}} title="Filter Silks">
+          <p>Filter Content</p>
+        </BottomSheet>
+      );
+      expect(screen.queryByText(/filter silks/i)).toBeNull();
+
+      rerender(
+        <BottomSheet isOpen={true} onClose={() => {}} title="Filter Silks">
+          <p>Filter Content</p>
+        </BottomSheet>
+      );
+      expect(screen.getByText(/filter silks/i)).toBeDefined();
+      expect(screen.getByText(/filter content/i)).toBeDefined();
+    });
+
+    it('renders BottomTabBar with mobile tabs and active indicators', () => {
+      const tabs = [
+        { key: 'home', label: 'Home' },
+        { key: 'categories', label: 'Categories' },
+        { key: 'wishlist', label: 'Wishlist', badge: 3 },
+      ];
+      render(<BottomTabBar tabs={tabs} activeKey="home" onSelect={() => {}} />);
+      expect(screen.getByText('Home')).toBeDefined();
+      expect(screen.getByText('Categories')).toBeDefined();
+      expect(screen.getByText('Wishlist')).toBeDefined();
+      expect(screen.getByText('3')).toBeDefined();
+    });
+
+    it('renders EmptyState and Skeleton with warm palette styling', () => {
+      render(
+        <EmptyState
+          title="No Garments Found"
+          description="Try broadening your filter criteria"
+          action={<button type="button">Reset Filters</button>}
+        />
+      );
+      expect(screen.getByText(/no garments found/i)).toBeDefined();
+      expect(screen.getByText(/reset filters/i)).toBeDefined();
+
+      const { container } = render(<Skeleton className="h-6 w-24" />);
+      expect(container.firstChild.className).toContain('animate-pulse');
     });
   });
 
