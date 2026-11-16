@@ -308,6 +308,77 @@ class PaymentService {
   }
 
   /**
+   * Initializes or refreshes a Razorpay payment intent for an existing pending order (Continue Purchase flow)
+   */
+  async initializePaymentForOrder(orderNo, customerId = null) {
+    const s = String(orderNo || '').trim().toUpperCase();
+    const filter = { orderNo: s };
+    if (customerId) {
+      filter.customer = customerId;
+    }
+    const order = await Order.findOne(filter);
+    if (!order) {
+      throw AppError.notFound(`Order ${s} not found`);
+    }
+
+    if (order.status !== ORDER_STATUS.PENDING_PAYMENT && order.payment?.status === PAYMENT_STATUS.PAID) {
+      throw AppError.badRequest(`Order ${s} has already been paid and confirmed.`);
+    }
+
+    if (order.status === ORDER_STATUS.CANCELLED) {
+      throw AppError.badRequest(`Order ${s} is cancelled and cannot accept payments.`);
+    }
+
+    const chargeAmount = order.pricing?.payableNow || order.pricing?.grandTotal || 0;
+    if (chargeAmount <= 0) {
+      throw AppError.badRequest('Order has zero payable amount.');
+    }
+
+    let rzpOrderId = order.payment?.razorpayOrderId;
+    try {
+      const rzpOrder = await razorpayService.createOrder({
+        orderNo: order.orderNo,
+        amount: chargeAmount,
+        currency: 'INR',
+        notes: {
+          customerName: order.guest?.name || order.shippingAddress?.name || 'Customer',
+          customerEmail: order.guest?.email || '',
+        },
+      });
+      rzpOrderId = rzpOrder.id;
+      order.payment.razorpayOrderId = rzpOrderId;
+      await order.save();
+
+      await Payment.create({
+        order: order._id,
+        orderNo: order.orderNo,
+        method: PAYMENT_METHOD.ONLINE,
+        provider: 'RAZORPAY',
+        amount: chargeAmount,
+        currency: 'INR',
+        razorpayOrderId: rzpOrderId,
+        status: 'CREATED',
+      });
+    } catch (rzpErr) {
+      logger.warn({ err: rzpErr.message, orderNo: order.orderNo }, 'Razorpay order creation fallback to existing id');
+    }
+
+    const { env } = require('../../config/env');
+    return {
+      orderNo: order.orderNo,
+      razorpayOrderId: rzpOrderId,
+      amount: chargeAmount,
+      currency: 'INR',
+      keyId: env.RAZORPAY_KEY_ID || 'rzp_test_nRkrV0ODyqs6co',
+      customer: {
+        name: order.guest?.name || order.shippingAddress?.name || '',
+        email: order.guest?.email || '',
+        phone: order.guest?.phone || order.shippingAddress?.phone || '',
+      },
+    };
+  }
+
+  /**
    * Cron / worker job: expires unpaid orders past expiresAt and releases stock back to batches
    */
   async expirePendingOrders() {

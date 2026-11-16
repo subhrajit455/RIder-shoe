@@ -2,6 +2,20 @@ const paymentService = require('./payment.service');
 const { sendSuccess } = require('../../core/http/response');
 
 class PaymentController {
+  async initializePayment(req, res, next) {
+    try {
+      const { orderNo } = req.params;
+      const customerId = req.user?._id || null;
+      const result = await paymentService.initializePaymentForOrder(orderNo, customerId);
+      return sendSuccess(res, {
+        message: 'Payment intent initialized successfully',
+        data: result,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
   async verifyPayment(req, res, next) {
     try {
       const order = await paymentService.verifyPayment(req.body);

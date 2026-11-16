@@ -11,8 +11,9 @@ import {
   XCircle,
   Loader2,
   ShoppingBag,
+  CreditCard,
 } from 'lucide-react';
-import { storefrontService } from '../../services/storefront.service';
+import { storefrontService, loadRazorpayScript } from '../../services/storefront.service';
 import { formatPaise, useToast } from '@younora/shared-ui';
 
 export function CustomerOrdersPage() {
@@ -20,6 +21,7 @@ export function CustomerOrdersPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('ALL');
   const [downloadingOrderNo, setDownloadingOrderNo] = useState(null);
+  const [payingOrderNo, setPayingOrderNo] = useState(null);
   const toast = useToast();
 
   const loadOrders = async () => {
@@ -38,6 +40,69 @@ export function CustomerOrdersPage() {
   useEffect(() => {
     loadOrders();
   }, []);
+
+  const handleContinuePurchase = async (e, targetOrder) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const orderNo = targetOrder.orderNo;
+    try {
+      setPayingOrderNo(orderNo);
+      toast.info(`Initializing secure payment gateway for ${orderNo}...`);
+      const initRes = await storefrontService.initializeOrderPayment(orderNo);
+      const data = initRes?.data || initRes;
+      const isSdkLoaded = await loadRazorpayScript();
+
+      if (typeof window !== 'undefined' && window.Razorpay && isSdkLoaded && data?.razorpayOrderId) {
+        const options = {
+          key: data.keyId || 'rzp_test_nRkrV0ODyqs6co',
+          amount: data.amount,
+          currency: data.currency || 'INR',
+          name: 'YOUNORA LUXURY ATELIER',
+          description: `Haute Couture Order ${orderNo}`,
+          image: '/logo.png',
+          order_id: data.razorpayOrderId,
+          handler: async (response) => {
+            try {
+              toast.info('Verifying payment signature with bank gateway...');
+              await storefrontService.verifyPayment({
+                orderNo,
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature,
+              });
+              toast.success(`Payment verified! Order ${orderNo} confirmed.`);
+              loadOrders();
+            } catch (vErr) {
+              toast.error(vErr?.response?.data?.message || 'Payment verification failed.');
+            }
+          },
+          prefill: {
+            name: data.customer?.name || '',
+            email: data.customer?.email || '',
+            contact: data.customer?.phone || '',
+          },
+          theme: {
+            color: '#001244',
+          },
+          modal: {
+            ondismiss: () => {
+              toast.info('Payment was cancelled or closed.');
+              setPayingOrderNo(null);
+            },
+          },
+        };
+
+        const rzp = new window.Razorpay(options);
+        rzp.open();
+      } else {
+        window.location.href = `/checkout?orderNo=${orderNo}`;
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.message || 'Could not initialize payment gateway.');
+    } finally {
+      setPayingOrderNo(null);
+    }
+  };
 
   const handleDownloadInvoice = async (e, orderNo) => {
     e.preventDefault();
@@ -199,6 +264,16 @@ export function CustomerOrdersPage() {
               const isPaid = (order.paymentStatus || order.payment?.status) === 'PAID' || order.status === 'DELIVERED';
               const paidVal = order.paidAmount ?? (isPaid ? orderTotal : (order.pricing?.payableNow || 0));
               const dueVal = order.dueAmount ?? (isPaid ? 0 : Math.max(0, orderTotal - paidVal));
+              const isOnline = (order.paymentMethod || order.payment?.method || 'ONLINE') === 'ONLINE';
+              const isPaymentPending = isOnline && !isPaid && (
+                order.status === 'PENDING_PAYMENT' ||
+                order.status === 'PENDING' ||
+                order.orderStatus === 'PENDING_PAYMENT' ||
+                order.orderStatus === 'PENDING' ||
+                order.paymentStatus === 'PENDING' ||
+                order.paymentStatus === 'FAILED' ||
+                paidVal === 0
+              );
 
               return (
                 <div
@@ -289,19 +364,35 @@ export function CustomerOrdersPage() {
                     </span>
 
                     <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={(e) => handleDownloadInvoice(e, orderNo)}
-                        disabled={downloadingOrderNo === orderNo}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
-                      >
-                        {downloadingOrderNo === orderNo ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#001244]" />
-                        ) : (
-                          <Download className="w-3.5 h-3.5 text-slate-500" />
-                        )}
-                        <span>Invoice</span>
-                      </button>
+                      {isPaymentPending ? (
+                        <button
+                          type="button"
+                          onClick={(e) => handleContinuePurchase(e, order)}
+                          disabled={payingOrderNo === orderNo}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-gradient-to-r from-[#E5C05B] via-[#D4AF37] to-[#B27D31] text-[#001244] hover:brightness-105 font-bold shadow-xs transition-all"
+                        >
+                          {payingOrderNo === orderNo ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#001244]" />
+                          ) : (
+                            <CreditCard className="w-3.5 h-3.5 text-[#001244]" />
+                          )}
+                          <span>Continue Purchase</span>
+                        </button>
+                      ) : isPaid ? (
+                        <button
+                          type="button"
+                          onClick={(e) => handleDownloadInvoice(e, orderNo)}
+                          disabled={downloadingOrderNo === orderNo}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
+                        >
+                          {downloadingOrderNo === orderNo ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#001244]" />
+                          ) : (
+                            <Download className="w-3.5 h-3.5 text-slate-500" />
+                          )}
+                          <span>Invoice</span>
+                        </button>
+                      ) : null}
 
                       <Link
                         to={`/account/orders/${orderNo}`}

@@ -211,6 +211,13 @@ class OrderController {
       const customerId = req.user?._id || null;
       const order = await orderService.getCustomerOrderDetails(orderNo, customerId);
 
+      // Online payment gate: Tax invoice is strictly generated only after successful payment
+      const isOnline = (order.payment?.method || order.paymentMethod || 'ONLINE') === 'ONLINE';
+      const isPaid = order.payment?.status === 'PAID' || (order.paidAmount && order.paidAmount > 0) || order.status === 'DELIVERED';
+      if (isOnline && !isPaid) {
+        throw AppError.badRequest('Tax invoice is only generated after successful online payment.');
+      }
+
       const reqType = (type || '').toUpperCase();
       if (order.reselling?.isResellerOrder && reqType === 'INTERNAL') {
         throw AppError.forbidden('Access to internal operational invoices is restricted');

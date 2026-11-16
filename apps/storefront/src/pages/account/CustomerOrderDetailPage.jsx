@@ -18,7 +18,7 @@ import {
   RotateCcw,
   ExternalLink,
 } from 'lucide-react';
-import { storefrontService } from '../../services/storefront.service';
+import { storefrontService, loadRazorpayScript } from '../../services/storefront.service';
 import { formatPaise, useToast } from '@younora/shared-ui';
 
 export function CustomerOrderDetailPage() {
@@ -46,6 +46,68 @@ export function CustomerOrderDetailPage() {
   const [cancelReason, setCancelReason] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
   const [isDownloadingInvoice, setIsDownloadingInvoice] = useState(false);
+  const [isContinuingPurchase, setIsContinuingPurchase] = useState(false);
+
+  const handleContinuePurchase = async () => {
+    if (!order || !order.orderNo) return;
+    try {
+      setIsContinuingPurchase(true);
+      toast.info(`Initializing secure payment gateway for ${order.orderNo}...`);
+      const initRes = await storefrontService.initializeOrderPayment(order.orderNo);
+      const data = initRes?.data || initRes;
+      const isSdkLoaded = await loadRazorpayScript();
+
+      if (typeof window !== 'undefined' && window.Razorpay && isSdkLoaded && data?.razorpayOrderId) {
+        const options = {
+          key: data.keyId || 'rzp_test_nRkrV0ODyqs6co',
+          amount: data.amount,
+          currency: data.currency || 'INR',
+          name: 'YOUNORA LUXURY ATELIER',
+          description: `Haute Couture Order ${order.orderNo}`,
+          image: '/logo.png',
+          order_id: data.razorpayOrderId,
+          handler: async (response) => {
+            try {
+              toast.info('Verifying payment signature with bank gateway...');
+              await storefrontService.verifyPayment({
+                orderNo: order.orderNo,
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature,
+              });
+              toast.success(`Payment verified! Order ${order.orderNo} confirmed.`);
+              loadData();
+            } catch (vErr) {
+              toast.error(vErr?.response?.data?.message || 'Payment verification failed.');
+            }
+          },
+          prefill: {
+            name: data.customer?.name || order.shippingAddress?.name || '',
+            email: data.customer?.email || '',
+            contact: data.customer?.phone || order.shippingAddress?.phone || '',
+          },
+          theme: {
+            color: '#001244',
+          },
+          modal: {
+            ondismiss: () => {
+              toast.info('Payment was cancelled or closed.');
+              setIsContinuingPurchase(false);
+            },
+          },
+        };
+
+        const rzp = new window.Razorpay(options);
+        rzp.open();
+      } else {
+        window.location.href = `/checkout?orderNo=${order.orderNo}`;
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.message || 'Could not initialize payment gateway.');
+    } finally {
+      setIsContinuingPurchase(false);
+    }
+  };
 
   const loadData = async () => {
     try {
@@ -191,6 +253,16 @@ export function CustomerOrderDetailPage() {
 
   const lineItems = order.items || order.lineItems || [];
   const canCancel = ['PENDING', 'CONFIRMED'].includes(order.orderStatus);
+  const isOnline = (order.paymentMethod || order.payment?.method || 'ONLINE') === 'ONLINE';
+  const isPaid = (order.paymentStatus || order.payment?.status) === 'PAID' || order.status === 'DELIVERED';
+  const isPaymentPending = isOnline && !isPaid && (
+    order.status === 'PENDING_PAYMENT' ||
+    order.status === 'PENDING' ||
+    order.orderStatus === 'PENDING_PAYMENT' ||
+    order.orderStatus === 'PENDING' ||
+    order.paymentStatus === 'PENDING' ||
+    order.paymentStatus === 'FAILED'
+  );
 
   // Timeline computation
   const stages = [
@@ -222,6 +294,26 @@ export function CustomerOrderDetailPage() {
 
   return (
     <div className="space-y-6">
+      {/* Pending Payment Notice Banner */}
+      {isPaymentPending && (
+        <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-900 shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <Clock className="w-4 h-4 text-amber-700 shrink-0" />
+            <span>
+              Payment for this order is currently pending. Complete your transaction to secure your reservation and unlock your official tax invoice.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleContinuePurchase}
+            disabled={isContinuingPurchase}
+            className="shrink-0 px-3.5 py-1.5 rounded bg-[#001244] text-white font-semibold hover:bg-[#001b66] transition-colors"
+          >
+            Complete Payment
+          </button>
+        </div>
+      )}
+
       {/* Top Header Card */}
       <div className="bg-white rounded-lg border border-[#E2E6EE] shadow-xs p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
@@ -257,19 +349,35 @@ export function CustomerOrderDetailPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => handleDownloadInvoice('TAX')}
-              disabled={isDownloadingInvoice}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-colors"
-            >
-              {isDownloadingInvoice ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#001244]" />
-              ) : (
-                <Download className="w-3.5 h-3.5 text-[#9A6700]" />
-              )}
-              <span>Tax Invoice</span>
-            </button>
+            {isPaymentPending ? (
+              <button
+                type="button"
+                onClick={handleContinuePurchase}
+                disabled={isContinuingPurchase}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-gradient-to-r from-[#E5C05B] via-[#D4AF37] to-[#B27D31] text-[#001244] hover:brightness-105 text-xs font-bold shadow-xs transition-all"
+              >
+                {isContinuingPurchase ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#001244]" />
+                ) : (
+                  <CreditCard className="w-3.5 h-3.5 text-[#001244]" />
+                )}
+                <span>Continue Purchase</span>
+              </button>
+            ) : isPaid ? (
+              <button
+                type="button"
+                onClick={() => handleDownloadInvoice('TAX')}
+                disabled={isDownloadingInvoice}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-colors"
+              >
+                {isDownloadingInvoice ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#001244]" />
+                ) : (
+                  <Download className="w-3.5 h-3.5 text-[#9A6700]" />
+                )}
+                <span>Tax Invoice</span>
+              </button>
+            ) : null}
 
             {canCancel && (
               <button
