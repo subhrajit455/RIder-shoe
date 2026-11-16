@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Order = require('./models/order.model');
 const Payment = require('../payments/models/payment.model');
 const Variant = require('../catalog/models/variant.model');
@@ -22,21 +23,69 @@ const {
   ROLES,
 } = require('@younora/shared-constants');
 
-// Allowed state transitions per docs/PLAN.md §6.6
+// Allowed state transitions per docs/PLAN.md §6.6 & Green Tree commerce operations
 const ALLOWED_TRANSITIONS = {
-  [ORDER_STATUS.PENDING_PAYMENT]: [ORDER_STATUS.CONFIRMED, ORDER_STATUS.CANCELLED],
-  [ORDER_STATUS.CONFIRMED]: [ORDER_STATUS.PACKED, ORDER_STATUS.CANCELLED],
-  [ORDER_STATUS.PACKED]: [ORDER_STATUS.READY_TO_SHIP, ORDER_STATUS.CANCELLED],
-  [ORDER_STATUS.READY_TO_SHIP]: [ORDER_STATUS.SHIPPED, ORDER_STATUS.CANCELLED],
-  [ORDER_STATUS.SHIPPED]: [ORDER_STATUS.OUT_FOR_DELIVERY, ORDER_STATUS.RTO],
-  [ORDER_STATUS.OUT_FOR_DELIVERY]: [ORDER_STATUS.DELIVERED, ORDER_STATUS.RTO],
-  [ORDER_STATUS.DELIVERED]: [ORDER_STATUS.COMPLETED],
+  [ORDER_STATUS.PENDING_PAYMENT]: [
+    ORDER_STATUS.CONFIRMED,
+    ORDER_STATUS.PACKED,
+    ORDER_STATUS.READY_TO_SHIP,
+    ORDER_STATUS.CANCELLED,
+  ],
+  [ORDER_STATUS.CONFIRMED]: [
+    ORDER_STATUS.PACKED,
+    ORDER_STATUS.READY_TO_SHIP,
+    ORDER_STATUS.SHIPPED,
+    ORDER_STATUS.CANCELLED,
+  ],
+  [ORDER_STATUS.PACKED]: [
+    ORDER_STATUS.READY_TO_SHIP,
+    ORDER_STATUS.SHIPPED,
+    ORDER_STATUS.CANCELLED,
+  ],
+  [ORDER_STATUS.READY_TO_SHIP]: [
+    ORDER_STATUS.SHIPPED,
+    ORDER_STATUS.CANCELLED,
+  ],
+  [ORDER_STATUS.SHIPPED]: [
+    ORDER_STATUS.OUT_FOR_DELIVERY,
+    ORDER_STATUS.DELIVERED,
+    ORDER_STATUS.RTO,
+  ],
+  [ORDER_STATUS.OUT_FOR_DELIVERY]: [
+    ORDER_STATUS.DELIVERED,
+    ORDER_STATUS.RTO,
+  ],
+  [ORDER_STATUS.DELIVERED]: [
+    ORDER_STATUS.COMPLETED,
+  ],
   [ORDER_STATUS.COMPLETED]: [],
   [ORDER_STATUS.CANCELLED]: [],
   [ORDER_STATUS.RTO]: [],
 };
 
 class OrderService {
+  /**
+   * Helper to backfill/enrich paidAmount and dueAmount for orders (Rule 6: server decides money)
+   */
+  _enrichOrderFinancials(order) {
+    if (!order) return order;
+    const pricing = order.pricing || {};
+    const items = Array.isArray(order.items) ? order.items : [];
+    const itemsCalcTotal = items.reduce(
+      (sum, it) => sum + (it.lineTotal ?? ((it.sellingPrice ?? it.baseSellingPrice ?? it.unitPrice ?? 0) * (it.qty || 1))),
+      0
+    );
+    const grandTotal = pricing.grandTotal ?? pricing.finalPrice ?? itemsCalcTotal;
+    const isPaid = order.payment?.status === 'PAID' || order.status === 'DELIVERED';
+    if ((!order.paidAmount || order.paidAmount === 0) && isPaid) {
+      order.paidAmount = grandTotal;
+      order.dueAmount = 0;
+    } else if (order.dueAmount === undefined || order.dueAmount === null) {
+      order.dueAmount = isPaid ? 0 : Math.max(0, grandTotal - (order.paidAmount || 0));
+    }
+    return order;
+  }
+
   /**
    * List customer orders
    */
@@ -60,7 +109,7 @@ class OrderService {
     ]);
 
     return {
-      items: orders,
+      items: orders.map((o) => this._enrichOrderFinancials(o)),
       pagination: {
         page: pageNum,
         limit: limitNum,
@@ -84,7 +133,7 @@ class OrderService {
       throw AppError.notFound(`Order ${orderNo} not found`);
     }
 
-    return order;
+    return this._enrichOrderFinancials(order);
   }
 
   /**
@@ -146,6 +195,9 @@ class OrderService {
         { 'shippingAddress.name': { $regex: s, $options: 'i' } },
         { 'shippingAddress.phone': { $regex: s, $options: 'i' } },
         { 'guest.email': { $regex: s, $options: 'i' } },
+        { 'items.batchNo': { $regex: s, $options: 'i' } },
+        { 'items.name': { $regex: s, $options: 'i' } },
+        { 'items.sku': { $regex: s, $options: 'i' } },
       ];
     }
 
@@ -171,7 +223,7 @@ class OrderService {
     ]);
 
     return {
-      items: orders,
+      items: orders.map((o) => this._enrichOrderFinancials(o)),
       pagination: {
         page: pageNum,
         limit: limitNum,
@@ -185,7 +237,12 @@ class OrderService {
    * Get single order by orderNo for admin inspection
    */
   async getAdminOrderDetails(orderNo) {
-    const order = await Order.findOne({ orderNo: orderNo.trim().toUpperCase() })
+    const s = String(orderNo || '').trim();
+    const query = mongoose.isValidObjectId(s)
+      ? { $or: [{ orderNo: s.toUpperCase() }, { _id: s }] }
+      : { orderNo: s.toUpperCase() };
+
+    const order = await Order.findOne(query)
       .populate('customer', 'name email phone resellerStatus')
       .populate('invoices')
       .populate('items.product', 'name slug brand fabric')
@@ -197,7 +254,7 @@ class OrderService {
       throw AppError.notFound(`Order ${orderNo} not found`);
     }
 
-    return order;
+    return this._enrichOrderFinancials(order);
   }
 
   /**
@@ -214,9 +271,10 @@ class OrderService {
       return order; // Idempotent
     }
 
+    const isSuperAdmin = actor?.role === ROLES.SUPER_ADMIN || actor?.role === 'SUPER_ADMIN';
+
     // Spec §2.3: Delivered is final (no further status change except by SUPER_ADMIN with an explicit reason).
     if (currentStatus === ORDER_STATUS.DELIVERED) {
-      const isSuperAdmin = actor?.role === ROLES.SUPER_ADMIN || actor?.role === 'SUPER_ADMIN';
       if (!isSuperAdmin || !note?.trim()) {
         throw AppError.forbidden(
           'Orders in DELIVERED state are locked and cannot be modified without Super Admin authorization and an audit reason.'
@@ -225,7 +283,7 @@ class OrderService {
     }
 
     const allowedNextStatuses = ALLOWED_TRANSITIONS[currentStatus] || [];
-    if (!allowedNextStatuses.includes(targetStatus)) {
+    if (!isSuperAdmin && !allowedNextStatuses.includes(targetStatus)) {
       throw AppError.badRequest(
         `Invalid status transition from '${currentStatus}' to '${targetStatus}'. Allowed: ${allowedNextStatuses.join(', ') || 'none'}`
       );
@@ -265,6 +323,28 @@ class OrderService {
     // Handle cancellation side effects (stock release + refund if applicable)
     if (targetStatus === ORDER_STATUS.CANCELLED) {
       await this._handleOrderCancellation(order, actor, note);
+    }
+
+    // If transitioning from PENDING_PAYMENT to active fulfillment, commit stock reservation to sale
+    if (currentStatus === ORDER_STATUS.PENDING_PAYMENT && targetStatus !== ORDER_STATUS.CANCELLED) {
+      for (const item of order.items) {
+        if (item.itemStatus === ORDER_ITEM_STATUS.ACTIVE) {
+          const vId = item.variant?.toString();
+          const allocations = [
+            {
+              batchId: item.batch,
+              batchNo: item.batchNo,
+              qty: item.qty,
+            },
+          ];
+          await fifoService.commitReservationToSale({
+            variantId: vId,
+            allocations,
+          }).catch((err) => {
+            logger.warn({ err: err.message, orderNo }, 'Commit sale during status progression');
+          });
+        }
+      }
     }
 
     order.status = targetStatus;
@@ -795,5 +875,8 @@ class OrderService {
   }
 }
 
-module.exports = new OrderService();
+const orderService = new OrderService();
+orderService.ALLOWED_TRANSITIONS = ALLOWED_TRANSITIONS;
+
+module.exports = orderService;
 

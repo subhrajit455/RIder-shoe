@@ -21,7 +21,7 @@ import { MobileNav } from './MobileNav';
 
 export function Header() {
   const navigate = useNavigate();
-  const { totalCount, wishlist, openBatchModal } = useCart();
+  const { totalCount, wishlist } = useCart();
   const { customer, isAuthenticated, isReseller } = useCustomerAuth();
 
   const [menu, setMenu] = useState([]);
@@ -356,17 +356,6 @@ export function Header() {
                 </div>
               )}
             </div>
-
-            {/* Batch Lineage Lookup Button */}
-            <button
-              type="button"
-              onClick={() => openBatchModal()}
-              className="p-2 text-slate-600 hover:text-[#1A100B] hover:bg-[#F8F1E4] rounded-full transition-colors relative"
-              title="Verify Garment Batch Lineage"
-              aria-label="Verify Batch"
-            >
-              <ShieldCheck className="w-5 h-5" />
-            </button>
 
             {/* Wishlist Button */}
             <Link

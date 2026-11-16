@@ -27,8 +27,6 @@ import {
   RotateCcw,
   Sparkles,
   Layers,
-  Copy,
-  Check,
   PackageCheck,
   ExternalLink,
   Lock,
@@ -46,7 +44,6 @@ export function OrderDetailPage() {
 
   const [order, setOrder] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [copied, setCopied] = useState(false);
 
   // Status Change Modal
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
@@ -95,12 +92,6 @@ export function OrderDetailPage() {
   useEffect(() => {
     fetchOrder();
   }, [fetchOrder]);
-
-  const copyToClipboard = (text) => {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   const handleStatusChange = async (e) => {
     e.preventDefault();
@@ -154,13 +145,16 @@ export function OrderDetailPage() {
     setIsUpdatingStatus(true);
     try {
       // If marking Delivered with unpaid balance and checkbox checked, record payment
+      const effectiveDue = (order?.dueAmount && order.dueAmount > 0)
+        ? order.dueAmount
+        : Math.max(0, (order?.pricing?.grandTotal || 0) - (order?.paidAmount || 0));
       if (
         (targetStatus === ORDER_STATUS.DELIVERED || targetStatus === ORDER_STATUS.COMPLETED) &&
-        (order?.dueAmount || 0) > 0 &&
+        effectiveDue > 0 &&
         collectRemainingOnDelivery
       ) {
         await orderService.addOrderPayment(orderNo, {
-          amount: order.dueAmount,
+          amount: effectiveDue,
           mode: 'CASH',
           reference: 'COD_DELIVERY_COLLECTION',
           note: 'Remaining balance collected in cash upon delivery',
@@ -283,18 +277,40 @@ export function OrderDetailPage() {
         message: `Streaming ${type} PDF document...`,
         type: 'info',
       });
-      const blob = await orderService.downloadInvoice(orderNo, type);
-      const url = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+      const res = await orderService.downloadInvoice(orderNo, type);
+      const blob =
+        res instanceof Blob
+          ? res
+          : res?.data instanceof Blob
+            ? res.data
+            : new Blob([res], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
+      link.style.display = 'none';
       link.href = url;
       link.setAttribute('download', `${type}_Invoice_${orderNo}.pdf`);
       document.body.appendChild(link);
       link.click();
-      link.remove();
+      setTimeout(() => {
+        if (link.parentNode) link.parentNode.removeChild(link);
+        window.URL.revokeObjectURL(url);
+      }, 1000);
     } catch (err) {
+      let errorMsg = err.message || 'Failed to download invoice';
+      if (err.response?.data instanceof Blob) {
+        try {
+          const text = await err.response.data.text();
+          const json = JSON.parse(text);
+          if (json?.message) errorMsg = json.message;
+        } catch {
+          // ignore parsing error
+        }
+      } else if (err.response?.data?.message) {
+        errorMsg = err.response.data.message;
+      }
       addToast({
         title: 'Invoice Generation Failed',
-        message: err.response?.data?.message || err.message,
+        message: errorMsg,
         type: 'error',
       });
     }
@@ -384,8 +400,42 @@ export function OrderDetailPage() {
 
   const isReseller = order.reselling?.isResellerOrder;
   const pricing = order.pricing || {};
-  const items = order.items || [];
+  const items = Array.isArray(order.items) ? order.items : [];
   const payment = order.payment || {};
+
+  const calculatedItemsTotal = items.reduce(
+    (sum, it) => sum + (it.lineTotal ?? ((it.sellingPrice ?? it.baseSellingPrice ?? it.unitPrice ?? 0) * (it.qty || 1))),
+    0
+  );
+  const orderItemsTotal =
+    (pricing.itemsTotal && pricing.itemsTotal > 0 ? pricing.itemsTotal : null) ??
+    (pricing.subtotal && pricing.subtotal > 0 ? pricing.subtotal : null) ??
+    calculatedItemsTotal;
+
+  const orderGrandTotal =
+    (pricing.grandTotal && pricing.grandTotal > 0 ? pricing.grandTotal : null) ??
+    (pricing.finalPayable && pricing.finalPayable > 0 ? pricing.finalPayable : null) ??
+    (pricing.finalPrice && pricing.finalPrice > 0 ? pricing.finalPrice : null) ??
+    (pricing.orderTotal && pricing.orderTotal > 0 ? pricing.orderTotal : null) ??
+    (order.totalAmount && order.totalAmount > 0 ? order.totalAmount : null) ??
+    (order.totalPaise && order.totalPaise > 0 ? order.totalPaise : null) ??
+    orderItemsTotal;
+
+  const isOrderPaid = payment.status === 'PAID' || order.status === ORDER_STATUS.DELIVERED || order.status === ORDER_STATUS.SHIPPED;
+
+  const orderPaidAmount =
+    order.paidAmount && order.paidAmount > 0
+      ? order.paidAmount
+      : isOrderPaid
+        ? orderGrandTotal
+        : (pricing.payableNow && payment.method === 'COD' && payment.status === 'PARTIALLY_PAID' ? pricing.payableNow : 0);
+
+  const orderDueAmount =
+    order.dueAmount !== undefined && order.dueAmount !== null && (order.paidAmount > 0 || isOrderPaid)
+      ? (isOrderPaid ? 0 : order.dueAmount)
+      : isOrderPaid
+        ? 0
+        : Math.max(0, orderGrandTotal - orderPaidAmount);
 
   return (
     <div className="space-y-6 pb-16">
@@ -403,17 +453,9 @@ export function OrderDetailPage() {
 
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide font-mono">
+              <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide font-mono select-all cursor-text" title="Order number (select text)">
                 {order.orderNo}
               </h1>
-              <button
-                type="button"
-                onClick={() => copyToClipboard(order.orderNo)}
-                className="text-slate-400 hover:text-[#001244] p-1 rounded"
-                title="Copy Order Number"
-              >
-                {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
-              </button>
               {renderStatusBadge(order.status)}
               {isReseller ? (
                 <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
@@ -490,7 +532,8 @@ export function OrderDetailPage() {
                 size="sm"
                 onClick={() => {
                   // Preselect next logical status
-                  if (order.status === ORDER_STATUS.CONFIRMED) setTargetStatus(ORDER_STATUS.PACKED);
+                  if (order.status === ORDER_STATUS.PENDING_PAYMENT) setTargetStatus(ORDER_STATUS.CONFIRMED);
+                  else if (order.status === ORDER_STATUS.CONFIRMED) setTargetStatus(ORDER_STATUS.PACKED);
                   else if (order.status === ORDER_STATUS.PACKED) setTargetStatus(ORDER_STATUS.READY_TO_SHIP);
                   else if (order.status === ORDER_STATUS.READY_TO_SHIP) setTargetStatus(ORDER_STATUS.SHIPPED);
                   else if (order.status === ORDER_STATUS.SHIPPED) setTargetStatus(ORDER_STATUS.DELIVERED);
@@ -555,12 +598,11 @@ export function OrderDetailPage() {
                 Payment Box
               </span>
             </div>
-            {canWriteOrders && (order.dueAmount > 0 || order.dueAmount === undefined) ? (
+            {canWriteOrders && orderDueAmount > 0 ? (
               <Button
                 size="xs"
                 onClick={() => {
-                  const currentDue = order.dueAmount ?? Math.max(0, (pricing.finalPayable || pricing.orderTotal || 0) - (order.paidAmount || 0));
-                  setPaymentAmountRupees(currentDue > 0 ? (currentDue / 100).toString() : '');
+                  setPaymentAmountRupees(orderDueAmount > 0 ? (orderDueAmount / 100).toString() : '');
                   setPaymentMode('CASH');
                   setPaymentReference('');
                   setPaymentNote('');
@@ -584,15 +626,15 @@ export function OrderDetailPage() {
             <div className="flex justify-between items-center">
               <span className="text-slate-500">Status:</span>
               <span className="font-mono font-bold text-emerald-700">
-                {order.dueAmount === 0 || payment.status === 'PAID' ? 'Fully Paid' : (payment.status || 'Pending')}
+                {orderDueAmount === 0 || isOrderPaid ? 'Fully Paid' : (payment.status || 'Pending')}
               </span>
             </div>
 
-            {payment.gatewayPaymentId ? (
+            {payment.razorpayPaymentId || payment.gatewayPaymentId ? (
               <div className="flex justify-between items-center">
                 <span className="text-slate-500">Razorpay ID:</span>
                 <span className="font-mono text-slate-600 text-[11px]">
-                  {payment.gatewayPaymentId}
+                  {payment.razorpayPaymentId || payment.gatewayPaymentId}
                 </span>
               </div>
             ) : null}
@@ -602,19 +644,19 @@ export function OrderDetailPage() {
               <div>
                 <span className="text-[10px] uppercase font-semibold text-slate-500 block">Total</span>
                 <span className="font-bold text-[#001244] text-xs">
-                  {formatPaise(pricing.finalPayable || pricing.orderTotal || order.totalAmount || 0)}
+                  {formatPaise(orderGrandTotal)}
                 </span>
               </div>
               <div className="border-x border-slate-200">
                 <span className="text-[10px] uppercase font-semibold text-slate-500 block">Paid</span>
                 <span className="font-bold text-emerald-700 text-xs">
-                  {formatPaise(order.paidAmount || 0)}
+                  {formatPaise(orderPaidAmount)}
                 </span>
               </div>
               <div>
                 <span className="text-[10px] uppercase font-semibold text-slate-500 block">Due</span>
-                <span className={`font-bold text-xs ${(order.dueAmount || 0) > 0 ? 'text-rose-600' : 'text-slate-400'}`}>
-                  {formatPaise(order.dueAmount || 0)}
+                <span className={`font-bold text-xs ${orderDueAmount > 0 ? 'text-rose-600' : 'text-slate-400'}`}>
+                  {formatPaise(orderDueAmount)}
                 </span>
               </div>
             </div>
@@ -623,12 +665,18 @@ export function OrderDetailPage() {
             <div className="pt-2 border-t border-slate-100 space-y-1 font-mono">
               <div className="flex justify-between text-slate-500">
                 <span>Items Subtotal:</span>
-                <span>{formatPaise(pricing.subtotal || pricing.orderTotal || 0)}</span>
+                <span>{formatPaise(orderItemsTotal)}</span>
               </div>
-              {pricing.discountTotal ? (
+              {(pricing.discount || pricing.couponDiscount) ? (
                 <div className="flex justify-between text-emerald-700 font-semibold">
                   <span>Coupon Discount:</span>
-                  <span>-{formatPaise(pricing.discountTotal)}</span>
+                  <span>-{formatPaise(pricing.discount || pricing.couponDiscount)}</span>
+                </div>
+              ) : null}
+              {pricing.prepaidDiscount ? (
+                <div className="flex justify-between text-emerald-700 font-semibold">
+                  <span>Prepaid Discount:</span>
+                  <span>-{formatPaise(pricing.prepaidDiscount)}</span>
                 </div>
               ) : null}
               {pricing.shippingFee ? (
@@ -641,6 +689,12 @@ export function OrderDetailPage() {
                 <div className="flex justify-between text-slate-500">
                   <span>COD Charge:</span>
                   <span>{formatPaise(pricing.codFee)}</span>
+                </div>
+              ) : null}
+              {pricing.gstTotal?.total ? (
+                <div className="flex justify-between text-slate-400 text-[11px]">
+                  <span>GST Total:</span>
+                  <span>{formatPaise(pricing.gstTotal.total)}</span>
                 </div>
               ) : null}
             </div>
@@ -795,7 +849,9 @@ export function OrderDetailPage() {
 
             <tbody className="divide-y divide-slate-100">
               {items.map((item, idx) => {
-                const itemTotal = (item.unitPrice || 0) * (item.qty || 1);
+                const unitPrice = item.sellingPrice ?? item.baseSellingPrice ?? item.unitPrice ?? 0;
+                const itemTotal = item.lineTotal ?? (unitPrice * (item.qty || 1));
+                const itemName = item.name || item.title || item.productName || 'Garment';
 
                 return (
                   <tr key={item._id || idx} className="hover:bg-slate-50/70">
@@ -804,7 +860,7 @@ export function OrderDetailPage() {
                         {item.image ? (
                           <img
                             src={item.image}
-                            alt={item.title || item.productName}
+                            alt={itemName}
                             className="h-12 w-10 object-cover rounded border border-slate-200"
                           />
                         ) : (
@@ -812,8 +868,8 @@ export function OrderDetailPage() {
                             <ShoppingBag className="h-4 w-4 text-slate-400" />
                           </div>
                         )}
-                        <span className="font-serif font-bold text-slate-800 block truncate max-w-xs">
-                          {item.title || item.productName || 'Garment'}
+                        <span className="font-serif font-bold text-slate-800 block truncate max-w-xs" title={itemName}>
+                          {itemName}
                         </span>
                       </div>
                     </td>
@@ -841,27 +897,36 @@ export function OrderDetailPage() {
                       </div>
                     </td>
 
-                    {/* Allocated FIFO Batch Number with direct lineage link */}
+                    {/* Allocated FIFO Batch Number with direct lineage link and easy selection */}
                     <td className="py-3 px-4">
                       {item.batchNo ? (
-                        <div
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-50 border border-slate-200 font-mono text-xs text-[#001244] font-semibold hover:border-[#D4AF37] cursor-pointer"
-                          onClick={() => {
-                            if (item.batchId) navigate(`/inventory/batches/${item.batchId}`);
-                          }}
-                          title="View FIFO Batch Details"
-                        >
-                          <Layers className="h-3 w-3 text-[#D4AF37]" />
-                          <span>{item.batchNo}</span>
-                          {item.batchId ? <ExternalLink className="h-3 w-3 text-slate-400 ml-1" /> : null}
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-50 border border-slate-200 font-mono text-xs text-[#001244] font-semibold">
+                          <Layers className="h-3 w-3 text-[#D4AF37] shrink-0" />
+                          <span
+                            className={`select-all cursor-text ${item.batchId ? 'hover:underline cursor-pointer' : ''}`}
+                            onClick={() => {
+                              if (item.batchId) navigate(`/inventory/batches/${item.batchId}`);
+                            }}
+                            title={item.batchId ? 'View FIFO Batch Details' : 'Allocated Batch Number (Select text)'}
+                          >
+                            {item.batchNo}
+                          </span>
+                          {item.batchId ? <ExternalLink className="h-3 w-3 text-slate-400 ml-0.5" /> : null}
                         </div>
                       ) : (
                         <span className="text-slate-400 italic">Auto-allocated FIFO</span>
                       )}
                     </td>
 
-                    <td className="py-3 px-4 font-mono font-medium text-slate-700">
-                      {formatPaise(item.unitPrice || 0)}
+                    <td className="py-3 px-4 font-mono">
+                      <span className="font-medium text-slate-800 block">
+                        {formatPaise(unitPrice)}
+                      </span>
+                      {item.mrp && item.mrp > unitPrice ? (
+                        <span className="line-through text-[11px] text-slate-400 block font-normal">
+                          {formatPaise(item.mrp)}
+                        </span>
+                      ) : null}
                     </td>
 
                     <td className="py-3 px-4 font-mono font-bold text-slate-800">
@@ -988,10 +1053,10 @@ export function OrderDetailPage() {
               />
             </div>
 
-            {(targetStatus === ORDER_STATUS.DELIVERED || targetStatus === ORDER_STATUS.COMPLETED) && (order?.dueAmount || 0) > 0 ? (
+            {(targetStatus === ORDER_STATUS.DELIVERED || targetStatus === ORDER_STATUS.COMPLETED) && orderDueAmount > 0 ? (
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg space-y-2">
                 <span className="text-xs font-semibold text-amber-900 block">
-                  Remaining Unpaid Amount: {formatPaise(order.dueAmount)}
+                  Remaining Unpaid Amount: {formatPaise(orderDueAmount)}
                 </span>
                 <label className="flex items-center gap-2 cursor-pointer text-xs text-amber-950 font-medium">
                   <input
@@ -1000,7 +1065,7 @@ export function OrderDetailPage() {
                     onChange={(e) => setCollectRemainingOnDelivery(e.target.checked)}
                     className="rounded border-slate-300 text-[#001244]"
                   />
-                  <span>Record remaining {formatPaise(order.dueAmount)} as collected in Cash on delivery</span>
+                  <span>Record remaining {formatPaise(orderDueAmount)} as collected in Cash on delivery</span>
                 </label>
               </div>
             ) : null}
@@ -1164,7 +1229,7 @@ export function OrderDetailPage() {
           <form onSubmit={handleAddPayment} className="space-y-3.5 py-2 text-xs">
             <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 flex justify-between items-center text-xs font-mono">
               <span className="text-slate-500">Current Balance Due:</span>
-              <strong className="text-rose-600 font-bold text-sm">{formatPaise(order.dueAmount || 0)}</strong>
+              <strong className="text-rose-600 font-bold text-sm">{formatPaise(orderDueAmount)}</strong>
             </div>
 
             <div>
@@ -1175,7 +1240,7 @@ export function OrderDetailPage() {
                 type="number"
                 step="0.01"
                 min="0.01"
-                max={(order.dueAmount || 0) / 100}
+                max={orderDueAmount > 0 ? orderDueAmount / 100 : undefined}
                 required
                 value={paymentAmountRupees}
                 onChange={(e) => setPaymentAmountRupees(e.target.value)}

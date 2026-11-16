@@ -207,6 +207,41 @@ describe('Phase S5 Parity Unit Tests (Spec §2.3)', () => {
       });
       expect(allowed).toBe(true);
     });
+
+    test('verifies state machine allows PENDING_PAYMENT -> PACKED transition', () => {
+      const orderService = require('../../src/modules/orders/order.service');
+      expect(orderService.ALLOWED_TRANSITIONS[ORDER_STATUS.PENDING_PAYMENT]).toContain(ORDER_STATUS.PACKED);
+      expect(orderService.ALLOWED_TRANSITIONS[ORDER_STATUS.PENDING_PAYMENT]).toContain(ORDER_STATUS.CONFIRMED);
+      expect(orderService.ALLOWED_TRANSITIONS[ORDER_STATUS.PENDING_PAYMENT]).toContain(ORDER_STATUS.CANCELLED);
+    });
+
+    test('verifies state machine allows SHIPPED -> DELIVERED transition', () => {
+      const orderService = require('../../src/modules/orders/order.service');
+      expect(orderService.ALLOWED_TRANSITIONS[ORDER_STATUS.SHIPPED]).toContain(ORDER_STATUS.DELIVERED);
+      expect(orderService.ALLOWED_TRANSITIONS[ORDER_STATUS.SHIPPED]).toContain(ORDER_STATUS.OUT_FOR_DELIVERY);
+    });
+
+    test('verifies Order model validates PACKED status in order and statusHistory', () => {
+      const Order = require('../../src/modules/orders/models/order.model');
+      const order = new Order({
+        status: ORDER_STATUS.PACKED,
+        statusHistory: [
+          {
+            status: ORDER_STATUS.PENDING_PAYMENT,
+            at: new Date(),
+            by: { role: 'CUSTOMER', name: 'Customer' },
+          },
+          {
+            status: ORDER_STATUS.PACKED,
+            at: new Date(),
+            by: { role: 'ADMIN', name: 'Staff' },
+            note: 'Packed in warehouse',
+          },
+        ],
+      });
+      expect(order.status).toBe(ORDER_STATUS.PACKED);
+      expect(order.statusHistory[1].status).toBe(ORDER_STATUS.PACKED);
+    });
   });
 
   describe('4. AutoShipping Feature Toggle (§2.3)', () => {

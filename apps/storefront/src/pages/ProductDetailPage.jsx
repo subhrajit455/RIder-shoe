@@ -28,7 +28,7 @@ import { analytics } from '../services/analytics.service';
 export function ProductDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const { addToCart, toggleWishlist, isInWishlist, openBatchModal } = useCart();
+  const { addToCart, toggleWishlist, isInWishlist } = useCart();
 
   // Product & UI State
   const [product, setProduct] = useState(null);
@@ -704,15 +704,9 @@ export function ProductDetailPage() {
             <div className="p-3 bg-white border border-[#EDE8DF] rounded-xl flex items-center justify-between text-xs">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-[#9A6700]" />
-                <span className="font-semibold text-[#001244]">Authentic FIFO Batch Traceability</span>
+                <span className="font-semibold text-[#001244]">Authentic Artisan Lineage & Certified Silk</span>
               </div>
-              <button
-                type="button"
-                onClick={openBatchModal}
-                className="text-[#9A6700] hover:underline font-bold"
-              >
-                Verify Batch &rarr;
-              </button>
+              <span className="text-[#9A6700] font-mono text-xs font-semibold">100% Genuine Certified</span>
             </div>
           </div>
         </div>

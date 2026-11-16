@@ -1,10 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { X, ChevronDown, ShieldCheck, Heart, ShoppingBag, Phone, Sparkles } from 'lucide-react';
-import { useCart } from '../../context/CartContext';
+import { X, ChevronDown, Heart, ShoppingBag, Phone, Sparkles } from 'lucide-react';
 
 export function MobileNav({ isOpen, onClose, menu = [] }) {
-  const { openBatchModal } = useCart();
   const [expandedIndex, setExpandedIndex] = useState(null);
 
   if (!isOpen) return null;
@@ -106,18 +104,6 @@ export function MobileNav({ isOpen, onClose, menu = [] }) {
               <Sparkles className="w-4 h-4 text-[#D9A441]" />
               <span>Explore All Garments</span>
             </Link>
-
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                openBatchModal();
-              }}
-              className="w-full flex items-center gap-2 py-2 text-slate-700 font-medium hover:text-[#1A100B]"
-            >
-              <ShieldCheck className="w-4 h-4 text-[#D9A441]" />
-              <span>Verify Garment Batch</span>
-            </button>
 
             <Link
               to="/pages/about-us"

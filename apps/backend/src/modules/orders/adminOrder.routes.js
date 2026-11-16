@@ -52,7 +52,7 @@ adminOrderRouter.post(
 );
 
 adminOrderRouter.get(
-  '/:orderNo/invoices/:type',
+  ['/:orderNo/invoices/:type', '/:orderNo/invoice/:type', '/:orderNo/invoices', '/:orderNo/invoice'],
   requirePermission(PERMISSIONS.ORDERS_READ),
   (req, res, next) => orderController.getAdminInvoicePdf(req, res, next)
 );

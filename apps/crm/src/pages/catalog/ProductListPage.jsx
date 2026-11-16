@@ -541,7 +541,7 @@ export function ProductListPage() {
                           </div>
                           <div>
                             <Link
-                              to={`/catalog/products/${product._id}/edit`}
+                              to={`/catalog/products/${product._id}`}
                               className="font-medium text-[#001244] hover:text-[#D4AF37] transition-colors block line-clamp-1"
                             >
                               {product.name}
@@ -654,6 +654,16 @@ export function ProductListPage() {
                       {/* Actions */}
                       <td className="py-3 px-4 text-right">
                         <div className="flex items-center justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            title="View Product Details"
+                            onClick={() => navigate(`/catalog/products/${product._id}`)}
+                            className="h-8 w-8 p-0 text-slate-500 hover:text-[#001244] hover:bg-slate-100"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                          </Button>
+
                           <Button
                             variant="ghost"
                             size="sm"

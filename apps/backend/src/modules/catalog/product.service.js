@@ -322,7 +322,21 @@ class ProductService {
       }
     }
 
+    const batches = await Batch.find({ product: id }).sort({ receivedOn: -1 }).lean();
+    if (!canViewCost) {
+      for (const b of batches) {
+        delete b.costPerUnit;
+        delete b.supplier;
+        if (Array.isArray(b.items)) {
+          for (const item of b.items) {
+            delete item.costPerUnit;
+          }
+        }
+      }
+    }
+
     product.variants = variants;
+    product.batches = batches;
     return product;
   }
 
@@ -350,7 +364,31 @@ class ProductService {
     if (status) filter.status = status;
 
     if (search) {
-      filter.$text = { $search: search };
+      const s = search.trim();
+      const searchRegex = new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      const [matchedBatches, matchedVariants] = await Promise.all([
+        Batch.find({ batchNo: searchRegex }).distinct('product'),
+        Variant.find({ sku: searchRegex }).distinct('product'),
+      ]);
+      const matchedIds = [...new Set([...matchedBatches, ...matchedVariants].map((id) => id.toString()))];
+
+      if (matchedIds.length > 0) {
+        filter.$or = [
+          { _id: { $in: matchedIds } },
+          { name: searchRegex },
+          { slug: searchRegex },
+          { brand: searchRegex },
+          { tags: searchRegex },
+        ];
+      } else {
+        filter.$or = [
+          { name: searchRegex },
+          { slug: searchRegex },
+          { brand: searchRegex },
+          { description: searchRegex },
+          { tags: searchRegex },
+        ];
+      }
     }
 
     if (lowStock) {

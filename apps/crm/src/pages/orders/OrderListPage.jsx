@@ -25,10 +25,45 @@ import {
   PhoneCall,
   User,
   Sparkles,
+  FileText,
 } from 'lucide-react';
 import { ORDER_STATUS, PAYMENT_METHOD, PAYMENT_STATUS } from '@younora/shared-constants';
 
 const extractList = (res) => (Array.isArray(res) ? res : res?.data || []);
+
+export function getOrderFinancials(order) {
+  const items = Array.isArray(order?.items) ? order.items : [];
+  const itemsCalcTotal = items.reduce(
+    (sum, it) => sum + (it.lineTotal ?? ((it.sellingPrice ?? it.baseSellingPrice ?? it.unitPrice ?? 0) * (it.qty || 1))),
+    0
+  );
+  const pricing = order?.pricing || {};
+  const totalPaise =
+    (pricing.grandTotal && pricing.grandTotal > 0 ? pricing.grandTotal : null) ??
+    (pricing.finalPayable && pricing.finalPayable > 0 ? pricing.finalPayable : null) ??
+    (pricing.finalPrice && pricing.finalPrice > 0 ? pricing.finalPrice : null) ??
+    (pricing.orderTotal && pricing.orderTotal > 0 ? pricing.orderTotal : null) ??
+    (pricing.itemsTotal && pricing.itemsTotal > 0 ? pricing.itemsTotal : null) ??
+    (order?.totalAmount && order.totalAmount > 0 ? order.totalAmount : null) ??
+    itemsCalcTotal;
+
+  const isPaid = order?.payment?.status === 'PAID' || order?.status === 'DELIVERED' || order?.status === 'SHIPPED';
+  const paidPaise =
+    order?.paidAmount && order.paidAmount > 0
+      ? order.paidAmount
+      : isPaid
+        ? totalPaise
+        : (pricing.payableNow && order?.payment?.method === 'COD' && order?.payment?.status === 'PARTIALLY_PAID' ? pricing.payableNow : 0);
+
+  const duePaise =
+    order?.dueAmount !== undefined && order.dueAmount !== null && (order.paidAmount > 0 || isPaid)
+      ? order.dueAmount
+      : isPaid
+        ? 0
+        : Math.max(0, totalPaise - paidPaise);
+
+  return { totalPaise, paidPaise, duePaise, isPaid };
+}
 
 export function OrderListPage() {
   const navigate = useNavigate();
@@ -55,6 +90,56 @@ export function OrderListPage() {
   // Quick Shipping / Bigship Modal
   const [shippingModalOrder, setShippingModalOrder] = useState(null);
   const [shippingAwb, setShippingAwb] = useState('');
+  const [downloadingOrderNo, setDownloadingOrderNo] = useState(null);
+
+  const handleDownloadInvoice = async (orderNo, type = 'INTERNAL') => {
+    try {
+      setDownloadingOrderNo(orderNo);
+      addToast({
+        title: 'Downloading Invoice',
+        message: `Streaming ${type} PDF document for order ${orderNo}...`,
+        type: 'info',
+      });
+      const res = await orderService.downloadInvoice(orderNo, type);
+      const blob =
+        res instanceof Blob
+          ? res
+          : res?.data instanceof Blob
+            ? res.data
+            : new Blob([res], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.style.display = 'none';
+      link.href = url;
+      link.setAttribute('download', `${type}_Invoice_${orderNo}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      setTimeout(() => {
+        if (link.parentNode) link.parentNode.removeChild(link);
+        window.URL.revokeObjectURL(url);
+      }, 1000);
+    } catch (err) {
+      let errorMsg = err.message || 'Failed to download invoice';
+      if (err.response?.data instanceof Blob) {
+        try {
+          const text = await err.response.data.text();
+          const json = JSON.parse(text);
+          if (json?.message) errorMsg = json.message;
+        } catch {
+          // ignore parsing error
+        }
+      } else if (err.response?.data?.message) {
+        errorMsg = err.response.data.message;
+      }
+      addToast({
+        title: 'Invoice Download Failed',
+        message: errorMsg,
+        type: 'error',
+      });
+    } finally {
+      setDownloadingOrderNo(null);
+    }
+  };
   const [shippingCourier, setShippingCourier] = useState('Blue Dart');
   const [advanceStatus, setAdvanceStatus] = useState(true);
   const [isUpdatingShipping, setIsUpdatingShipping] = useState(false);
@@ -99,9 +184,7 @@ export function OrderListPage() {
       const custId = order.customer?._id || order.guest?.phone || order.shippingAddress?.phone || order.orderNo;
       const custName = order.customer?.name || order.guest?.name || order.shippingAddress?.fullName || 'Customer';
       const custPhone = order.customer?.phone || order.guest?.phone || order.shippingAddress?.phone || '—';
-      const totalPaise = order.pricing?.finalPayable ?? order.pricing?.orderTotal ?? order.totalAmount ?? 0;
-      const paidPaise = order.paidAmount ?? (order.payment?.status === 'PAID' ? totalPaise : 0);
-      const duePaise = order.dueAmount ?? Math.max(0, totalPaise - paidPaise);
+      const { totalPaise, duePaise } = getOrderFinancials(order);
 
       if (!map.has(custId)) {
         map.set(custId, {
@@ -500,9 +583,7 @@ export function OrderListPage() {
                   </tr>
                 ) : (
                   orders.map((order) => {
-                    const totalPaise = order.pricing?.finalPayable ?? order.pricing?.orderTotal ?? order.totalAmount ?? order.totalPaise ?? 0;
-                    const paidPaise = order.paidAmount ?? (order.payment?.status === 'PAID' ? totalPaise : 0);
-                    const duePaise = order.dueAmount ?? Math.max(0, totalPaise - paidPaise);
+                    const { totalPaise, paidPaise, duePaise } = getOrderFinancials(order);
                     const isReseller = order.reselling?.isResellerOrder;
                     const itemCount = order.items?.reduce((acc, i) => acc + (i.qty || 1), 0) || order.items?.length || 0;
 
@@ -510,12 +591,20 @@ export function OrderListPage() {
                       <tr
                         key={order._id}
                         className="hover:bg-slate-50/70 transition-colors group cursor-pointer"
-                        onClick={() => navigate(`/orders/${order.orderNo}`)}
+                        onClick={() => {
+                          const sel = window.getSelection();
+                          if (sel && sel.toString().trim().length > 0) return;
+                          navigate(`/orders/${order.orderNo}`);
+                        }}
                       >
                         {/* Order # */}
                         <td className="py-3 px-4">
                           <div className="space-y-1">
-                            <span className="font-mono font-bold text-[#001244] block">
+                            <span
+                              onClick={(e) => e.stopPropagation()}
+                              className="font-mono font-bold text-[#001244] block select-all cursor-text"
+                              title="Select order number"
+                            >
                               {order.orderNo}
                             </span>
                             {isReseller ? (
@@ -549,9 +638,40 @@ export function OrderListPage() {
                           </span>
                         </td>
 
-                        {/* Items */}
-                        <td className="py-3 px-4 font-mono text-slate-600">
-                          <span>{itemCount} {itemCount === 1 ? 'garment' : 'garments'}</span>
+                        {/* Line Items */}
+                        <td className="py-3 px-4">
+                          <div className="space-y-1.5 min-w-[180px] max-w-xs">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-mono text-xs font-semibold text-[#001244] bg-slate-100 px-2 py-0.5 rounded">
+                                {itemCount} {itemCount === 1 ? 'garment' : 'garments'}
+                              </span>
+                            </div>
+                            {Array.isArray(order.items) && order.items.length > 0 ? (
+                              <div className="space-y-1 pt-0.5">
+                                {order.items.slice(0, 3).map((item, idx) => {
+                                  const name = item.name || item.title || 'Garment';
+                                  return (
+                                    <div
+                                      key={idx}
+                                      className="text-[11px] text-slate-700 flex items-center justify-between gap-2 border-b border-slate-100 pb-0.5 last:border-0"
+                                    >
+                                      <span className="font-medium truncate max-w-[210px]" title={name}>
+                                        {name}
+                                      </span>
+                                      <span className="text-slate-400 font-mono shrink-0">
+                                        ×{item.qty || 1}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
+                                {order.items.length > 3 ? (
+                                  <span className="text-[10px] text-slate-400 italic block">
+                                    +{order.items.length - 3} more garment{order.items.length - 3 > 1 ? 's' : ''}
+                                  </span>
+                                ) : null}
+                              </div>
+                            ) : null}
+                          </div>
                         </td>
 
                         {/* Total Amount in ₹ (Rule 7) */}
@@ -606,6 +726,16 @@ export function OrderListPage() {
                         {/* Actions */}
                         <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center justify-end gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              title="Download Invoice PDF"
+                              onClick={() => handleDownloadInvoice(order.orderNo, 'INTERNAL')}
+                              disabled={downloadingOrderNo === order.orderNo}
+                              className="h-8 w-8 p-0 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50"
+                            >
+                              <FileText className="h-3.5 w-3.5" />
+                            </Button>
                             {canWrite ? (
                               <Button
                                 variant="ghost"

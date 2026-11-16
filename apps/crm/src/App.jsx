@@ -16,6 +16,7 @@ import { StaffManagement } from './pages/StaffManagement';
 import { Profile } from './pages/Profile';
 import { DesignShowcase } from './pages/DesignShowcase';
 import { ProductListPage } from './pages/catalog/ProductListPage';
+import { ProductDetailPage } from './pages/catalog/ProductDetailPage';
 import { ProductFormPage } from './pages/catalog/ProductFormPage';
 import { TaxonomyPage } from './pages/catalog/TaxonomyPage';
 import { BatchListPage } from './pages/inventory/BatchListPage';
@@ -117,6 +118,14 @@ export function App() {
                   element={
                     <PermissionGuard permission={PERMISSIONS.PRODUCTS_WRITE}>
                       <ProductFormPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
+                  path="catalog/products/:id"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.PRODUCTS_READ}>
+                      <ProductDetailPage />
                     </PermissionGuard>
                   }
                 />

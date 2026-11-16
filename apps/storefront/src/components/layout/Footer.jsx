@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck, Sparkles, Send, CheckCircle2, Phone, Mail, MapPin } from 'lucide-react';
-import { useCart } from '../../context/CartContext';
 import { Input, useToast } from '@younora/shared-ui';
 
 export function Footer() {
-  const { openBatchModal } = useCart();
   const { addToast } = useToast();
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [isSubscribed, setIsSubscribed] = useState(false);
@@ -146,15 +144,6 @@ export function Footer() {
             Client Care
           </h4>
           <ul className="space-y-2 text-xs text-slate-300">
-            <li>
-              <button
-                type="button"
-                onClick={openBatchModal}
-                className="hover:text-white transition-colors text-left font-semibold text-[#F2CF85]"
-              >
-                Verify Garment Batch Lineage
-              </button>
-            </li>
             <li><Link to="/pages/about-us" className="hover:text-white transition-colors">Atelier Heritage & Craft</Link></li>
             <li><Link to="/pages/shipping-returns" className="hover:text-white transition-colors">Insured Shipping & Policies</Link></li>
             <li><Link to="/returns" className="hover:text-[#F2CF85] transition-colors font-medium">Concierge Returns & Exchanges Desk</Link></li>
@@ -220,8 +209,6 @@ export function Footer() {
             <Link to="/pages/terms" className="hover:text-white transition-colors">Terms of Sale</Link>
             <span>•</span>
             <Link to="/pages/privacy-policy" className="hover:text-white transition-colors">Privacy</Link>
-            <span>•</span>
-            <Link to="/batches" className="hover:text-white transition-colors">Batch Registry</Link>
           </div>
         </div>
       </div>

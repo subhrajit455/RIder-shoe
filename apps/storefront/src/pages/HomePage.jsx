@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  ShieldCheck,
   ChevronLeft,
   ChevronRight,
   Truck,
@@ -22,7 +21,7 @@ import { Button, Skeleton, formatPaise } from '@younora/shared-ui';
 import { Seo } from '../components/common/Seo';
 
 export function HomePage() {
-  const { openBatchModal, addToCart, toggleWishlist, isInWishlist } = useCart();
+  const { addToCart, toggleWishlist, isInWishlist } = useCart();
   const [banners, setBanners] = useState([]);
   const [sections, setSections] = useState([]);
   const [featuredProducts, setFeaturedProducts] = useState([]);
@@ -173,14 +172,6 @@ export function HomePage() {
                   <ArrowRight className="w-4 h-4" />
                 </Button>
               </Link>
-
-              <button
-                type="button"
-                onClick={() => openBatchModal()}
-                className="text-xs font-semibold text-slate-600 hover:text-[#B33924] uppercase tracking-wider underline underline-offset-4 transition-colors"
-              >
-                Verify Batch Lineage
-              </button>
             </div>
 
             {/* Social Proof Customer Badge (Exact match to Image 2) */}
@@ -774,24 +765,21 @@ export function HomePage() {
             </span>
 
             <h3 className="font-serif font-bold text-2xl sm:text-4xl text-white tracking-wide">
-              Verify Your Garment’s Artisan Lineage
+              Certified Indian Haute Couture & Artisan Lineage
             </h3>
 
             <p className="text-xs sm:text-sm text-slate-200 leading-relaxed font-light">
-              Every Younora creation carries an atomic batch code ensuring 100% genuine mulberry silks and certified artisan provenance.
+              Every Younora creation carries an authentic batch code ensuring 100% genuine mulberry silks, pure zari handweaves, and certified artisan provenance.
             </p>
 
             <div className="pt-2 flex flex-wrap items-center gap-4">
-              <Button
-                onClick={() => openBatchModal()}
-                className="bg-gradient-to-r from-[#E5C05B] via-[#D4AF37] to-[#B27D31] text-[#001244] font-serif font-bold px-6 py-2.5 text-xs hover:brightness-105 shadow-md flex items-center gap-2 rounded-lg"
-              >
-                <ShieldCheck className="w-4 h-4" />
-                <span>Verify Batch Number</span>
-              </Button>
-
-              <Link to="/batches" className="text-xs text-[#FFE7A8] hover:underline font-mono">
-                Learn how batch verification works &rarr;
+              <Link to="/products">
+                <Button
+                  className="bg-gradient-to-r from-[#E5C05B] via-[#D4AF37] to-[#B27D31] text-[#001244] font-serif font-bold px-6 py-2.5 text-xs hover:brightness-105 shadow-md flex items-center gap-2 rounded-lg"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>Explore Haute Couture Collections</span>
+                </Button>
               </Link>
             </div>
           </div>

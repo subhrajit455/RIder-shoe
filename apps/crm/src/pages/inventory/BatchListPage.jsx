@@ -297,13 +297,23 @@ export function BatchListPage() {
                     <tr
                       key={batch._id}
                       className="hover:bg-slate-50/70 transition-colors group cursor-pointer"
-                      onClick={() => navigate(`/inventory/batches/${batch._id}`)}
+                      onClick={() => {
+                        const sel = window.getSelection();
+                        if (sel && sel.toString().trim().length > 0) return;
+                        navigate(`/inventory/batches/${batch._id}`);
+                      }}
                     >
                       {/* Batch # */}
                       <td className="py-3 px-4 font-mono font-bold text-[#001244]">
                         <div className="flex items-center gap-1.5">
-                          <Layers className="h-3.5 w-3.5 text-[#D4AF37]" />
-                          <span>{batch.batchNo}</span>
+                          <Layers className="h-3.5 w-3.5 text-[#D4AF37] shrink-0" />
+                          <span
+                            onClick={(e) => e.stopPropagation()}
+                            className="select-all cursor-text"
+                            title="Batch number (select text)"
+                          >
+                            {batch.batchNo}
+                          </span>
                         </div>
                       </td>
 

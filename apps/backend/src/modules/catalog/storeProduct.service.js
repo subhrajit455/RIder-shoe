@@ -4,6 +4,7 @@ const Variant = require('./models/variant.model');
 const Audience = require('./models/audience.model');
 const Category = require('./models/category.model');
 const Subcategory = require('./models/subcategory.model');
+const Batch = require('../inventory/models/batch.model');
 const AppError = require('../../core/errors/appError');
 
 function toArray(val) {
@@ -135,15 +136,25 @@ class StoreProductService {
       }
     }
 
-    // 5. Search query
+    // 5. Search query (supports title, tags, fabric, variant SKU, and product batch numbers)
     if (query.search) {
       const searchRegex = new RegExp(query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-      filter.$or = [
+      const [matchedBatches, matchedVariants] = await Promise.all([
+        Batch.find({ batchNo: searchRegex }).distinct('product'),
+        Variant.find({ sku: searchRegex }).distinct('product'),
+      ]);
+      const matchedIds = [...new Set([...matchedBatches, ...matchedVariants].map((id) => id.toString()))];
+
+      const orConditions = [
         { name: searchRegex },
         { description: searchRegex },
         { tags: searchRegex },
         { fabric: searchRegex },
       ];
+      if (matchedIds.length > 0) {
+        orConditions.unshift({ _id: { $in: matchedIds } });
+      }
+      filter.$or = orConditions;
     }
 
     // 6. Sorting
@@ -415,16 +426,26 @@ class StoreProductService {
     if (!q || !q.trim()) return [];
 
     const searchRegex = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const [matchedBatches, matchedVariants] = await Promise.all([
+      Batch.find({ batchNo: searchRegex }).distinct('product'),
+      Variant.find({ sku: searchRegex }).distinct('product'),
+    ]);
+    const matchedIds = [...new Set([...matchedBatches, ...matchedVariants].map((id) => id.toString()))];
+
+    const orConditions = [
+      { name: searchRegex },
+      { description: searchRegex },
+      { tags: searchRegex },
+      { fabric: searchRegex },
+    ];
+    if (matchedIds.length > 0) {
+      orConditions.unshift({ _id: { $in: matchedIds } });
+    }
 
     return Product.find({
       status: 'ACTIVE',
       isDeleted: false,
-      $or: [
-        { name: searchRegex },
-        { description: searchRegex },
-        { tags: searchRegex },
-        { fabric: searchRegex },
-      ],
+      $or: orConditions,
     })
       .select('_id name slug brand colors priceRange rating isFeatured isNewArrival isBestSeller totalStock')
       .sort({ 'rating.avg': -1, createdAt: -1 })
