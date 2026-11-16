@@ -184,6 +184,22 @@ export function CustomerOrdersPage() {
                   })
                 : 'Recent';
 
+              const calculatedItemsTotal = lineItems.reduce(
+                (sum, it) => sum + (it.lineTotal ?? ((it.sellingPrice ?? it.price ?? it.unitPrice ?? 0) * (it.qty || it.quantity || 1))),
+                0
+              );
+              const orderTotal =
+                order.grandTotal ??
+                order.pricing?.grandTotal ??
+                order.pricing?.finalPrice ??
+                order.totalAmount ??
+                order.pricing?.orderTotal ??
+                calculatedItemsTotal;
+
+              const isPaid = (order.paymentStatus || order.payment?.status) === 'PAID' || order.status === 'DELIVERED';
+              const paidVal = order.paidAmount ?? (isPaid ? orderTotal : (order.pricing?.payableNow || 0));
+              const dueVal = order.dueAmount ?? (isPaid ? 0 : Math.max(0, orderTotal - paidVal));
+
               return (
                 <div
                   key={orderNo}
@@ -194,7 +210,7 @@ export function CustomerOrdersPage() {
                       <span className="font-mono font-bold text-sm text-[#001244]">
                         {orderNo}
                       </span>
-                      {getStatusBadge(order.orderStatus)}
+                      {getStatusBadge(order.status || order.orderStatus)}
                       <span className="text-xs text-slate-500 flex items-center gap-1">
                         <Calendar className="w-3.5 h-3.5 text-slate-400" />
                         {dateStr}
@@ -206,15 +222,15 @@ export function CustomerOrdersPage() {
                         Grand Total
                       </span>
                       <span className="font-mono font-bold text-base text-[#001244]">
-                        {formatPaise(order.grandTotal ?? order.totalAmount ?? 0)}
+                        {formatPaise(orderTotal)}
                       </span>
-                      {order.dueAmount > 0 ? (
+                      {dueVal > 0 ? (
                         <span className="text-[11px] font-mono font-bold text-amber-700 block">
-                          Due: {formatPaise(order.dueAmount)}
+                          Due: {formatPaise(dueVal)}
                         </span>
-                      ) : order.paidAmount > 0 ? (
+                      ) : paidVal > 0 ? (
                         <span className="text-[11px] font-mono font-medium text-emerald-700 block">
-                          Paid: {formatPaise(order.paidAmount)}
+                          Paid: {formatPaise(paidVal)}
                         </span>
                       ) : null}
                     </div>
@@ -222,34 +238,45 @@ export function CustomerOrdersPage() {
 
                   {/* Line Items Preview */}
                   <div className="py-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {lineItems.map((item, idx) => (
-                      <div key={idx} className="flex items-center gap-3 bg-slate-50 p-2.5 rounded">
-                        {item.image || item.thumbnail ? (
-                          <img
-                            src={item.image || item.thumbnail}
-                            alt={item.title || item.productName || 'Garment'}
-                            className="w-12 h-14 object-cover rounded bg-slate-200"
-                          />
-                        ) : (
-                          <div className="w-12 h-14 bg-slate-200 rounded flex items-center justify-center text-slate-400">
-                            <Package className="w-6 h-6" />
-                          </div>
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <h4 className="text-xs font-semibold text-slate-800 truncate">
-                            {item.title || item.productName || 'Luxury Silks'}
-                          </h4>
-                          <p className="text-[11px] text-slate-500 mt-0.5">
-                            Qty: {item.quantity} &bull; Size: {item.size || item.variant?.size || 'Free'}
-                          </p>
-                          {item.batchNo && (
-                            <span className="text-[10px] font-mono text-[#9A6700] block mt-0.5">
-                              Batch: {item.batchNo}
-                            </span>
+                    {lineItems.map((item, idx) => {
+                      const itemName = item.name || item.title || item.productName || 'Garment';
+                      const itemQty = item.qty || item.quantity || 1;
+                      const itemSize = item.size || item.variant?.size || 'Free';
+
+                      return (
+                        <div key={idx} className="flex items-center gap-3 bg-slate-50 p-2.5 rounded">
+                          {item.image || item.thumbnail ? (
+                            <img
+                              src={item.image || item.thumbnail}
+                              alt={itemName}
+                              className="w-12 h-14 object-cover rounded bg-slate-200"
+                            />
+                          ) : (
+                            <div className="w-12 h-14 bg-slate-200 rounded flex items-center justify-center text-slate-400">
+                              <Package className="w-6 h-6" />
+                            </div>
                           )}
+                          <div className="min-w-0 flex-1">
+                            <h4 className="text-xs font-semibold text-slate-800 truncate" title={itemName}>
+                              {itemName}
+                            </h4>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                              Qty: {itemQty} &bull; Size: {itemSize}
+                            </p>
+                            {item.batchNo && (
+                              <span className="text-[10px] font-mono text-[#9A6700] block mt-0.5">
+                                Batch: {item.batchNo}
+                              </span>
+                            )}
+                            {item.color && (
+                              <p className="text-[10px] text-slate-400">
+                                Color: {typeof item.color === 'object' ? item.color?.name || '—' : item.color}
+                              </p>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   {/* Card Actions Footer */}

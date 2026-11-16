@@ -49,8 +49,9 @@ function calculateReturnProration(
 
     const orderItem = order.items.find(
       (item) =>
-        (input.variantId && item.variant.toString() === input.variantId.toString()) ||
-        (input.sku && item.sku.toUpperCase() === input.sku.toUpperCase())
+        (input.variantId && item.variant && item.variant.toString() === input.variantId.toString()) ||
+        (input.sku && item.sku && item.sku.toUpperCase() === input.sku.toUpperCase()) ||
+        (input.variantId && item.sku && item.sku.toUpperCase() === input.variantId.toString().toUpperCase())
     );
 
     if (!orderItem) {

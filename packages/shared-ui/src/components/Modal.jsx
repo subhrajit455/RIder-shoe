@@ -46,16 +46,16 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         className={cn(
-          'relative w-full rounded-sm bg-white border border-slate-200 shadow-2xl z-10 overflow-hidden transform transition-all duration-300',
+          'relative w-full rounded-sm bg-white border border-slate-200 shadow-2xl z-10 overflow-hidden transform transition-all duration-300 max-h-[90vh] flex flex-col',
           maxWidth,
           className
         )}
       >
         {/* Header */}
-        <div className="flex items-start justify-between p-6 border-b border-slate-200 bg-[#F8FAFC]">
+        <div className="flex items-start justify-between p-4 sm:p-6 border-b border-slate-200 bg-[#F8FAFC] shrink-0">
           <div>
             {title ? (
-              <h3 className="text-lg font-serif font-semibold text-[#001244]">
+              <h3 className="text-base sm:text-lg font-serif font-semibold text-[#001244]">
                 {title}
               </h3>
             ) : null}
@@ -75,7 +75,7 @@ export function Modal({
         </div>
 
         {/* Content Body */}
-        <div className="p-6">{children}</div>
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1">{children}</div>
       </div>
     </div>
   );

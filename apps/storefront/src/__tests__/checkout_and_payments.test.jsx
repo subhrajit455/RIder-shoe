@@ -20,6 +20,8 @@ vi.mock('../services/storefront.service', () => ({
     verifyPayment: vi.fn(),
     getOrder: vi.fn(),
     checkPincode: vi.fn(),
+    listAddresses: vi.fn().mockResolvedValue([]),
+    createAddress: vi.fn().mockResolvedValue({}),
   },
 }));
 
@@ -267,6 +269,78 @@ describe('Phase F9: Cart, Checkout, Reselling Sheet & Payments', () => {
     expect(callPayload.paymentMethod).toBe('COD');
     expect(callPayload.shippingAddress.name).toBe('Vikram Mehta');
     expect(callPayload.idempotencyKey).toBeDefined();
+  });
+
+  it('automatically fetches and populates saved addresses for authenticated patrons', async () => {
+    const mockSavedAddresses = [
+      {
+        _id: 'addr-01',
+        name: 'Sakirul Islam',
+        phone: '9876543210',
+        line1: 'Flat 4B, Park Street Mansions',
+        line2: 'Near Allen Park',
+        city: 'Kolkata',
+        state: 'West Bengal',
+        pincode: '700016',
+        type: 'HOME',
+        isDefault: true,
+      },
+      {
+        _id: 'addr-02',
+        name: 'Sakirul Office',
+        phone: '9876543210',
+        line1: 'Salt Lake Sector V',
+        city: 'Kolkata',
+        state: 'West Bengal',
+        pincode: '700091',
+        type: 'WORK',
+        isDefault: false,
+      },
+    ];
+
+    storefrontService.listAddresses.mockResolvedValueOnce(mockSavedAddresses);
+
+    window.localStorage.setItem('ynr_cust_at', 'dummy-token');
+    window.localStorage.setItem(
+      'ynr_cust_profile',
+      JSON.stringify({
+        id: 'cust-01',
+        name: 'Sakirul Islam',
+        email: 'sakirul@domain.com',
+        phone: '9876543210',
+      })
+    );
+
+    function AuthenticatedCheckoutPopulator() {
+      const { addToCart } = useCart();
+      return (
+        <div>
+          <button type="button" onClick={() => addToCart(mockCartItem)}>
+            Populate Cart
+          </button>
+          <CheckoutPage />
+        </div>
+      );
+    }
+
+    renderWithAllProviders(<AuthenticatedCheckoutPopulator />);
+
+    fireEvent.click(screen.getByRole('button', { name: /populate cart/i }));
+
+    await waitFor(() => {
+      expect(storefrontService.listAddresses).toHaveBeenCalled();
+      expect(screen.getByText('Select Saved Delivery Address')).toBeDefined();
+    });
+
+    // Verify default address was applied to form inputs
+    expect(screen.getByLabelText(/house \/ flat no/i).value).toBe('Flat 4B, Park Street Mansions');
+    expect(screen.getByLabelText(/pin code/i).value).toBe('700016');
+    expect(screen.getByLabelText(/city \/ district/i).value).toBe('Kolkata');
+
+    // Click second address to switch
+    fireEvent.click(screen.getByText('Sakirul Office'));
+    expect(screen.getByLabelText(/house \/ flat no/i).value).toBe('Salt Lake Sector V');
+    expect(screen.getByLabelText(/pin code/i).value).toBe('700091');
   });
 
   // ---------------------------------------------------------------------------

@@ -87,36 +87,63 @@ function serializeOrderForCustomer(order) {
       product: item.product,
       variant: item.variant,
       name: item.name,
+      title: item.name,
+      productName: item.name,
       sku: item.sku,
       color: item.color,
       size: item.size,
       image: item.image,
+      thumbnail: item.image,
       qty: item.qty,
+      quantity: item.qty,
       sellingPrice: displayPrice,
+      price: displayPrice,
+      unitPrice: displayPrice,
       lineTotal,
       itemStatus: item.itemStatus,
     };
   });
 
+  const calculatedItemsTotal = safeItems.reduce((sum, item) => sum + (item.lineTotal || 0), 0);
   const displayTotal = isReseller
-    ? (raw.pricing?.finalPrice || raw.pricing?.grandTotal || 0)
-    : (raw.pricing?.grandTotal || 0);
+    ? (raw.pricing?.finalPrice || raw.pricing?.grandTotal || calculatedItemsTotal)
+    : (raw.pricing?.grandTotal || raw.pricing?.finalPrice || calculatedItemsTotal);
+
+  const isPaid = raw.payment?.status === 'PAID' || raw.status === 'DELIVERED';
+  const paidAmount = raw.paidAmount && raw.paidAmount > 0
+    ? raw.paidAmount
+    : (isPaid ? displayTotal : (raw.pricing?.payableNow || 0));
+  const dueAmount = raw.dueAmount !== undefined && raw.dueAmount !== null
+    ? (isPaid ? 0 : raw.dueAmount)
+    : (isPaid ? 0 : Math.max(0, displayTotal - paidAmount));
 
   return {
     _id: raw._id,
     orderNo: raw.orderNo,
     createdAt: raw.createdAt,
     status: raw.status,
+    orderStatus: raw.status,
     shippingAddress: raw.shippingAddress,
     paymentMethod: raw.payment?.method,
     paymentStatus: raw.payment?.status,
     items: safeItems,
+    lineItems: safeItems,
+    grandTotal: displayTotal,
+    totalAmount: displayTotal,
+    subtotal: raw.pricing?.itemsTotal || calculatedItemsTotal,
+    shippingFee: isReseller ? 0 : (raw.pricing?.shippingFee || 0),
+    discountAmount: isReseller ? 0 : (raw.pricing?.discount || 0),
+    taxAmount: isReseller ? 0 : (raw.pricing?.gstTotal?.total || 0),
+    paidAmount,
+    dueAmount,
     pricing: {
-      itemsTotal: displayTotal,
+      itemsTotal: raw.pricing?.itemsTotal || calculatedItemsTotal,
       shippingFee: isReseller ? 0 : (raw.pricing?.shippingFee || 0),
       codFee: isReseller ? 0 : (raw.pricing?.codFee || 0),
       discount: isReseller ? 0 : (raw.pricing?.discount || 0),
       grandTotal: displayTotal,
+      finalPrice: displayTotal,
+      payableNow: raw.pricing?.payableNow || (isPaid ? displayTotal : 0),
       codCollectAmount: isReseller
         ? (raw.pricing?.codCollectAmount || displayTotal)
         : (raw.pricing?.codCollectAmount || displayTotal),

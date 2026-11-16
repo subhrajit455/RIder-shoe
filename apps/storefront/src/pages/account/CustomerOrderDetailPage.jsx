@@ -380,7 +380,7 @@ export function CustomerOrderDetailPage() {
                 )}
                 <div>
                   <h3 className="font-serif font-bold text-sm text-[#001244]">
-                    {item.title || item.productName || 'Royal Handloom Silks'}
+                    {item.name || item.title || item.productName || 'Royal Handloom Silks'}
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
                     Size: <span className="font-medium text-slate-700">{item.size || item.variant?.size || 'Free Size'}</span>
@@ -396,7 +396,7 @@ export function CustomerOrderDetailPage() {
                     </span>
                   )}
                   <p className="text-xs text-slate-500 mt-1">
-                    Qty: {item.quantity} &times; {formatPaise(item.price || item.unitPrice || 0)}
+                    Qty: {item.qty || item.quantity || 1} &times; {formatPaise(item.lineTotal ? Math.round(item.lineTotal / (item.qty || item.quantity || 1)) : (item.price || item.unitPrice || item.sellingPrice || 0))}
                   </p>
                 </div>
               </div>
@@ -467,37 +467,63 @@ export function CustomerOrderDetailPage() {
           <div className="space-y-2 text-xs text-slate-600">
             <div className="flex justify-between">
               <span>Silks Subtotal</span>
-              <span className="font-mono">{formatPaise(order.subtotal || 0)}</span>
+              <span className="font-mono">
+                {formatPaise(
+                  order.subtotal ||
+                    order.pricing?.itemsTotal ||
+                    (Array.isArray(order.items)
+                      ? order.items.reduce((sum, it) => sum + (it.lineTotal || (it.sellingPrice || it.price || 0) * (it.qty || it.quantity || 1)), 0)
+                      : 0)
+                )}
+              </span>
             </div>
             <div className="flex justify-between">
               <span>Insured Dispatch</span>
               <span className="font-mono">
-                {order.shippingFee > 0 ? formatPaise(order.shippingFee) : 'FREE'}
+                {(order.shippingFee || order.pricing?.shippingFee || 0) > 0
+                  ? formatPaise(order.shippingFee || order.pricing?.shippingFee)
+                  : 'FREE'}
               </span>
             </div>
-            {order.discountAmount > 0 && (
+            {(order.discountAmount || order.pricing?.discount || 0) > 0 && (
               <div className="flex justify-between text-emerald-700">
                 <span>Coupon / Promotion Discount</span>
-                <span className="font-mono">-{formatPaise(order.discountAmount)}</span>
+                <span className="font-mono">
+                  -{formatPaise(order.discountAmount || order.pricing?.discount)}
+                </span>
               </div>
             )}
-            {order.taxAmount > 0 && (
+            {(order.taxAmount || order.pricing?.gstTotal?.total || 0) > 0 && (
               <div className="flex justify-between text-slate-500">
                 <span>Integrated GST (12% Included)</span>
-                <span className="font-mono">{formatPaise(order.taxAmount)}</span>
+                <span className="font-mono">
+                  {formatPaise(order.taxAmount || order.pricing?.gstTotal?.total)}
+                </span>
               </div>
             )}
             <div className="pt-2 border-t border-slate-100 flex justify-between font-bold text-sm text-[#001244]">
               <span>Grand Total</span>
-              <span className="font-mono text-base">{formatPaise(order.grandTotal ?? 0)}</span>
+              <span className="font-mono text-base">
+                {formatPaise(
+                  order.grandTotal ??
+                    order.pricing?.grandTotal ??
+                    order.pricing?.finalPrice ??
+                    order.totalAmount ??
+                    (Array.isArray(order.items)
+                      ? order.items.reduce((sum, it) => sum + (it.lineTotal || (it.sellingPrice || it.price || 0) * (it.qty || it.quantity || 1)), 0)
+                      : 0)
+                )}
+              </span>
             </div>
-            {order.paidAmount > 0 && (
+            {(order.paidAmount || (order.paymentStatus === 'PAID' ? (order.grandTotal || order.pricing?.grandTotal) : 0)) > 0 && (
               <div className="flex justify-between text-emerald-700 font-medium">
                 <span>Amount Paid</span>
-                <span className="font-mono font-bold">+{formatPaise(order.paidAmount)}</span>
+                <span className="font-mono font-bold">
+                  +{formatPaise(order.paidAmount || order.grandTotal || order.pricing?.grandTotal)}
+                </span>
               </div>
             )}
-            {order.dueAmount > 0 ? (
+            {(order.dueAmount || 0) > 0 ? (
               <div className="flex justify-between text-amber-800 font-semibold bg-amber-50/70 p-2 rounded">
                 <span>Balance Due (Collect on Delivery)</span>
                 <span className="font-mono font-bold">{formatPaise(order.dueAmount)}</span>

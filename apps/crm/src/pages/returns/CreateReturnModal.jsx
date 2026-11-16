@@ -48,8 +48,8 @@ export function CreateReturnModal({
 
   const initializeItems = (ord) => {
     const map = {};
-    (ord?.items || []).forEach((it) => {
-      const vId = it.variant?._id || it.variant || it._id;
+    (ord?.items || []).forEach((it, idx) => {
+      const vId = String(it.variant?._id || it.variant || it.sku || it._id || `item-${idx}`);
       map[vId] = {
         selected: false,
         qty: 1,
@@ -143,6 +143,7 @@ export function CreateReturnModal({
       .filter(([_, it]) => it.selected)
       .map(([vId, it]) => ({
         variantId: vId,
+        sku: it.sku,
         qty: Number(it.qty),
         condition: it.condition,
         reason: it.reason,
@@ -157,6 +158,7 @@ export function CreateReturnModal({
 
     if (
       (refundMode === RETURN_REFUND_MODE.UPI || refundMode === RETURN_REFUND_MODE.BANK) &&
+      computedRefundPaise > 0 &&
       !refundReference.trim()
     ) {
       addToast({
@@ -168,11 +170,12 @@ export function CreateReturnModal({
     }
 
     const payload = {
-      orderId: selectedOrder._id,
+      orderId: selectedOrder._id || selectedOrder.id || selectedOrder.orderNo,
+      orderNo: selectedOrder.orderNo,
       items: itemsToReturn,
       restock: itemsToReturn.some((it) => it.restock !== false),
       refund: {
-        mode: refundMode,
+        mode: refundMode || RETURN_REFUND_MODE.NONE,
         amount: refundAmountRs ? rupeesToPaise(refundAmountRs) : computedRefundPaise,
         reference: refundReference.trim() || undefined,
       },
@@ -207,7 +210,7 @@ export function CreateReturnModal({
       onClose={onClose}
       title="Initiate Manual Couture Return"
       description="Record returned luxury garments, process refund dispatches, and trigger FIFO batch restocking."
-      size="lg"
+      maxWidth="max-w-3xl"
     >
       <form onSubmit={handleSubmitReturn} className="space-y-6">
         {/* Order Selector (if not preselected) */}
@@ -385,8 +388,8 @@ export function CreateReturnModal({
                 >
                   <option value={RETURN_REFUND_MODE.BANK}>Bank NEFT / IMPS</option>
                   <option value={RETURN_REFUND_MODE.UPI}>UPI Instant Transfer</option>
-                  <option value={RETURN_REFUND_MODE.STORE_CREDIT}>Store Credit Voucher</option>
-                  <option value={RETURN_REFUND_MODE.CASH}>Cash on Counter</option>
+                  <option value={RETURN_REFUND_MODE.RAZORPAY}>Original Payment (Razorpay Refund)</option>
+                  <option value={RETURN_REFUND_MODE.NONE}>Store Credit / Exchange (No Direct Cash Refund)</option>
                 </Select>
               </div>
 
@@ -435,8 +438,8 @@ export function CreateReturnModal({
           </div>
         )}
 
-        {/* Modal Footer Controls */}
-        <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-200">
+        {/* Modal Footer Controls - Sticky at bottom */}
+        <div className="sticky -bottom-4 sm:-bottom-6 bg-white/95 backdrop-blur-xs pt-3 pb-1 sm:pt-4 border-t border-slate-200 mt-4 flex items-center justify-end gap-2.5 z-20">
           <Button type="button" variant="ghost" onClick={onClose}>
             Cancel
           </Button>

@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const ManualReturn = require('./models/manualReturn.model');
 const Order = require('../orders/models/order.model');
 const Payment = require('../payments/models/payment.model');
@@ -26,11 +27,16 @@ class ManualReturnService {
    * and audits all actions.
    */
   async createManualReturn(adminUser, payload) {
-    const { orderId, items: returnItemsInput, refund: refundInput, notes } = payload;
+    const { orderId, orderNo: payloadOrderNo, items: returnItemsInput, refund: refundInput, notes } = payload;
 
-    const order = await Order.findById(orderId);
+    const targetIdentifier = String(orderId || payloadOrderNo || '').trim();
+    const query = mongoose.isValidObjectId(targetIdentifier)
+      ? { $or: [{ _id: targetIdentifier }, { orderNo: targetIdentifier.toUpperCase() }] }
+      : { orderNo: targetIdentifier.toUpperCase() };
+
+    const order = await Order.findOne(query);
     if (!order) {
-      throw AppError.notFound(`Order ${orderId} not found`);
+      throw AppError.notFound(`Order ${targetIdentifier || 'identifier'} not found`);
     }
 
     if (order.status === ORDER_STATUS.CANCELLED) {
@@ -144,8 +150,10 @@ class ManualReturnService {
     for (const prorationItem of proration.itemsProrated) {
       const { orderItem, returnQty, itemRefundAmount } = prorationItem;
       const inputItem = returnItemsInput.find(
-        (i) => i.variantId.toString() === orderItem.variant.toString()
-      );
+        (i) =>
+          (orderItem.variant && i.variantId && i.variantId.toString() === orderItem.variant.toString()) ||
+          (orderItem.sku && (i.sku?.toUpperCase() === orderItem.sku.toUpperCase() || i.variantId?.toUpperCase() === orderItem.sku.toUpperCase()))
+      ) || returnItemsInput[0];
       const condition = inputItem.condition;
       const reason = inputItem.reason;
       const reasonDetails = inputItem.reasonDetails || '';

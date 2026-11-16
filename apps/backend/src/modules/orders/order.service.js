@@ -188,6 +188,20 @@ class OrderService {
     if (paymentStatus) filter['payment.status'] = paymentStatus;
     if (paymentMethod) filter['payment.method'] = paymentMethod;
 
+    // Online payment gate: Unsuccessful/abandoned online payments must not appear in the CRM unless explicitly filtered
+    if (!status && !paymentStatus) {
+      filter.$nor = [
+        {
+          'payment.method': PAYMENT_METHOD.ONLINE,
+          'payment.status': { $in: [PAYMENT_STATUS.PENDING, PAYMENT_STATUS.FAILED] },
+        },
+        {
+          status: ORDER_STATUS.PENDING_PAYMENT,
+          'payment.method': PAYMENT_METHOD.ONLINE,
+        },
+      ];
+    }
+
     if (search) {
       const s = search.trim();
       filter.$or = [

@@ -69,9 +69,17 @@ export function Dashboard() {
         if (isMounted) {
           if (sumRes) setSummary(sumRes.data || sumRes);
 
-          // Recent orders list
+          // Recent orders list: exclude online orders where payment is not successful
           const rawOrders = ordersRes?.data?.orders || ordersRes?.data || ordersRes?.orders || [];
-          setRecentOrders(Array.isArray(rawOrders) ? rawOrders.slice(0, 5) : []);
+          const validOrders = (Array.isArray(rawOrders) ? rawOrders : []).filter((ord) => {
+            const isOnline = ord.payment?.method === 'ONLINE' || ord.paymentMethod === 'ONLINE';
+            if (isOnline) {
+              const pStatus = ord.payment?.status || ord.paymentStatus;
+              return pStatus === 'PAID' || ord.status === 'CONFIRMED' || ord.status === 'PROCESSING' || ord.status === 'SHIPPED' || ord.status === 'DELIVERED';
+            }
+            return true;
+          });
+          setRecentOrders(validOrders.slice(0, 5));
 
           // Low stock items list
           const rawLowStock = lowStockRes?.data?.items || lowStockRes?.data || [];

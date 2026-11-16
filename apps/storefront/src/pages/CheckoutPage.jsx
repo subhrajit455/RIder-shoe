@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   CreditCard,
@@ -13,12 +13,47 @@ import {
   Tag,
   ArrowRight,
   Lock,
+  MapPin,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useCustomerAuth } from '../context/CustomerAuthContext';
 import { storefrontService } from '../services/storefront.service';
 import { ResellingSheet } from '../components/checkout/ResellingSheet';
 import { formatPaise, Button, Input, useToast } from '@younora/shared-ui';
+
+const INDIAN_STATES = [
+  { name: 'Delhi', code: '07' },
+  { name: 'Maharashtra', code: '27' },
+  { name: 'Uttar Pradesh', code: '09' },
+  { name: 'Karnataka', code: '29' },
+  { name: 'West Bengal', code: '19' },
+  { name: 'Rajasthan', code: '08' },
+  { name: 'Gujarat', code: '24' },
+  { name: 'Tamil Nadu', code: '33' },
+  { name: 'Telangana', code: '36' },
+  { name: 'Andhra Pradesh', code: '37' },
+  { name: 'Kerala', code: '32' },
+  { name: 'Punjab', code: '03' },
+  { name: 'Haryana', code: '06' },
+  { name: 'Bihar', code: '10' },
+  { name: 'Madhya Pradesh', code: '23' },
+  { name: 'Odisha', code: '21' },
+  { name: 'Assam', code: '18' },
+  { name: 'Jammu and Kashmir', code: '01' },
+  { name: 'Himachal Pradesh', code: '02' },
+  { name: 'Uttarakhand', code: '05' },
+  { name: 'Jharkhand', code: '20' },
+  { name: 'Chhattisgarh', code: '22' },
+  { name: 'Goa', code: '30' },
+  { name: 'Chandigarh', code: '04' },
+];
+
+const getStateCode = (stateName) => {
+  if (!stateName) return '07';
+  const clean = stateName.toLowerCase().trim();
+  const match = INDIAN_STATES.find((s) => s.name.toLowerCase() === clean);
+  return match ? match.code : '07';
+};
 
 const loadRazorpayScript = () => {
   return new Promise((resolve) => {
@@ -49,18 +84,82 @@ export function CheckoutPage() {
   const { cart, subtotalPaise, clearCart } = useCart();
   const { customer, isAuthenticated, isReseller } = useCustomerAuth();
 
+  // Saved addresses state for seamless auto-fetch
+  const [savedAddresses, setSavedAddresses] = useState([]);
+  const [selectedAddressId, setSelectedAddressId] = useState(null);
+  const [isLoadingAddresses, setIsLoadingAddresses] = useState(false);
+  const [saveToAddressBook, setSaveToAddressBook] = useState(false);
+
   // Step 1 & 2: Contact & Address State
   const [formData, setFormData] = useState({
     name: customer?.name || '',
     email: customer?.email || '',
     phone: customer?.phone || '',
-    line1: customer?.addresses?.[0]?.line1 || '',
-    line2: customer?.addresses?.[0]?.line2 || '',
+    line1: customer?.addresses?.[0]?.line1 || customer?.addresses?.[0]?.addressLine1 || '',
+    line2: customer?.addresses?.[0]?.line2 || customer?.addresses?.[0]?.addressLine2 || '',
     city: customer?.addresses?.[0]?.city || '',
     state: customer?.addresses?.[0]?.state || 'Delhi',
     stateCode: customer?.addresses?.[0]?.stateCode || '07',
     pincode: customer?.addresses?.[0]?.pincode || '',
   });
+
+  const applyAddressToForm = useCallback((addr) => {
+    if (!addr) return;
+    const addrState = addr.state || 'Delhi';
+    const addrStateCode = addr.stateCode || getStateCode(addrState);
+    setFormData((prev) => ({
+      ...prev,
+      name: addr.name || prev.name || customer?.name || '',
+      phone: (addr.phone || prev.phone || customer?.phone || '').replace(/\D/g, ''),
+      email: prev.email || customer?.email || '',
+      line1: addr.addressLine1 || addr.line1 || '',
+      line2: addr.addressLine2 || addr.line2 || '',
+      city: addr.city || '',
+      state: addrState,
+      stateCode: addrStateCode,
+      pincode: addr.pincode || '',
+    }));
+  }, [customer]);
+
+  // Fetch saved addresses whenever customer is authenticated
+  useEffect(() => {
+    let isMounted = true;
+    async function loadSavedAddresses() {
+      if (!isAuthenticated) return;
+      setIsLoadingAddresses(true);
+      try {
+        const res = await storefrontService.listAddresses?.();
+        const list = Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : [];
+        if (!isMounted) return;
+        setSavedAddresses(list);
+        if (list.length > 0) {
+          const defaultAddr = list.find((a) => a.isDefault) || list[0];
+          setSelectedAddressId(defaultAddr._id || defaultAddr.id);
+          applyAddressToForm(defaultAddr);
+        }
+      } catch (err) {
+        console.warn('Unable to load saved addresses:', err);
+      } finally {
+        if (isMounted) setIsLoadingAddresses(false);
+      }
+    }
+    loadSavedAddresses();
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthenticated, applyAddressToForm]);
+
+  // Sync basic contact fields when customer profile loads
+  useEffect(() => {
+    if (customer) {
+      setFormData((prev) => ({
+        ...prev,
+        name: prev.name || customer.name || '',
+        email: prev.email || customer.email || '',
+        phone: prev.phone || customer.phone || '',
+      }));
+    }
+  }, [customer]);
 
   // Pincode serviceability
   const [isCheckingPin, setIsCheckingPin] = useState(false);
@@ -310,6 +409,27 @@ export function CheckoutPage() {
         throw new Error('Order creation failed. Please retry.');
       }
 
+      // Save address to address book in background if requested
+      if (
+        isAuthenticated &&
+        saveToAddressBook &&
+        (selectedAddressId === 'new' || savedAddresses.length === 0) &&
+        typeof storefrontService.createAddress === 'function'
+      ) {
+        storefrontService.createAddress({
+          name: formData.name,
+          phone: cleanPhone,
+          line1: formData.line1,
+          line2: formData.line2 || undefined,
+          addressLine1: formData.line1,
+          addressLine2: formData.line2 || undefined,
+          city: formData.city,
+          state: formData.state,
+          pincode: cleanPin,
+          isDefault: savedAddresses.length === 0,
+        }).catch(() => {});
+      }
+
       const paymentInfo = data?.payment || {};
       const rzpOrderId = paymentInfo.razorpayOrderId;
 
@@ -497,6 +617,107 @@ export function CheckoutPage() {
                 </span>
               </div>
 
+              {/* Saved Addresses Selector (Green Tree & Atelier Parity) */}
+              {isLoadingAddresses ? (
+                <div className="mb-4 p-3 bg-slate-50 rounded border border-slate-200 text-xs text-slate-500 animate-pulse flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-[#D4AF37]" />
+                  <span>Loading your saved addresses...</span>
+                </div>
+              ) : savedAddresses.length > 0 ? (
+                <div className="mb-5 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-[#001244] uppercase tracking-wider flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#D4AF37]" />
+                      Select Saved Delivery Address
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedAddressId('new');
+                        setFormData((prev) => ({
+                          ...prev,
+                          line1: '',
+                          line2: '',
+                          city: '',
+                          pincode: '',
+                        }));
+                      }}
+                      className="text-xs text-[#9A6700] hover:text-[#001244] font-semibold underline cursor-pointer"
+                    >
+                      + Use New Address
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {savedAddresses.map((addr) => {
+                      const id = addr._id || addr.id;
+                      const isSelected = selectedAddressId === id;
+                      return (
+                        <div
+                          key={id}
+                          onClick={() => {
+                            setSelectedAddressId(id);
+                            applyAddressToForm(addr);
+                          }}
+                          className={`p-3.5 rounded border cursor-pointer transition-all relative text-left ${
+                            isSelected
+                              ? 'border-[#001244] bg-[#FAF7F2]/80 ring-1 ring-[#001244] shadow-xs'
+                              : 'border-slate-200 bg-white hover:border-slate-300'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between mb-1.5">
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="radio"
+                                name="savedAddressRadio"
+                                checked={isSelected}
+                                onChange={() => {
+                                  setSelectedAddressId(id);
+                                  applyAddressToForm(addr);
+                                }}
+                                className="text-[#001244] focus:ring-[#D4AF37]"
+                              />
+                              <span className="font-semibold text-xs text-[#001244]">
+                                {addr.name || 'Recipient'}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              {addr.type && (
+                                <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">
+                                  {addr.type}
+                                </span>
+                              )}
+                              {addr.isDefault && (
+                                <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#001244] text-[#D4AF37] font-bold">
+                                  Default
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <p className="text-[11px] text-slate-600 leading-relaxed line-clamp-2">
+                            {addr.addressLine1 || addr.line1}
+                            {(addr.addressLine2 || addr.line2) ? `, ${addr.addressLine2 || addr.line2}` : ''}
+                            <br />
+                            {addr.city}, {addr.state} — <strong className="font-mono">{addr.pincode}</strong>
+                          </p>
+                          <span className="text-[10px] text-slate-400 block mt-1">
+                            Phone: {addr.phone}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                    <span>
+                      {selectedAddressId && selectedAddressId !== 'new'
+                        ? 'Selected saved address applied. You can verify or refine details below.'
+                        : 'Entering a new delivery address below.'}
+                    </span>
+                  </div>
+                </div>
+              ) : null}
+
               <div className="space-y-4 text-xs">
                 <div>
                   <label htmlFor="address-line1-input" className="font-bold text-slate-700 block mb-1">House / Flat No., Luxury Residence, Street *</label>
@@ -558,21 +779,34 @@ export function CheckoutPage() {
                       value={formData.state}
                       onChange={(e) => {
                         const state = e.target.value;
-                        const stateCode = state.toLowerCase().includes('delhi') ? '07' : state.toLowerCase().includes('maharashtra') ? '27' : '09';
+                        const stateCode = getStateCode(state);
                         setFormData({ ...formData, state, stateCode });
                       }}
                       className="w-full px-3 py-2 border border-slate-300 rounded-sm bg-white text-xs text-[#001244] focus:outline-none focus:border-[#D4AF37]"
                     >
-                      <option value="Delhi">Delhi (State Code 07)</option>
-                      <option value="Maharashtra">Maharashtra (State Code 27)</option>
-                      <option value="Uttar Pradesh">Uttar Pradesh (State Code 09)</option>
-                      <option value="Karnataka">Karnataka (State Code 29)</option>
-                      <option value="West Bengal">West Bengal (State Code 19)</option>
-                      <option value="Rajasthan">Rajasthan (State Code 08)</option>
-                      <option value="Gujarat">Gujarat (State Code 24)</option>
+                      {INDIAN_STATES.map((s) => (
+                        <option key={s.name} value={s.name}>
+                          {s.name} (State Code {s.code})
+                        </option>
+                      ))}
+                      {!INDIAN_STATES.some((s) => s.name.toLowerCase() === (formData.state || '').toLowerCase()) && formData.state && (
+                        <option value={formData.state}>{formData.state}</option>
+                      )}
                     </select>
                   </div>
                 </div>
+
+                {isAuthenticated && (selectedAddressId === 'new' || savedAddresses.length === 0) && (
+                  <label className="flex items-center gap-2 cursor-pointer pt-2 text-xs text-slate-700">
+                    <input
+                      type="checkbox"
+                      checked={saveToAddressBook}
+                      onChange={(e) => setSaveToAddressBook(e.target.checked)}
+                      className="rounded border-slate-300 text-[#001244] focus:ring-[#D4AF37]"
+                    />
+                    <span>Save this delivery address to my address book for faster checkout</span>
+                  </label>
+                )}
               </div>
             </div>
 

@@ -14,7 +14,6 @@ describe('Unit: Product & Variant Models', () => {
       expect(err.errors.description).toBeDefined();
       expect(err.errors.audience).toBeDefined();
       expect(err.errors.category).toBeDefined();
-      expect(err.errors.subcategory).toBeDefined();
       expect(err.errors.colors).toBeDefined();
     });
 

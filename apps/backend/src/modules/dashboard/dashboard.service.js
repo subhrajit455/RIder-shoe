@@ -10,6 +10,7 @@ const ManualReturn = require('../manualReturns/models/manualReturn.model');
 const {
   ORDER_STATUS,
   PAYMENT_METHOD,
+  PAYMENT_STATUS,
   REVIEW_STATUS,
   PAYOUT_STATUS,
 } = require('@younora/shared-constants');
@@ -51,6 +52,16 @@ class DashboardService {
     const baseOrderFilter = {
       createdAt: { $gte: start, $lte: end },
       status: { $ne: ORDER_STATUS.CANCELLED },
+      $nor: [
+        {
+          'payment.method': PAYMENT_METHOD.ONLINE,
+          'payment.status': { $in: [PAYMENT_STATUS.PENDING, PAYMENT_STATUS.FAILED] },
+        },
+        {
+          status: ORDER_STATUS.PENDING_PAYMENT,
+          'payment.method': PAYMENT_METHOD.ONLINE,
+        },
+      ],
     };
 
     const [
@@ -130,6 +141,20 @@ class DashboardService {
    */
   async getOrderPipeline() {
     const pipelineCounts = await Order.aggregate([
+      {
+        $match: {
+          $nor: [
+            {
+              'payment.method': PAYMENT_METHOD.ONLINE,
+              'payment.status': { $in: [PAYMENT_STATUS.PENDING, PAYMENT_STATUS.FAILED] },
+            },
+            {
+              status: ORDER_STATUS.PENDING_PAYMENT,
+              'payment.method': PAYMENT_METHOD.ONLINE,
+            },
+          ],
+        },
+      },
       {
         $group: {
           _id: '$status',
