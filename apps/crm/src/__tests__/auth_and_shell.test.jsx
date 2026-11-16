@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ROLES, PERMISSIONS } from '@younora/shared-constants';
 
 import { AuthProvider, useAuth } from '../context/AuthContext';
@@ -179,16 +180,22 @@ describe('Phase F1: CRM Shell, Auth & RBAC Permissions', () => {
       const { setAdminToken } = await import('../services/api');
       setAdminToken('mock-staff-token');
 
+      const testQueryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+
       render(
-        <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-          <AuthProvider>
-            <Sidebar isOpen={true} onClose={() => {}} />
-          </AuthProvider>
-        </MemoryRouter>
+        <QueryClientProvider client={testQueryClient}>
+          <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+            <AuthProvider>
+              <Sidebar isOpen={true} onClose={() => {}} />
+            </AuthProvider>
+          </MemoryRouter>
+        </QueryClientProvider>
       );
 
       await waitFor(() => {
-        expect(screen.getByText('Products & Matrix')).toBeDefined();
+        expect(screen.getByText('Products')).toBeDefined();
         // Staff Management must NOT be visible to standard staff
         expect(screen.queryByText('Staff Management')).toBeNull();
       });

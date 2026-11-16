@@ -1,64 +1,76 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
-import { PERMISSIONS, ROLES } from '@younora/shared-constants';
+import { PERMISSIONS } from '@younora/shared-constants';
+import { settingsService } from '../../services/settings.service';
 import {
   LayoutDashboard,
   Shirt,
   Layers,
   ShoppingBag,
-  Truck,
   RotateCcw,
   Users,
   Wallet,
-  UserCheck,
   Settings,
-  History,
-  Palette,
   LogOut,
   X,
   PlusCircle,
-  SlidersHorizontal,
-  AlertTriangle,
   ShoppingCart,
   Heart,
   Star,
   FileText,
   Ticket,
-  Image as ImageIcon,
   LayoutGrid,
   MessageSquare,
-  BarChart3,
 } from 'lucide-react';
 import { cn } from '@younora/shared-ui';
 
+/**
+ * Rebuilt Consolidated CRM Navigation Sidebar (Phase S2).
+ * Collapses 30 complex ERP menus into 16 plain-language operational items (Plan §3.1).
+ */
 export function Sidebar({ isOpen, onClose }) {
   const { user, isSuperAdmin, hasPermission, logout } = useAuth();
   const navigate = useNavigate();
+
+  // Load platform settings to gate features like Reselling
+  const { data: settingsData } = useQuery({
+    queryKey: ['sidebar-settings'],
+    queryFn: async () => {
+      try {
+        const res = await settingsService.getSettings();
+        return res ?? null;
+      } catch {
+        return null;
+      }
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const isResellerEnabled = Boolean(
+    settingsData?.data?.features?.reseller ?? settingsData?.features?.reseller
+  );
 
   const handleLogout = async () => {
     await logout();
     navigate('/login');
   };
 
+  // Exactly 16 plain-language navigation items per Plan §3.1 & §6.9
   const navSections = [
     {
-      title: 'Overview',
+      title: 'Core',
       items: [
         { label: 'Dashboard', path: '/', icon: LayoutDashboard },
-      ],
-    },
-    {
-      title: 'Catalog',
-      items: [
         {
-          label: 'Products & Matrix',
+          label: 'Products',
           path: '/catalog/products',
           icon: Shirt,
           permission: PERMISSIONS.PRODUCTS_READ,
         },
         {
-          label: 'Taxonomy & Sizes',
+          label: 'Categories & Sizes',
           path: '/catalog/categories',
           icon: Layers,
           permission: PERMISSIONS.CATEGORIES_MANAGE,
@@ -66,69 +78,22 @@ export function Sidebar({ isOpen, onClose }) {
       ],
     },
     {
-      title: 'Inventory & FIFO',
+      title: 'Orders & Sales',
       items: [
         {
-          label: 'Batch Lineage',
-          path: '/inventory/batches',
-          icon: Layers,
-          permission: PERMISSIONS.INVENTORY_READ,
-        },
-        {
-          label: 'Receive Stock',
-          path: '/inventory/receive',
-          icon: PlusCircle,
-          permission: PERMISSIONS.INVENTORY_WRITE,
-        },
-        {
-          label: 'Stock Adjustments',
-          path: '/inventory/adjustments',
-          icon: SlidersHorizontal,
-          permission: PERMISSIONS.INVENTORY_WRITE,
-        },
-        {
-          label: 'Movement Ledger',
-          path: '/inventory/movements',
-          icon: History,
-          permission: PERMISSIONS.INVENTORY_READ,
-        },
-        {
-          label: 'Low Stock Alerts',
-          path: '/inventory/low-stock',
-          icon: AlertTriangle,
-          permission: PERMISSIONS.INVENTORY_READ,
-        },
-      ],
-    },
-    {
-      title: 'Sales & Fulfilment',
-      items: [
-        {
-          label: 'Orders & Payments',
+          label: 'Orders',
           path: '/orders',
           icon: ShoppingBag,
           permission: PERMISSIONS.ORDERS_READ,
         },
         {
-          label: 'Customer Carts',
-          path: '/cart-items',
-          icon: ShoppingCart,
-          permission: PERMISSIONS.ORDERS_READ,
+          label: 'Create Order',
+          path: '/orders/new',
+          icon: PlusCircle,
+          permission: PERMISSIONS.ORDERS_WRITE,
         },
         {
-          label: 'Customer Wishlists',
-          path: '/wishlist-items',
-          icon: Heart,
-          permission: PERMISSIONS.ORDERS_READ,
-        },
-        {
-          label: 'Bigship Shipping',
-          path: '/shipments',
-          icon: Truck,
-          permission: PERMISSIONS.SHIPPING_MANAGE,
-        },
-        {
-          label: 'Manual Returns',
+          label: 'Returns',
           path: '/returns',
           icon: RotateCcw,
           permission: PERMISSIONS.MANUAL_RETURNS_MANAGE,
@@ -136,16 +101,28 @@ export function Sidebar({ isOpen, onClose }) {
       ],
     },
     {
-      title: 'Customer Relations',
+      title: 'Customers & Interest',
       items: [
         {
-          label: 'Customer Registry',
+          label: 'Customers',
           path: '/customers',
           icon: Users,
           permission: PERMISSIONS.CUSTOMERS_READ,
         },
         {
-          label: 'Product Reviews',
+          label: 'Carts',
+          path: '/cart-items',
+          icon: ShoppingCart,
+          permission: PERMISSIONS.ORDERS_READ,
+        },
+        {
+          label: 'Wishlists',
+          path: '/wishlist-items',
+          icon: Heart,
+          permission: PERMISSIONS.ORDERS_READ,
+        },
+        {
+          label: 'Reviews',
           path: '/reviews',
           icon: Star,
           permission: PERMISSIONS.REVIEWS_MANAGE,
@@ -153,69 +130,28 @@ export function Sidebar({ isOpen, onClose }) {
       ],
     },
     {
-      title: 'Reselling Programme',
-      items: [
-        {
-          label: 'Reseller Accounts',
-          path: '/resellers',
-          icon: Users,
-          permission: PERMISSIONS.RESELLERS_MANAGE,
-        },
-        {
-          label: 'Payout Requests',
-          path: '/payouts',
-          icon: Wallet,
-          permission: PERMISSIONS.PAYOUTS_MANAGE,
-        },
-        {
-          label: 'Reselling Orders',
-          path: '/reselling/orders',
-          icon: ShoppingBag,
-          permission: PERMISSIONS.RESELLERS_MANAGE,
-        },
-        {
-          label: 'Trade Invoices',
-          path: '/reselling/invoices',
-          icon: FileText,
-          permission: PERMISSIONS.RESELLING_INVOICES_READ,
-        },
-        {
-          label: 'Programme Settings',
-          path: '/reselling/settings',
-          icon: Settings,
-          permission: PERMISSIONS.SETTINGS_MANAGE,
-        },
-      ],
-    },
-    {
       title: 'Marketing & Content',
       items: [
         {
-          label: 'Coupons & Promos',
+          label: 'Coupons',
           path: '/marketing/coupons',
           icon: Ticket,
           permission: PERMISSIONS.COUPONS_MANAGE,
         },
         {
-          label: 'Promotional Banners',
-          path: '/marketing/banners',
-          icon: ImageIcon,
-          permission: PERMISSIONS.CMS_MANAGE,
-        },
-        {
-          label: 'Homepage Builder',
-          path: '/marketing/home-sections',
+          label: 'Home Page',
+          path: '/marketing/home-page',
           icon: LayoutGrid,
           permission: PERMISSIONS.CMS_MANAGE,
         },
         {
-          label: 'Static Pages',
+          label: 'Pages',
           path: '/marketing/pages',
           icon: FileText,
           permission: PERMISSIONS.CMS_MANAGE,
         },
         {
-          label: 'Patron Enquiries',
+          label: 'Enquiries',
           path: '/marketing/enquiries',
           icon: MessageSquare,
           permission: PERMISSIONS.CMS_MANAGE,
@@ -225,51 +161,38 @@ export function Sidebar({ isOpen, onClose }) {
     {
       title: 'Administration',
       items: [
+        ...(isResellerEnabled
+          ? [
+              {
+                label: 'Resellers',
+                path: '/resellers',
+                icon: Wallet,
+                permission: PERMISSIONS.RESELLERS_MANAGE,
+              },
+            ]
+          : []),
         {
-          label: 'Staff Management',
-          path: '/staff',
-          icon: UserCheck,
-          role: ROLES.SUPER_ADMIN,
-        },
-        {
-          label: 'Platform Settings',
+          label: 'Settings',
           path: '/settings',
           icon: Settings,
           permission: PERMISSIONS.SETTINGS_MANAGE,
-        },
-        {
-          label: 'Business Statements',
-          path: '/reports',
-          icon: BarChart3,
-          permission: PERMISSIONS.REPORTS_READ,
-        },
-        {
-          label: 'Audit Ledger',
-          path: '/audit',
-          icon: History,
-          permission: PERMISSIONS.AUDIT_READ,
-        },
-        {
-          label: 'Design Showcase',
-          path: '/design',
-          icon: Palette,
         },
       ],
     },
   ];
 
-  // Filter items based on permissions
+  // Filter items based on permissions & roles
   const filteredSections = navSections
-    .map(sec => ({
+    .map((sec) => ({
       ...sec,
-      items: sec.items.filter(item => {
+      items: sec.items.filter((item) => {
         if (isSuperAdmin) return true;
         if (item.role) return user?.role === item.role;
         if (item.permission) return hasPermission(item.permission);
         return true;
       }),
     }))
-    .filter(sec => sec.items.length > 0);
+    .filter((sec) => sec.items.length > 0);
 
   return (
     <>
@@ -292,16 +215,19 @@ export function Sidebar({ isOpen, onClose }) {
         <div className="h-16 shrink-0 flex items-center justify-between px-5 border-b border-ynr-navy-800">
           <div className="flex items-center gap-3">
             <img
-              src="/logo-dark.png"
+              src="/logo.png"
               alt="Younora Logo"
-              className="h-10 w-10 object-contain rounded-full shadow-md ring-1 ring-ynr-gold-500/60 shrink-0"
+              className="h-9 w-9 object-contain rounded-full shadow-md ring-1 ring-ynr-gold-500/60 shrink-0"
+              onError={(e) => {
+                e.target.style.display = 'none';
+              }}
             />
             <div>
               <span className="text-base font-serif font-bold tracking-widest text-white block leading-none">
                 YOUNORA
               </span>
               <span className="text-[9px] uppercase tracking-[0.2em] text-ynr-gold-500 font-semibold block mt-1">
-                Luxury CRM
+                Luxury Fashion CRM
               </span>
             </div>
           </div>
@@ -310,38 +236,43 @@ export function Sidebar({ isOpen, onClose }) {
             onClick={onClose}
             className="md:hidden p-1 text-slate-400 hover:text-white"
             type="button"
+            aria-label="Close menu"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Scrollable Navigation - Independent Scrolling Context */}
-        <div className="flex-1 overflow-y-auto overscroll-contain sidebar-scroll px-3 py-4 space-y-6">
-          {filteredSections.map((section, idx) => (
-            <div key={idx}>
-              <p className="px-3 text-[10px] uppercase tracking-[0.18em] font-semibold text-ynr-gold-500/80 mb-2">
+        {/* Navigation Sections */}
+        <div className="flex-1 overflow-y-auto py-4 px-3 space-y-6 sidebar-scroll">
+          {filteredSections.map((section) => (
+            <div key={section.title} className="space-y-1">
+              <h3 className="px-3 text-[10px] font-semibold text-slate-400 uppercase tracking-wider font-mono">
                 {section.title}
-              </p>
-              <div className="space-y-0.5">
-                {section.items.map(item => {
+              </h3>
+
+              <div className="space-y-0.5 pt-1">
+                {section.items.map((item) => {
                   const Icon = item.icon;
                   return (
                     <NavLink
                       key={item.path}
                       to={item.path}
-                      onClick={() => onClose && onClose()}
-                      end={item.path === '/'}
+                      onClick={() => {
+                        if (window.innerWidth < 768) {
+                          onClose();
+                        }
+                      }}
                       className={({ isActive }) =>
                         cn(
-                          'flex items-center gap-3 px-3 py-2 rounded-sm text-xs font-medium transition-colors select-none',
+                          'flex items-center gap-3 px-3 py-2 rounded-sm text-xs font-medium transition-all duration-150',
                           isActive
-                            ? 'bg-ynr-navy-800 text-ynr-gold-300 font-semibold border-l-2 border-ynr-gold-500'
-                            : 'text-slate-300 hover:text-white hover:bg-ynr-navy-800/50'
+                            ? 'bg-ynr-navy-900 text-ynr-gold-300 font-semibold shadow-xs border-l-2 border-ynr-gold-500'
+                            : 'text-slate-300 hover:text-white hover:bg-ynr-navy-900/60'
                         )
                       }
                     >
-                      <Icon className="h-4 w-4 shrink-0 text-ynr-gold-500" />
-                      <span>{item.label}</span>
+                      <Icon className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-ynr-gold-500" />
+                      <span className="truncate">{item.label}</span>
                     </NavLink>
                   );
                 })}
@@ -350,35 +281,20 @@ export function Sidebar({ isOpen, onClose }) {
           ))}
         </div>
 
-        {/* User Card & Logout Footer */}
-        <div className="shrink-0 p-4 border-t border-ynr-navy-800 bg-ynr-navy-950">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5 overflow-hidden">
-              <div className="h-8 w-8 rounded-full bg-ynr-navy-800 border border-ynr-gold-500/50 flex items-center justify-center text-xs font-bold text-ynr-gold-300 shrink-0">
-                {user?.name ? user.name.charAt(0).toUpperCase() : 'A'}
-              </div>
-              <div className="overflow-hidden">
-                <p className="text-xs font-semibold text-white truncate">
-                  {user?.name || 'Administrator'}
-                </p>
-                <p className="text-[10px] text-slate-400 font-mono truncate">
-                  {user?.role === ROLES.SUPER_ADMIN ? 'Super Admin' : 'Staff Member'}
-                </p>
-              </div>
-            </div>
-
-            <button
-              onClick={handleLogout}
-              title="Sign Out"
-              type="button"
-              className="p-1.5 text-slate-400 hover:text-rose-400 transition-colors rounded hover:bg-white/5"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
-          </div>
+        {/* User Footer & Logout */}
+        <div className="p-3 border-t border-ynr-navy-800 bg-ynr-navy-950/80">
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-3 w-full px-3 py-2 text-xs font-medium text-slate-400 hover:text-rose-400 hover:bg-rose-950/20 rounded-sm transition-colors"
+            type="button"
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            <span>Sign Out</span>
+          </button>
         </div>
       </aside>
     </>
   );
 }
 
+export default Sidebar;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from '@younora/shared-ui';
 import { ROLES, PERMISSIONS } from '@younora/shared-constants';
@@ -42,6 +42,7 @@ import { ResellerOrderListPage } from './pages/resellers/ResellerOrderListPage';
 import { ResellerInvoiceListPage } from './pages/resellers/ResellerInvoiceListPage';
 import { ResellerSettingsPage } from './pages/resellers/ResellerSettingsPage';
 import { CouponListPage } from './pages/marketing/CouponListPage';
+import { HomePageCms } from './pages/marketing/HomePageCms';
 import { BannerListPage } from './pages/marketing/BannerListPage';
 import { HomeSectionsPage } from './pages/marketing/HomeSectionsPage';
 import { StaticPagesPage } from './pages/marketing/StaticPagesPage';
@@ -327,20 +328,20 @@ export function App() {
                   }
                 />
                 <Route
-                  path="marketing/banners"
+                  path="marketing/home-page"
                   element={
                     <PermissionGuard permission={PERMISSIONS.CMS_MANAGE}>
-                      <BannerListPage />
+                      <HomePageCms />
                     </PermissionGuard>
                   }
                 />
                 <Route
+                  path="marketing/banners"
+                  element={<Navigate to="/marketing/home-page?tab=banners" replace />}
+                />
+                <Route
                   path="marketing/home-sections"
-                  element={
-                    <PermissionGuard permission={PERMISSIONS.CMS_MANAGE}>
-                      <HomeSectionsPage />
-                    </PermissionGuard>
-                  }
+                  element={<Navigate to="/marketing/home-page?tab=sections" replace />}
                 />
                 <Route
                   path="marketing/pages"
@@ -394,7 +395,9 @@ export function App() {
                   }
                 />
                 <Route path="profile" element={<Profile />} />
-                <Route path="design" element={<DesignShowcase />} />
+                {import.meta.env.DEV ? (
+                  <Route path="design" element={<DesignShowcase />} />
+                ) : null}
                 <Route path="*" element={<NotFound />} />
               </Route>
             </Routes>
