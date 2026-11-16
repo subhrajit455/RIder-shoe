@@ -73,6 +73,8 @@ export function CheckoutPage() {
 
   // Step 4: Payment Method Selection ('ONLINE' vs 'COD')
   const [paymentMethod, setPaymentMethod] = useState('ONLINE');
+  // Green Tree Parity (§2.1): COD Advance % (20%, 50%, 80%)
+  const [codAdvancePercent, setCodAdvancePercent] = useState(20);
 
   // Coupon state
   const [couponCode, setCouponCode] = useState('');
@@ -124,7 +126,12 @@ export function CheckoutPage() {
   }, [formData.pincode]);
 
   // Calculate live server preview
-  const fetchCheckoutPreview = async (methodToUse = paymentMethod, resellerToUse = resellerConfig, couponToUse = couponCode) => {
+  const fetchCheckoutPreview = async (
+    methodToUse = paymentMethod,
+    resellerToUse = resellerConfig,
+    couponToUse = couponCode,
+    codPercentToUse = codAdvancePercent
+  ) => {
     if (!cart || cart.length === 0) return;
     setIsPreviewLoading(true);
     setPreviewError(null);
@@ -152,6 +159,7 @@ export function CheckoutPage() {
           pincode: validPin,
         },
         paymentMethod: methodToUse,
+        codAdvancePercent: methodToUse === 'COD' ? codPercentToUse : undefined,
         couponCode: couponToUse || undefined,
         reseller: resellerToUse.enabled
           ? { enabled: true, finalPrice: resellerToUse.finalPrice }
@@ -178,14 +186,14 @@ export function CheckoutPage() {
 
   useEffect(() => {
     fetchCheckoutPreview();
-  }, [paymentMethod, resellerConfig, couponCode]);
+  }, [paymentMethod, resellerConfig, couponCode, codAdvancePercent]);
 
   // Method change with toast feedback
   const handlePaymentMethodChange = (newMethod) => {
     if (newMethod === paymentMethod) return;
     setPaymentMethod(newMethod);
-    toast.info(`Switched to ${newMethod === 'ONLINE' ? 'Online Payment (Prepaid Discount Applied)' : 'Cash on Delivery'}`);
-    fetchCheckoutPreview(newMethod, resellerConfig, couponCode);
+    toast.info(`Switched to ${newMethod === 'ONLINE' ? 'Online Payment (Prepaid Discount Applied)' : 'Cash on Delivery (Advance Deposit Required)'}`);
+    fetchCheckoutPreview(newMethod, resellerConfig, couponCode, codAdvancePercent);
   };
 
   // Reseller Sheet confirmation handler
@@ -280,6 +288,7 @@ export function CheckoutPage() {
           pincode: cleanPin,
         },
         paymentMethod,
+        codAdvancePercent: paymentMethod === 'COD' ? codAdvancePercent : undefined,
         couponCode: couponCode || undefined,
         reseller: resellerConfig.enabled
           ? { enabled: true, finalPrice: resellerConfig.finalPrice }
@@ -301,17 +310,18 @@ export function CheckoutPage() {
         throw new Error('Order creation failed. Please retry.');
       }
 
-      // If COD: Order completed immediately!
-      if (paymentMethod === 'COD') {
+      const paymentInfo = data?.payment || {};
+      const rzpOrderId = paymentInfo.razorpayOrderId;
+
+      // If COD with no Razorpay order required (e.g. 0% advance or test fallback)
+      if (paymentMethod === 'COD' && !rzpOrderId) {
         clearCart();
         toast.success(`Order ${order.orderNo} confirmed via Cash on Delivery!`);
         navigate(`/order-success/${order.orderNo}`);
         return;
       }
 
-      // If ONLINE: Trigger Razorpay payment gateway
-      const paymentInfo = data?.payment || {};
-      const rzpOrderId = paymentInfo.razorpayOrderId;
+      // If Razorpay gateway triggered (ONLINE payment OR COD partial advance deposit)
       const keyId =
         paymentInfo.keyId ||
         import.meta.env.VITE_RAZORPAY_KEY_ID ||
@@ -320,13 +330,16 @@ export function CheckoutPage() {
       // Ensure Razorpay SDK is loaded
       const isSdkLoaded = await loadRazorpayScript();
 
-      if (typeof window !== 'undefined' && window.Razorpay && isSdkLoaded) {
+      if (typeof window !== 'undefined' && window.Razorpay && isSdkLoaded && rzpOrderId) {
+        const isCodAdvance = paymentMethod === 'COD';
         const options = {
           key: keyId,
           amount: paymentInfo.amount || payableNowPaise,
           currency: 'INR',
           name: 'YOUNORA LUXURY ATELIER',
-          description: `Haute Couture Order ${order.orderNo}`,
+          description: isCodAdvance
+            ? `COD Advance (${codAdvancePercent}%) — Order ${order.orderNo}`
+            : `Haute Couture Order ${order.orderNo}`,
           image: '/logo.png',
           order_id: rzpOrderId,
           handler: async (response) => {
@@ -339,7 +352,11 @@ export function CheckoutPage() {
                 razorpaySignature: response.razorpay_signature,
               });
               clearCart();
-              toast.success(`Payment verified! Order ${order.orderNo} confirmed.`);
+              toast.success(
+                isCodAdvance
+                  ? `Advance payment verified! Order ${order.orderNo} confirmed. Balance to be collected on delivery.`
+                  : `Payment verified! Order ${order.orderNo} confirmed.`
+              );
               navigate(`/order-success/${order.orderNo}`);
             } catch (vErr) {
               toast.error(vErr?.response?.data?.message || 'Payment verification failed. Please contact concierge support.');
@@ -693,6 +710,49 @@ export function CheckoutPage() {
                   </div>
                 </div>
               </div>
+
+              {/* Green Tree Parity (§2.1): COD Advance % Selector */}
+              {paymentMethod === 'COD' && codAllowedByPincode && (
+                <div className="mt-4 p-4 bg-amber-50/70 border border-amber-200 rounded-sm space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-serif font-bold text-[#001244]">
+                      Select Cash on Delivery Advance Deposit
+                    </span>
+                    <span className="text-[10px] text-amber-800 font-semibold bg-amber-100 px-2 py-0.5 rounded">
+                      Required for Dispatch
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 leading-relaxed">
+                    To reserve atomic FIFO inventory and protect against logistics transit losses, a partial advance deposit is payable online now. The remaining balance is collected in cash at your doorstep.
+                  </p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[20, 50, 80].map((pct) => (
+                      <button
+                        key={pct}
+                        type="button"
+                        onClick={() => {
+                          setCodAdvancePercent(pct);
+                          fetchCheckoutPreview('COD', resellerConfig, couponCode, pct);
+                        }}
+                        className={`py-2 px-3 text-xs font-bold rounded-sm border transition-all text-center ${
+                          codAdvancePercent === pct
+                            ? 'bg-[#001244] text-[#FFE7A8] border-[#001244] shadow-xs'
+                            : 'bg-white text-slate-700 border-slate-200 hover:border-[#D4AF37]'
+                        }`}
+                      >
+                        {pct}% Advance
+                        <span className="block text-[10px] font-normal opacity-80 mt-0.5">
+                          {pct === 20 ? '(Standard)' : pct === 50 ? '(Recommended)' : '(Max)'}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="pt-2 border-t border-amber-200/80 flex items-center justify-between text-xs font-mono">
+                    <span className="text-slate-600">Payable Now Online ({codAdvancePercent}%): <strong className="text-[#001244]">{formatPaise(payableNowPaise)}</strong></span>
+                    <span className="text-slate-600">Cash on Delivery: <strong className="text-amber-800">{formatPaise(codCollectAmountPaise)}</strong></span>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -761,19 +821,23 @@ export function CheckoutPage() {
                   </div>
 
                   {/* Total Payable Now */}
-                  <div className="pt-3 border-t border-[#E2E6EE] flex justify-between items-baseline">
-                    <span className="font-serif font-bold text-sm text-[#001244]">
-                      {paymentMethod === 'ONLINE'
-                        ? 'Amount Payable Now'
-                        : resellerConfig.enabled
-                        ? 'Collect on Delivery'
-                        : 'Pay on Delivery'}
-                    </span>
-                    <span className="font-serif font-bold text-xl text-[#001244]">
-                      {paymentMethod === 'ONLINE'
-                        ? formatPaise(payableNowPaise - prepaidDiscountPaise)
-                        : formatPaise(codCollectAmountPaise)}
-                    </span>
+                  <div className="pt-3 border-t border-[#E2E6EE] space-y-1.5">
+                    <div className="flex justify-between items-baseline">
+                      <span className="font-serif font-bold text-sm text-[#001244]">
+                        Amount Payable Now
+                      </span>
+                      <span className="font-serif font-bold text-xl text-[#001244]">
+                        {paymentMethod === 'ONLINE'
+                          ? formatPaise(payableNowPaise - prepaidDiscountPaise)
+                          : formatPaise(payableNowPaise)}
+                      </span>
+                    </div>
+                    {paymentMethod === 'COD' && codCollectAmountPaise > 0 && (
+                      <div className="flex justify-between text-xs text-amber-800 font-mono">
+                        <span>Due on Delivery (Courier Cash):</span>
+                        <strong>{formatPaise(codCollectAmountPaise)}</strong>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -820,7 +884,9 @@ export function CheckoutPage() {
                 ) : (
                   <>
                     <span>
-                      {paymentMethod === 'ONLINE' ? 'Pay & Confirm Order' : 'Confirm Cash on Delivery'}
+                      {paymentMethod === 'ONLINE'
+                        ? 'Pay & Confirm Order'
+                        : `Confirm Cash on Delivery (${codAdvancePercent}% Advance)`}
                     </span>
                     <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                   </>

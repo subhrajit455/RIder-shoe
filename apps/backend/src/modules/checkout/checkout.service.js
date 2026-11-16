@@ -268,6 +268,7 @@ class CheckoutService {
         pincode: deliveryAddress.pincode,
       },
       paymentMethod,
+      codAdvancePercent: body.codAdvancePercent,
       settings,
     });
 
@@ -475,6 +476,7 @@ class CheckoutService {
         pincode: shippingAddress.pincode,
       },
       paymentMethod,
+      codAdvancePercent: body.codAdvancePercent,
       settings,
     });
 
@@ -576,8 +578,11 @@ class CheckoutService {
 
     // 11. Create Order document
     const isOnline = paymentMethod === PAYMENT_METHOD.ONLINE;
-    const initialStatus = isOnline ? ORDER_STATUS.PENDING_PAYMENT : ORDER_STATUS.CONFIRMED;
-    const initialPaymentStatus = isOnline ? PAYMENT_STATUS.PENDING : PAYMENT_STATUS.COD_PENDING;
+    const isCodWithAdvance = paymentMethod === PAYMENT_METHOD.COD && Boolean(pricing.payableNow && pricing.payableNow > 0);
+    const requiresOnlinePayment = isOnline || isCodWithAdvance;
+
+    const initialStatus = requiresOnlinePayment ? ORDER_STATUS.PENDING_PAYMENT : ORDER_STATUS.CONFIRMED;
+    const initialPaymentStatus = requiresOnlinePayment ? PAYMENT_STATUS.PENDING : PAYMENT_STATUS.COD_PENDING;
 
     const orderDoc = new Order({
       orderNo,
@@ -607,6 +612,10 @@ class CheckoutService {
         status: initialPaymentStatus,
         paidAt: null,
       },
+      paidAmount: 0,
+      dueAmount: requiresOnlinePayment
+        ? (pricing.finalPrice || pricing.grandTotal)
+        : (pricing.codCollectAmount ?? pricing.grandTotal),
       status: initialStatus,
       statusHistory: [
         {
@@ -617,7 +626,9 @@ class CheckoutService {
             role: customer ? 'CUSTOMER' : 'GUEST',
             name: customer ? customer.name : guestInfo.name,
           },
-          note: isOnline ? 'Order placed, awaiting online payment' : 'Order placed via Cash on Delivery',
+          note: isOnline
+            ? 'Order placed, awaiting online payment'
+            : (isCodWithAdvance ? 'Order placed with COD, awaiting advance payment' : 'Order placed via Cash on Delivery'),
         },
       ],
       reselling: {
@@ -631,14 +642,14 @@ class CheckoutService {
         marginStatus: pricing.reseller?.marginStatus || 'NONE',
         holdUntil: null,
       },
-      expiresAt: isOnline ? new Date(Date.now() + 15 * 60 * 1000) : null,
+      expiresAt: requiresOnlinePayment ? new Date(Date.now() + 15 * 60 * 1000) : null,
       idempotencyKey,
       source: ORDER_SOURCE.WEB,
     });
 
     let rzpOrder = null;
-    if (isOnline) {
-      // 12a. Create Razorpay order (for reselling orders, reseller pays payableNow wholesale total)
+    if (requiresOnlinePayment) {
+      // 12a. Create Razorpay order (for reselling orders, reseller pays payableNow wholesale total; for COD advance, customer pays advance)
       const chargeAmount = pricing.payableNow ?? pricing.grandTotal;
       rzpOrder = await razorpayService.createOrder({
         orderNo,
@@ -656,7 +667,7 @@ class CheckoutService {
       await Payment.create({
         order: orderDoc._id,
         orderNo,
-        method: PAYMENT_METHOD.ONLINE,
+        method: isOnline ? PAYMENT_METHOD.ONLINE : PAYMENT_METHOD.COD,
         provider: 'RAZORPAY',
         amount: chargeAmount,
         currency: 'INR',

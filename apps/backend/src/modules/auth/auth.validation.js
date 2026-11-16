@@ -19,10 +19,16 @@ const customerRegisterSchema = z.object({
     .max(128),
 });
 
-const customerLoginSchema = z.object({
-  email: z.string({ required_error: 'Email is required' }).email('Valid email is required').trim().toLowerCase(),
-  password: z.string({ required_error: 'Password is required' }).min(1, 'Password is required'),
-});
+const customerLoginSchema = z
+  .object({
+    email: z.string().trim().optional(),
+    identifier: z.string().trim().optional(),
+    password: z.string({ required_error: 'Password is required' }).min(1, 'Password is required'),
+  })
+  .refine((data) => data.email || data.identifier, {
+    message: 'Email or phone number is required',
+    path: ['identifier'],
+  });
 
 const forgotPasswordSchema = z.object({
   email: z.string({ required_error: 'Email is required' }).email('Valid email is required').trim().toLowerCase(),

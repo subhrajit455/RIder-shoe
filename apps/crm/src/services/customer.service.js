@@ -6,6 +6,11 @@ export const customerService = {
     return res;
   },
 
+  async createCustomer(data) {
+    const res = await api.post('/admin/customers', data);
+    return res;
+  },
+
   async getCustomer(id) {
     const res = await api.get(`/admin/customers/${id}`);
     return res;

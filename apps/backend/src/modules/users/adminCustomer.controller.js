@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
 const Customer = require('./models/customer.model');
 const Address = require('./models/address.model');
 const Order = require('../orders/models/order.model');
@@ -57,6 +58,7 @@ class AdminCustomerController {
             _id: '$customer',
             totalOrders: { $sum: 1 },
             totalSpent: { $sum: { $ifNull: ['$pricing.grandTotal', '$pricing.finalPayable', '$totalAmount', 0] } },
+            totalDue: { $sum: { $ifNull: ['$dueAmount', 0] } },
             lastOrderDate: { $max: '$createdAt' },
           },
         },
@@ -71,12 +73,14 @@ class AdminCustomerController {
         const stats = statsMap.get(String(c._id)) || {
           totalOrders: 0,
           totalSpent: 0,
+          totalDue: 0,
           lastOrderDate: null,
         };
         return {
           ...c,
           totalOrders: stats.totalOrders,
           totalSpent: stats.totalSpent,
+          totalDue: stats.totalDue,
           lastOrderDate: stats.lastOrderDate,
         };
       });
@@ -231,6 +235,96 @@ class AdminCustomerController {
       return sendSuccess(res, {
         message: 'Admin note recorded successfully',
         data: customer.adminNotes,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
+  /**
+   * Admin customer creation with auto-generated temporary password
+   */
+  async createCustomer(req, res, next) {
+    try {
+      const { name, phone, email, addresses } = req.body;
+      if (!name || (!phone && !email)) {
+        throw AppError.badRequest('Customer name and either phone or email are required');
+      }
+
+      let cleanPhone = null;
+      if (phone) {
+        cleanPhone = String(phone).replace(/\D/g, '');
+        if (cleanPhone.length === 12 && cleanPhone.startsWith('91')) cleanPhone = cleanPhone.slice(2);
+        if (cleanPhone.length === 11 && cleanPhone.startsWith('0')) cleanPhone = cleanPhone.slice(1);
+        if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+          throw AppError.badRequest('Please enter a valid 10-digit Indian phone number');
+        }
+      }
+
+      const cleanEmail = email ? String(email).trim().toLowerCase() : null;
+
+      // Check duplicate
+      const duplicateConditions = [];
+      if (cleanPhone) duplicateConditions.push({ phone: cleanPhone });
+      if (cleanEmail) duplicateConditions.push({ email: cleanEmail });
+
+      const existing = await Customer.findOne({ $or: duplicateConditions });
+      if (existing) {
+        throw AppError.conflict('A customer with this phone number or email already exists');
+      }
+
+      // Generate 8-character temporary password (e.g. Ynr#8392)
+      const randomDigits = Math.floor(1000 + Math.random() * 9000);
+      const temporaryPassword = `Ynr#${randomDigits}`;
+      const passwordHash = await bcrypt.hash(temporaryPassword, 12);
+
+      const customer = new Customer({
+        name: String(name).trim(),
+        phone: cleanPhone,
+        email: cleanEmail,
+        passwordHash,
+        phoneVerified: Boolean(cleanPhone),
+        emailVerified: false,
+        mustChangePassword: true,
+      });
+
+      await customer.save();
+
+      // If address provided, create Address record
+      if (addresses && Array.isArray(addresses) && addresses.length > 0) {
+        for (const addr of addresses) {
+          if (addr.line1 && addr.city && addr.pincode) {
+            await Address.create({
+              customer: customer._id,
+              name: addr.name || customer.name,
+              phone: addr.phone || customer.phone || '9999999999',
+              line1: addr.line1,
+              line2: addr.line2 || '',
+              landmark: addr.landmark || '',
+              city: addr.city,
+              state: addr.state || 'Delhi',
+              stateCode: addr.stateCode || '07',
+              pincode: addr.pincode,
+              country: addr.country || 'IN',
+              isDefault: true,
+            }).catch(() => {});
+          }
+        }
+      }
+
+      return sendSuccess(res, {
+        statusCode: 201,
+        message: 'Customer registered successfully',
+        data: {
+          customer: {
+            id: customer._id,
+            name: customer.name,
+            phone: customer.phone,
+            email: customer.email,
+            mustChangePassword: true,
+          },
+          temporaryPassword,
+        },
       });
     } catch (err) {
       return next(err);

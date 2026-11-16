@@ -254,15 +254,28 @@ export function WishlistListPage() {
 
                       {/* Action */}
                       <td className="py-3 px-4 text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openWishlistDetails(entry)}
-                          className="h-8 px-2.5 text-xs text-[#001244] hover:bg-slate-100"
-                        >
-                          <Eye className="h-3.5 w-3.5 mr-1 text-[#D4AF37]" />
-                          View
-                        </Button>
+                        <div className="flex items-center justify-end gap-1.5">
+                          {customer?.phone ? (
+                            <a
+                              href={`tel:${customer.phone}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-colors"
+                              title={`Call ${customer.phone}`}
+                            >
+                              <Phone className="h-3 w-3" />
+                              Call
+                            </a>
+                          ) : null}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => openWishlistDetails(entry)}
+                            className="h-8 px-2.5 text-xs text-[#001244] hover:bg-slate-100"
+                          >
+                            <Eye className="h-3.5 w-3.5 mr-1 text-[#D4AF37]" />
+                            View
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   );

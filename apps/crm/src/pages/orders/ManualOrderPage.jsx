@@ -4,11 +4,13 @@ import {
   Button,
   Input,
   Select,
+  Modal,
   useToast,
   formatPaise,
 } from '@younora/shared-ui';
 import { orderService } from '../../services/order.service';
 import { productService } from '../../services/product.service';
+import { customerService } from '../../services/customer.service';
 import {
   ArrowLeft,
   PhoneCall,
@@ -19,6 +21,9 @@ import {
   Plus,
   Trash2,
   Sparkles,
+  Search,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { PAYMENT_METHOD } from '@younora/shared-constants';
 
@@ -39,6 +44,22 @@ export function ManualOrderPage() {
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [isSearchingCustomer, setIsSearchingCustomer] = useState(false);
+  const [customerFound, setCustomerFound] = useState(false);
+  const [matchedCustomer, setMatchedCustomer] = useState(null);
+
+  // Modal for "+ Add Customer"
+  const [isAddCustomerModalOpen, setIsAddCustomerModalOpen] = useState(false);
+  const [newCustName, setNewCustName] = useState('');
+  const [newCustPhone, setNewCustPhone] = useState('');
+  const [newCustEmail, setNewCustEmail] = useState('');
+  const [newCustAddress, setNewCustAddress] = useState('');
+  const [newCustCity, setNewCustCity] = useState('New Delhi');
+  const [newCustState, setNewCustState] = useState('Delhi');
+  const [newCustPincode, setNewCustPincode] = useState('110030');
+  const [isCreatingCustomer, setIsCreatingCustomer] = useState(false);
+  const [createdResult, setCreatedResult] = useState(null);
+  const [copiedPass, setCopiedPass] = useState(false);
 
   // Shipping Address
   const [addressLine1, setAddressLine1] = useState('');
@@ -51,7 +72,9 @@ export function ManualOrderPage() {
   const [orderItems, setOrderItems] = useState([]);
 
   // Payment & Notes
-  const [paymentMethod, setPaymentMethod] = useState(PAYMENT_METHOD.COD);
+  const [paymentMode, setPaymentMode] = useState('COD'); // CASH | UPI | BANK | COD
+  const [paidAmountRupees, setPaidAmountRupees] = useState('');
+  const [paymentReference, setPaymentReference] = useState('');
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -138,6 +161,115 @@ export function ManualOrderPage() {
   };
 
   const subtotalPaise = orderItems.reduce((acc, item) => acc + item.unitPrice * item.qty, 0);
+  const paidPaise = Math.round(Number(paidAmountRupees || 0) * 100);
+  const duePaise = Math.max(0, subtotalPaise - paidPaise);
+
+  const handleLookupCustomer = async (searchPhone) => {
+    const cleanDigits = (searchPhone || phone).replace(/\D/g, '');
+    if (cleanDigits.length < 10) return;
+
+    setIsSearchingCustomer(true);
+    try {
+      const res = await customerService.listCustomers({ search: cleanDigits });
+      const list = extractList(res);
+      if (list.length > 0) {
+        const found = list[0];
+        setMatchedCustomer(found);
+        setCustomerFound(true);
+        setFullName(found.name || '');
+        setEmail(found.email || '');
+        setPhone(found.phone || cleanDigits);
+
+        // Try to load customer details to get default address
+        try {
+          const detailRes = await customerService.getCustomer(found._id);
+          const fullCust = detailRes?.data || detailRes;
+          const defaultAddr = fullCust.addresses?.find((a) => a.isDefault) || fullCust.addresses?.[0];
+          if (defaultAddr) {
+            setAddressLine1(defaultAddr.line1 || '');
+            setAddressLine2(defaultAddr.line2 || '');
+            setCity(defaultAddr.city || '');
+            setStateName(defaultAddr.state || 'Delhi');
+            setPostalCode(defaultAddr.pincode || '');
+          }
+        } catch {
+          // silent address prefill
+        }
+
+        addToast({
+          title: 'Customer Found',
+          message: `Linked profile for ${found.name}.`,
+          type: 'success',
+        });
+      } else {
+        setCustomerFound(false);
+        setMatchedCustomer(null);
+      }
+    } catch {
+      setCustomerFound(false);
+    } finally {
+      setIsSearchingCustomer(false);
+    }
+  };
+
+  const handleCreateCustomerFromModal = async (e) => {
+    e.preventDefault();
+    if (!newCustName.trim()) {
+      addToast({ title: 'Validation Error', message: 'Name is required', type: 'warning' });
+      return;
+    }
+    const cleanP = newCustPhone.replace(/\D/g, '');
+    if (cleanP.length !== 10) {
+      addToast({ title: 'Validation Error', message: 'Valid 10-digit mobile number required', type: 'warning' });
+      return;
+    }
+
+    setIsCreatingCustomer(true);
+    try {
+      const res = await customerService.createCustomer({
+        name: newCustName.trim(),
+        phone: cleanP,
+        email: newCustEmail.trim() || undefined,
+        addresses: newCustAddress.trim()
+          ? [
+              {
+                line1: newCustAddress.trim(),
+                city: newCustCity.trim() || 'New Delhi',
+                state: newCustState.trim() || 'Delhi',
+                pincode: newCustPincode.trim() || '110030',
+              },
+            ]
+          : [],
+      });
+      const data = res?.data || res;
+      setCreatedResult(data);
+
+      // Autofill main manual order form
+      setFullName(newCustName.trim());
+      setPhone(cleanP);
+      setEmail(newCustEmail.trim());
+      setAddressLine1(newCustAddress.trim());
+      setCity(newCustCity.trim());
+      setStateName(newCustState.trim());
+      setPostalCode(newCustPincode.trim());
+      setCustomerFound(true);
+      setMatchedCustomer(data.customer);
+
+      addToast({
+        title: 'Customer Created',
+        message: 'New customer account created and linked.',
+        type: 'success',
+      });
+    } catch (err) {
+      addToast({
+        title: 'Registration Failed',
+        message: err.response?.data?.message || err.message,
+        type: 'error',
+      });
+    } finally {
+      setIsCreatingCustomer(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -169,6 +301,8 @@ export function ManualOrderPage() {
       return;
     }
 
+    const pMethod = paymentMode === 'COD' ? PAYMENT_METHOD.COD : PAYMENT_METHOD.ONLINE;
+
     const payload = {
       customer: {
         name: fullName.trim(),
@@ -181,7 +315,7 @@ export function ManualOrderPage() {
         addressLine1: addressLine1.trim(),
         addressLine2: addressLine2.trim() || undefined,
         city: city.trim(),
-        state: stateName.trim() || 'Uttar Pradesh',
+        state: stateName.trim() || 'Delhi',
         postalCode: postalCode.trim(),
         country: 'India',
       },
@@ -189,7 +323,10 @@ export function ManualOrderPage() {
         variantId: i.variantId,
         qty: i.qty,
       })),
-      paymentMethod,
+      paymentMethod: pMethod,
+      paidAmount: paidPaise,
+      paymentMode,
+      paymentRef: paymentReference.trim(),
       notes: notes.trim() || 'Manual phone booking by CRM staff',
     };
 
@@ -242,14 +379,68 @@ export function ManualOrderPage() {
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Step 1: Customer Details */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-6 space-y-4">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-            <User className="h-4 w-4 text-[#D4AF37]" />
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-[#001244]">
-              1. Customer Identity & Coordinates
-            </h2>
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2">
+              <User className="h-4 w-4 text-[#D4AF37]" />
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-[#001244]">
+                1. Customer Identity & Lookup
+              </h2>
+            </div>
+            <Button
+              type="button"
+              size="xs"
+              onClick={() => {
+                setCreatedResult(null);
+                setNewCustName('');
+                setNewCustPhone(phone.replace(/\D/g, ''));
+                setNewCustEmail('');
+                setNewCustAddress('');
+                setIsAddCustomerModalOpen(true);
+              }}
+              className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs h-7 px-2.5"
+            >
+              <Plus className="h-3 w-3 mr-1" />
+              + Add Customer
+            </Button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-[#001244] uppercase mb-1">
+                Mobile Phone *
+              </label>
+              <div className="flex gap-1.5">
+                <Input
+                  placeholder="e.g. 9876543210"
+                  value={phone}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setPhone(val);
+                    if (val.replace(/\D/g, '').length === 10) {
+                      handleLookupCustomer(val);
+                    }
+                  }}
+                  className="bg-slate-50 border-slate-200 font-mono text-slate-800"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleLookupCustomer(phone)}
+                  disabled={isSearchingCustomer || phone.replace(/\D/g, '').length < 10}
+                  className="px-2.5"
+                  title="Search registered customer"
+                >
+                  <Search className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+              {customerFound ? (
+                <span className="text-[10px] text-emerald-700 font-semibold block mt-1">
+                  ✓ Profile Linked ({matchedCustomer?.name})
+                </span>
+              ) : null}
+            </div>
+
             <div>
               <label className="block text-xs font-semibold text-[#001244] uppercase mb-1">
                 Full Name *
@@ -259,18 +450,6 @@ export function ManualOrderPage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 className="bg-slate-50 border-slate-200 text-slate-800"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[#001244] uppercase mb-1">
-                Mobile Phone *
-              </label>
-              <Input
-                placeholder="e.g. 9876543210"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="bg-slate-50 border-slate-200 font-mono text-slate-800"
               />
             </div>
 
@@ -493,32 +672,68 @@ export function ManualOrderPage() {
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <CreditCard className="h-4 w-4 text-[#D4AF37]" />
             <h2 className="text-sm font-semibold uppercase tracking-wider text-[#001244]">
-              4. Payment Method & Instructions
+              4. Payment Method & Balance Details
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
             <div>
               <label className="block text-xs font-semibold text-[#001244] uppercase mb-1">
-                Payment Collection Mode *
+                Payment Mode *
               </label>
               <Select
-                value={paymentMethod}
+                value={paymentMode}
                 placeholder={null}
-                onChange={(e) => setPaymentMethod(e.target.value)}
+                onChange={(e) => setPaymentMode(e.target.value)}
                 className="w-full bg-slate-50 border-slate-200 text-slate-800"
               >
-                <option value={PAYMENT_METHOD.COD}>Cash on Delivery (COD)</option>
-                <option value={PAYMENT_METHOD.ONLINE}>Direct UPI / Bank Transfer / Prepaid</option>
+                <option value="COD">Cash on Delivery (COD)</option>
+                <option value="CASH">Cash (In-Person / Counter)</option>
+                <option value="UPI">Direct UPI Transfer</option>
+                <option value="BANK">NEFT / RTGS Bank Transfer</option>
               </Select>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-[#001244] uppercase mb-1">
+                Amount Paid Now (₹)
+              </label>
+              <Input
+                type="number"
+                min="0"
+                step="any"
+                placeholder="0.00"
+                value={paidAmountRupees}
+                onChange={(e) => setPaidAmountRupees(e.target.value)}
+                className="bg-slate-50 border-slate-200 font-mono text-slate-800"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#001244] uppercase mb-1">
+                Payment Ref / UTR
+              </label>
+              <Input
+                placeholder="e.g. UPI-12345678 or Cash"
+                value={paymentReference}
+                onChange={(e) => setPaymentReference(e.target.value)}
+                className="bg-slate-50 border-slate-200 text-slate-800"
+              />
+            </div>
+
+            <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 flex flex-col justify-center">
+              <span className="text-[10px] uppercase font-semibold text-slate-500">Remaining Balance Due</span>
+              <span className={`text-base font-bold font-mono ${duePaise > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
+                {formatPaise(duePaise)}
+              </span>
+            </div>
+
+            <div className="sm:col-span-2 md:col-span-4">
+              <label className="block text-xs font-semibold text-[#001244] uppercase mb-1">
                 Order Notes & Tailoring Instructions
               </label>
               <Input
-                placeholder="Special hem adjustment requested, gift packaging..."
+                placeholder="Special hem adjustment requested, gift packaging, preferred delivery slot..."
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 className="bg-slate-50 border-slate-200 text-slate-800"
@@ -533,9 +748,11 @@ export function ManualOrderPage() {
             <span className="text-[10px] text-[#D4AF37] uppercase tracking-wider font-semibold block">
               Order Financial Total
             </span>
-            <div className="flex items-center gap-3 text-xs font-mono">
+            <div className="flex items-center gap-4 text-xs font-mono">
               <span>Items: <strong className="text-white text-sm">{orderItems.length}</strong></span>
               <span>Subtotal: <strong className="text-[#E5C05B] text-lg font-bold">{formatPaise(subtotalPaise)}</strong></span>
+              <span>Paid: <strong className="text-emerald-400">{formatPaise(paidPaise)}</strong></span>
+              <span>Due: <strong className="text-amber-300">{formatPaise(duePaise)}</strong></span>
             </div>
           </div>
 
@@ -561,6 +778,164 @@ export function ManualOrderPage() {
           </div>
         </div>
       </form>
+
+      {/* Add Customer Modal */}
+      {isAddCustomerModalOpen && (
+        <Modal
+          isOpen={isAddCustomerModalOpen}
+          onClose={() => {
+            setIsAddCustomerModalOpen(false);
+            setCreatedResult(null);
+          }}
+          title={createdResult ? 'Customer Registered Successfully' : 'Register New Customer'}
+          size="md"
+        >
+          {createdResult ? (
+            <div className="space-y-4 py-2">
+              <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg space-y-3">
+                <span className="text-xs text-emerald-800 font-semibold block">
+                  Customer account created with temporary credentials:
+                </span>
+                <div className="text-xs space-y-1 font-mono text-slate-700 bg-white p-3 rounded border border-emerald-200">
+                  <div>Name: <strong>{createdResult.customer?.name}</strong></div>
+                  <div>Phone: <strong>{createdResult.customer?.phone}</strong></div>
+                  {createdResult.customer?.email ? <div>Email: <strong>{createdResult.customer?.email}</strong></div> : null}
+                </div>
+                <div className="space-y-1.5">
+                  <span className="text-[11px] font-semibold text-slate-500 uppercase">Temporary Password</span>
+                  <div className="flex items-center justify-between p-2.5 bg-white border border-emerald-300 rounded font-mono text-base font-bold text-[#001244]">
+                    <span>{createdResult.temporaryPassword}</span>
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        navigator.clipboard.writeText(createdResult.temporaryPassword);
+                        setCopiedPass(true);
+                        setTimeout(() => setCopiedPass(false), 2000);
+                      }}
+                      className="bg-[#001244] text-white"
+                    >
+                      {copiedPass ? <Check className="w-3.5 h-3.5 mr-1 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 mr-1" />}
+                      {copiedPass ? 'Copied!' : 'Copy'}
+                    </Button>
+                  </div>
+                </div>
+                <p className="text-[11px] text-emerald-700 leading-relaxed">
+                  Provide this password to the patron. They will be required to change their password when logging into the storefront portal.
+                </p>
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <Button
+                  onClick={() => {
+                    setIsAddCustomerModalOpen(false);
+                    setCreatedResult(null);
+                  }}
+                  className="bg-[#001244] text-white"
+                >
+                  Done
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleCreateCustomerFromModal} className="space-y-3.5 py-2 text-xs">
+              <div>
+                <label className="block text-[11px] font-semibold text-[#001244] uppercase mb-1">
+                  Full Name *
+                </label>
+                <Input
+                  required
+                  placeholder="e.g. Radhika Sharma"
+                  value={newCustName}
+                  onChange={(e) => setNewCustName(e.target.value)}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#001244] uppercase mb-1">
+                    Phone Number (10 digits) *
+                  </label>
+                  <Input
+                    required
+                    placeholder="9876543210"
+                    value={newCustPhone}
+                    onChange={(e) => setNewCustPhone(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#001244] uppercase mb-1">
+                    Email Address (Optional)
+                  </label>
+                  <Input
+                    type="email"
+                    placeholder="patron@example.com"
+                    value={newCustEmail}
+                    onChange={(e) => setNewCustEmail(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-[#001244] uppercase mb-1">
+                  Street Address
+                </label>
+                <Input
+                  placeholder="e.g. 42 Regal Villa, Defence Colony"
+                  value={newCustAddress}
+                  onChange={(e) => setNewCustAddress(e.target.value)}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#001244] uppercase mb-1">
+                    City
+                  </label>
+                  <Input
+                    value={newCustCity}
+                    onChange={(e) => setNewCustCity(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#001244] uppercase mb-1">
+                    State
+                  </label>
+                  <Input
+                    value={newCustState}
+                    onChange={(e) => setNewCustState(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#001244] uppercase mb-1">
+                    Pincode
+                  </label>
+                  <Input
+                    value={newCustPincode}
+                    onChange={(e) => setNewCustPincode(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsAddCustomerModalOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={isCreatingCustomer}
+                  className="bg-[#001244] text-white"
+                >
+                  {isCreatingCustomer ? 'Creating...' : 'Register Customer'}
+                </Button>
+              </div>
+            </form>
+          )}
+        </Modal>
+      )}
     </div>
   );
 }

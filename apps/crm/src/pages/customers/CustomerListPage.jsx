@@ -6,7 +6,9 @@ import {
   Input,
   Select,
   Badge,
+  Modal,
   Skeleton,
+  useToast,
   formatPaise,
 } from '@younora/shared-ui';
 import { customerService } from '../../services/customer.service';
@@ -23,15 +25,33 @@ import {
   Phone,
   Mail,
   Calendar,
+  Plus,
+  Copy,
+  Check,
+  Clock,
 } from 'lucide-react';
 
 export function CustomerListPage() {
   const navigate = useNavigate();
+  const { addToast } = useToast();
 
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [isBlockedFilter, setIsBlockedFilter] = useState('');
   const [codRestrictedFilter, setCodRestrictedFilter] = useState('');
+
+  // Add Customer modal state
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [newCustomerName, setNewCustomerName] = useState('');
+  const [newCustomerPhone, setNewCustomerPhone] = useState('');
+  const [newCustomerEmail, setNewCustomerEmail] = useState('');
+  const [newCustomerAddress, setNewCustomerAddress] = useState('');
+  const [newCustomerCity, setNewCustomerCity] = useState('');
+  const [newCustomerState, setNewCustomerState] = useState('Delhi');
+  const [newCustomerPincode, setNewCustomerPincode] = useState('');
+  const [isCreatingCustomer, setIsCreatingCustomer] = useState(false);
+  const [createdResult, setCreatedResult] = useState(null);
+  const [copiedPass, setCopiedPass] = useState(false);
 
   const { data, isLoading, refetch, isRefetching } = useQuery({
     queryKey: ['adminCustomers', { page, search, isBlockedFilter, codRestrictedFilter }],
@@ -50,8 +70,60 @@ export function CustomerListPage() {
 
   // Calculate high-level summary KPIs
   const totalSpendAll = customers.reduce((acc, c) => acc + (c.totalSpent || 0), 0);
+  const totalDueAll = customers.reduce((acc, c) => acc + (c.totalDue || 0), 0);
   const blockedCount = customers.filter((c) => c.isBlocked).length;
   const codRestrictedCount = customers.filter((c) => c.codRestricted).length;
+
+  const handleCreateCustomer = async (e) => {
+    e.preventDefault();
+    if (!newCustomerName.trim()) {
+      addToast({ title: 'Validation Error', message: 'Customer name is required', type: 'warning' });
+      return;
+    }
+    const cleanPhone = newCustomerPhone.replace(/\D/g, '');
+    if (!cleanPhone || cleanPhone.length !== 10) {
+      addToast({ title: 'Validation Error', message: 'Valid 10-digit phone number is required', type: 'warning' });
+      return;
+    }
+
+    setIsCreatingCustomer(true);
+    try {
+      const addresses = newCustomerAddress.trim()
+        ? [
+            {
+              line1: newCustomerAddress.trim(),
+              city: newCustomerCity.trim() || 'New Delhi',
+              state: newCustomerState.trim() || 'Delhi',
+              pincode: newCustomerPincode.trim() || '110030',
+            },
+          ]
+        : [];
+
+      const res = await customerService.createCustomer({
+        name: newCustomerName.trim(),
+        phone: cleanPhone,
+        email: newCustomerEmail.trim() || undefined,
+        addresses,
+      });
+
+      const resData = res?.data || res;
+      setCreatedResult(resData);
+      addToast({
+        title: 'Customer Created',
+        message: 'Customer account registered with temporary credentials.',
+        type: 'success',
+      });
+      refetch();
+    } catch (err) {
+      addToast({
+        title: 'Registration Failed',
+        message: err.response?.data?.message || err.message,
+        type: 'error',
+      });
+    } finally {
+      setIsCreatingCustomer(false);
+    }
+  };
 
   return (
     <div className="space-y-6 p-6">
@@ -68,6 +140,25 @@ export function CustomerListPage() {
         </div>
         <div className="flex items-center gap-2">
           <Button
+            size="sm"
+            onClick={() => {
+              setCreatedResult(null);
+              setNewCustomerName('');
+              setNewCustomerPhone('');
+              setNewCustomerEmail('');
+              setNewCustomerAddress('');
+              setNewCustomerCity('New Delhi');
+              setNewCustomerState('Delhi');
+              setNewCustomerPincode('110030');
+              setIsAddModalOpen(true);
+            }}
+            className="flex items-center gap-1.5 bg-gradient-to-r from-[#E5C05B] via-[#D4AF37] to-[#B27D31] text-[#001244] font-semibold"
+          >
+            <Plus className="w-4 h-4" />
+            Add Customer
+          </Button>
+
+          <Button
             variant="outline"
             size="sm"
             onClick={() => refetch()}
@@ -81,7 +172,7 @@ export function CustomerListPage() {
       </div>
 
       {/* KPI Overview Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div className="bg-card border border-border/60 rounded-lg p-4 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
@@ -106,6 +197,19 @@ export function CustomerListPage() {
             {formatPaise(totalSpendAll)}
           </div>
           <p className="text-xs text-muted-foreground mt-1">From customers in current view</p>
+        </div>
+
+        <div className="bg-card border border-border/60 rounded-lg p-4 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+              Total Outstanding Due
+            </span>
+            <Clock className="w-4 h-4 text-amber-500" />
+          </div>
+          <div className="text-2xl font-bold font-serif text-amber-600 dark:text-amber-400 mt-2">
+            {formatPaise(totalDueAll)}
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">Pending payments in current view</p>
         </div>
 
         <div className="bg-card border border-border/60 rounded-lg p-4 shadow-xs">
@@ -189,6 +293,7 @@ export function CustomerListPage() {
                 <th className="py-3.5 px-4">Contact Info</th>
                 <th className="py-3.5 px-4 text-center">Orders</th>
                 <th className="py-3.5 px-4 text-right">Lifetime Spend</th>
+                <th className="py-3.5 px-4 text-right">Total Due</th>
                 <th className="py-3.5 px-4 text-center">Status</th>
                 <th className="py-3.5 px-4 text-center">COD Access</th>
                 <th className="py-3.5 px-4 text-right">Registered</th>
@@ -203,6 +308,7 @@ export function CustomerListPage() {
                     <td className="py-4 px-4"><Skeleton className="h-5 w-48" /></td>
                     <td className="py-4 px-4"><Skeleton className="h-5 w-12 mx-auto" /></td>
                     <td className="py-4 px-4"><Skeleton className="h-5 w-24 ml-auto" /></td>
+                    <td className="py-4 px-4"><Skeleton className="h-5 w-20 ml-auto" /></td>
                     <td className="py-4 px-4"><Skeleton className="h-5 w-20 mx-auto" /></td>
                     <td className="py-4 px-4"><Skeleton className="h-5 w-20 mx-auto" /></td>
                     <td className="py-4 px-4"><Skeleton className="h-5 w-24 ml-auto" /></td>
@@ -211,7 +317,7 @@ export function CustomerListPage() {
                 ))
               ) : customers.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-muted-foreground">
+                  <td colSpan={9} className="py-12 text-center text-muted-foreground">
                     <Users className="w-10 h-10 mx-auto text-muted-foreground/40 mb-3" />
                     <p className="font-medium text-foreground">No customers found</p>
                     <p className="text-xs text-muted-foreground mt-1">
@@ -274,6 +380,19 @@ export function CustomerListPage() {
                       {/* Lifetime Spend */}
                       <td className="py-3.5 px-4 text-right font-serif font-semibold text-foreground">
                         {formatPaise(customer.totalSpent || 0)}
+                      </td>
+
+                      {/* Total Due */}
+                      <td className="py-3.5 px-4 text-right">
+                        {customer.totalDue > 0 ? (
+                          <span className="font-mono font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-200 text-xs">
+                            {formatPaise(customer.totalDue)}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            Fully Paid
+                          </span>
+                        )}
                       </td>
 
                       {/* Status */}
@@ -361,6 +480,158 @@ export function CustomerListPage() {
           </div>
         )}
       </div>
+
+      {/* Add Customer Modal */}
+      {isAddModalOpen && (
+        <Modal
+          isOpen={isAddModalOpen}
+          onClose={() => setIsAddModalOpen(false)}
+          title={createdResult ? 'Customer Registered Successfully' : 'Register New Customer'}
+          size="md"
+        >
+          {createdResult ? (
+            <div className="space-y-4 py-2">
+              <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg space-y-3">
+                <span className="text-xs text-emerald-800 font-semibold block">
+                  Customer account created with temporary credentials:
+                </span>
+                <div className="text-xs space-y-1 font-mono text-slate-700 bg-white p-3 rounded border border-emerald-200">
+                  <div>Name: <strong>{createdResult.customer?.name}</strong></div>
+                  <div>Phone: <strong>{createdResult.customer?.phone}</strong></div>
+                  {createdResult.customer?.email ? <div>Email: <strong>{createdResult.customer?.email}</strong></div> : null}
+                </div>
+                <div className="space-y-1.5">
+                  <span className="text-[11px] font-semibold text-slate-500 uppercase">Temporary Password</span>
+                  <div className="flex items-center justify-between p-2.5 bg-white border border-emerald-300 rounded font-mono text-base font-bold text-[#001244]">
+                    <span>{createdResult.temporaryPassword}</span>
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        navigator.clipboard.writeText(createdResult.temporaryPassword);
+                        setCopiedPass(true);
+                        setTimeout(() => setCopiedPass(false), 2000);
+                      }}
+                      className="bg-[#001244] text-white"
+                    >
+                      {copiedPass ? <Check className="w-3.5 h-3.5 mr-1 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 mr-1" />}
+                      {copiedPass ? 'Copied!' : 'Copy'}
+                    </Button>
+                  </div>
+                </div>
+                <p className="text-[11px] text-emerald-700 leading-relaxed">
+                  Provide this password to the patron. They will be required to change their password when logging into the storefront portal.
+                </p>
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <Button
+                  onClick={() => {
+                    setIsAddModalOpen(false);
+                    setCreatedResult(null);
+                  }}
+                  className="bg-[#001244] text-white"
+                >
+                  Done
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleCreateCustomer} className="space-y-3.5 py-2 text-xs">
+              <div>
+                <label className="block text-[11px] font-semibold text-[#001244] uppercase mb-1">
+                  Full Name *
+                </label>
+                <Input
+                  required
+                  placeholder="e.g. Radhika Sharma"
+                  value={newCustomerName}
+                  onChange={(e) => setNewCustomerName(e.target.value)}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#001244] uppercase mb-1">
+                    Phone Number (10 digits) *
+                  </label>
+                  <Input
+                    required
+                    placeholder="9876543210"
+                    value={newCustomerPhone}
+                    onChange={(e) => setNewCustomerPhone(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#001244] uppercase mb-1">
+                    Email Address (Optional)
+                  </label>
+                  <Input
+                    type="email"
+                    placeholder="patron@gmail.com"
+                    value={newCustomerEmail}
+                    onChange={(e) => setNewCustomerEmail(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-[#001244] uppercase mb-1">
+                  Address Line 1
+                </label>
+                <Input
+                  placeholder="Street / Apartment / House No."
+                  value={newCustomerAddress}
+                  onChange={(e) => setNewCustomerAddress(e.target.value)}
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#001244] uppercase mb-1">City</label>
+                  <Input
+                    placeholder="City"
+                    value={newCustomerCity}
+                    onChange={(e) => setNewCustomerCity(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#001244] uppercase mb-1">State</label>
+                  <Input
+                    placeholder="State"
+                    value={newCustomerState}
+                    onChange={(e) => setNewCustomerState(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#001244] uppercase mb-1">PIN Code</label>
+                  <Input
+                    placeholder="PIN Code"
+                    value={newCustomerPincode}
+                    onChange={(e) => setNewCustomerPincode(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsAddModalOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={isCreatingCustomer}
+                  className="bg-gradient-to-r from-[#E5C05B] via-[#D4AF37] to-[#B27D31] text-[#001244] font-semibold"
+                >
+                  {isCreatingCustomer ? 'Creating...' : 'Register Customer'}
+                </Button>
+              </div>
+            </form>
+          )}
+        </Modal>
+      )}
     </div>
   );
 }

@@ -208,6 +208,15 @@ export function CustomerOrdersPage() {
                       <span className="font-mono font-bold text-base text-[#001244]">
                         {formatPaise(order.grandTotal ?? order.totalAmount ?? 0)}
                       </span>
+                      {order.dueAmount > 0 ? (
+                        <span className="text-[11px] font-mono font-bold text-amber-700 block">
+                          Due: {formatPaise(order.dueAmount)}
+                        </span>
+                      ) : order.paidAmount > 0 ? (
+                        <span className="text-[11px] font-mono font-medium text-emerald-700 block">
+                          Paid: {formatPaise(order.paidAmount)}
+                        </span>
+                      ) : null}
                     </div>
                   </div>
 

@@ -27,6 +27,7 @@ function calculatePriceBreakup({
   coupon = null,
   deliveryAddress = {},
   paymentMethod = PAYMENT_METHOD.ONLINE,
+  codAdvancePercent = null,
   settings = {},
 }) {
   if (!Array.isArray(items) || items.length === 0) {
@@ -449,6 +450,10 @@ function calculatePriceBreakup({
     if (paymentMethod === PAYMENT_METHOD.ONLINE) {
       payableNow = orderTotal;
       codCollectAmount = 0;
+    } else if (codAdvancePercent && Number(codAdvancePercent) > 0) {
+      const pct = Math.min(100, Math.max(1, Number(codAdvancePercent)));
+      payableNow = Math.round((orderTotal * pct) / 100);
+      codCollectAmount = Math.max(0, resellerFinalPrice - payableNow);
     } else {
       payableNow = 0;
       codCollectAmount = resellerFinalPrice;
@@ -458,6 +463,10 @@ function calculatePriceBreakup({
     if (paymentMethod === PAYMENT_METHOD.ONLINE) {
       payableNow = orderTotal;
       codCollectAmount = 0;
+    } else if (codAdvancePercent && Number(codAdvancePercent) > 0) {
+      const pct = Math.min(100, Math.max(1, Number(codAdvancePercent)));
+      payableNow = Math.round((orderTotal * pct) / 100);
+      codCollectAmount = Math.max(0, orderTotal - payableNow);
     } else {
       payableNow = 0;
       codCollectAmount = orderTotal;
@@ -487,6 +496,7 @@ function calculatePriceBreakup({
     grandTotal: orderTotal,
     payableNow,
     codCollectAmount,
+    codAdvancePercent: codAdvancePercent ? Number(codAdvancePercent) : null,
     margin: resellerMargin,
     finalPrice: resellerFinalPrice,
     reseller: isMeeshoResellerRequested

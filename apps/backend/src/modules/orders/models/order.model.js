@@ -105,6 +105,22 @@ const packingProofSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const paymentEntrySchema = new mongoose.Schema(
+  {
+    amount: { type: Number, required: true }, // in integer paise
+    mode: { type: String, required: true, trim: true },
+    reference: { type: String, trim: true, default: '' },
+    at: { type: Date, default: Date.now },
+    by: {
+      id: { type: mongoose.Schema.Types.ObjectId, default: null },
+      name: { type: String, default: 'System' },
+      role: { type: String, default: 'SYSTEM' },
+    },
+    note: { type: String, trim: true, default: '' },
+  },
+  { _id: false }
+);
+
 const orderSchema = new mongoose.Schema(
   {
     orderNo: {
@@ -179,6 +195,12 @@ const orderSchema = new mongoose.Schema(
       paidAt: { type: Date, default: null },
       razorpayOrderId: { type: String, default: null, trim: true },
       razorpayPaymentId: { type: String, default: null, trim: true },
+    },
+    paidAmount: { type: Number, default: 0 }, // in integer paise
+    dueAmount: { type: Number, default: 0 }, // in integer paise
+    payments: {
+      type: [paymentEntrySchema],
+      default: [],
     },
     status: {
       type: String,
@@ -264,6 +286,16 @@ const orderSchema = new mongoose.Schema(
     collection: 'orders',
   }
 );
+
+orderSchema.pre('save', function (next) {
+  if (this.isModified('paidAmount') || this.isModified('pricing') || this.isNew) {
+    if (this.dueAmount === undefined || this.dueAmount === null || this.isModified('paidAmount')) {
+      const total = this.pricing?.finalPrice || this.pricing?.grandTotal || 0;
+      this.dueAmount = Math.max(0, total - (this.paidAmount || 0));
+    }
+  }
+  next();
+});
 
 orderSchema.index({ customer: 1, createdAt: -1 });
 orderSchema.index({ status: 1, createdAt: -1 });

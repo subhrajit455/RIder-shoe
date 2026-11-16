@@ -462,6 +462,23 @@ export function CustomerOrderDetailPage() {
               <span>Grand Total</span>
               <span className="font-mono text-base">{formatPaise(order.grandTotal ?? 0)}</span>
             </div>
+            {order.paidAmount > 0 && (
+              <div className="flex justify-between text-emerald-700 font-medium">
+                <span>Amount Paid</span>
+                <span className="font-mono font-bold">+{formatPaise(order.paidAmount)}</span>
+              </div>
+            )}
+            {order.dueAmount > 0 ? (
+              <div className="flex justify-between text-amber-800 font-semibold bg-amber-50/70 p-2 rounded">
+                <span>Balance Due (Collect on Delivery)</span>
+                <span className="font-mono font-bold">{formatPaise(order.dueAmount)}</span>
+              </div>
+            ) : (
+              <div className="flex justify-between text-emerald-800 text-[11px] font-semibold pt-1">
+                <span>Payment Settlement</span>
+                <span>Fully Settled</span>
+              </div>
+            )}
           </div>
         </div>
       </div>

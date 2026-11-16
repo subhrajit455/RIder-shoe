@@ -367,6 +367,25 @@ function generateInternalInvoicePdf(order, invoice, storeSettings = {}) {
         { width: summaryWidth - 100, align: 'right' }
       );
 
+      if ((order.paidAmount !== undefined && order.paidAmount > 0) || (order.dueAmount !== undefined && order.dueAmount > 0)) {
+        ledgerY += 30;
+        doc.fontSize(8).font('Helvetica-Bold').fillColor('#166534').text('Amount Paid:', summaryX + 10, ledgerY);
+        doc.fontSize(8).font('Helvetica-Bold').fillColor('#166534').text(
+          formatPaise(order.paidAmount || 0),
+          summaryX + 90,
+          ledgerY,
+          { width: summaryWidth - 100, align: 'right' }
+        );
+        ledgerY += 13;
+        doc.fontSize(8).font('Helvetica-Bold').fillColor('#991B1B').text('Balance Due:', summaryX + 10, ledgerY);
+        doc.fontSize(8).font('Helvetica-Bold').fillColor('#991B1B').text(
+          formatPaise(order.dueAmount || 0),
+          summaryX + 90,
+          ledgerY,
+          { width: summaryWidth - 100, align: 'right' }
+        );
+      }
+
       // -----------------------------------------------------------------------
       // 5. Sign-off and Legal Disclaimer
       // -----------------------------------------------------------------------
@@ -541,6 +560,25 @@ function generateResellingInvoicePdf(order, invoice, storeSettings = {}) {
       doc.fontSize(9).font('Helvetica-Bold').fillColor('#D4AF37').text('AMOUNT PAYABLE:', summaryX + 8, currentY + 4);
       doc.fontSize(10).font('Helvetica-Bold').fillColor('#FFFFFF').text(formatPaise(grandTotalPaise), summaryX + 90, currentY + 3, { width: summaryWidth - 98, align: 'right' });
 
+      if ((order.paidAmount !== undefined && order.paidAmount > 0) || (order.dueAmount !== undefined && order.dueAmount > 0)) {
+        let rY = currentY + 28;
+        doc.fontSize(8).font('Helvetica-Bold').fillColor('#166534').text('Amount Paid:', summaryX + 8, rY);
+        doc.fontSize(8).font('Helvetica-Bold').fillColor('#166534').text(
+          formatPaise(order.paidAmount || 0),
+          summaryX + 90,
+          rY,
+          { width: summaryWidth - 98, align: 'right' }
+        );
+        rY += 13;
+        doc.fontSize(8).font('Helvetica-Bold').fillColor('#991B1B').text('Balance Due:', summaryX + 8, rY);
+        doc.fontSize(8).font('Helvetica-Bold').fillColor('#991B1B').text(
+          formatPaise(order.dueAmount || 0),
+          summaryX + 90,
+          rY,
+          { width: summaryWidth - 98, align: 'right' }
+        );
+      }
+
       // Footer
       const footerY = 740;
       doc.rect(leftMargin, footerY, pageWidth, 0.5).fill('#E2E8F0');
@@ -615,7 +653,7 @@ function generatePackingSlipPdf(order, _storeSettings = {}) {
       );
       doc.fontSize(7.5).font('Helvetica').fillColor('#475569');
       if (isCod) {
-        const codAmt = order.pricing?.codCollectAmount || order.pricing?.grandTotal || order.totalAmount || 0;
+        const codAmt = order.dueAmount ?? (order.pricing?.codCollectAmount || order.pricing?.grandTotal || order.totalAmount || 0);
         doc.text(`COD TO COLLECT: ${formatPaise(codAmt)}`, rightCardX + 8, cardY + 32);
       } else {
         doc.text('Payment verified via Razorpay Secured Checkout.', rightCardX + 8, cardY + 32);

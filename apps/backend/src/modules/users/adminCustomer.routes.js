@@ -14,6 +14,12 @@ adminCustomerRouter.get(
   (req, res, next) => adminCustomerController.listCustomers(req, res, next)
 );
 
+adminCustomerRouter.post(
+  '/',
+  requirePermission(PERMISSIONS.CUSTOMERS_MANAGE),
+  (req, res, next) => adminCustomerController.createCustomer(req, res, next)
+);
+
 adminCustomerRouter.get(
   '/:id',
   requirePermission(PERMISSIONS.CUSTOMERS_READ),

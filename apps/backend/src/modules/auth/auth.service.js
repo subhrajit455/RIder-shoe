@@ -315,11 +315,19 @@ class AuthService {
   }
 
   /**
-   * Customer Login
+   * Customer Login (accepts either email or 10-digit mobile number)
    */
-  static async loginCustomer({ email, password, ip, userAgent }) {
-    const normalizedEmail = email.toLowerCase().trim();
-    const user = await Customer.findOne({ email: normalizedEmail }).select('+passwordHash');
+  static async loginCustomer({ email, identifier, password, ip, userAgent }) {
+    const rawId = String(identifier || email || '').trim();
+    const digitsOnly = rawId.replace(/\D/g, '');
+    const isPhone = digitsOnly.length === 10 && /^[6-9]\d{9}$/.test(digitsOnly);
+
+    let user;
+    if (isPhone) {
+      user = await Customer.findOne({ phone: digitsOnly }).select('+passwordHash');
+    } else {
+      user = await Customer.findOne({ email: rawId.toLowerCase() }).select('+passwordHash');
+    }
 
     const invalidCredentialsError = new AppError(
       401,
@@ -402,6 +410,7 @@ class AuthService {
         phone: user.phone,
         isReseller: user.isReseller,
         emailVerified: user.emailVerified,
+        mustChangePassword: Boolean(user.mustChangePassword),
       },
     };
   }
@@ -536,6 +545,7 @@ class AuthService {
         phone: user.phone,
         isReseller: user.isReseller,
         emailVerified: user.emailVerified,
+        mustChangePassword: Boolean(user.mustChangePassword),
       },
     };
   }

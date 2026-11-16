@@ -25,10 +25,15 @@ export function CustomerAuthProvider({ children }) {
     }
   }, [customer]);
 
-  const login = async (email, password) => {
+  const login = async (identifierOrEmail, password) => {
     setIsLoading(true);
     try {
-      const res = await api.post('/auth/customer/login', { email, password });
+      const clean = String(identifierOrEmail).trim();
+      const isEmail = clean.includes('@');
+      const payload = isEmail
+        ? { email: clean.toLowerCase(), password }
+        : { identifier: clean, password };
+      const res = await api.post('/auth/customer/login', payload);
       const data = res?.data || res;
       const user = data.user || data.customer;
       const token = data.accessToken || data.token;

@@ -170,6 +170,19 @@ class OrderController {
     }
   }
 
+  async addOrderPayment(req, res, next) {
+    try {
+      const { orderNo } = req.params;
+      const order = await orderService.addOrderPayment(orderNo, req.body, req.user);
+      return sendSuccess(res, {
+        message: 'Payment recorded successfully',
+        data: order,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
   // ---------------------------------------------------------------------------
   // PDF Streaming Handlers
   // ---------------------------------------------------------------------------

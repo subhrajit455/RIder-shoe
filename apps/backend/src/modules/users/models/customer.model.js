@@ -56,6 +56,10 @@ const customerSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    mustChangePassword: {
+      type: Boolean,
+      default: false,
+    },
     notificationPrefs: {
       orders: { type: Boolean, default: true },
       offers: { type: Boolean, default: true },

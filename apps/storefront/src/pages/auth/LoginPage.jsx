@@ -5,7 +5,7 @@ import { useCustomerAuth } from '../../context/CustomerAuthContext';
 import { useToast } from '@younora/shared-ui';
 
 export function LoginPage() {
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(null);
@@ -26,18 +26,22 @@ export function LoginPage() {
     e.preventDefault();
     setError(null);
 
-    if (!email.trim() || !password) {
-      setError('Please enter both email address and password');
+    if (!identifier.trim() || !password) {
+      setError('Please enter your mobile number or email address and password');
       return;
     }
 
     try {
       setIsSubmitting(true);
-      await login(email.trim().toLowerCase(), password);
-      toast.success('Welcome back to Younora Atelier');
+      const user = await login(identifier.trim(), password);
+      if (user?.mustChangePassword) {
+        toast.info('Temporary password detected. Please update your password in Profile.');
+      } else {
+        toast.success('Welcome back to Younora Atelier');
+      }
       navigate(redirectPath, { replace: true });
     } catch (err) {
-      const msg = err?.response?.data?.message || err?.message || 'Invalid email or password';
+      const msg = err?.response?.data?.message || err?.message || 'Invalid login credentials';
       setError(msg);
       toast.error(msg);
     } finally {
@@ -78,19 +82,19 @@ export function LoginPage() {
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label
-              htmlFor="customer-email"
+              htmlFor="customer-identifier"
               className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5"
             >
-              Email Address
+              Mobile Number or Email
             </label>
             <div className="relative">
               <input
-                id="customer-email"
-                type="email"
+                id="customer-identifier"
+                type="text"
                 required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="username"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
                 placeholder="client@haute-couture.in"
                 className="w-full pl-10 pr-3 py-2.5 text-xs sm:text-sm rounded border border-slate-300 focus:outline-none focus:border-[#001244] focus:ring-1 focus:ring-[#001244] transition-colors"
               />

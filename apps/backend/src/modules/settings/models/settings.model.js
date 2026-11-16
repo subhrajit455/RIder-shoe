@@ -23,6 +23,8 @@ const settingsSchema = new mongoose.Schema(
       codMinOrder: { type: Number, default: 100000 }, // in integer paise (₹1,000)
       codMaxOrder: { type: Number, default: 5000000 }, // in integer paise (₹50,000)
       codFee: { type: Number, default: 15000 }, // in integer paise (₹150)
+      codAdvanceOptions: { type: [Number], default: [20, 50, 80] },
+      codAdvanceRequired: { type: Boolean, default: true },
       codBlockedPincodes: { type: [String], default: [] },
       prepaidDiscount: {
         enabled: { type: Boolean, default: false },

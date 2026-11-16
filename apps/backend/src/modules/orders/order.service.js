@@ -318,12 +318,19 @@ class OrderService {
       }
     }
 
-    // 2. If online payment was captured, issue Razorpay refund
-    if (order.payment?.status === PAYMENT_STATUS.PAID && order.payment.razorpayPaymentId) {
+    // 2. If online payment was captured or advance paid, issue Razorpay refund
+    const hasOnlinePaid =
+      (order.payment?.status === PAYMENT_STATUS.PAID ||
+        order.payment?.status === PAYMENT_STATUS.PARTIALLY_PAID) &&
+      order.payment.razorpayPaymentId &&
+      (order.paidAmount > 0 || order.pricing.grandTotal > 0);
+
+    if (hasOnlinePaid) {
       try {
+        const refundAmount = order.paidAmount > 0 ? order.paidAmount : order.pricing.grandTotal;
         const rzpRefund = await razorpayService.createRefund({
           paymentId: order.payment.razorpayPaymentId,
-          amount: order.pricing.grandTotal,
+          amount: refundAmount,
           notes: {
             orderNo: order.orderNo,
             reason: note || 'Order cancelled before shipment',
@@ -338,7 +345,7 @@ class OrderService {
             $push: {
               refunds: {
                 razorpayRefundId: rzpRefund.id,
-                amount: order.pricing.grandTotal,
+                amount: refundAmount,
                 status: 'PROCESSED',
                 reason: note,
                 at: new Date(),
@@ -519,6 +526,31 @@ class OrderService {
       }
     }
 
+    const initialPaid = Math.max(0, Math.round(Number(data.paidAmount) || 0));
+    const isFullyPaid = initialPaid >= pricing.grandTotal;
+    const isPartiallyPaid = initialPaid > 0 && initialPaid < pricing.grandTotal;
+
+    const paymentStatus = isFullyPaid
+      ? PAYMENT_STATUS.PAID
+      : isPartiallyPaid
+      ? PAYMENT_STATUS.PARTIALLY_PAID
+      : (pMethod === PAYMENT_METHOD.COD ? PAYMENT_STATUS.COD_PENDING : PAYMENT_STATUS.PENDING);
+
+    const initialPayments = initialPaid > 0 ? [
+      {
+        amount: initialPaid,
+        mode: data.paymentMode || (pMethod === PAYMENT_METHOD.COD ? 'CASH' : 'BANK'),
+        reference: data.paymentRef || '',
+        at: new Date(),
+        by: {
+          id: adminUser._id,
+          name: adminUser.fullName || adminUser.name || 'Staff',
+          role: 'STAFF',
+        },
+        note: data.paymentNote || 'Payment recorded at order creation',
+      },
+    ] : [];
+
     const orderDoc = new Order({
       orderNo,
       customer: customer || null,
@@ -540,9 +572,12 @@ class OrderService {
       },
       payment: {
         method: pMethod,
-        status: pMethod === PAYMENT_METHOD.COD ? PAYMENT_STATUS.COD_PENDING : PAYMENT_STATUS.PAID,
-        paidAt: pMethod === PAYMENT_METHOD.ONLINE ? new Date() : null,
+        status: paymentStatus,
+        paidAt: initialPaid > 0 ? new Date() : null,
       },
+      paidAmount: initialPaid,
+      dueAmount: Math.max(0, pricing.grandTotal - initialPaid),
+      payments: initialPayments,
       status: ORDER_STATUS.CONFIRMED,
       statusHistory: [
         {
@@ -585,6 +620,69 @@ class OrderService {
     });
 
     return orderDoc;
+  }
+
+  /**
+   * Adds an offline or recorded payment to an order (POST /admin/orders/:orderNo/payments)
+   */
+  async addOrderPayment(orderNo, paymentData, adminUser) {
+    const order = await Order.findOne({ orderNo: orderNo.trim().toUpperCase() });
+    if (!order) {
+      throw AppError.notFound(`Order ${orderNo} not found`);
+    }
+
+    const amount = Math.round(Number(paymentData.amount) || 0);
+    if (amount <= 0) {
+      throw AppError.badRequest('Payment amount must be greater than 0 paise');
+    }
+
+    const total = order.pricing?.finalPrice || order.pricing?.grandTotal || 0;
+    const currentDue = order.dueAmount ?? Math.max(0, total - (order.paidAmount || 0));
+
+    if (amount > currentDue) {
+      throw AppError.badRequest(
+        `Payment amount (₹${(amount / 100).toFixed(2)}) cannot exceed due amount (₹${(currentDue / 100).toFixed(2)})`
+      );
+    }
+
+    const newPayment = {
+      amount,
+      mode: paymentData.mode || 'CASH',
+      reference: paymentData.reference || '',
+      at: new Date(),
+      by: {
+        id: adminUser?._id || null,
+        name: adminUser?.fullName || adminUser?.name || 'Staff',
+        role: adminUser?.role || 'STAFF',
+      },
+      note: paymentData.note || '',
+    };
+
+    order.payments = order.payments || [];
+    order.payments.push(newPayment);
+    order.paidAmount = (order.paidAmount || 0) + amount;
+    order.dueAmount = Math.max(0, currentDue - amount);
+
+    if (order.dueAmount === 0) {
+      order.payment.status = PAYMENT_STATUS.PAID;
+      order.payment.paidAt = new Date();
+    } else {
+      order.payment.status = PAYMENT_STATUS.PARTIALLY_PAID;
+    }
+
+    order.statusHistory.push({
+      status: order.status,
+      at: new Date(),
+      by: {
+        id: adminUser?._id || null,
+        role: 'STAFF',
+        name: adminUser?.fullName || adminUser?.name || 'Staff',
+      },
+      note: `Payment of ₹${(amount / 100).toFixed(2)} received via ${newPayment.mode}${newPayment.reference ? ` (Ref: ${newPayment.reference})` : ''}`,
+    });
+
+    await order.save();
+    return order;
   }
 }
 

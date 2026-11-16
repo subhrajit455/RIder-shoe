@@ -60,6 +60,15 @@ export function OrderDetailPage() {
   const [advanceToShipped, setAdvanceToShipped] = useState(true);
   const [isSavingAwb, setIsSavingAwb] = useState(false);
 
+  // Add Payment Modal & Delivery collection
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [paymentAmountRupees, setPaymentAmountRupees] = useState('');
+  const [paymentMode, setPaymentMode] = useState('CASH');
+  const [paymentReference, setPaymentReference] = useState('');
+  const [paymentNote, setPaymentNote] = useState('');
+  const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
+  const [collectRemainingOnDelivery, setCollectRemainingOnDelivery] = useState(true);
+
   // Packing Proof Uploading
   const [isUploadingProof, setIsUploadingProof] = useState(false);
 
@@ -102,6 +111,22 @@ export function OrderDetailPage() {
 
     setIsUpdatingStatus(true);
     try {
+      // If marking Delivered with unpaid balance and checkbox checked, record payment
+      if (
+        (targetStatus === ORDER_STATUS.DELIVERED || targetStatus === ORDER_STATUS.COMPLETED) &&
+        (order?.dueAmount || 0) > 0 &&
+        collectRemainingOnDelivery
+      ) {
+        await orderService.addOrderPayment(orderNo, {
+          amount: order.dueAmount,
+          mode: 'CASH',
+          reference: 'COD_DELIVERY_COLLECTION',
+          note: 'Remaining balance collected in cash upon delivery',
+        }).catch((pErr) => {
+          console.warn('Delivery cash payment recording failed:', pErr);
+        });
+      }
+
       await orderService.updateOrderStatus(orderNo, {
         status: targetStatus,
         reason: statusNote.trim() || undefined,
@@ -122,6 +147,44 @@ export function OrderDetailPage() {
       });
     } finally {
       setIsUpdatingStatus(false);
+    }
+  };
+
+  const handleAddPayment = async (e) => {
+    e.preventDefault();
+    const rupees = parseFloat(paymentAmountRupees);
+    if (!rupees || rupees <= 0) {
+      addToast({ title: 'Validation Error', message: 'Enter a valid payment amount', type: 'warning' });
+      return;
+    }
+    const amountPaise = Math.round(rupees * 100);
+
+    setIsSubmittingPayment(true);
+    try {
+      await orderService.addOrderPayment(orderNo, {
+        amount: amountPaise,
+        mode: paymentMode,
+        reference: paymentReference.trim(),
+        note: paymentNote.trim(),
+      });
+      addToast({
+        title: 'Payment Recorded',
+        message: `Recorded payment of ₹${rupees.toFixed(2)} via ${paymentMode}.`,
+        type: 'success',
+      });
+      setIsPaymentModalOpen(false);
+      setPaymentAmountRupees('');
+      setPaymentReference('');
+      setPaymentNote('');
+      fetchOrder();
+    } catch (err) {
+      addToast({
+        title: 'Payment Failed',
+        message: err.response?.data?.message || err.message,
+        type: 'error',
+      });
+    } finally {
+      setIsSubmittingPayment(false);
     }
   };
 
@@ -249,21 +312,21 @@ export function OrderDetailPage() {
 
   const renderStatusBadge = (status) => {
     switch (status) {
+      case ORDER_STATUS.PENDING_PAYMENT:
       case ORDER_STATUS.CONFIRMED:
-        return <Badge variant="info">CONFIRMED</Badge>;
+        return <Badge variant="info">Pending</Badge>;
       case ORDER_STATUS.PACKED:
-        return <Badge variant="outline" className="text-amber-700 border-amber-300 bg-amber-50">PACKED</Badge>;
       case ORDER_STATUS.READY_TO_SHIP:
-        return <Badge variant="outline" className="text-blue-700 border-blue-300 bg-blue-50">READY TO SHIP</Badge>;
+        return <Badge variant="outline" className="text-amber-700 border-amber-300 bg-amber-50">Processing</Badge>;
       case ORDER_STATUS.SHIPPED:
-        return <Badge variant="outline" className="text-indigo-700 border-indigo-300 bg-indigo-50">SHIPPED</Badge>;
+      case ORDER_STATUS.OUT_FOR_DELIVERY:
+        return <Badge variant="outline" className="text-indigo-700 border-indigo-300 bg-indigo-50">Shipped</Badge>;
       case ORDER_STATUS.DELIVERED:
       case ORDER_STATUS.COMPLETED:
-        return <Badge variant="success">DELIVERED</Badge>;
+        return <Badge variant="success">Delivered</Badge>;
       case ORDER_STATUS.CANCELLED:
-        return <Badge variant="danger">CANCELLED</Badge>;
       case ORDER_STATUS.RTO:
-        return <Badge variant="warning">RTO</Badge>;
+        return <Badge variant="danger">Cancelled</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -439,13 +502,31 @@ export function OrderDetailPage() {
           </div>
         </div>
 
-        {/* Payment & Financial Ledger Card */}
+        {/* Payment & Financial Ledger Card (Green Tree Parity Payment Box) */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-5 space-y-3">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5">
-            <CreditCard className="h-4 w-4 text-[#D4AF37]" />
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#001244]">
-              Payment & Accounting (Rule 7)
-            </span>
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <div className="flex items-center gap-2">
+              <CreditCard className="h-4 w-4 text-[#D4AF37]" />
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#001244]">
+                Payment Box
+              </span>
+            </div>
+            {canWriteOrders && (order.dueAmount > 0 || order.dueAmount === undefined) ? (
+              <Button
+                size="xs"
+                onClick={() => {
+                  const currentDue = order.dueAmount ?? Math.max(0, (pricing.finalPayable || pricing.orderTotal || 0) - (order.paidAmount || 0));
+                  setPaymentAmountRupees(currentDue > 0 ? (currentDue / 100).toString() : '');
+                  setPaymentMode('CASH');
+                  setPaymentReference('');
+                  setPaymentNote('');
+                  setIsPaymentModalOpen(true);
+                }}
+                className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs h-7 px-2.5"
+              >
+                + Add Payment
+              </Button>
+            ) : null}
           </div>
 
           <div className="space-y-2 text-xs">
@@ -457,9 +538,9 @@ export function OrderDetailPage() {
             </div>
 
             <div className="flex justify-between items-center">
-              <span className="text-slate-500">Payment Status:</span>
+              <span className="text-slate-500">Status:</span>
               <span className="font-mono font-bold text-emerald-700">
-                {payment.status || order.paymentStatus || 'PENDING'}
+                {order.dueAmount === 0 || payment.status === 'PAID' ? 'Fully Paid' : (payment.status || 'Pending')}
               </span>
             </div>
 
@@ -472,7 +553,29 @@ export function OrderDetailPage() {
               </div>
             ) : null}
 
-            {/* Pricing Ledger */}
+            {/* Total, Paid & Due 3-Column Box */}
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 grid grid-cols-3 gap-2 text-center font-mono my-2">
+              <div>
+                <span className="text-[10px] uppercase font-semibold text-slate-500 block">Total</span>
+                <span className="font-bold text-[#001244] text-xs">
+                  {formatPaise(pricing.finalPayable || pricing.orderTotal || order.totalAmount || 0)}
+                </span>
+              </div>
+              <div className="border-x border-slate-200">
+                <span className="text-[10px] uppercase font-semibold text-slate-500 block">Paid</span>
+                <span className="font-bold text-emerald-700 text-xs">
+                  {formatPaise(order.paidAmount || 0)}
+                </span>
+              </div>
+              <div>
+                <span className="text-[10px] uppercase font-semibold text-slate-500 block">Due</span>
+                <span className={`font-bold text-xs ${(order.dueAmount || 0) > 0 ? 'text-rose-600' : 'text-slate-400'}`}>
+                  {formatPaise(order.dueAmount || 0)}
+                </span>
+              </div>
+            </div>
+
+            {/* Pricing Line-Item Breakdown */}
             <div className="pt-2 border-t border-slate-100 space-y-1 font-mono">
               <div className="flex justify-between text-slate-500">
                 <span>Items Subtotal:</span>
@@ -496,11 +599,35 @@ export function OrderDetailPage() {
                   <span>{formatPaise(pricing.codFee)}</span>
                 </div>
               ) : null}
-              <div className="flex justify-between font-bold text-base text-[#001244] pt-1 border-t border-slate-200">
-                <span>Final Payable:</span>
-                <span>{formatPaise(pricing.finalPayable || pricing.orderTotal || order.totalAmount || 0)}</span>
-              </div>
             </div>
+
+            {/* Payment History Log */}
+            {order.payments && order.payments.length > 0 ? (
+              <div className="pt-2 border-t border-slate-100">
+                <span className="text-slate-400 text-[10px] uppercase font-semibold block mb-1.5">
+                  Payment History ({order.payments.length})
+                </span>
+                <div className="space-y-1.5 max-h-36 overflow-y-auto font-mono text-[11px]">
+                  {order.payments.map((p, idx) => (
+                    <div key={idx} className="p-2 rounded bg-slate-50/80 border border-slate-200 flex justify-between items-center">
+                      <div>
+                        <div className="font-bold text-slate-800">
+                          {formatPaise(p.amount)}{' '}
+                          <span className="text-[10px] px-1 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold ml-1">
+                            {p.mode}
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          {p.reference ? `Ref: ${p.reference} • ` : ''}
+                          {new Date(p.at || Date.now()).toLocaleDateString('en-IN')}
+                        </div>
+                      </div>
+                      <span className="text-[10px] text-slate-500">{p.by?.name || 'Staff'}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -800,6 +927,23 @@ export function OrderDetailPage() {
               />
             </div>
 
+            {(targetStatus === ORDER_STATUS.DELIVERED || targetStatus === ORDER_STATUS.COMPLETED) && (order?.dueAmount || 0) > 0 ? (
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg space-y-2">
+                <span className="text-xs font-semibold text-amber-900 block">
+                  Remaining Unpaid Amount: {formatPaise(order.dueAmount)}
+                </span>
+                <label className="flex items-center gap-2 cursor-pointer text-xs text-amber-950 font-medium">
+                  <input
+                    type="checkbox"
+                    checked={collectRemainingOnDelivery}
+                    onChange={(e) => setCollectRemainingOnDelivery(e.target.checked)}
+                    className="rounded border-slate-300 text-[#001244]"
+                  />
+                  <span>Record remaining {formatPaise(order.dueAmount)} as collected in Cash on delivery</span>
+                </label>
+              </div>
+            ) : null}
+
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
               <Button
                 variant="outline"
@@ -909,6 +1053,100 @@ export function OrderDetailPage() {
                 className="bg-[#001244] text-white hover:bg-[#001c66]"
               >
                 {isSavingAwb ? 'Saving...' : 'Update Shipping'}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* Add Payment Modal (Green Tree Parity) */}
+      {isPaymentModalOpen && (
+        <Modal
+          isOpen={isPaymentModalOpen}
+          onClose={() => setIsPaymentModalOpen(false)}
+          title={`Record Payment — Order #${orderNo}`}
+          description="Collect offline or gateway payment against current due amount."
+          size="sm"
+        >
+          <form onSubmit={handleAddPayment} className="space-y-3.5 py-2 text-xs">
+            <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 flex justify-between items-center text-xs font-mono">
+              <span className="text-slate-500">Current Balance Due:</span>
+              <strong className="text-rose-600 font-bold text-sm">{formatPaise(order.dueAmount || 0)}</strong>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-[#001244] uppercase mb-1">
+                Amount to Record (₹) *
+              </label>
+              <Input
+                type="number"
+                step="0.01"
+                min="0.01"
+                max={(order.dueAmount || 0) / 100}
+                required
+                value={paymentAmountRupees}
+                onChange={(e) => setPaymentAmountRupees(e.target.value)}
+                placeholder="0.00"
+                className="font-mono font-bold text-[#001244]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-[#001244] uppercase mb-1">
+                Payment Mode *
+              </label>
+              <Select
+                value={paymentMode}
+                placeholder={null}
+                onChange={(e) => setPaymentMode(e.target.value)}
+                className="w-full"
+              >
+                <option value="CASH">Cash</option>
+                <option value="UPI">UPI (Google Pay / PhonePe / Paytm)</option>
+                <option value="BANK">Bank Transfer (NEFT / IMPS)</option>
+                <option value="CARD">Debit / Credit Card</option>
+                <option value="RAZORPAY">Razorpay Gateway</option>
+              </Select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-[#001244] uppercase mb-1">
+                Reference / Transaction ID
+              </label>
+              <Input
+                placeholder="e.g. UPI Ref / Bank UTR / Cheque No"
+                value={paymentReference}
+                onChange={(e) => setPaymentReference(e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-[#001244] uppercase mb-1">
+                Internal Staff Note
+              </label>
+              <Input
+                placeholder="e.g. Courier handed cash / Customer paid via phone"
+                value={paymentNote}
+                onChange={(e) => setPaymentNote(e.target.value)}
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsPaymentModalOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={isSubmittingPayment}
+                className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold"
+              >
+                {isSubmittingPayment ? 'Saving...' : 'Confirm Payment'}
               </Button>
             </div>
           </form>

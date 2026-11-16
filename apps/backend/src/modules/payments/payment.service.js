@@ -9,6 +9,7 @@ const AppError = require('../../core/errors/appError');
 const logger = require('../../core/logger');
 const {
   ORDER_STATUS,
+  PAYMENT_METHOD,
   PAYMENT_STATUS,
   EVENT_NAMES,
 } = require('@younora/shared-constants');
@@ -43,10 +44,29 @@ class PaymentService {
     }
 
     order.status = ORDER_STATUS.CONFIRMED;
-    order.payment.status = PAYMENT_STATUS.PAID;
+    const isCod = order.payment?.method === PAYMENT_METHOD.COD;
+    const capturedAmount = order.pricing?.payableNow || order.pricing?.grandTotal || 0;
+    order.paidAmount = capturedAmount;
+    const totalPayable = order.pricing?.finalPrice || order.pricing?.grandTotal || 0;
+    order.dueAmount = Math.max(0, totalPayable - capturedAmount);
+    order.payment.status = isCod && order.dueAmount > 0 ? PAYMENT_STATUS.PARTIALLY_PAID : PAYMENT_STATUS.PAID;
     order.payment.paidAt = new Date();
     order.payment.razorpayPaymentId = razorpayPaymentId;
     order.expiresAt = null;
+
+    order.payments = order.payments || [];
+    order.payments.push({
+      amount: capturedAmount,
+      mode: 'RAZORPAY',
+      reference: razorpayPaymentId,
+      at: new Date(),
+      by: {
+        id: order.customer || null,
+        role: order.customer ? 'CUSTOMER' : 'GUEST',
+        name: 'Razorpay Client Verification',
+      },
+      note: isCod ? 'COD Advance Payment' : 'Online Payment',
+    });
 
     order.statusHistory.push({
       status: ORDER_STATUS.CONFIRMED,
@@ -157,10 +177,29 @@ class PaymentService {
       if (order) {
         if (order.status === ORDER_STATUS.PENDING_PAYMENT) {
           order.status = ORDER_STATUS.CONFIRMED;
-          order.payment.status = PAYMENT_STATUS.PAID;
+          const isCod = order.payment?.method === PAYMENT_METHOD.COD;
+          const capturedAmount = order.pricing?.payableNow || order.pricing?.grandTotal || 0;
+          order.paidAmount = capturedAmount;
+          const totalPayable = order.pricing?.finalPrice || order.pricing?.grandTotal || 0;
+          order.dueAmount = Math.max(0, totalPayable - capturedAmount);
+          order.payment.status = isCod && order.dueAmount > 0 ? PAYMENT_STATUS.PARTIALLY_PAID : PAYMENT_STATUS.PAID;
           order.payment.paidAt = new Date();
           order.payment.razorpayPaymentId = razorpayPaymentId;
           order.expiresAt = null;
+
+          order.payments = order.payments || [];
+          order.payments.push({
+            amount: capturedAmount,
+            mode: 'RAZORPAY',
+            reference: razorpayPaymentId,
+            at: new Date(),
+            by: {
+              id: order.customer || null,
+              role: 'SYSTEM',
+              name: 'Razorpay Webhook',
+            },
+            note: isCod ? 'COD Advance Payment' : 'Online Payment',
+          });
 
           order.statusHistory.push({
             status: ORDER_STATUS.CONFIRMED,

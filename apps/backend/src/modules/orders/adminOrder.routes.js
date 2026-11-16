@@ -34,6 +34,12 @@ adminOrderRouter.post(
 );
 
 adminOrderRouter.post(
+  '/:orderNo/payments',
+  requirePermission(PERMISSIONS.ORDERS_WRITE),
+  (req, res, next) => orderController.addOrderPayment(req, res, next)
+);
+
+adminOrderRouter.post(
   '/manual',
   requirePermission(PERMISSIONS.ORDERS_WRITE),
   (req, res, next) => orderController.createManualOrder(req, res, next)

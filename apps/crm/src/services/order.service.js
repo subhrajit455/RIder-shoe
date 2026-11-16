@@ -27,6 +27,11 @@ export const orderService = {
     return res;
   },
 
+  async addOrderPayment(orderNo, data) {
+    const res = await api.post(`/admin/orders/${orderNo}/payments`, data);
+    return res;
+  },
+
   async downloadInvoice(orderNo, type = 'INTERNAL') {
     const res = await api.get(`/admin/orders/${orderNo}/invoices/${type}`, {
       responseType: 'blob',

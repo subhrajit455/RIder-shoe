@@ -90,9 +90,10 @@ class AuthController {
 
   static async loginCustomer(req, res, next) {
     try {
-      const { email, password } = req.body;
+      const { email, identifier, password } = req.body;
       const result = await AuthService.loginCustomer({
         email,
+        identifier,
         password,
         ip: req.ip,
         userAgent: req.headers['user-agent'],

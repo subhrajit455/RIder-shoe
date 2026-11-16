@@ -78,6 +78,7 @@ const checkoutPreviewSchema = z.object({
   shareToken: z.string().trim().optional().nullable(),
   reseller: checkoutResellerSchema.optional(),
   paymentMethod: z.nativeEnum(PAYMENT_METHOD).default(PAYMENT_METHOD.ONLINE),
+  codAdvancePercent: z.coerce.number().min(0).max(100).optional().nullable(),
   guestToken: z.string().trim().optional().nullable(),
   guest: previewGuestSchema.optional(),
 });
@@ -94,8 +95,16 @@ const checkoutPlaceSchema = z.object({
   shareToken: z.string().trim().optional().nullable(),
   reseller: checkoutResellerSchema.optional(),
   paymentMethod: z.nativeEnum(PAYMENT_METHOD).default(PAYMENT_METHOD.ONLINE),
+  codAdvancePercent: z.coerce.number().min(0).max(100).optional().nullable(),
   guestToken: z.string().trim().optional().nullable(),
   guest: guestInfoSchema.optional(),
+});
+
+const addPaymentSchema = z.object({
+  amount: z.coerce.number().int().positive('Payment amount must be greater than 0'),
+  mode: z.enum(['CASH', 'UPI', 'BANK', 'CARD', 'RAZORPAY']).default('CASH'),
+  reference: z.string().trim().optional().default(''),
+  note: z.string().trim().optional().default(''),
 });
 
 module.exports = {
@@ -105,5 +114,6 @@ module.exports = {
   previewGuestSchema,
   checkoutPreviewSchema,
   checkoutPlaceSchema,
+  addPaymentSchema,
 };
 
