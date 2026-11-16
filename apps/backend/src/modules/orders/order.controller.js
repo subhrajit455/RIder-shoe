@@ -123,16 +123,35 @@ class OrderController {
 
   async updateOrderStatus(req, res, next) {
     try {
-      const { status, note } = req.body;
+      const { status, note, shipping, courier, awb, trackingUrl } = req.body;
+      const shippingPayload = shipping || (courier || awb ? { courier, awb, trackingUrl } : null);
       const order = await orderService.transitionOrderStatus({
         orderNo: req.params.orderNo,
         targetStatus: status,
         actor: req.user,
         note,
+        shippingData: shippingPayload,
       });
 
       return sendSuccess(res, {
         message: `Order status updated to '${status}'`,
+        data: order,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
+  async updateOrderShipping(req, res, next) {
+    try {
+      const order = await orderService.updateOrderShipping(
+        req.params.orderNo,
+        req.body,
+        req.user
+      );
+
+      return sendSuccess(res, {
+        message: 'Order shipping details updated successfully',
         data: order,
       });
     } catch (err) {

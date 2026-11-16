@@ -31,6 +31,7 @@ import {
   Check,
   PackageCheck,
   ExternalLink,
+  Lock,
 } from 'lucide-react';
 import { ORDER_STATUS, PAYMENT_METHOD, PAYMENT_STATUS, PERMISSIONS } from '@younora/shared-constants';
 
@@ -53,10 +54,13 @@ export function OrderDetailPage() {
   const [statusNote, setStatusNote] = useState('');
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
-  // Manual AWB Modal
+  // Shipping & AWB Modal
   const [isAwbModalOpen, setIsAwbModalOpen] = useState(false);
   const [awbCode, setAwbCode] = useState('');
   const [courierName, setCourierName] = useState('Blue Dart');
+  const [customCourier, setCustomCourier] = useState('');
+  const [trackingUrl, setTrackingUrl] = useState('');
+  const [shippedDate, setShippedDate] = useState('');
   const [advanceToShipped, setAdvanceToShipped] = useState(true);
   const [isSavingAwb, setIsSavingAwb] = useState(false);
 
@@ -102,10 +106,48 @@ export function OrderDetailPage() {
     e.preventDefault();
     if (!targetStatus) return;
 
+    // Delivered Lock Enforcement (Spec §2.3)
+    if (order?.status === ORDER_STATUS.DELIVERED) {
+      if (!isSuperAdmin) {
+        addToast({
+          title: 'Delivered Order Locked',
+          message: 'Delivered orders cannot be modified. Only Super Admins may override with an audited reason.',
+          type: 'error',
+        });
+        return;
+      }
+      if (!statusNote.trim()) {
+        addToast({
+          title: 'Reason Required',
+          message: 'Super Admin override of a DELIVERED order strictly requires an explanation.',
+          type: 'warning',
+        });
+        return;
+      }
+    }
+
+    // Shipped Transition Requirement (Spec §2.3)
     if (targetStatus === ORDER_STATUS.SHIPPED && !order?.shipping?.awb && !order?.awbNumber) {
       setIsStatusModalOpen(false);
+      const currentCourier = order?.shipping?.courier || 'Blue Dart';
+      const commonCouriers = ['Blue Dart', 'Delhivery', 'DTDC', 'Trackon', 'India Post', 'Xpressbees', 'Shadowfax', 'Ekart'];
+      if (commonCouriers.includes(currentCourier)) {
+        setCourierName(currentCourier);
+        setCustomCourier('');
+      } else {
+        setCourierName('Other');
+        setCustomCourier(currentCourier);
+      }
+      setAwbCode('');
+      setTrackingUrl(order?.shipping?.trackingUrl || '');
+      setShippedDate(new Date().toISOString().slice(0, 16));
       setAdvanceToShipped(true);
       setIsAwbModalOpen(true);
+      addToast({
+        title: 'Courier & AWB Required',
+        message: 'Order cannot transition to SHIPPED without courier partner and AWB code.',
+        type: 'warning',
+      });
       return;
     }
 
@@ -130,6 +172,7 @@ export function OrderDetailPage() {
       await orderService.updateOrderStatus(orderNo, {
         status: targetStatus,
         reason: statusNote.trim() || undefined,
+        note: statusNote.trim() || undefined,
       });
       addToast({
         title: 'Status Updated',
@@ -192,13 +235,15 @@ export function OrderDetailPage() {
     e.preventDefault();
     if (!awbCode.trim()) return;
 
+    const selectedCourier = (courierName === 'Other' ? customCourier : courierName).trim() || 'Blue Dart';
+
     setIsSavingAwb(true);
     try {
-      const selectedCourier = courierName.trim() || 'Blue Dart';
-      await orderService.manualAwbOverride(orderNo, {
-        awb: awbCode.trim(),
+      await orderService.updateOrderShipping(orderNo, {
         courier: selectedCourier,
-        courierName: selectedCourier,
+        awb: awbCode.trim(),
+        trackingUrl: trackingUrl.trim() || undefined,
+        shippedAt: shippedDate ? new Date(shippedDate) : new Date(),
       });
 
       if (
@@ -222,35 +267,12 @@ export function OrderDetailPage() {
       fetchOrder();
     } catch (err) {
       addToast({
-        title: 'AWB Update Failed',
+        title: 'Shipping Update Failed',
         message: err.response?.data?.message || err.message,
         type: 'error',
       });
     } finally {
       setIsSavingAwb(false);
-    }
-  };
-
-  const handleRetryShipment = async () => {
-    try {
-      addToast({
-        title: 'Initiating Logistics Call',
-        message: 'Requesting Bigship courier dispatch...',
-        type: 'info',
-      });
-      await orderService.retryShipment(orderNo);
-      addToast({
-        title: 'Shipment Created',
-        message: 'Bigship shipment generation completed.',
-        type: 'success',
-      });
-      fetchOrder();
-    } catch (err) {
-      addToast({
-        title: 'Logistics Call Failed',
-        message: err.response?.data?.message || err.message,
-        type: 'error',
-      });
     }
   };
 
@@ -363,7 +385,6 @@ export function OrderDetailPage() {
   const isReseller = order.reselling?.isResellerOrder;
   const pricing = order.pricing || {};
   const items = order.items || [];
-  const shipment = order.shipment || {};
   const payment = order.payment || {};
 
   return (
@@ -441,25 +462,48 @@ export function OrderDetailPage() {
             </Button>
           ) : null}
 
-          {/* Status Progression Button */}
-          {canWriteOrders && order.status !== ORDER_STATUS.DELIVERED && order.status !== ORDER_STATUS.CANCELLED ? (
-            <Button
-              size="sm"
-              onClick={() => {
-                // Preselect next logical status
-                if (order.status === ORDER_STATUS.CONFIRMED) setTargetStatus(ORDER_STATUS.PACKED);
-                else if (order.status === ORDER_STATUS.PACKED) setTargetStatus(ORDER_STATUS.READY_TO_SHIP);
-                else if (order.status === ORDER_STATUS.READY_TO_SHIP) setTargetStatus(ORDER_STATUS.SHIPPED);
-                else if (order.status === ORDER_STATUS.SHIPPED) setTargetStatus(ORDER_STATUS.DELIVERED);
-                else setTargetStatus(ORDER_STATUS.CONFIRMED);
-                setIsStatusModalOpen(true);
-              }}
-              className="bg-gradient-to-r from-[#E5C05B] via-[#D4AF37] to-[#B27D31] text-[#001244] font-semibold"
-            >
-              <PackageCheck className="h-3.5 w-3.5 mr-1.5" />
-              Progress Status
-            </Button>
-          ) : null}
+          {/* Status Progression Button (with Delivered Lock per Spec §2.3) */}
+          {canWriteOrders && (
+            order.status === ORDER_STATUS.DELIVERED ? (
+              isSuperAdmin ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setTargetStatus(ORDER_STATUS.DELIVERED);
+                    setStatusNote('');
+                    setIsStatusModalOpen(true);
+                  }}
+                  className="bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100 font-semibold"
+                >
+                  <Lock className="h-3.5 w-3.5 mr-1.5 text-amber-700" />
+                  Override Delivered Status (Super Admin)
+                </Button>
+              ) : (
+                <span className="px-3 py-1.5 rounded text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200 flex items-center gap-1.5">
+                  <Lock className="h-3.5 w-3.5" />
+                  Delivered (Locked)
+                </span>
+              )
+            ) : order.status !== ORDER_STATUS.CANCELLED ? (
+              <Button
+                size="sm"
+                onClick={() => {
+                  // Preselect next logical status
+                  if (order.status === ORDER_STATUS.CONFIRMED) setTargetStatus(ORDER_STATUS.PACKED);
+                  else if (order.status === ORDER_STATUS.PACKED) setTargetStatus(ORDER_STATUS.READY_TO_SHIP);
+                  else if (order.status === ORDER_STATUS.READY_TO_SHIP) setTargetStatus(ORDER_STATUS.SHIPPED);
+                  else if (order.status === ORDER_STATUS.SHIPPED) setTargetStatus(ORDER_STATUS.DELIVERED);
+                  else setTargetStatus(ORDER_STATUS.CONFIRMED);
+                  setIsStatusModalOpen(true);
+                }}
+                className="bg-gradient-to-r from-[#E5C05B] via-[#D4AF37] to-[#B27D31] text-[#001244] font-semibold"
+              >
+                <PackageCheck className="h-3.5 w-3.5 mr-1.5" />
+                Progress Status
+              </Button>
+            ) : null
+          )}
         </div>
       </div>
 
@@ -631,70 +675,74 @@ export function OrderDetailPage() {
           </div>
         </div>
 
-        {/* Bigship Logistics Card */}
+        {/* Shipping & Consignment Box (Green Tree Parity §2.3) */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-5 space-y-3">
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5">
-            <Truck className="h-4 w-4 text-[#D4AF37]" />
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#001244]">
-              Bigship Logistics & Tracking
-            </span>
+          <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <div className="flex items-center gap-2">
+              <Truck className="h-4 w-4 text-[#D4AF37]" />
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#001244]">
+                Shipping & Delivery
+              </span>
+            </div>
+            {canManageShipping ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const currentCourier = order.shipping?.courier || order.shipment?.courierName || order.shipment?.carrier || 'Blue Dart';
+                  const commonCouriers = ['Blue Dart', 'Delhivery', 'DTDC', 'Trackon', 'India Post', 'Xpressbees', 'Shadowfax', 'Ekart'];
+                  if (commonCouriers.includes(currentCourier)) {
+                    setCourierName(currentCourier);
+                    setCustomCourier('');
+                  } else {
+                    setCourierName('Other');
+                    setCustomCourier(currentCourier);
+                  }
+                  setAwbCode(order.shipping?.awb || order.awbNumber || order.shipment?.awb || '');
+                  setTrackingUrl(order.shipping?.trackingUrl || order.shipment?.trackingUrl || '');
+                  setShippedDate(order.shipping?.shippedAt ? new Date(order.shipping.shippedAt).toISOString().slice(0, 16) : new Date().toISOString().slice(0, 16));
+                  setIsAwbModalOpen(true);
+                }}
+                className="text-xs h-7 px-2.5 bg-slate-50 text-slate-700 border-slate-200"
+              >
+                {order.shipping?.awb || order.awbNumber ? 'Edit Courier & AWB' : '+ Assign Courier & AWB'}
+              </Button>
+            ) : null}
           </div>
 
           <div className="space-y-2 text-xs">
             <div className="flex justify-between items-center">
-              <span className="text-slate-500">Logistics Partner:</span>
+              <span className="text-slate-500">Courier Partner:</span>
               <span className="font-semibold text-slate-800">
-                {shipment.carrier || shipment.courierName || 'Bigship Auto Courier'}
+                {order.shipping?.courier || order.shipment?.carrier || order.shipment?.courierName || '—'}
               </span>
             </div>
 
             <div className="flex justify-between items-center">
-              <span className="text-slate-500">AWB Code:</span>
+              <span className="text-slate-500">AWB Tracking Code:</span>
               <span className="font-mono font-bold text-[#001244]">
-                {shipment.awb || shipment.trackingNumber || 'Pending Dispatch'}
+                {order.shipping?.awb || order.awbNumber || order.shipment?.awb || 'Pending Dispatch'}
               </span>
             </div>
 
             <div className="flex justify-between items-center">
-              <span className="text-slate-500">Shipment Status:</span>
-              <span className="font-mono text-slate-700 font-medium">
-                {shipment.status || 'UNASSIGNED'}
+              <span className="text-slate-500">Shipped Date:</span>
+              <span className="font-mono text-slate-700">
+                {order.shipping?.shippedAt ? new Date(order.shipping.shippedAt).toLocaleString('en-IN') : '—'}
               </span>
             </div>
 
-            {/* Logistics Actions */}
-            {canManageShipping ? (
-              <div className="pt-2 border-t border-slate-100 flex flex-wrap gap-2">
-                {!shipment.awb ? (
-                  <>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={handleRetryShipment}
-                      className="text-xs bg-slate-50 text-slate-700 border-slate-200"
-                    >
-                      Dispatch Bigship
-                    </Button>
-
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setIsAwbModalOpen(true)}
-                      className="text-xs bg-slate-50 text-slate-700 border-slate-200"
-                    >
-                      Manual AWB
-                    </Button>
-                  </>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setIsAwbModalOpen(true)}
-                    className="text-xs bg-slate-50 text-slate-700 border-slate-200"
-                  >
-                    Edit AWB
-                  </Button>
-                )}
+            {(order.shipping?.trackingUrl || order.shipment?.trackingUrl) ? (
+              <div className="flex justify-between items-center pt-1 border-t border-slate-50">
+                <span className="text-slate-500">Live Tracking:</span>
+                <a
+                  href={order.shipping?.trackingUrl || order.shipment?.trackingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-blue-600 hover:underline flex items-center gap-1"
+                >
+                  Track Consignment <ExternalLink className="h-3 w-3" />
+                </a>
               </div>
             ) : null}
           </div>
@@ -891,11 +939,23 @@ export function OrderDetailPage() {
         <Modal
           isOpen={isStatusModalOpen}
           onClose={() => setIsStatusModalOpen(false)}
-          title="Progress Order Fulfilment"
+          title={order?.status === ORDER_STATUS.DELIVERED ? 'Override Delivered Status (Super Admin)' : 'Progress Order Fulfilment'}
           description={`Update lifecycle status for order ${order.orderNo}.`}
           size="md"
         >
           <form onSubmit={handleStatusChange} className="space-y-4">
+            {order?.status === ORDER_STATUS.DELIVERED && (
+              <div className="p-3 bg-amber-50 border border-amber-300 rounded-lg text-xs text-amber-900 flex items-start gap-2">
+                <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-bold">Delivered Lock Override (Spec §2.3):</span>
+                  <p className="mt-0.5 text-amber-800">
+                    Delivered is a final state. As Super Admin, an explicit reason is strictly required to modify this order.
+                  </p>
+                </div>
+              </div>
+            )}
+
             <div>
               <label className="block text-xs font-semibold text-[#001244] uppercase mb-1">
                 Target Status
@@ -917,12 +977,13 @@ export function OrderDetailPage() {
 
             <div>
               <label className="block text-xs font-semibold text-[#001244] uppercase mb-1">
-                Reason / Internal Notes (Optional)
+                {order?.status === ORDER_STATUS.DELIVERED ? 'Reason for Delivered Override (Mandatory) *' : 'Reason / Internal Notes (Optional)'}
               </label>
               <Input
-                placeholder="Dispatched via Blue Dart, handover verified..."
+                placeholder={order?.status === ORDER_STATUS.DELIVERED ? 'State reason for reopening delivered order...' : 'Dispatched via Blue Dart, handover verified...'}
                 value={statusNote}
                 onChange={(e) => setStatusNote(e.target.value)}
+                required={order?.status === ORDER_STATUS.DELIVERED}
                 className="w-full bg-slate-50 border-slate-200"
               />
             </div>
@@ -956,7 +1017,7 @@ export function OrderDetailPage() {
               <Button
                 size="sm"
                 type="submit"
-                disabled={isUpdatingStatus}
+                disabled={isUpdatingStatus || (order?.status === ORDER_STATUS.DELIVERED && !statusNote.trim())}
                 className="bg-[#001244] text-white hover:bg-[#001c66]"
               >
                 {isUpdatingStatus ? 'Updating...' : 'Confirm Status Transition'}
@@ -966,35 +1027,39 @@ export function OrderDetailPage() {
         </Modal>
       )}
 
-      {/* Manual AWB Override Modal */}
+      {/* Shipping Details & AWB Assignment Modal (Green Tree Parity §2.3) */}
       {isAwbModalOpen && (
         <Modal
           isOpen={isAwbModalOpen}
           onClose={() => setIsAwbModalOpen(false)}
-          title="Shipping Details & AWB Update"
-          description="Assign courier partner and tracking code for logistics dispatch (Bigship)."
+          title="Shipping Details & AWB Assignment"
+          description="Assign courier partner, tracking number, and dispatch date."
           size="md"
         >
           <form onSubmit={handleManualAwb} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-[#001244] uppercase mb-1.5">
-                Select Courier Partner
+                Select Courier Partner *
               </label>
               <div className="flex flex-wrap gap-1.5 mb-2.5">
                 {[
                   'Blue Dart',
                   'Delhivery',
-                  'Shadowfax',
-                  'XpressBees',
                   'DTDC',
-                  'Ekart',
-                  'Amazon Shipping',
+                  'Trackon',
                   'India Post',
+                  'Xpressbees',
+                  'Shadowfax',
+                  'Ekart',
+                  'Other',
                 ].map((partner) => (
                   <button
                     key={partner}
                     type="button"
-                    onClick={() => setCourierName(partner)}
+                    onClick={() => {
+                      setCourierName(partner);
+                      if (partner !== 'Other') setCustomCourier('');
+                    }}
                     className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
                       courierName === partner
                         ? 'bg-[#001244] text-white border-[#001244]'
@@ -1005,12 +1070,15 @@ export function OrderDetailPage() {
                   </button>
                 ))}
               </div>
-              <Input
-                value={courierName}
-                onChange={(e) => setCourierName(e.target.value)}
-                placeholder="Or type custom courier name..."
-                className="w-full bg-slate-50 border-slate-200"
-              />
+              {courierName === 'Other' && (
+                <Input
+                  value={customCourier}
+                  onChange={(e) => setCustomCourier(e.target.value)}
+                  placeholder="Type custom courier name..."
+                  className="w-full bg-slate-50 border-slate-200 mt-1"
+                  required
+                />
+              )}
             </div>
 
             <div>
@@ -1022,6 +1090,31 @@ export function OrderDetailPage() {
                 onChange={(e) => setAwbCode(e.target.value.toUpperCase())}
                 placeholder="e.g. BLUEDART782194301 or 14389102391"
                 className="w-full bg-slate-50 border-slate-200 font-mono uppercase"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#001244] uppercase mb-1">
+                Live Tracking URL (Optional)
+              </label>
+              <Input
+                value={trackingUrl}
+                onChange={(e) => setTrackingUrl(e.target.value)}
+                placeholder="https://track.courier.com/..."
+                className="w-full bg-slate-50 border-slate-200"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#001244] uppercase mb-1">
+                Shipped Date & Time
+              </label>
+              <Input
+                type="datetime-local"
+                value={shippedDate}
+                onChange={(e) => setShippedDate(e.target.value)}
+                className="w-full bg-slate-50 border-slate-200 text-xs"
               />
             </div>
 
@@ -1049,10 +1142,10 @@ export function OrderDetailPage() {
               <Button
                 size="sm"
                 type="submit"
-                disabled={isSavingAwb || !awbCode.trim()}
+                disabled={isSavingAwb || !awbCode.trim() || (courierName === 'Other' && !customCourier.trim())}
                 className="bg-[#001244] text-white hover:bg-[#001c66]"
               >
-                {isSavingAwb ? 'Saving...' : 'Update Shipping'}
+                {isSavingAwb ? 'Saving...' : 'Save Shipping Details'}
               </Button>
             </div>
           </form>

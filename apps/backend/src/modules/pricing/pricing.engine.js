@@ -28,6 +28,7 @@ function calculatePriceBreakup({
   deliveryAddress = {},
   paymentMethod = PAYMENT_METHOD.ONLINE,
   codAdvancePercent = null,
+  shippingFeeOverride = null,
   settings = {},
 }) {
   if (!Array.isArray(items) || items.length === 0) {
@@ -244,15 +245,19 @@ function calculatePriceBreakup({
   }
 
   // ---------------------------------------------------------------------------
-  // Step 4: Shipping Fee Calculation
+  // Step 4: Shipping Fee Calculation & Custom Pincode Lookup (Spec §2.3)
   // ---------------------------------------------------------------------------
   const netGoodsTotal = Math.max(0, itemsTotal - couponDiscount);
   const freeShippingThreshold = Number(settings.shipping?.freeShippingAbove ?? 500000);
-  const flatShippingFee = Number(settings.shipping?.flatFee ?? 25000);
+  let baseShippingFee = Number(settings.shipping?.flatFee ?? 25000);
+
+  if (typeof shippingFeeOverride === 'number' && shippingFeeOverride >= 0) {
+    baseShippingFee = shippingFeeOverride;
+  }
 
   let shippingFee = 0;
   if (netGoodsTotal < freeShippingThreshold) {
-    shippingFee = flatShippingFee;
+    shippingFee = baseShippingFee;
   }
 
   // ---------------------------------------------------------------------------

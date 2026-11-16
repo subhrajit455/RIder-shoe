@@ -100,6 +100,10 @@ const settingsSchema = new mongoose.Schema(
         default: 'HOLD',
       },
     },
+    features: {
+      autoShipping: { type: Boolean, default: false },
+      reseller: { type: Boolean, default: false },
+    },
   },
   {
     timestamps: true,

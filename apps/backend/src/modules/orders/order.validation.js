@@ -107,6 +107,13 @@ const addPaymentSchema = z.object({
   note: z.string().trim().optional().default(''),
 });
 
+const updateShippingSchema = z.object({
+  courier: z.string().min(1, 'Courier partner name is required').trim(),
+  awb: z.string().min(1, 'AWB tracking number is required').trim(),
+  trackingUrl: z.string().trim().optional().nullable(),
+  shippedAt: z.coerce.date().optional(),
+});
+
 module.exports = {
   addressSchema,
   previewAddressSchema,
@@ -115,5 +122,6 @@ module.exports = {
   checkoutPreviewSchema,
   checkoutPlaceSchema,
   addPaymentSchema,
+  updateShippingSchema,
 };
 

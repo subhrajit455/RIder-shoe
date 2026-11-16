@@ -40,6 +40,27 @@ export const shippingService = {
     const res = await api.post(`/admin/shipments/${id}/force-sync`);
     return res;
   },
+
+  // Pincode Shipping Prices
+  async listShippingPrices(params = {}) {
+    const res = await api.get('/admin/shipping-prices', { params });
+    return res;
+  },
+
+  async createShippingPrice(data) {
+    const res = await api.post('/admin/shipping-prices', data);
+    return res;
+  },
+
+  async updateShippingPrice(id, data) {
+    const res = await api.put(`/admin/shipping-prices/${id}`, data);
+    return res;
+  },
+
+  async deleteShippingPrice(id) {
+    const res = await api.delete(`/admin/shipping-prices/${id}`);
+    return res;
+  },
 };
 
 export default shippingService;

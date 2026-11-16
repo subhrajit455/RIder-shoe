@@ -258,6 +258,22 @@ class CheckoutService {
 
     // 4. Calculate price breakup
     const deliveryAddress = body.shippingAddress || {};
+    let customShippingRate = null;
+    if (deliveryAddress.pincode) {
+      try {
+        const ShippingPrice = require('../shipping/models/shippingPrice.model');
+        const pinRate = await ShippingPrice.findOne({
+          pincode: String(deliveryAddress.pincode).trim(),
+          isActive: true,
+        }).lean();
+        if (pinRate && typeof pinRate.price === 'number') {
+          customShippingRate = pinRate.price;
+        }
+      } catch {
+        // Fallback silently to settings default flatFee
+      }
+    }
+
     const pricing = calculatePriceBreakup({
       items: pricingEngineItems,
       reseller: resellerInput,
@@ -269,6 +285,7 @@ class CheckoutService {
       },
       paymentMethod,
       codAdvancePercent: body.codAdvancePercent,
+      shippingFeeOverride: customShippingRate,
       settings,
     });
 
@@ -466,6 +483,22 @@ class CheckoutService {
     }
 
     // 7. Calculate server-authoritative price breakup
+    let customShippingRate = null;
+    if (shippingAddress.pincode) {
+      try {
+        const ShippingPrice = require('../shipping/models/shippingPrice.model');
+        const pinRate = await ShippingPrice.findOne({
+          pincode: String(shippingAddress.pincode).trim(),
+          isActive: true,
+        }).lean();
+        if (pinRate && typeof pinRate.price === 'number') {
+          customShippingRate = pinRate.price;
+        }
+      } catch {
+        // Fallback silently to settings default flatFee
+      }
+    }
+
     const pricing = calculatePriceBreakup({
       items: pricingEngineItems,
       reseller: resellerInput,
@@ -477,6 +510,7 @@ class CheckoutService {
       },
       paymentMethod,
       codAdvancePercent: body.codAdvancePercent,
+      shippingFeeOverride: customShippingRate,
       settings,
     });
 

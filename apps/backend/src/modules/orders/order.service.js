@@ -19,6 +19,7 @@ const {
   PRODUCT_STATUS,
   EVENT_NAMES,
   WALLET_TRANSACTION_STATUS,
+  ROLES,
 } = require('@younora/shared-constants');
 
 // Allowed state transitions per docs/PLAN.md §6.6
@@ -200,9 +201,9 @@ class OrderService {
   }
 
   /**
-   * Transitions an order's status strictly enforcing the state machine (§6.6)
+   * Transitions an order's status strictly enforcing the state machine (§6.6 & Spec §2.3)
    */
-  async transitionOrderStatus({ orderNo, targetStatus, actor, note = '' }) {
+  async transitionOrderStatus({ orderNo, targetStatus, actor, note = '', shippingData = null }) {
     const order = await Order.findOne({ orderNo: orderNo.trim().toUpperCase() });
     if (!order) {
       throw AppError.notFound(`Order ${orderNo} not found`);
@@ -213,11 +214,52 @@ class OrderService {
       return order; // Idempotent
     }
 
+    // Spec §2.3: Delivered is final (no further status change except by SUPER_ADMIN with an explicit reason).
+    if (currentStatus === ORDER_STATUS.DELIVERED) {
+      const isSuperAdmin = actor?.role === ROLES.SUPER_ADMIN || actor?.role === 'SUPER_ADMIN';
+      if (!isSuperAdmin || !note?.trim()) {
+        throw AppError.forbidden(
+          'Orders in DELIVERED state are locked and cannot be modified without Super Admin authorization and an audit reason.'
+        );
+      }
+    }
+
     const allowedNextStatuses = ALLOWED_TRANSITIONS[currentStatus] || [];
     if (!allowedNextStatuses.includes(targetStatus)) {
       throw AppError.badRequest(
         `Invalid status transition from '${currentStatus}' to '${targetStatus}'. Allowed: ${allowedNextStatuses.join(', ') || 'none'}`
       );
+    }
+
+    // Spec §2.3 & Acceptance Scenario 5: Moving to Shipped strictly requires courier + AWB
+    if (targetStatus === ORDER_STATUS.SHIPPED) {
+      const incomingCourier = shippingData?.courier || shippingData?.shipping?.courier;
+      const incomingAwb = shippingData?.awb || shippingData?.shipping?.awb;
+      const incomingTrackingUrl = shippingData?.trackingUrl || shippingData?.shipping?.trackingUrl;
+
+      if (incomingCourier) {
+        order.shipping = order.shipping || {};
+        order.shipping.courier = incomingCourier.trim();
+      }
+      if (incomingAwb) {
+        order.shipping = order.shipping || {};
+        order.shipping.awb = incomingAwb.trim();
+      }
+      if (incomingTrackingUrl) {
+        order.shipping = order.shipping || {};
+        order.shipping.trackingUrl = incomingTrackingUrl.trim();
+      }
+
+      const effectiveCourier = order.shipping?.courier;
+      const effectiveAwb = order.shipping?.awb;
+
+      if (!effectiveCourier || !effectiveAwb) {
+        throw AppError.badRequest(
+          'Moving order to Shipped requires both courier partner and AWB tracking number.'
+        );
+      }
+
+      order.shipping.shippedAt = order.shipping.shippedAt || new Date();
     }
 
     // Handle cancellation side effects (stock release + refund if applicable)
@@ -240,27 +282,37 @@ class OrderService {
     await order.save();
     logger.info({ orderNo, from: currentStatus, to: targetStatus }, 'Order status transitioned');
 
-    // Emit lifecycle events
+    // Emit lifecycle events with complete customer coordinates for in-app notifications
     if (targetStatus === ORDER_STATUS.CANCELLED) {
       eventBus.publish(EVENT_NAMES.ORDER_CANCELLED, {
         orderId: order._id,
         orderNo: order.orderNo,
+        customerId: order.customer,
+        userId: order.customer,
         reason: note,
       });
     } else if (targetStatus === ORDER_STATUS.SHIPPED) {
       eventBus.publish(EVENT_NAMES.ORDER_SHIPPED, {
         orderId: order._id,
         orderNo: order.orderNo,
+        customerId: order.customer,
+        userId: order.customer,
+        courier: order.shipping?.courier || 'Courier',
+        awb: order.shipping?.awb || '',
       });
     } else if (targetStatus === ORDER_STATUS.OUT_FOR_DELIVERY) {
       eventBus.publish(EVENT_NAMES.ORDER_OUT_FOR_DELIVERY, {
         orderId: order._id,
         orderNo: order.orderNo,
+        customerId: order.customer,
+        userId: order.customer,
       });
     } else if (targetStatus === ORDER_STATUS.DELIVERED) {
       eventBus.publish(EVENT_NAMES.ORDER_DELIVERED, {
         orderId: order._id,
         orderNo: order.orderNo,
+        customerId: order.customer,
+        userId: order.customer,
       });
       const resellerService = require('../reselling/reseller.service');
       await resellerService.recordOrderDeliveryEarnings(order._id).catch((err) => {
@@ -268,6 +320,46 @@ class OrderService {
       });
     }
 
+    return order;
+  }
+
+  /**
+   * Spec §2.3 & Acceptance Scenario 6: Audited editing of courier and AWB
+   */
+  async updateOrderShipping(orderNo, shippingData, actor) {
+    const order = await Order.findOne({ orderNo: orderNo.trim().toUpperCase() });
+    if (!order) {
+      throw AppError.notFound(`Order ${orderNo} not found`);
+    }
+
+    const { courier, awb, trackingUrl, shippedAt } = shippingData;
+    if (!courier?.trim() || !awb?.trim()) {
+      throw AppError.badRequest('Both courier partner and AWB number are required to update shipping details.');
+    }
+
+    const oldCourier = order.shipping?.courier || 'None';
+    const oldAwb = order.shipping?.awb || 'None';
+
+    order.shipping = order.shipping || {};
+    order.shipping.courier = courier.trim();
+    order.shipping.awb = awb.trim();
+    if (trackingUrl !== undefined) {
+      order.shipping.trackingUrl = trackingUrl ? trackingUrl.trim() : null;
+    }
+    if (shippedAt) {
+      order.shipping.shippedAt = new Date(shippedAt);
+    } else if (!order.shipping.shippedAt && order.status === ORDER_STATUS.SHIPPED) {
+      order.shipping.shippedAt = new Date();
+    }
+
+    order.notes.push({
+      text: `Shipping details updated: Courier '${oldCourier}' → '${courier.trim()}', AWB '${oldAwb}' → '${awb.trim()}'`,
+      at: new Date(),
+      by: actor?.name || actor?.fullName || 'Staff',
+    });
+
+    await order.save();
+    logger.info({ orderNo, courier, awb }, 'Order shipping details updated and audited');
     return order;
   }
 
@@ -453,6 +545,22 @@ class OrderService {
 
     // 2. Pricing
     const pMethod = paymentMethod || PAYMENT_METHOD.COD;
+    let customShippingRate = null;
+    if (shippingAddress.pincode) {
+      try {
+        const ShippingPrice = require('../shipping/models/shippingPrice.model');
+        const pinRate = await ShippingPrice.findOne({
+          pincode: String(shippingAddress.pincode).trim(),
+          isActive: true,
+        }).lean();
+        if (pinRate && typeof pinRate.price === 'number') {
+          customShippingRate = pinRate.price;
+        }
+      } catch {
+        // Fallback silently to settings default flatFee
+      }
+    }
+
     const pricing = calculatePriceBreakup({
       items: pricingEngineItems,
       deliveryAddress: {
@@ -460,6 +568,7 @@ class OrderService {
         pincode: shippingAddress.pincode,
       },
       paymentMethod: pMethod,
+      shippingFeeOverride: customShippingRate,
       settings,
     });
 

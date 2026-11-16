@@ -44,6 +44,10 @@ const paymentRouter = require('./modules/payments/payment.routes');
 const orderRouter = require('./modules/orders/order.routes');
 const adminOrderRouter = require('./modules/orders/adminOrder.routes');
 const adminShipmentRouter = require('./modules/shipping/adminShipment.routes');
+const {
+  adminShippingPriceRouter,
+  storeShippingPriceRouter,
+} = require('./modules/shipping/shippingPrice.routes');
 const shippingWebhookRouter = require('./modules/shipping/shipping.routes');
 const resellerRouter = require('./modules/reselling/reseller.routes');
 const adminResellerRouter = require('./modules/reselling/adminReseller.routes');
@@ -211,6 +215,8 @@ app.use(`${env.API_PREFIX}/admin/cart`, adminCartRouter);
 app.use(`${env.API_PREFIX}/admin/wishlist`, adminWishlistRouter);
 app.use(`${env.API_PREFIX}/admin/orders`, adminOrderRouter);
 app.use(`${env.API_PREFIX}/admin/shipments`, adminShipmentRouter);
+app.use(`${env.API_PREFIX}/admin/shipping-prices`, adminShippingPriceRouter);
+app.use(`${env.API_PREFIX}/shipping-prices`, storeShippingPriceRouter);
 app.use(`${env.API_PREFIX}/admin/resellers`, adminResellerRouter);
 app.use(`${env.API_PREFIX}/admin/payouts`, adminPayoutRouter);
 app.use(`${env.API_PREFIX}/admin/reselling`, adminResellingRouter);

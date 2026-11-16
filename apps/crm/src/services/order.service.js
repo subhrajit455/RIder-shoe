@@ -49,6 +49,11 @@ export const orderService = {
     const res = await api.post(`/admin/orders/${orderNo}/shipment/retry`);
     return res;
   },
+
+  async updateOrderShipping(orderNo, data) {
+    const res = await api.patch(`/admin/orders/${orderNo}/shipping`, data);
+    return res;
+  },
 };
 
 export default orderService;

@@ -444,10 +444,10 @@ class ShippingService {
     return {
       orderNo: order.orderNo,
       orderStatus: order.status,
-      courier: shipment?.courier || null,
-      awb: shipment?.awb || null,
-      shipmentStatus: shipment?.status || null,
-      trackingUrl: shipment?.trackingUrl || null,
+      courier: order.shipping?.courier || shipment?.courier || null,
+      awb: order.shipping?.awb || shipment?.awb || null,
+      shipmentStatus: shipment?.status || (order.status === 'SHIPPED' ? 'IN_TRANSIT' : order.status),
+      trackingUrl: order.shipping?.trackingUrl || shipment?.trackingUrl || null,
       trackingEvents: shipment?.trackingEvents || [],
       deliveredAt: shipment?.deliveredAt || null,
     };

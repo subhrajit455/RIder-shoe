@@ -27,6 +27,12 @@ adminOrderRouter.patch(
   (req, res, next) => orderController.updateOrderStatus(req, res, next)
 );
 
+adminOrderRouter.patch(
+  '/:orderNo/shipping',
+  requirePermission(PERMISSIONS.ORDERS_WRITE),
+  (req, res, next) => orderController.updateOrderShipping(req, res, next)
+);
+
 adminOrderRouter.post(
   '/:orderNo/packing-proof',
   requirePermission(PERMISSIONS.ORDERS_WRITE),

@@ -73,6 +73,11 @@ async function createForwardShipmentHandler(payload, job = null) {
   if (totalWeightGrams <= 0) totalWeightGrams = 500;
 
   const settings = await Settings.getSettings();
+  if (settings.features?.autoShipping === false) {
+    logger.info({ orderNo: order.orderNo }, 'Auto-shipping is disabled (features.autoShipping=false), skipping automated provider booking');
+    return { skipped: true, reason: 'features.autoShipping is disabled' };
+  }
+
   const effectivePickupLocation =
     pickupLocation ||
     settings.shipping?.pickupAddress?.name ||

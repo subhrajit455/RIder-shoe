@@ -252,6 +252,12 @@ const orderSchema = new mongoose.Schema(
         ref: 'Invoice',
       },
     ],
+    shipping: {
+      courier: { type: String, trim: true, default: null },
+      awb: { type: String, trim: true, default: null },
+      trackingUrl: { type: String, trim: true, default: null },
+      shippedAt: { type: Date, default: null },
+    },
     shipment: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Shipment',

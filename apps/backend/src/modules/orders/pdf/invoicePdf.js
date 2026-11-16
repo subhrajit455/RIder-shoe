@@ -162,6 +162,14 @@ function generateInternalInvoicePdf(order, invoice, storeSettings = {}) {
         { label: 'Place of Supply:', val: placeOfSupply, bold: false },
       ];
 
+      if (order.shipping?.courier || order.shipping?.awb) {
+        metaList.push({
+          label: 'Dispatched Via:',
+          val: `${order.shipping.courier || 'Courier'}${order.shipping.awb ? ` (${order.shipping.awb})` : ''}`,
+          bold: false,
+        });
+      }
+
       let mY = metaBoxY + 5;
       metaList.forEach((m) => {
         doc.fontSize(7.5).font('Helvetica').fillColor('#64748B').text(m.label, rightColX + 8, mY, { width: 80, align: 'left' });
@@ -470,6 +478,14 @@ function generateResellingInvoicePdf(order, invoice, storeSettings = {}) {
         { label: 'Customer Care:', val: 'concierge@younora.com', bold: false },
       ];
 
+      if (order.shipping?.courier || order.shipping?.awb) {
+        metaList.push({
+          label: 'Dispatched Via:',
+          val: `${order.shipping.courier || 'Courier'}${order.shipping.awb ? ` (${order.shipping.awb})` : ''}`,
+          bold: false,
+        });
+      }
+
       let mY = metaBoxY + 5;
       metaList.forEach((m) => {
         doc.fontSize(7.5).font('Helvetica').fillColor('#64748B').text(m.label, rightColX + 8, mY, { width: 80, align: 'left' });
@@ -658,7 +674,10 @@ function generatePackingSlipPdf(order, _storeSettings = {}) {
       } else {
         doc.text('Payment verified via Razorpay Secured Checkout.', rightCardX + 8, cardY + 32);
       }
-      doc.text(`Logistics Partner: ${order.shipment?.carrier || order.shipment?.courierName || 'Bigship Auto Courier'}`, rightCardX + 8, cardY + 44);
+      const logisticsText = order.shipping?.courier
+        ? `${order.shipping.courier}${order.shipping.awb ? ` (AWB: ${order.shipping.awb})` : ''}`
+        : order.shipment?.carrier || order.shipment?.courierName || 'Expedited Logistics';
+      doc.text(`Logistics Partner: ${logisticsText}`, rightCardX + 8, cardY + 44);
 
       // Picking List Table
       const tableTop = 176;

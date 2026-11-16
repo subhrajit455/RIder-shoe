@@ -16,6 +16,7 @@ import {
   Loader2,
   AlertTriangle,
   RotateCcw,
+  ExternalLink,
 } from 'lucide-react';
 import { storefrontService } from '../../services/storefront.service';
 import { formatPaise, useToast } from '@younora/shared-ui';
@@ -307,21 +308,30 @@ export function CustomerOrderDetailPage() {
               })}
             </div>
 
-            {tracking?.trackingUrl && (
-              <div className="mt-4 p-3 bg-slate-50 rounded border border-slate-200 text-xs flex items-center justify-between">
-                <div className="flex items-center gap-2 text-slate-700">
-                  <Truck className="w-4 h-4 text-[#9A6700]" />
-                  <span>Courier: <strong>{tracking.courier || 'Bigship Expedited'}</strong></span>
-                  {tracking.awb && <span className="font-mono text-slate-500">(AWB: {tracking.awb})</span>}
+            {(order.shipping?.courier || order.shipping?.awb || order.awbNumber || tracking?.courier || tracking?.awb) && (
+              <div className="mt-4 p-3.5 bg-slate-50 rounded-lg border border-slate-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2 text-slate-700">
+                  <Truck className="w-4 h-4 text-[#9A6700] shrink-0" />
+                  <span>
+                    Courier: <strong>{order.shipping?.courier || tracking?.courier || order.shipment?.carrier || 'Express Logistics'}</strong>
+                  </span>
+                  {(order.shipping?.awb || order.awbNumber || tracking?.awb) && (
+                    <span className="font-mono text-slate-600 bg-white px-2 py-0.5 rounded border border-slate-200">
+                      AWB: <strong>{order.shipping?.awb || order.awbNumber || tracking?.awb}</strong>
+                    </span>
+                  )}
                 </div>
-                <a
-                  href={tracking.trackingUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-[#001244] hover:underline"
-                >
-                  Live Courier Tracking &rarr;
-                </a>
+                {(order.shipping?.trackingUrl || tracking?.trackingUrl) ? (
+                  <a
+                    href={order.shipping?.trackingUrl || tracking?.trackingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-[#001244] hover:underline flex items-center gap-1 shrink-0"
+                  >
+                    <span>Live Tracking</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                ) : null}
               </div>
             )}
           </div>
