@@ -17,6 +17,10 @@ export const api = createApiClient({
   onSessionExpired: () => {
     inMemoryCustomerToken = null;
     localStorage.removeItem('ynr_cust_at');
+    localStorage.removeItem('ynr_cust_profile');
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new window.CustomEvent('ynr:cust_session_expired'));
+    }
   },
 });
 

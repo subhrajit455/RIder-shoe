@@ -22,7 +22,7 @@ import { MobileNav } from './MobileNav';
 export function Header() {
   const navigate = useNavigate();
   const { totalCount, wishlist } = useCart();
-  const { customer, isAuthenticated, isReseller } = useCustomerAuth();
+  const { customer, isAuthenticated, isReseller, logout } = useCustomerAuth();
 
   const [menu, setMenu] = useState([]);
   const [activeMegaMenu, setActiveMegaMenu] = useState(null);
@@ -88,8 +88,11 @@ export function Header() {
           const res = await storefrontService.getUnreadNotificationsCount();
           const count = res?.count ?? res?.unreadCount ?? res?.data?.count ?? 0;
           if (isMounted) setUnreadNotifications(Number(count) || 0);
-        } catch {
-          // Ignore
+        } catch (err) {
+          if (isMounted) setUnreadNotifications(0);
+          if (err?.response?.status === 401 || err?.statusCode === 401 || err?.message?.includes('401')) {
+            logout?.();
+          }
         }
       } else if (isMounted) {
         setUnreadNotifications(0);

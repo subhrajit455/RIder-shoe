@@ -74,8 +74,19 @@ const addressSchema = new mongoose.Schema(
   {
     timestamps: true,
     collection: 'addresses',
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
   }
 );
+
+// Virtual aliases for seamless compatibility with storefront forms
+addressSchema.virtual('addressLine1').get(function () {
+  return this.line1;
+});
+
+addressSchema.virtual('addressLine2').get(function () {
+  return this.line2;
+});
 
 // Compound index to quickly fetch customer's addresses
 addressSchema.index({ customer: 1, createdAt: -1 });

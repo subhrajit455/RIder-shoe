@@ -18,6 +18,16 @@ export function CustomerAuthProvider({ children }) {
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
+    const handleExpired = () => {
+      setCustomer(null);
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('ynr:cust_session_expired', handleExpired);
+      return () => window.removeEventListener('ynr:cust_session_expired', handleExpired);
+    }
+  }, []);
+
+  useEffect(() => {
     if (customer) {
       localStorage.setItem(CUSTOMER_PROFILE_KEY, JSON.stringify(customer));
     } else {

@@ -922,11 +922,6 @@ export function OrderDetailPage() {
                       <span className="font-medium text-slate-800 block">
                         {formatPaise(unitPrice)}
                       </span>
-                      {item.mrp && item.mrp > unitPrice ? (
-                        <span className="line-through text-[11px] text-slate-400 block font-normal">
-                          {formatPaise(item.mrp)}
-                        </span>
-                      ) : null}
                     </td>
 
                     <td className="py-3 px-4 font-mono font-bold text-slate-800">

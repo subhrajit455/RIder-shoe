@@ -11,6 +11,10 @@ const {
 const {
   createManualReturnSchema,
 } = require('../../src/modules/manualReturns/manualReturn.validation');
+const {
+  createAddressSchema,
+} = require('../../src/modules/users/users.validation');
+const { storeSettingsRouter } = require('../../src/modules/settings/settings.routes');
 const { REVIEW_STATUS, CONDITION, RETURN_REASONS, RETURN_REFUND_MODE } = require('@younora/shared-constants');
 
 describe('Phase S6: Reviews & Returns Simplification Parity Tests', () => {
@@ -157,6 +161,51 @@ describe('Phase S6: Reviews & Returns Simplification Parity Tests', () => {
       const parsed = createManualReturnSchema.parse(payload);
       assert.equal(parsed.items[0].restock, false);
       assert.equal(parsed.items[0].condition, CONDITION.DAMAGED);
+    });
+  });
+
+  describe('Address & Store Settings Parity', () => {
+    it('accepts address creation with addressLine1/addressLine2 aliases and normalizes to line1/line2', () => {
+      const payload = {
+        name: 'Sakirul Islam',
+        phone: '9876543210',
+        addressLine1: 'Flat 4B, Park Street Mansions',
+        addressLine2: 'Near Allen Park',
+        city: 'Kolkata',
+        state: 'West Bengal',
+        pincode: '700016',
+        isDefault: true,
+      };
+
+      const parsed = createAddressSchema.parse(payload);
+      assert.equal(parsed.line1, 'Flat 4B, Park Street Mansions');
+      assert.equal(parsed.line2, 'Near Allen Park');
+      assert.equal(parsed.name, 'Sakirul Islam');
+      assert.equal(parsed.isDefault, true);
+    });
+
+    it('accepts standard line1/line2 in address creation', () => {
+      const payload = {
+        name: 'Priya Sharma',
+        phone: '9123456789',
+        line1: '12 Connaught Place',
+        city: 'New Delhi',
+        state: 'Delhi',
+        pincode: '110001',
+      };
+
+      const parsed = createAddressSchema.parse(payload);
+      assert.equal(parsed.line1, '12 Connaught Place');
+      assert.equal(parsed.city, 'New Delhi');
+    });
+
+    it('storeSettingsRouter mounts both "/" and "/config"', () => {
+      const routes = storeSettingsRouter.stack
+        .filter((layer) => layer.route)
+        .map((layer) => layer.route.path);
+
+      assert.ok(routes.includes('/'), 'Should have "/" route');
+      assert.ok(routes.includes('/config'), 'Should have "/config" route');
     });
   });
 });

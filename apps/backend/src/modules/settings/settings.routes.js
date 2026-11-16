@@ -27,6 +27,10 @@ adminSettingsRouter.patch(
 // ---------------------------------------------------------------------------
 // Public Store Settings Routes (/api/v1/store/settings/*)
 // ---------------------------------------------------------------------------
+storeSettingsRouter.get('/', (req, res, next) =>
+  settingsController.getPublicConfig(req, res, next)
+);
+
 storeSettingsRouter.get('/config', (req, res, next) =>
   settingsController.getPublicConfig(req, res, next)
 );

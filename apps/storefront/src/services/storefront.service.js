@@ -38,8 +38,13 @@ export const storefrontService = {
   },
 
   async getSettings() {
-    const res = await api.get('/store/settings');
-    return res.data || res;
+    try {
+      const res = await api.get('/store/settings');
+      return res.data || res;
+    } catch {
+      const res = await api.get('/store/settings/config');
+      return res.data || res;
+    }
   },
 
   // ---------------------------------------------------------------------------

@@ -8,6 +8,17 @@
   color-scheme: light;
 }
 
+/* Luxury Royal Text Selection Highlight */
+::selection {
+  background-color: #F8DE8A; /* warm soft champagne gold */
+  color: #001244;            /* deep luxury royal navy */
+}
+
+::-moz-selection {
+  background-color: #F8DE8A;
+  color: #001244;
+}
+
 body {
   margin: 0;
   min-height: 100vh;

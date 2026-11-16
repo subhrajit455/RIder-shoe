@@ -164,6 +164,8 @@ export function AccountProfilePage() {
       await storefrontService.createAddress({
         name: addressFormData.name.trim(),
         phone: addressFormData.phone.trim(),
+        line1: addressFormData.addressLine1.trim(),
+        line2: addressFormData.addressLine2.trim() || undefined,
         addressLine1: addressFormData.addressLine1.trim(),
         addressLine2: addressFormData.addressLine2.trim() || undefined,
         city: addressFormData.city.trim(),
@@ -375,8 +377,8 @@ export function AccountProfilePage() {
                 </div>
 
                 <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-                  {addr.addressLine1}
-                  {addr.addressLine2 ? `, ${addr.addressLine2}` : ''}
+                  {addr.addressLine1 || addr.line1}
+                  {(addr.addressLine2 || addr.line2) ? `, ${addr.addressLine2 || addr.line2}` : ''}
                   <br />
                   {addr.city}, {addr.state} —{' '}
                   <span className="font-mono font-semibold">{addr.pincode}</span>

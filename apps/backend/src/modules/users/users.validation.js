@@ -59,43 +59,63 @@ const changePasswordSchema = z.object({
 });
 
 // Address Schemas
-const createAddressSchema = z.object({
-  name: z.string({ required_error: 'Name is required' }).trim().min(2).max(100),
-  phone: z
-    .string({ required_error: 'Phone number is required' })
-    .regex(/^[6-9]\d{9}$/, 'Please enter a valid 10-digit Indian phone number'),
-  line1: z.string({ required_error: 'Address line 1 is required' }).trim().min(3).max(200),
-  line2: z.string().trim().max(200).optional(),
-  landmark: z.string().trim().max(100).optional(),
-  city: z.string({ required_error: 'City is required' }).trim().min(2).max(100),
-  state: z.string({ required_error: 'State is required' }).trim().min(2).max(100),
-  pincode: z
-    .string({ required_error: 'Pincode is required' })
-    .regex(/^[1-9][0-9]{5}$/, 'Please enter a valid 6-digit Indian PIN code'),
-  country: z.string().trim().default('IN'),
-  type: z.enum(Object.values(ADDRESS_TYPE)).default(ADDRESS_TYPE.HOME),
-  isDefault: z.boolean().default(false),
-});
+const normalizeAddressInput = (val) => {
+  if (val && typeof val === 'object' && !Array.isArray(val)) {
+    const copy = { ...val };
+    if (!copy.line1 && copy.addressLine1) {
+      copy.line1 = copy.addressLine1;
+    }
+    if (!copy.line2 && copy.addressLine2) {
+      copy.line2 = copy.addressLine2;
+    }
+    return copy;
+  }
+  return val;
+};
 
-const updateAddressSchema = z.object({
-  name: z.string().trim().min(2).max(100).optional(),
-  phone: z
-    .string()
-    .regex(/^[6-9]\d{9}$/, 'Please enter a valid 10-digit Indian phone number')
-    .optional(),
-  line1: z.string().trim().min(3).max(200).optional(),
-  line2: z.string().trim().max(200).optional(),
-  landmark: z.string().trim().max(100).optional(),
-  city: z.string().trim().min(2).max(100).optional(),
-  state: z.string().trim().min(2).max(100).optional(),
-  pincode: z
-    .string()
-    .regex(/^[1-9][0-9]{5}$/, 'Please enter a valid 6-digit Indian PIN code')
-    .optional(),
-  country: z.string().trim().optional(),
-  type: z.enum(Object.values(ADDRESS_TYPE)).optional(),
-  isDefault: z.boolean().optional(),
-});
+const createAddressSchema = z.preprocess(
+  normalizeAddressInput,
+  z.object({
+    name: z.string({ required_error: 'Name is required' }).trim().min(2).max(100),
+    phone: z
+      .string({ required_error: 'Phone number is required' })
+      .regex(/^[6-9]\d{9}$/, 'Please enter a valid 10-digit Indian phone number'),
+    line1: z.string({ required_error: 'Address line 1 is required' }).trim().min(3).max(200),
+    line2: z.string().trim().max(200).optional(),
+    landmark: z.string().trim().max(100).optional(),
+    city: z.string({ required_error: 'City is required' }).trim().min(2).max(100),
+    state: z.string({ required_error: 'State is required' }).trim().min(2).max(100),
+    pincode: z
+      .string({ required_error: 'Pincode is required' })
+      .regex(/^[1-9][0-9]{5}$/, 'Please enter a valid 6-digit Indian PIN code'),
+    country: z.string().trim().default('IN'),
+    type: z.enum(Object.values(ADDRESS_TYPE)).default(ADDRESS_TYPE.HOME),
+    isDefault: z.boolean().default(false),
+  })
+);
+
+const updateAddressSchema = z.preprocess(
+  normalizeAddressInput,
+  z.object({
+    name: z.string().trim().min(2).max(100).optional(),
+    phone: z
+      .string()
+      .regex(/^[6-9]\d{9}$/, 'Please enter a valid 10-digit Indian phone number')
+      .optional(),
+    line1: z.string().trim().min(3).max(200).optional(),
+    line2: z.string().trim().max(200).optional(),
+    landmark: z.string().trim().max(100).optional(),
+    city: z.string().trim().min(2).max(100).optional(),
+    state: z.string().trim().min(2).max(100).optional(),
+    pincode: z
+      .string()
+      .regex(/^[1-9][0-9]{5}$/, 'Please enter a valid 6-digit Indian PIN code')
+      .optional(),
+    country: z.string().trim().optional(),
+    type: z.enum(Object.values(ADDRESS_TYPE)).optional(),
+    isDefault: z.boolean().optional(),
+  })
+);
 
 module.exports = {
   objectIdSchema,

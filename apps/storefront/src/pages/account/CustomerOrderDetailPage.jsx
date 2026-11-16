@@ -386,7 +386,7 @@ export function CustomerOrderDetailPage() {
                     Size: <span className="font-medium text-slate-700">{item.size || item.variant?.size || 'Free Size'}</span>
                     {item.color && (
                       <>
-                        {' '}&bull; Color: <span className="font-medium text-slate-700">{item.color}</span>
+                        {' '}&bull; Color: <span className="font-medium text-slate-700">{typeof item.color === 'object' ? item.color?.name || '—' : item.color}</span>
                       </>
                     )}
                   </p>

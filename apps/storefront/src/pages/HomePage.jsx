@@ -13,6 +13,7 @@ import {
   ShoppingCart,
   Tag,
   Heart,
+  Sparkles,
 } from 'lucide-react';
 import { storefrontService } from '../services/storefront.service';
 import { ProductCard } from '../components/catalog/ProductCard';
