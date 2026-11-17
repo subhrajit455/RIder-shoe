@@ -337,6 +337,11 @@ class ProductService {
 
     product.variants = variants;
     product.batches = batches;
+    if (!Array.isArray(product.images) || product.images.length === 0) {
+      product.images = Array.isArray(product.colors)
+        ? product.colors.flatMap((c) => (Array.isArray(c?.images) ? c.images : []))
+        : [];
+    }
     return product;
   }
 

@@ -97,9 +97,21 @@ export function ProductDetailPage() {
     );
   }
 
-  const images = Array.isArray(product.images) && product.images.length > 0
-    ? product.images.map((img) => (typeof img === 'object' ? img.url : img)).filter(Boolean)
-    : [];
+  const rawImages = [
+    ...(Array.isArray(product.images) ? product.images : []),
+    ...(Array.isArray(product.colors)
+      ? product.colors.flatMap((col) => (Array.isArray(col?.images) ? col.images : []))
+      : []),
+    ...(Array.isArray(product.media?.images) ? product.media.images : []),
+    ...(product.primaryImage ? [product.primaryImage] : []),
+  ];
+  const images = Array.from(
+    new Set(
+      rawImages
+        .map((img) => (typeof img === 'object' ? img?.url : img))
+        .filter(Boolean)
+    )
+  );
 
   const variants = Array.isArray(product.variants) ? product.variants : [];
   const batches = Array.isArray(product.batches) ? product.batches : [];
@@ -161,7 +173,7 @@ export function ProductDetailPage() {
               {product.name}
             </h1>
             {getStatusBadge(product.status)}
-            {product.resell?.eligible ? (
+            {product.resellingEnabled || product.resell?.eligible ? (
               <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
                 Reseller Enabled
               </span>
