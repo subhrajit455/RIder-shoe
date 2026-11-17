@@ -47,7 +47,7 @@ const reviewSchema = new mongoose.Schema(
     order: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Order',
-      required: [true, 'Order is required for verified purchase review'],
+      default: null,
       index: true,
     },
     isVerifiedPurchase: {

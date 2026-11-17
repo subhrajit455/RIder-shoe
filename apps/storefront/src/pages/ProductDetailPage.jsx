@@ -887,14 +887,9 @@ export function ProductDetailPage() {
                     <div key={rev._id || idx} className="border-b border-slate-100 pb-8 space-y-3">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                          <img
-                            src={`https://images.unsplash.com/photo-${1534528741775 + (idx % 3) * 100}?auto=format&fit=crop&w=120&q=80`}
-                            alt={rev.reviewerName || 'Verified Patron'}
-                            className="w-10 h-10 rounded-full object-cover border border-slate-200"
-                            onError={(e) => {
-                              e.target.src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80';
-                            }}
-                          />
+                          <div className="w-10 h-10 rounded-full bg-[#001244] text-[#FFE7A8] flex items-center justify-center font-serif font-bold text-sm border border-[#D4AF37]/30 shadow-2xs shrink-0 select-none">
+                            {(rev.reviewerName || 'Patron').trim().charAt(0).toUpperCase()}
+                          </div>
                           <div>
                             <h5 className="text-xs font-bold text-[#001244]">
                               {rev.reviewerName || 'Verified Patron'}
@@ -940,6 +935,39 @@ export function ProductDetailPage() {
                           {Number(rev.rating || 5).toFixed(1)}
                         </span>
                       </div>
+
+                      {/* Official Atelier Response */}
+                      {rev.adminReply && (rev.adminReply.text || rev.adminReply.reply) && (
+                        <div className="mt-3 ml-4 sm:ml-8 p-3.5 rounded-sm bg-[#FAF7F2] border border-[#E2E6EE] border-l-2 border-l-[#D4AF37] space-y-2">
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-7 h-7 rounded-full bg-[#001244] text-[#FFE7A8] flex items-center justify-center font-serif font-bold text-xs border border-[#D4AF37]/40 shadow-2xs shrink-0 select-none">
+                                {(rev.adminReply.byName || rev.adminReply.by?.name || 'Younora Concierge').trim().charAt(0).toUpperCase()}
+                              </div>
+                              <div>
+                                <span className="text-xs font-bold text-[#001244] block">
+                                  {rev.adminReply.byName || rev.adminReply.by?.name || 'Younora Concierge'}
+                                </span>
+                                <span className="text-[10px] text-[#B27D31] font-semibold tracking-wide uppercase">
+                                  Official Atelier Response
+                                </span>
+                              </div>
+                            </div>
+                            {rev.adminReply.at && (
+                              <span className="text-[10px] text-slate-400">
+                                {new Date(rev.adminReply.at).toLocaleDateString('en-US', {
+                                  month: 'short',
+                                  day: 'numeric',
+                                  year: 'numeric',
+                                })}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-700 leading-relaxed pl-9">
+                            {rev.adminReply.text || rev.adminReply.reply}
+                          </p>
+                        </div>
+                      )}
                     </div>
                   ))
                 ) : (
@@ -948,11 +976,9 @@ export function ProductDetailPage() {
                     <div className="border-b border-slate-100 pb-8 space-y-3">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                          <img
-                            src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
-                            alt="Kristin Watson"
-                            className="w-10 h-10 rounded-full object-cover border border-slate-200"
-                          />
+                          <div className="w-10 h-10 rounded-full bg-[#001244] text-[#FFE7A8] flex items-center justify-center font-serif font-bold text-sm border border-[#D4AF37]/30 shadow-2xs shrink-0 select-none">
+                            K
+                          </div>
                           <div>
                             <h5 className="text-xs font-bold text-[#001244]">Kristin Watson</h5>
                             <span className="text-[10px] text-emerald-600 font-medium">(Verified)</span>
@@ -983,11 +1009,9 @@ export function ProductDetailPage() {
                     <div className="border-b border-slate-100 pb-8 space-y-3">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                          <img
-                            src="https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=120&q=80"
-                            alt="Bessie Cooper"
-                            className="w-10 h-10 rounded-full object-cover border border-slate-200"
-                          />
+                          <div className="w-10 h-10 rounded-full bg-[#001244] text-[#FFE7A8] flex items-center justify-center font-serif font-bold text-sm border border-[#D4AF37]/30 shadow-2xs shrink-0 select-none">
+                            B
+                          </div>
                           <div>
                             <h5 className="text-xs font-bold text-[#001244]">Bessie Cooper</h5>
                             <span className="text-[10px] text-emerald-600 font-medium">(Verified)</span>

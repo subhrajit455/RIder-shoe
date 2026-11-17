@@ -522,14 +522,19 @@ class ReviewService {
   /**
    * Admin submits official reply to a review
    */
-  async replyToReviewAdmin(reviewId, { text }, adminUser) {
+  async replyToReviewAdmin(reviewId, body = {}, adminUser) {
     const review = await Review.findById(reviewId);
     if (!review) {
       throw AppError.notFound('Review not found');
     }
 
+    const replyText = (body?.text || body?.reply || '').trim();
+    if (!replyText || replyText.length < 2) {
+      throw AppError.badRequest('Reply text must be at least 2 characters');
+    }
+
     review.adminReply = {
-      text,
+      text: replyText,
       by: {
         id: adminUser?._id,
         name: adminUser?.name || 'Younora Concierge',

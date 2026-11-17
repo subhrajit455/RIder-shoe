@@ -398,6 +398,9 @@ export function ReviewListPage() {
                 {/* Review Body */}
                 <div className="space-y-1.5 text-xs">
                   <div className="flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-full bg-[#001244] text-[#FFE7A8] flex items-center justify-center font-serif font-bold text-[11px] shrink-0 select-none border border-[#D4AF37]/30">
+                      {(rev.customer?.name || rev.userName || 'P').trim().charAt(0).toUpperCase()}
+                    </div>
                     <span className="font-semibold text-slate-800">
                       {rev.customer?.name || rev.userName || 'Anonymous Patron'}
                     </span>
@@ -416,11 +419,21 @@ export function ReviewListPage() {
 
                 {/* Staff Reply Display */}
                 {(rev.adminReply?.text || rev.adminReply?.reply) && (
-                  <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1 ml-4 border-l-2 border-l-[#D4AF37]">
-                    <span className="font-bold text-[#001244] flex items-center gap-1">
-                      <Reply className="w-3.5 h-3.5 text-[#D4AF37]" /> Younora Atelier Response
-                    </span>
-                    <p className="text-slate-600">{rev.adminReply.text || rev.adminReply.reply}</p>
+                  <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1.5 ml-4 border-l-2 border-l-[#D4AF37]">
+                    <div className="flex items-center gap-2">
+                      <div className="w-5 h-5 rounded-full bg-[#001244] text-[#FFE7A8] flex items-center justify-center font-serif font-bold text-[10px] shrink-0 select-none border border-[#D4AF37]/40">
+                        {(rev.adminReply.by?.name || rev.adminReply.byName || 'Younora Concierge').trim().charAt(0).toUpperCase()}
+                      </div>
+                      <span className="font-bold text-[#001244] flex items-center gap-1">
+                        <Reply className="w-3.5 h-3.5 text-[#D4AF37]" /> {rev.adminReply.by?.name || rev.adminReply.byName || 'Younora Atelier Response'}
+                      </span>
+                      {rev.adminReply.at && (
+                        <span className="text-[10px] text-slate-400 ml-auto">
+                          {new Date(rev.adminReply.at).toLocaleDateString('en-IN')}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-slate-600 pl-7">{rev.adminReply.text || rev.adminReply.reply}</p>
                   </div>
                 )}
 
