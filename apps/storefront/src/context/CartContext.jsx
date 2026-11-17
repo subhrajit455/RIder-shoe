@@ -355,6 +355,10 @@ export function CartProvider({ children }) {
   };
 
   const totalCount = cart.reduce((sum, item) => sum + (item.qty || 1), 0);
+  const productCount = Array.isArray(cart)
+    ? new Set(cart.map((i) => i.productId || i.id || i.sku)).size
+    : 0;
+  const itemsCount = Array.isArray(cart) ? cart.length : 0;
   const subtotalPaise = cart.reduce((sum, item) => sum + (item.lineTotalPaise || item.pricePaise * item.qty), 0);
   const formattedSubtotal = formatPaise(subtotalPaise);
 
@@ -368,6 +372,8 @@ export function CartProvider({ children }) {
         removeFromCart,
         clearCart,
         totalCount,
+        productCount,
+        itemsCount,
         subtotal: subtotalPaise,
         subtotalPaise,
         formattedSubtotal,

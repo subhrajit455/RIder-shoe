@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Search,
   ShoppingBag,
@@ -21,8 +21,14 @@ import { MobileNav } from './MobileNav';
 
 export function Header() {
   const navigate = useNavigate();
-  const { totalCount, wishlist } = useCart();
+  const location = useLocation();
+  const { cart, productCount: cartProductCount, wishlist } = useCart();
   const { customer, isAuthenticated, isReseller, logout } = useCustomerAuth();
+
+  // Distinct number of products in cart (Rule: badge shows number of products, not quantity)
+  const productCount =
+    cartProductCount ??
+    (Array.isArray(cart) ? new Set(cart.map((i) => i.productId || i.id || i.sku)).size : 0);
 
   const [menu, setMenu] = useState([]);
   const [activeMegaMenu, setActiveMegaMenu] = useState(null);
@@ -80,29 +86,50 @@ export function Header() {
   }, []);
 
   // Fetch Unread Notifications
-  useEffect(() => {
-    let isMounted = true;
-    async function loadNotificationsCount() {
-      if (isAuthenticated && typeof storefrontService.getUnreadNotificationsCount === 'function') {
-        try {
-          const res = await storefrontService.getUnreadNotificationsCount();
-          const count = res?.count ?? res?.unreadCount ?? res?.data?.count ?? 0;
-          if (isMounted) setUnreadNotifications(Number(count) || 0);
-        } catch (err) {
-          if (isMounted) setUnreadNotifications(0);
-          if (err?.response?.status === 401 || err?.statusCode === 401 || err?.message?.includes('401')) {
-            logout?.();
-          }
-        }
-      } else if (isMounted) {
+  const loadNotificationsCount = useCallback(async () => {
+    if (isAuthenticated && typeof storefrontService?.getUnreadNotificationsCount === 'function') {
+      try {
+        const res = await storefrontService.getUnreadNotificationsCount();
+        const count =
+          typeof res === 'number'
+            ? res
+            : res?.unreadCount ??
+              res?.count ??
+              res?.data?.unreadCount ??
+              res?.data?.count ??
+              0;
+        setUnreadNotifications(Number(count) || 0);
+      } catch (err) {
         setUnreadNotifications(0);
+        if (err?.response?.status === 401 || err?.statusCode === 401 || err?.message?.includes('401')) {
+          logout?.();
+        }
       }
+    } else {
+      setUnreadNotifications(0);
     }
+  }, [isAuthenticated, logout]);
+
+  // Sync notifications on mount, auth change, and whenever route/location changes
+  useEffect(() => {
     loadNotificationsCount();
-    return () => {
-      isMounted = false;
+  }, [loadNotificationsCount, location.pathname]);
+
+  // Listen for real-time notification updates across the app (e.g. when marked as read)
+  useEffect(() => {
+    const handleNotificationUpdate = (e) => {
+      if (typeof e?.detail?.unreadCount === 'number') {
+        setUnreadNotifications(e.detail.unreadCount);
+      } else {
+        loadNotificationsCount();
+      }
     };
-  }, [isAuthenticated]);
+
+    window.addEventListener('ynr:notifications_updated', handleNotificationUpdate);
+    return () => {
+      window.removeEventListener('ynr:notifications_updated', handleNotificationUpdate);
+    };
+  }, [loadNotificationsCount]);
 
   // Autocomplete debounce
   useEffect(() => {
@@ -416,9 +443,9 @@ export function Header() {
               title="Shopping Bag"
             >
               <ShoppingBag className="w-5 h-5" />
-              {totalCount > 0 && (
+              {productCount > 0 && (
                 <span className="absolute top-1 right-1 flex items-center justify-center min-w-[16px] h-4 px-1 text-[9px] font-bold text-[#1A100B] bg-[#D9A441] rounded-full shadow-xs">
-                  {totalCount}
+                  {productCount}
                 </span>
               )}
             </Link>

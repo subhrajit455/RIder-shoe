@@ -321,7 +321,10 @@ export const storefrontService = {
 
   async getUnreadNotificationsCount() {
     const res = await api.get('/notifications/unread-count');
-    return res.data || res;
+    const raw = res?.data || res;
+    return typeof raw === 'number'
+      ? raw
+      : raw?.unreadCount ?? raw?.count ?? res?.unreadCount ?? res?.count ?? 0;
   },
 
   async markAllNotificationsRead() {

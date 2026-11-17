@@ -37,7 +37,12 @@ export function CustomerNotificationsPage() {
   const handleMarkAllRead = async () => {
     try {
       await storefrontService.markAllNotificationsRead();
-      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true, readAt: new Date() })));
+      if (typeof window !== 'undefined' && typeof window.CustomEvent === 'function') {
+        window.dispatchEvent(
+          new window.CustomEvent('ynr:notifications_updated', { detail: { unreadCount: 0 } })
+        );
+      }
       toast.success('All notifications marked as read');
     } catch (err) {
       toast.error(err?.response?.data?.message || err?.message || 'Failed to update notifications');
@@ -47,9 +52,18 @@ export function CustomerNotificationsPage() {
   const handleMarkOneRead = async (id) => {
     try {
       await storefrontService.markNotificationRead(id);
-      setNotifications((prev) =>
-        prev.map((n) => (n._id === id || n.id === id ? { ...n, isRead: true } : n))
-      );
+      setNotifications((prev) => {
+        const next = prev.map((n) =>
+          n._id === id || n.id === id ? { ...n, isRead: true, readAt: new Date() } : n
+        );
+        const newUnread = next.filter((n) => !n.isRead).length;
+        if (typeof window !== 'undefined' && typeof window.CustomEvent === 'function') {
+          window.dispatchEvent(
+            new window.CustomEvent('ynr:notifications_updated', { detail: { unreadCount: newUnread } })
+          );
+        }
+        return next;
+      });
     } catch {
       // Ignore
     }
@@ -58,7 +72,16 @@ export function CustomerNotificationsPage() {
   const handleDelete = async (id) => {
     try {
       await storefrontService.deleteNotification(id);
-      setNotifications((prev) => prev.filter((n) => n._id !== id && n.id !== id));
+      setNotifications((prev) => {
+        const next = prev.filter((n) => n._id !== id && n.id !== id);
+        const newUnread = next.filter((n) => !n.isRead).length;
+        if (typeof window !== 'undefined' && typeof window.CustomEvent === 'function') {
+          window.dispatchEvent(
+            new window.CustomEvent('ynr:notifications_updated', { detail: { unreadCount: newUnread } })
+          );
+        }
+        return next;
+      });
       toast.info('Notification dismissed');
     } catch (err) {
       toast.error(err?.response?.data?.message || err?.message || 'Failed to delete');
@@ -146,7 +169,12 @@ export function CustomerNotificationsPage() {
               return (
                 <div
                   key={id}
-                  className={`p-4 transition-colors flex items-start justify-between gap-4 ${
+                  onClick={() => {
+                    if (!item.isRead) {
+                      handleMarkOneRead(id);
+                    }
+                  }}
+                  className={`p-4 transition-colors flex items-start justify-between gap-4 cursor-pointer ${
                     !item.isRead ? 'bg-[#FAF7F2]/60' : 'hover:bg-slate-50'
                   }`}
                 >
