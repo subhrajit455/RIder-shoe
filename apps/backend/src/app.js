@@ -76,8 +76,10 @@ const app = express();
 // Request ID propagation
 app.use(requestIdMiddleware);
 
-// HTTP Response Compression
-app.use(compression());
+// HTTP Response Compression (production only to prevent Vite dev proxy ERR_CONTENT_DECODING_FAILED)
+if (env.NODE_ENV === 'production') {
+  app.use(compression());
+}
 
 // Security headers with Content Security Policy
 app.use(

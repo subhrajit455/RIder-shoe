@@ -19,6 +19,7 @@ import {
   Plus,
   ArrowRight,
   ExternalLink,
+  Wallet,
 } from 'lucide-react';
 import { dashboardService } from '../services/dashboard.service';
 import { orderService } from '../services/order.service';
@@ -371,8 +372,8 @@ export function Dashboard() {
             </div>
           </div>
 
-          {/* Pending Reviews & Returns Quick Cards */}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          {/* Quick Cards: Reviews, Returns & Resellers */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
             {/* Reviews Card */}
             <div
               onClick={() => navigate('/reviews')}
@@ -401,6 +402,25 @@ export function Dashboard() {
                 {openReturnsCount}
               </p>
               <p className="text-[11px] text-slate-500 mt-0.5">Open returns</p>
+            </div>
+
+            {/* Resellers Card */}
+            <div
+              onClick={() => navigate('/resellers')}
+              className="cursor-pointer bg-white p-4 rounded-sm border border-[#E7DCC8] shadow-xs hover:border-[#D9A441] transition-colors"
+            >
+              <div className="flex items-center justify-between mb-2">
+                <Wallet className="h-4 w-4 text-[#B07D2A]" />
+                <span className="text-[10px] font-bold uppercase text-slate-400">Resellers</span>
+              </div>
+              <p className="text-xl font-serif font-bold text-[#1A100B]">
+                {summary?.reselling?.ordersCount ?? 0}
+              </p>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                {summary?.reselling?.pendingPayoutsCount
+                  ? `${summary.reselling.pendingPayoutsCount} pending payouts`
+                  : 'Manage partner hub'}
+              </p>
             </div>
           </div>
         </div>

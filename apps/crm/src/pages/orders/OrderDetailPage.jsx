@@ -293,7 +293,9 @@ export function OrderDetailPage() {
       link.click();
       setTimeout(() => {
         if (link.parentNode) link.parentNode.removeChild(link);
-        window.URL.revokeObjectURL(url);
+        if (typeof window?.URL?.revokeObjectURL === 'function') {
+          window.URL.revokeObjectURL(url);
+        }
       }, 1000);
     } catch (err) {
       let errorMsg = err.message || 'Failed to download invoice';

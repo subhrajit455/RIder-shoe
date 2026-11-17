@@ -250,15 +250,15 @@ export function CustomerOrdersPage() {
                 : 'Recent';
 
               const calculatedItemsTotal = lineItems.reduce(
-                (sum, it) => sum + (it.lineTotal ?? ((it.sellingPrice ?? it.price ?? it.unitPrice ?? 0) * (it.qty || it.quantity || 1))),
+                (sum, it) => sum + (it.lineTotal || ((it.sellingPrice || it.price || it.unitPrice || 0) * (it.qty || it.quantity || 1))),
                 0
               );
               const orderTotal =
-                order.grandTotal ??
-                order.pricing?.grandTotal ??
-                order.pricing?.finalPrice ??
-                order.totalAmount ??
-                order.pricing?.orderTotal ??
+                order.grandTotal ||
+                order.pricing?.grandTotal ||
+                order.pricing?.finalPrice ||
+                order.totalAmount ||
+                order.pricing?.orderTotal ||
                 calculatedItemsTotal;
 
               const isPaid = (order.paymentStatus || order.payment?.status) === 'PAID' || order.status === 'DELIVERED';
@@ -359,7 +359,7 @@ export function CustomerOrdersPage() {
                     <span className="text-slate-500">
                       Payment:{' '}
                       <strong className="text-slate-700 uppercase">
-                        {order.paymentMethod || 'Online'} ({order.paymentStatus || 'PAID'})
+                        {order.paymentMethod || order.payment?.method || 'Online'} ({order.paymentStatus || order.payment?.status || 'PENDING'})
                       </strong>
                     </span>
 

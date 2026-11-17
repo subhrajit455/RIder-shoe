@@ -82,7 +82,7 @@ export function CheckoutPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const { cart, subtotalPaise, clearCart } = useCart();
-  const { customer, isAuthenticated, isReseller } = useCustomerAuth();
+  const { customer, isAuthenticated, isReseller, refreshProfile } = useCustomerAuth();
 
   // Saved addresses state for seamless auto-fetch
   const [savedAddresses, setSavedAddresses] = useState([]);
@@ -167,8 +167,21 @@ export function CheckoutPage() {
   const [codAllowedByPincode, setCodAllowedByPincode] = useState(true);
 
   // Step 3: Reselling Sheet state
+  const [isResellerProgrammeEnabled, setIsResellerProgrammeEnabled] = useState(false);
   const [isResellingSheetOpen, setIsResellingSheetOpen] = useState(false);
   const [resellerConfig, setResellerConfig] = useState({ enabled: false, finalPrice: undefined });
+
+  useEffect(() => {
+    if (typeof storefrontService?.getSettings === 'function') {
+      storefrontService.getSettings()
+        .then((res) => {
+          const s = res?.data || res || {};
+          const enabled = Boolean(s?.features?.reseller ?? s?.reselling?.enabled);
+          setIsResellerProgrammeEnabled(enabled);
+        })
+        .catch(() => setIsResellerProgrammeEnabled(false));
+    }
+  }, []);
 
   // Step 4: Payment Method Selection ('ONLINE' vs 'COD')
   const [paymentMethod, setPaymentMethod] = useState('ONLINE');
@@ -260,7 +273,7 @@ export function CheckoutPage() {
         paymentMethod: methodToUse,
         codAdvancePercent: methodToUse === 'COD' ? codPercentToUse : undefined,
         couponCode: couponToUse || undefined,
-        reseller: resellerToUse.enabled
+        reseller: isResellerProgrammeEnabled && isReseller && resellerToUse.enabled
           ? { enabled: true, finalPrice: resellerToUse.finalPrice }
           : undefined,
         guest: !isAuthenticated
@@ -277,7 +290,11 @@ export function CheckoutPage() {
       setPricingPreview(data?.pricing || null);
     } catch (err) {
       // If server returns validation or mock fallback
-      setPreviewError(err?.response?.data?.message || null);
+      const errorMsg = err?.response?.data?.message || err?.message || null;
+      setPreviewError(errorMsg);
+      if (errorMsg && typeof errorMsg === 'string' && errorMsg.includes('Reseller account') && resellerToUse?.enabled) {
+        setResellerConfig({ enabled: false, finalPrice: undefined });
+      }
     } finally {
       setIsPreviewLoading(false);
     }
@@ -389,7 +406,7 @@ export function CheckoutPage() {
         paymentMethod,
         codAdvancePercent: paymentMethod === 'COD' ? codAdvancePercent : undefined,
         couponCode: couponCode || undefined,
-        reseller: resellerConfig.enabled
+        reseller: isResellerProgrammeEnabled && isReseller && resellerConfig.enabled
           ? { enabled: true, finalPrice: resellerConfig.finalPrice }
           : undefined,
         guest: !isAuthenticated
@@ -811,7 +828,7 @@ export function CheckoutPage() {
             </div>
 
             {/* Step 3: Reselling the Order? (The Meesho Row) */}
-            {(isAuthenticated || isReseller) && (
+            {isResellerProgrammeEnabled && (
               <div className="bg-white rounded-sm border border-[#E2E6EE] p-5 sm:p-6 shadow-xs">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
@@ -819,13 +836,22 @@ export function CheckoutPage() {
                       <Sparkles className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="font-serif font-bold text-sm sm:text-base text-[#001244]">
-                        Reselling the order?
-                      </h3>
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-serif font-bold text-sm sm:text-base text-[#001244]">
+                          Reselling the order?
+                        </h3>
+                        {!isReseller && (
+                          <span className="text-[10px] bg-amber-100 text-amber-900 font-semibold px-2 py-0.5 rounded-full border border-amber-200">
+                            1-Click Activation Available
+                          </span>
+                        )}
+                      </div>
                       <p className="text-xs text-slate-500">
                         {resellerConfig.enabled
                           ? `Active Reseller Order • Final Price: ${formatPaise(resellerConfig.finalPrice)} (Margin: +${formatPaise(earnedMarginPaise)})`
-                          : 'Set custom collection price & earn direct wholesale margin.'}
+                          : isReseller
+                          ? 'Set custom collection price & earn direct wholesale margin.'
+                          : 'Earn direct wholesale profit margins on customer deliveries.'}
                       </p>
                     </div>
                   </div>
@@ -836,10 +862,12 @@ export function CheckoutPage() {
                     className={`px-4 py-2 rounded-xs text-xs font-bold uppercase tracking-wider transition-all border ${
                       resellerConfig.enabled
                         ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                        : !isReseller
+                        ? 'bg-[#001244] text-[#FFE7A8] border-[#001244] hover:bg-[#001A5E]'
                         : 'bg-white text-[#001244] border-slate-300 hover:border-[#D4AF37]'
                     }`}
                   >
-                    {resellerConfig.enabled ? 'Edit Reseller Margin' : 'Configure Reselling'}
+                    {resellerConfig.enabled ? 'Edit Reseller Margin' : !isReseller ? 'Apply / Activate Reselling' : 'Configure Reselling'}
                   </button>
                 </div>
               </div>
@@ -850,7 +878,7 @@ export function CheckoutPage() {
               <div className="flex items-center justify-between border-b border-[#E2E6EE] pb-3 mb-4">
                 <div className="flex items-center gap-2">
                   <span className="w-6 h-6 rounded-full bg-[#001244] text-[#FFE7A8] text-xs font-bold flex items-center justify-center">
-                    {isAuthenticated || isReseller ? '4' : '3'}
+                    {isResellerProgrammeEnabled && (isAuthenticated || isReseller) ? '4' : '3'}
                   </span>
                   <h2 className="font-serif font-bold text-base text-[#001244]">
                     Select Payment Method
@@ -1154,6 +1182,13 @@ export function CheckoutPage() {
         }}
         onConfirm={handleResellerConfirm}
         apiWarning={previewError}
+        customer={customer}
+        isReseller={isReseller}
+        onResellerActivated={async () => {
+          if (typeof refreshProfile === 'function') {
+            await refreshProfile();
+          }
+        }}
       />
     </div>
   );

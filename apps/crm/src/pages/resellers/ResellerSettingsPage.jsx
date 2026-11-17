@@ -14,7 +14,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 
-export function ResellerSettingsPage() {
+export function ResellerSettingsPage({ isEmbedded = false } = {}) {
   const { addToast } = useToast();
   const queryClient = useQueryClient();
 
@@ -89,7 +89,7 @@ export function ResellerSettingsPage() {
 
   if (isLoading) {
     return (
-      <div className="p-6 space-y-6 max-w-4xl">
+      <div className={isEmbedded ? "space-y-6 max-w-4xl" : "p-6 space-y-6 max-w-4xl"}>
         <Skeleton className="h-10 w-64" />
         <Skeleton className="h-96 w-full rounded-xl" />
       </div>
@@ -97,28 +97,30 @@ export function ResellerSettingsPage() {
   }
 
   return (
-    <div className="space-y-6 p-6 max-w-4xl">
+    <div className={isEmbedded ? "space-y-6 max-w-4xl" : "space-y-6 p-6 max-w-4xl"}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-5">
-        <div>
-          <h1 className="text-2xl font-serif font-bold tracking-tight text-foreground flex items-center gap-2">
-            <Settings className="w-6 h-6 text-ynr-gold-500" />
-            Reselling Programme & Margin Configuration
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Configure partner onboarding thresholds, margin ceilings, hold periods, and shipping label branding.
-          </p>
+      {!isEmbedded && (
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-5">
+          <div>
+            <h1 className="text-2xl font-serif font-bold tracking-tight text-foreground flex items-center gap-2">
+              <Settings className="w-6 h-6 text-ynr-gold-500" />
+              Reselling Programme & Margin Configuration
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              Configure partner onboarding thresholds, margin ceilings, hold periods, and shipping label branding.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            className="flex items-center gap-1.5 w-fit"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Refresh
+          </Button>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => refetch()}
-          className="flex items-center gap-1.5 w-fit"
-        >
-          <RefreshCw className="w-4 h-4" />
-          Refresh
-        </Button>
-      </div>
+      )}
 
       {/* Settings Form */}
       <form onSubmit={handleSubmit} className="space-y-6">

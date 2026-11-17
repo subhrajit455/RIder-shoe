@@ -37,6 +37,7 @@ import { ReturnDetailPage } from './pages/returns/ReturnDetailPage';
 import { ReviewListPage } from './pages/reviews/ReviewListPage';
 import { CustomerListPage } from './pages/customers/CustomerListPage';
 import { CustomerDetailPage } from './pages/customers/CustomerDetailPage';
+import { ResellersHubPage } from './pages/resellers/ResellersHubPage';
 import { ResellerListPage } from './pages/resellers/ResellerListPage';
 import { ResellerDetailPage } from './pages/resellers/ResellerDetailPage';
 import { PayoutListPage } from './pages/resellers/PayoutListPage';
@@ -286,12 +287,12 @@ export function App() {
                   }
                 />
 
-                {/* Reselling Programme Routes */}
+                {/* Reselling Programme Routes (Phase S7: Unified Resellers Hub) */}
                 <Route
                   path="resellers"
                   element={
                     <PermissionGuard permission={PERMISSIONS.RESELLERS_MANAGE}>
-                      <ResellerListPage />
+                      <ResellersHubPage />
                     </PermissionGuard>
                   }
                 />
@@ -303,38 +304,10 @@ export function App() {
                     </PermissionGuard>
                   }
                 />
-                <Route
-                  path="payouts"
-                  element={
-                    <PermissionGuard permission={PERMISSIONS.PAYOUTS_MANAGE}>
-                      <PayoutListPage />
-                    </PermissionGuard>
-                  }
-                />
-                <Route
-                  path="reselling/orders"
-                  element={
-                    <PermissionGuard permission={PERMISSIONS.RESELLERS_MANAGE}>
-                      <ResellerOrderListPage />
-                    </PermissionGuard>
-                  }
-                />
-                <Route
-                  path="reselling/invoices"
-                  element={
-                    <PermissionGuard permission={PERMISSIONS.RESELLING_INVOICES_READ}>
-                      <ResellerInvoiceListPage />
-                    </PermissionGuard>
-                  }
-                />
-                <Route
-                  path="reselling/settings"
-                  element={
-                    <PermissionGuard permission={PERMISSIONS.SETTINGS_MANAGE}>
-                      <ResellerSettingsPage />
-                    </PermissionGuard>
-                  }
-                />
+                <Route path="payouts" element={<Navigate to="/resellers?tab=payouts" replace />} />
+                <Route path="reselling/orders" element={<Navigate to="/resellers?tab=orders" replace />} />
+                <Route path="reselling/invoices" element={<Navigate to="/resellers?tab=invoices" replace />} />
+                <Route path="reselling/settings" element={<Navigate to="/resellers?tab=settings" replace />} />
 
                 {/* Marketing & Content CMS Routes */}
                 <Route

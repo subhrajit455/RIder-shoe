@@ -22,6 +22,7 @@ vi.mock('../services/storefront.service', () => ({
     checkPincode: vi.fn(),
     listAddresses: vi.fn().mockResolvedValue([]),
     createAddress: vi.fn().mockResolvedValue({}),
+    getSettings: vi.fn().mockResolvedValue({ data: { features: { reseller: true }, reselling: { enabled: true } } }),
   },
 }));
 

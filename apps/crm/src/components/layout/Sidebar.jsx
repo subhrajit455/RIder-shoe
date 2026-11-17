@@ -49,7 +49,10 @@ export function Sidebar({ isOpen, onClose }) {
   });
 
   const isResellerEnabled = Boolean(
-    settingsData?.data?.features?.reseller ?? settingsData?.features?.reseller
+    settingsData?.data?.features?.reseller ??
+      settingsData?.features?.reseller ??
+      settingsData?.data?.reselling?.enabled ??
+      settingsData?.reselling?.enabled
   );
 
   const handleLogout = async () => {
@@ -161,16 +164,16 @@ export function Sidebar({ isOpen, onClose }) {
     {
       title: 'Administration',
       items: [
-        ...(isResellerEnabled
-          ? [
-              {
-                label: 'Resellers',
-                path: '/resellers',
-                icon: Wallet,
-                permission: PERMISSIONS.RESELLERS_MANAGE,
-              },
-            ]
-          : []),
+        {
+          label: 'Resellers',
+          path: '/resellers',
+          icon: Wallet,
+          permission: PERMISSIONS.RESELLERS_MANAGE,
+          badge: isResellerEnabled ? 'Active' : 'Paused',
+          badgeColor: isResellerEnabled
+            ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
+            : 'bg-slate-800 text-slate-400 border border-slate-700',
+        },
         {
           label: 'Settings',
           path: '/settings',
@@ -272,7 +275,17 @@ export function Sidebar({ isOpen, onClose }) {
                       }
                     >
                       <Icon className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-ynr-gold-500" />
-                      <span className="truncate">{item.label}</span>
+                      <span className="truncate flex-1">{item.label}</span>
+                      {item.badge && (
+                        <span
+                          className={cn(
+                            'text-[9px] font-mono px-1.5 py-0.5 rounded uppercase font-bold tracking-wider shrink-0',
+                            item.badgeColor
+                          )}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
                     </NavLink>
                   );
                 })}

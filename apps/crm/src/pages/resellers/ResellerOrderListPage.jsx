@@ -19,7 +19,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 
-export function ResellerOrderListPage() {
+export function ResellerOrderListPage({ isEmbedded = false } = {}) {
   const navigate = useNavigate();
 
   const [page, setPage] = useState(1);
@@ -50,31 +50,33 @@ export function ResellerOrderListPage() {
   );
 
   return (
-    <div className="space-y-6 p-6">
+    <div className={isEmbedded ? "space-y-6" : "space-y-6 p-6"}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-5">
-        <div>
-          <h1 className="text-2xl font-serif font-bold tracking-tight text-foreground flex items-center gap-2">
-            <ShoppingBag className="w-6 h-6 text-ynr-gold-500" />
-            Reselling Orders & Commission Ledger
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Track orders generated through partner share links, evaluate commission margins, and audit payout eligibility.
-          </p>
+      {!isEmbedded && (
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-5">
+          <div>
+            <h1 className="text-2xl font-serif font-bold tracking-tight text-foreground flex items-center gap-2">
+              <ShoppingBag className="w-6 h-6 text-ynr-gold-500" />
+              Reselling Orders & Commission Ledger
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              Track orders generated through partner share links, evaluate commission margins, and audit payout eligibility.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => refetch()}
+              disabled={isLoading || isRefetching}
+              className="flex items-center gap-1.5"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-            disabled={isLoading || isRefetching}
-            className="flex items-center gap-1.5"
-          >
-            <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-        </div>
-      </div>
+      )}
 
       {/* KPI Overview Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

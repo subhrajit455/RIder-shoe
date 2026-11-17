@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink, Outlet, Navigate, useLocation } from 'react-router-dom';
 import {
   User,
@@ -9,14 +9,29 @@ import {
   LogOut,
   ChevronRight,
   ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
+import { storefrontService } from '../../services/storefront.service';
 import { useToast } from '@younora/shared-ui';
 
 export function AccountLayout() {
   const { customer, isAuthenticated, isReseller, logout } = useCustomerAuth();
   const location = useLocation();
   const toast = useToast();
+  const [isResellerProgrammeEnabled, setIsResellerProgrammeEnabled] = useState(false);
+
+  useEffect(() => {
+    if (typeof storefrontService?.getSettings === 'function') {
+      storefrontService.getSettings()
+        .then((res) => {
+          const s = res?.data || res || {};
+          const enabled = Boolean(s?.features?.reseller ?? s?.reselling?.enabled);
+          setIsResellerProgrammeEnabled(enabled);
+        })
+        .catch(() => setIsResellerProgrammeEnabled(false));
+    }
+  }, []);
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;
@@ -79,13 +94,23 @@ export function AccountLayout() {
           </div>
 
           <div className="flex items-center gap-3 w-full sm:w-auto justify-end pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-            <NavLink
-              to="/reseller"
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded border border-[#D4AF37] text-[#9A6700] bg-white hover:bg-[#FFE7A8]/20 transition-colors"
-            >
-              <Briefcase className="w-3.5 h-3.5" />
-              <span>Reseller Hub</span>
-            </NavLink>
+            {isResellerProgrammeEnabled && (
+              <NavLink
+                to={isReseller ? '/reseller' : '/reseller/activate'}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded border transition-colors ${
+                  isReseller
+                    ? 'border-[#D4AF37] text-[#9A6700] bg-white hover:bg-[#FFE7A8]/20'
+                    : 'border-[#D4AF37] text-[#001244] bg-[#FFE7A8] hover:bg-[#f6d78a]'
+                }`}
+              >
+                {isReseller ? (
+                  <Briefcase className="w-3.5 h-3.5 text-[#9A6700]" />
+                ) : (
+                  <Sparkles className="w-3.5 h-3.5 text-[#9A6700]" />
+                )}
+                <span>{isReseller ? 'Reseller Hub' : 'Apply as Reseller'}</span>
+              </NavLink>
+            )}
             <button
               type="button"
               onClick={handleLogout}
@@ -132,19 +157,39 @@ export function AccountLayout() {
                   );
                 })}
 
-                <div className="pt-2 my-2 border-t border-slate-100">
+                {isResellerProgrammeEnabled && (
+                  <div className="pt-2 my-2 border-t border-slate-100">
+                    <NavLink
+                      to={isReseller ? '/reseller' : '/reseller/activate'}
+                      className="flex items-center justify-between px-3.5 py-2.5 rounded-md text-xs font-medium text-[#9A6700] hover:bg-[#FFE7A8]/20 transition-colors"
+                    >
+                      <div className="flex items-center gap-3">
+                        <Briefcase className="w-4 h-4 text-[#D4AF37]" />
+                        <span>{isReseller ? 'Reseller Portal' : 'Apply as Reseller'}</span>
+                      </div>
+                      <ChevronRight className="w-3.5 h-3.5 opacity-60" />
+                    </NavLink>
+                  </div>
+                )}
+              </nav>
+
+              {!isReseller && isResellerProgrammeEnabled && (
+                <div className="m-3 p-3 bg-gradient-to-br from-[#FAF7F2] to-[#FFF9EE] border border-[#D4AF37]/50 rounded-md">
+                  <div className="flex items-center gap-2 mb-1 text-[#9A6700] font-bold text-xs">
+                    <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+                    <span>Become a Reseller</span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 leading-tight mb-2.5">
+                    Earn wholesale margins with zero stock investment. Dispatch under your boutique name.
+                  </p>
                   <NavLink
-                    to="/reseller"
-                    className="flex items-center justify-between px-3.5 py-2.5 rounded-md text-xs font-medium text-[#9A6700] hover:bg-[#FFE7A8]/20 transition-colors"
+                    to="/reseller/activate"
+                    className="block text-center py-1.5 bg-[#001244] text-[#FFE7A8] rounded text-[11px] font-bold uppercase tracking-wider hover:bg-[#001A5E] transition-colors"
                   >
-                    <div className="flex items-center gap-3">
-                      <Briefcase className="w-4 h-4 text-[#D4AF37]" />
-                      <span>Reseller Portal</span>
-                    </div>
-                    <ChevronRight className="w-3.5 h-3.5 opacity-60" />
+                    1-Click Apply
                   </NavLink>
                 </div>
-              </nav>
+              )}
             </div>
           </aside>
 

@@ -165,38 +165,68 @@ function serializeOrderForReseller(order) {
     product: item.product,
     variant: item.variant,
     name: item.name,
+    title: item.name,
+    productName: item.name,
     sku: item.sku,
     color: item.color,
     size: item.size,
     image: item.image,
+    thumbnail: item.image,
     qty: item.qty,
+    quantity: item.qty,
     baseSellingPrice: item.baseSellingPrice || item.sellingPrice,
     resalePrice: item.resalePrice || item.sellingPrice,
+    sellingPrice: item.sellingPrice || item.baseSellingPrice,
+    price: item.resalePrice || item.sellingPrice,
+    unitPrice: item.resalePrice || item.sellingPrice,
     marginPerUnit: item.marginPerUnit || 0,
     lineTotal: (item.resalePrice || item.sellingPrice) * (item.qty || 1),
     itemStatus: item.itemStatus,
   }));
+
+  const calculatedItemsTotal = safeItems.reduce((sum, item) => sum + (item.lineTotal || 0), 0);
+  const wholesaleTotal = raw.pricing?.grandTotal || raw.pricing?.orderTotal || calculatedItemsTotal;
+  const buyerTotal = raw.pricing?.finalPrice || raw.reselling?.buyerAmount || wholesaleTotal;
+  const displayTotal = buyerTotal || wholesaleTotal;
+
+  const isPaid = (raw.payment?.status || raw.paymentStatus) === 'PAID' || raw.status === 'DELIVERED';
+  const paidAmount = raw.paidAmount && raw.paidAmount > 0
+    ? raw.paidAmount
+    : (isPaid ? (raw.pricing?.payableNow || wholesaleTotal) : 0);
+  const dueAmount = raw.dueAmount !== undefined && raw.dueAmount !== null
+    ? (isPaid ? 0 : raw.dueAmount)
+    : (isPaid ? 0 : Math.max(0, (raw.pricing?.payableNow || wholesaleTotal) - paidAmount));
 
   return {
     _id: raw._id,
     orderNo: raw.orderNo,
     createdAt: raw.createdAt,
     status: raw.status,
+    orderStatus: raw.status,
     shippingAddress: raw.shippingAddress,
-    paymentMethod: raw.payment?.method,
-    paymentStatus: raw.payment?.status,
+    paymentMethod: raw.payment?.method || raw.paymentMethod,
+    paymentStatus: raw.payment?.status || raw.paymentStatus,
     items: safeItems,
+    lineItems: safeItems,
+    grandTotal: displayTotal,
+    totalAmount: displayTotal,
+    wholesaleTotal,
+    paidAmount,
+    dueAmount,
     pricing: {
-      orderTotal: raw.pricing?.grandTotal,
-      payableNow: raw.pricing?.payableNow,
-      finalPrice: raw.pricing?.finalPrice,
+      orderTotal: wholesaleTotal,
+      grandTotal: displayTotal,
+      wholesaleTotal,
+      itemsTotal: raw.pricing?.itemsTotal || calculatedItemsTotal,
+      payableNow: raw.pricing?.payableNow || wholesaleTotal,
+      finalPrice: buyerTotal,
       codCollectAmount: raw.pricing?.codCollectAmount,
       prepaidDiscount: raw.pricing?.prepaidDiscount || 0,
     },
     reselling: {
       isResellerOrder: true,
       marginTotal: raw.reselling?.marginTotal || 0,
-      buyerAmount: raw.reselling?.buyerAmount || raw.pricing?.finalPrice || 0,
+      buyerAmount: raw.reselling?.buyerAmount || buyerTotal,
       marginStatus: raw.reselling?.marginStatus || 'NONE',
       holdUntil: raw.reselling?.holdUntil || null,
     },

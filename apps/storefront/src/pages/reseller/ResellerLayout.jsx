@@ -27,6 +27,19 @@ export function ResellerLayout() {
   const [resellerProfile, setResellerProfile] = useState(null);
   const [copiedCode, setCopiedCode] = useState(false);
   const [showFaqModal, setShowFaqModal] = useState(false);
+  const [isResellerProgrammeEnabled, setIsResellerProgrammeEnabled] = useState(true);
+
+  useEffect(() => {
+    if (typeof storefrontService?.getSettings === 'function') {
+      storefrontService.getSettings()
+        .then((res) => {
+          const s = res?.data || res || {};
+          const enabled = Boolean(s?.features?.reseller ?? s?.reselling?.enabled);
+          setIsResellerProgrammeEnabled(enabled);
+        })
+        .catch(() => setIsResellerProgrammeEnabled(false));
+    }
+  }, []);
 
   useEffect(() => {
     async function fetchReseller() {
@@ -44,6 +57,29 @@ export function ResellerLayout() {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (!isResellerProgrammeEnabled) {
+    return (
+      <div className="min-h-[60vh] bg-[#FAF7F2] py-16 flex items-center justify-center px-4">
+        <div className="max-w-md w-full bg-white rounded-lg border border-[#E2E6EE] p-8 text-center shadow-xs">
+          <Briefcase className="w-12 h-12 text-[#9A6700] mx-auto mb-4" />
+          <h2 className="font-serif text-xl font-bold text-[#001244] mb-2">
+            Programme Inactive
+          </h2>
+          <p className="text-xs text-slate-500 mb-6 leading-relaxed">
+            The Younora Atelier Reseller Programme is currently inactive or under scheduled review. Please check back later or consult concierge support.
+          </p>
+          <Link
+            to="/account"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded bg-[#001244] text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#001b66] transition-colors"
+          >
+            <span>Return to Account</span>
+            <ArrowRight className="w-3.5 h-3.5 text-[#D4AF37]" />
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   const copyResellerCode = (code) => {

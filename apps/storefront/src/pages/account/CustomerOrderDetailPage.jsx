@@ -511,7 +511,7 @@ export function CustomerOrderDetailPage() {
 
               <div className="flex flex-col sm:items-end gap-2 w-full sm:w-auto">
                 <span className="font-mono font-bold text-sm text-[#001244]">
-                  {formatPaise((item.price || item.unitPrice || 0) * (item.quantity || 1))}
+                  {formatPaise(item.lineTotal || ((item.sellingPrice || item.price || item.unitPrice || 0) * (item.qty || item.quantity || 1)))}
                 </span>
 
                 {/* Verified Review Button */}
@@ -550,8 +550,10 @@ export function CustomerOrderDetailPage() {
           {order.shippingAddress ? (
             <div className="text-xs text-slate-600 space-y-1">
               <p className="font-semibold text-slate-800 text-sm">{order.shippingAddress.name}</p>
-              <p>{order.shippingAddress.addressLine1}</p>
-              {order.shippingAddress.addressLine2 && <p>{order.shippingAddress.addressLine2}</p>}
+              <p>{order.shippingAddress.line1 || order.shippingAddress.addressLine1}</p>
+              {(order.shippingAddress.line2 || order.shippingAddress.addressLine2) && (
+                <p>{order.shippingAddress.line2 || order.shippingAddress.addressLine2}</p>
+              )}
               <p>
                 {order.shippingAddress.city}, {order.shippingAddress.state} —{' '}
                 <span className="font-mono font-semibold">{order.shippingAddress.pincode}</span>
@@ -613,10 +615,10 @@ export function CustomerOrderDetailPage() {
               <span>Grand Total</span>
               <span className="font-mono text-base">
                 {formatPaise(
-                  order.grandTotal ??
-                    order.pricing?.grandTotal ??
-                    order.pricing?.finalPrice ??
-                    order.totalAmount ??
+                  order.grandTotal ||
+                    order.pricing?.grandTotal ||
+                    order.pricing?.finalPrice ||
+                    order.totalAmount ||
                     (Array.isArray(order.items)
                       ? order.items.reduce((sum, it) => sum + (it.lineTotal || (it.sellingPrice || it.price || 0) * (it.qty || it.quantity || 1)), 0)
                       : 0)

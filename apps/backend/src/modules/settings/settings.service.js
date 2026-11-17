@@ -8,7 +8,8 @@ class SettingsService {
    * Fetches full settings document
    */
   async getSettings() {
-    return Settings.getSettings();
+    const s = await Settings.getSettings();
+    return s && typeof s.toObject === 'function' ? s.toObject() : s;
   }
 
   /**
@@ -45,8 +46,12 @@ class SettingsService {
       tax: {
         pricesInclusiveOfTax: s.tax.pricesInclusiveOfTax,
       },
+      features: {
+        autoShipping: Boolean(s.features?.autoShipping),
+        reseller: Boolean(s.features?.reseller ?? s.reselling?.enabled),
+      },
       reselling: {
-        enabled: Boolean(s.reselling?.enabled),
+        enabled: Boolean(s.reselling?.enabled ?? s.features?.reseller),
         senderNameEnabled: Boolean(s.reselling?.senderNameEnabled),
       },
     };
@@ -74,6 +79,11 @@ class SettingsService {
     }
 
     Object.assign(settings[normalizedSection], updateData);
+    if (normalizedSection === 'reselling' && updateData.enabled !== undefined) {
+      if (!settings.features) settings.features = {};
+      settings.features.reseller = Boolean(updateData.enabled);
+      settings.markModified('features');
+    }
     settings.markModified(normalizedSection);
     await settings.save();
 

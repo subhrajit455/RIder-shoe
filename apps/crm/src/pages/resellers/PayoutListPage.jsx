@@ -22,7 +22,7 @@ import {
   DollarSign,
 } from 'lucide-react';
 
-export function PayoutListPage() {
+export function PayoutListPage({ isEmbedded = false } = {}) {
   const navigate = useNavigate();
   const { addToast } = useToast();
   const queryClient = useQueryClient();
@@ -166,26 +166,51 @@ export function PayoutListPage() {
   };
 
   return (
-    <div className="space-y-6 p-6">
+    <div className={isEmbedded ? "space-y-6" : "space-y-6 p-6"}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-5">
-        <div>
-          <h1 className="text-2xl font-serif font-bold tracking-tight text-foreground flex items-center gap-2">
-            <CreditCard className="w-6 h-6 text-ynr-gold-500" />
-            Partner Payout Requests & Settlement Desk
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Review reseller withdrawal requests, execute NEFT/RTGS/UPI settlements, and record banking UTR numbers.
-          </p>
+      {!isEmbedded && (
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-5">
+          <div>
+            <h1 className="text-2xl font-serif font-bold tracking-tight text-foreground flex items-center gap-2">
+              <CreditCard className="w-6 h-6 text-ynr-gold-500" />
+              Partner Payout Requests & Settlement Desk
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              Review reseller withdrawal requests, execute NEFT/RTGS/UPI settlements, and record banking UTR numbers.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportCsv}
+              className="flex items-center gap-1.5"
+            >
+              <Download className="w-4 h-4" />
+              Export CSV
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => refetch()}
+              disabled={isLoading || isRefetching}
+              className="flex items-center gap-1.5"
+            >
+              <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
+      )}
+      {isEmbedded && (
+        <div className="flex justify-end gap-2">
           <Button
             variant="outline"
             size="sm"
             onClick={handleExportCsv}
-            className="flex items-center gap-1.5"
+            className="flex items-center gap-1.5 text-xs h-8"
           >
-            <Download className="w-4 h-4" />
+            <Download className="w-3.5 h-3.5" />
             Export CSV
           </Button>
           <Button
@@ -193,13 +218,13 @@ export function PayoutListPage() {
             size="sm"
             onClick={() => refetch()}
             disabled={isLoading || isRefetching}
-            className="flex items-center gap-1.5"
+            className="flex items-center gap-1.5 text-xs h-8"
           >
-            <RefreshCw className={`w-4 h-4 ${isRefetching ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${isRefetching ? 'animate-spin' : ''}`} />
             Refresh
           </Button>
         </div>
-      </div>
+      )}
 
       {/* KPI Overview Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

@@ -96,6 +96,11 @@ export const resellingService = {
     return res;
   },
 
+  async updateSettings(data) {
+    const res = await api.patch('/admin/settings/reselling', data);
+    return res;
+  },
+
   async updateResellingSettings(data) {
     const res = await api.patch('/admin/settings/reselling', data);
     return res;
