@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Order = require('./models/order.model');
+const Customer = require('../users/models/customer.model');
 const Payment = require('../payments/models/payment.model');
 const Variant = require('../catalog/models/variant.model');
 const Settings = require('../settings/models/settings.model');
@@ -87,11 +88,24 @@ class OrderService {
   }
 
   /**
-   * List customer orders
+   * List customer orders (strictly excludes orders where payment has not been successful)
    */
   async getCustomerOrders(customerId, query = {}) {
     const { page = 1, limit = 10, status } = query;
-    const filter = { customer: customerId };
+    const filter = {
+      customer: customerId,
+      $nor: [
+        {
+          'payment.method': PAYMENT_METHOD.ONLINE,
+          status: ORDER_STATUS.PENDING_PAYMENT,
+        },
+        {
+          'payment.method': PAYMENT_METHOD.ONLINE,
+          'payment.status': { $in: [PAYMENT_STATUS.PENDING, PAYMENT_STATUS.FAILED] },
+          status: { $in: [ORDER_STATUS.PENDING_PAYMENT, ORDER_STATUS.CANCELLED] },
+        },
+      ],
+    };
     if (status) filter.status = status;
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
@@ -120,17 +134,30 @@ class OrderService {
   }
 
   /**
-   * Get customer order details by orderNo
+   * Get customer order details by orderNo (strictly excludes unpaid/unconfirmed orders)
    */
   async getCustomerOrderDetails(orderNo, customerId = null, _guestToken = null) {
-    const filter = { orderNo: orderNo.trim().toUpperCase() };
+    const filter = {
+      orderNo: orderNo.trim().toUpperCase(),
+      $nor: [
+        {
+          'payment.method': PAYMENT_METHOD.ONLINE,
+          status: ORDER_STATUS.PENDING_PAYMENT,
+        },
+        {
+          'payment.method': PAYMENT_METHOD.ONLINE,
+          'payment.status': { $in: [PAYMENT_STATUS.PENDING, PAYMENT_STATUS.FAILED] },
+          status: { $in: [ORDER_STATUS.PENDING_PAYMENT, ORDER_STATUS.CANCELLED] },
+        },
+      ],
+    };
     if (customerId) {
       filter.customer = customerId;
     }
 
     const order = await Order.findOne(filter).populate('invoices').lean();
     if (!order) {
-      throw AppError.notFound(`Order ${orderNo} not found`);
+      throw AppError.notFound(`Order ${orderNo} not found or payment incomplete`);
     }
 
     return this._enrichOrderFinancials(order);
@@ -178,41 +205,79 @@ class OrderService {
       status,
       paymentStatus,
       paymentMethod,
+      customerId,
+      customer,
       search,
       startDate,
       endDate,
     } = query;
 
-    const filter = {};
-    if (status) filter.status = status;
-    if (paymentStatus) filter['payment.status'] = paymentStatus;
-    if (paymentMethod) filter['payment.method'] = paymentMethod;
-
-    // Online payment gate: Unsuccessful/abandoned online payments must not appear in the CRM unless explicitly filtered
-    if (!status && !paymentStatus) {
-      filter.$nor = [
+    const filter = {
+      $nor: [
+        {
+          'payment.method': PAYMENT_METHOD.ONLINE,
+          status: ORDER_STATUS.PENDING_PAYMENT,
+        },
         {
           'payment.method': PAYMENT_METHOD.ONLINE,
           'payment.status': { $in: [PAYMENT_STATUS.PENDING, PAYMENT_STATUS.FAILED] },
+          status: { $in: [ORDER_STATUS.PENDING_PAYMENT, ORDER_STATUS.CANCELLED] },
         },
-        {
-          status: ORDER_STATUS.PENDING_PAYMENT,
-          'payment.method': PAYMENT_METHOD.ONLINE,
-        },
-      ];
-    }
+      ],
+    };
+    if (status) filter.status = status;
+    if (paymentStatus) filter['payment.status'] = paymentStatus;
+    if (paymentMethod) filter['payment.method'] = paymentMethod;
+    if (customerId || customer) filter.customer = customerId || customer;
 
     if (search) {
       const s = search.trim();
-      filter.$or = [
+      const cleanDigits = s.replace(/\D/g, '');
+
+      // Lookup matching registered customers by phone, email, or name
+      let customerIds = [];
+      try {
+        const custQueries = [
+          { phone: { $regex: s, $options: 'i' } },
+          { email: { $regex: s, $options: 'i' } },
+          { name: { $regex: s, $options: 'i' } },
+        ];
+        if (cleanDigits && cleanDigits.length >= 7) {
+          custQueries.push({ phone: { $regex: cleanDigits, $options: 'i' } });
+        }
+        const matchedCustomers = await Customer.find({ $or: custQueries }).select('_id').lean();
+        customerIds = matchedCustomers.map((c) => c._id);
+      } catch (custErr) {
+        logger.warn({ err: custErr.message }, 'Failed to lookup customers for order search');
+      }
+
+      const searchOr = [
         { orderNo: { $regex: s, $options: 'i' } },
         { 'shippingAddress.name': { $regex: s, $options: 'i' } },
         { 'shippingAddress.phone': { $regex: s, $options: 'i' } },
+        { 'shippingAddress.city': { $regex: s, $options: 'i' } },
+        { 'shippingAddress.pincode': { $regex: s, $options: 'i' } },
+        { 'billingAddress.phone': { $regex: s, $options: 'i' } },
+        { 'billingAddress.name': { $regex: s, $options: 'i' } },
+        { 'guest.name': { $regex: s, $options: 'i' } },
         { 'guest.email': { $regex: s, $options: 'i' } },
+        { 'guest.phone': { $regex: s, $options: 'i' } },
         { 'items.batchNo': { $regex: s, $options: 'i' } },
         { 'items.name': { $regex: s, $options: 'i' } },
         { 'items.sku': { $regex: s, $options: 'i' } },
       ];
+
+      if (cleanDigits && cleanDigits.length >= 7) {
+        searchOr.push({ 'shippingAddress.phone': { $regex: cleanDigits, $options: 'i' } });
+        searchOr.push({ 'billingAddress.phone': { $regex: cleanDigits, $options: 'i' } });
+        searchOr.push({ 'guest.phone': { $regex: cleanDigits, $options: 'i' } });
+      }
+
+      if (customerIds.length > 0) {
+        searchOr.push({ customer: { $in: customerIds } });
+      }
+
+      filter.$or = searchOr;
     }
 
     if (startDate || endDate) {
@@ -256,6 +321,19 @@ class OrderService {
       ? { $or: [{ orderNo: s.toUpperCase() }, { _id: s }] }
       : { orderNo: s.toUpperCase() };
 
+    // Unsuccessful/abandoned online payments must not appear in the CRM order details
+    query.$nor = [
+      {
+        'payment.method': PAYMENT_METHOD.ONLINE,
+        status: ORDER_STATUS.PENDING_PAYMENT,
+      },
+      {
+        'payment.method': PAYMENT_METHOD.ONLINE,
+        'payment.status': { $in: [PAYMENT_STATUS.PENDING, PAYMENT_STATUS.FAILED] },
+        status: { $in: [ORDER_STATUS.PENDING_PAYMENT, ORDER_STATUS.CANCELLED] },
+      },
+    ];
+
     const order = await Order.findOne(query)
       .populate('customer', 'name email phone resellerStatus')
       .populate('invoices')
@@ -265,7 +343,7 @@ class OrderService {
       .lean();
 
     if (!order) {
-      throw AppError.notFound(`Order ${orderNo} not found`);
+      throw AppError.notFound(`Order ${orderNo} not found or payment incomplete`);
     }
 
     return this._enrichOrderFinancials(order);

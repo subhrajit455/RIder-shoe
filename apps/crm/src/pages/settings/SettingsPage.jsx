@@ -49,6 +49,7 @@ export function SettingsPage() {
   // 2. Payments
   const [onlineEnabled, setOnlineEnabled] = useState(true);
   const [codEnabled, setCodEnabled] = useState(true);
+  const [codAdvanceRequired, setCodAdvanceRequired] = useState(true);
   const [codMinRupees, setCodMinRupees] = useState('');
   const [codMaxRupees, setCodMaxRupees] = useState('');
   const [codFeeRupees, setCodFeeRupees] = useState('');
@@ -86,6 +87,7 @@ export function SettingsPage() {
       if (settings.payments) {
         setOnlineEnabled(Boolean(settings.payments.onlineEnabled));
         setCodEnabled(Boolean(settings.payments.codEnabled));
+        setCodAdvanceRequired(settings.payments.codAdvanceRequired !== false);
         setCodMinRupees(settings.payments.codMinOrder ? Math.round(settings.payments.codMinOrder / 100) : '');
         setCodMaxRupees(settings.payments.codMaxOrder ? Math.round(settings.payments.codMaxOrder / 100) : '');
         setCodFeeRupees(settings.payments.codFee ? Math.round(settings.payments.codFee / 100) : '');
@@ -158,6 +160,7 @@ export function SettingsPage() {
       payload: {
         onlineEnabled,
         codEnabled,
+        codAdvanceRequired,
         codMinOrder: codMinRupees ? Math.round(Number(codMinRupees) * 100) : null,
         codMaxOrder: codMaxRupees ? Math.round(Number(codMaxRupees) * 100) : null,
         codFee: codFeeRupees ? Math.round(Number(codFeeRupees) * 100) : 0,
@@ -400,35 +403,101 @@ export function SettingsPage() {
 
       {/* Tab 2: Payments & COD */}
       {activeTab === 'payments' && (
-        <form onSubmit={handleSavePayments} className="bg-card border border-border/60 rounded-xl p-5 shadow-xs space-y-4">
-          <h3 className="font-serif font-bold text-base text-foreground border-b border-border/40 pb-2">
-            Payment Gateways & Cash On Delivery Controls
-          </h3>
+        <form onSubmit={handleSavePayments} className="bg-card border border-border/60 rounded-xl p-5 shadow-xs space-y-6">
+          <div className="border-b border-border/40 pb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h3 className="font-serif font-bold text-base text-foreground">
+                Payment Gateways & Cash On Delivery Controls
+              </h3>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Manage online Razorpay checkout, Green Tree COD switches, and partial advance deposit requirements.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${codEnabled ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}`}>
+                {codEnabled ? 'COD: ENABLED' : 'COD: DISABLED'}
+              </span>
+            </div>
+          </div>
 
+          {/* Green Tree COD Master Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="flex items-center gap-2 pt-2">
+            {/* Card 1: Master COD Toggle */}
+            <div className={`p-4 rounded-xl border transition-all ${codEnabled ? 'bg-emerald-50/40 border-emerald-200' : 'bg-slate-50 border-slate-200'}`}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <CreditCard className={`w-4 h-4 ${codEnabled ? 'text-emerald-700' : 'text-slate-500'}`} />
+                    <span className="text-xs font-bold font-serif text-foreground uppercase tracking-wide">
+                      Cash On Delivery (COD) Master Switch
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Allow customers across serviceable Indian PIN codes to select Cash on Delivery during checkout.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  id="codMasterToggle"
+                  checked={codEnabled}
+                  onChange={(e) => setCodEnabled(e.target.checked)}
+                  className="w-5 h-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                />
+              </div>
+              <div className="mt-3 pt-2 border-t border-border/40 flex items-center justify-between text-xs font-semibold">
+                <span className="text-muted-foreground">Storefront Status:</span>
+                <span className={codEnabled ? 'text-emerald-700 font-bold' : 'text-rose-600 font-bold'}>
+                  {codEnabled ? 'Active on Checkout' : 'Turned Off (Prepaid Only)'}
+                </span>
+              </div>
+            </div>
+
+            {/* Card 2: Green Tree Partial Advance Requirement */}
+            <div className={`p-4 rounded-xl border transition-all ${!codEnabled ? 'opacity-50 pointer-events-none bg-slate-50 border-slate-200' : codAdvanceRequired ? 'bg-amber-50/50 border-amber-200' : 'bg-sky-50/40 border-sky-200'}`}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <RotateCcw className={`w-4 h-4 ${codAdvanceRequired ? 'text-amber-700' : 'text-sky-700'}`} />
+                    <span className="text-xs font-bold font-serif text-foreground uppercase tracking-wide">
+                      COD Partial Advance Deposit (20/50/80%)
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {codAdvanceRequired
+                      ? 'Customers pay a partial advance deposit (20%, 50%, or 80%) online via Razorpay. Balance collected at doorstep.'
+                      : 'Zero advance required. Customers pay 100% in cash to the courier upon delivery (pure COD).'}
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  id="codAdvanceToggle"
+                  checked={codAdvanceRequired}
+                  onChange={(e) => setCodAdvanceRequired(e.target.checked)}
+                  disabled={!codEnabled}
+                  className="w-5 h-5 rounded border-slate-300 text-amber-600 focus:ring-amber-500 cursor-pointer"
+                />
+              </div>
+              <div className="mt-3 pt-2 border-t border-border/40 flex items-center justify-between text-xs font-semibold">
+                <span className="text-muted-foreground">Advance Policy:</span>
+                <span className={codAdvanceRequired ? 'text-amber-800 font-bold' : 'text-sky-800 font-bold'}>
+                  {codAdvanceRequired ? 'Partial Advance Required' : '100% Cash On Delivery (Zero Advance)'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Gateway & Rules Details */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-border/40">
+            <div className="flex items-center gap-2 pt-2 md:col-span-2">
               <input
                 type="checkbox"
                 id="onlineToggle"
                 checked={onlineEnabled}
                 onChange={(e) => setOnlineEnabled(e.target.checked)}
-                className="w-4 h-4 rounded border-slate-300 text-primary"
+                className="w-4 h-4 rounded border-slate-300 text-primary cursor-pointer"
               />
               <label htmlFor="onlineToggle" className="text-xs text-foreground font-semibold cursor-pointer">
-                Enable Online Prepaid Payments (Razorpay Gateway)
-              </label>
-            </div>
-
-            <div className="flex items-center gap-2 pt-2">
-              <input
-                type="checkbox"
-                id="codToggle"
-                checked={codEnabled}
-                onChange={(e) => setCodEnabled(e.target.checked)}
-                className="w-4 h-4 rounded border-slate-300 text-primary"
-              />
-              <label htmlFor="codToggle" className="text-xs text-foreground font-semibold cursor-pointer">
-                Enable Cash On Delivery (COD) Checkout
+                Enable Online Prepaid Payments (Razorpay Gateway: UPI, Cards, NetBanking)
               </label>
             </div>
 
@@ -438,7 +507,7 @@ export function SettingsPage() {
               </label>
               <Input
                 type="number"
-                placeholder="No min if blank"
+                placeholder="No min if blank (e.g. 1000)"
                 value={codMinRupees}
                 onChange={(e) => setCodMinRupees(e.target.value)}
               />
@@ -458,7 +527,7 @@ export function SettingsPage() {
 
             <div>
               <label className="text-xs font-semibold text-foreground block mb-1">
-                COD Surcharge Fee (₹)
+                COD Handling Surcharge (₹)
               </label>
               <Input
                 type="number"
@@ -478,7 +547,7 @@ export function SettingsPage() {
                   id="prepaidDiscToggle"
                   checked={prepaidDiscountEnabled}
                   onChange={(e) => setPrepaidDiscountEnabled(e.target.checked)}
-                  className="w-4 h-4 rounded border-slate-300 text-primary"
+                  className="w-4 h-4 rounded border-slate-300 text-primary cursor-pointer"
                 />
                 <Input
                   type="number"

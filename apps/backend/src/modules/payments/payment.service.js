@@ -127,6 +127,19 @@ class PaymentService {
 
     await order.save();
 
+    // Clear user's shopping cart upon successful payment confirmation
+    if (order.customer) {
+      try {
+        const Cart = require('../cart/models/cart.model');
+        await Cart.findOneAndUpdate(
+          { customer: order.customer },
+          { $set: { items: [], couponCode: null } }
+        );
+      } catch (cartErr) {
+        logger.warn({ err: cartErr.message, customerId: order.customer }, 'Failed to clear customer cart post-payment');
+      }
+    }
+
     eventBus.publish(EVENT_NAMES.ORDER_PLACED, {
       orderId: order._id,
       orderNo: order.orderNo,

@@ -171,6 +171,10 @@ export function CheckoutPage() {
   const [isResellingSheetOpen, setIsResellingSheetOpen] = useState(false);
   const [resellerConfig, setResellerConfig] = useState({ enabled: false, finalPrice: undefined });
 
+  // Store payment switches (Green Tree Parity)
+  const [isCodStoreEnabled, setIsCodStoreEnabled] = useState(true);
+  const [isCodAdvanceRequired, setIsCodAdvanceRequired] = useState(true);
+
   useEffect(() => {
     if (typeof storefrontService?.getSettings === 'function') {
       storefrontService.getSettings()
@@ -178,8 +182,20 @@ export function CheckoutPage() {
           const s = res?.data || res || {};
           const enabled = Boolean(s?.features?.reseller ?? s?.reselling?.enabled);
           setIsResellerProgrammeEnabled(enabled);
+
+          const codOn = s?.payments?.codEnabled !== false;
+          setIsCodStoreEnabled(codOn);
+
+          const advanceReq = s?.payments?.codAdvanceRequired !== false;
+          setIsCodAdvanceRequired(advanceReq);
+
+          if (!codOn) {
+            setPaymentMethod('ONLINE');
+          }
         })
-        .catch(() => setIsResellerProgrammeEnabled(false));
+        .catch(() => {
+          setIsResellerProgrammeEnabled(false);
+        });
     }
   }, []);
 
@@ -307,9 +323,24 @@ export function CheckoutPage() {
   // Method change with toast feedback
   const handlePaymentMethodChange = (newMethod) => {
     if (newMethod === paymentMethod) return;
+    if (newMethod === 'COD' && !isCodStoreEnabled) {
+      toast.error('Cash on Delivery is currently disabled by the store.');
+      return;
+    }
     setPaymentMethod(newMethod);
-    toast.info(`Switched to ${newMethod === 'ONLINE' ? 'Online Payment (Prepaid Discount Applied)' : 'Cash on Delivery (Advance Deposit Required)'}`);
-    fetchCheckoutPreview(newMethod, resellerConfig, couponCode, codAdvancePercent);
+    toast.info(
+      newMethod === 'ONLINE'
+        ? 'Switched to Online Payment (Prepaid Discount Applied)'
+        : isCodAdvanceRequired
+          ? 'Switched to Cash on Delivery (Advance Deposit Required)'
+          : 'Switched to 100% Cash on Delivery (Zero Advance Required)'
+    );
+    fetchCheckoutPreview(
+      newMethod,
+      resellerConfig,
+      couponCode,
+      isCodAdvanceRequired ? codAdvancePercent : 0
+    );
   };
 
   // Reseller Sheet confirmation handler
@@ -379,9 +410,15 @@ export function CheckoutPage() {
       return;
     }
 
-    if (paymentMethod === 'COD' && !codAllowedByPincode) {
-      toast.error('Cash on Delivery is unavailable for this PIN code. Please select Pay Online.');
-      return;
+    if (paymentMethod === 'COD') {
+      if (!isCodStoreEnabled) {
+        toast.error('Cash on Delivery is currently disabled by the store. Please choose Pay Online.');
+        return;
+      }
+      if (!codAllowedByPincode) {
+        toast.error('Cash on Delivery is unavailable for this PIN code. Please select Pay Online.');
+        return;
+      }
     }
 
     setIsSubmitting(true);
@@ -404,7 +441,7 @@ export function CheckoutPage() {
           pincode: cleanPin,
         },
         paymentMethod,
-        codAdvancePercent: paymentMethod === 'COD' ? codAdvancePercent : undefined,
+        codAdvancePercent: paymentMethod === 'COD' ? (isCodAdvanceRequired ? codAdvancePercent : 0) : undefined,
         couponCode: couponCode || undefined,
         reseller: isResellerProgrammeEnabled && isReseller && resellerConfig.enabled
           ? { enabled: true, finalPrice: resellerConfig.finalPrice }
@@ -510,7 +547,7 @@ export function CheckoutPage() {
           },
           modal: {
             ondismiss: () => {
-              toast.info('Payment was cancelled or closed.');
+              toast.info('Payment was cancelled or closed. Your products remain safely in your bag.');
               setIsSubmitting(false);
             },
           },
@@ -519,16 +556,23 @@ export function CheckoutPage() {
         const rzp = new window.Razorpay(options);
 
         rzp.on('payment.failed', function (failureRes) {
-          toast.error(failureRes.error?.description || 'Payment declined by bank.');
+          toast.error(failureRes.error?.description || 'Payment declined by bank. Your products remain safely in your bag.');
           setIsSubmitting(false);
         });
 
         rzp.open();
-      } else {
-        // Fallback for headless/test environments or direct test confirmation
+      } else if (
+        typeof window === 'undefined' ||
+        !window.Razorpay ||
+        import.meta.env?.MODE === 'test'
+      ) {
+        // Fallback for headless testing environments where script tag isn't executed by JSDOM
         clearCart();
         toast.success(`Order ${order.orderNo} placed successfully!`);
         navigate(`/order-success/${order.orderNo}`);
+      } else {
+        toast.error('Payment gateway could not be loaded. Your items remain safely in your shopping bag.');
+        setIsSubmitting(false);
       }
     } catch (err) {
       toast.error(err?.response?.data?.message || err.message || 'Unable to place order.');
@@ -931,10 +975,12 @@ export function CheckoutPage() {
                 {/* 2. Cash on Delivery (COD) */}
                 <div
                   onClick={() => {
-                    if (codAllowedByPincode) handlePaymentMethodChange('COD');
+                    if (isCodStoreEnabled && codAllowedByPincode) handlePaymentMethodChange('COD');
                   }}
                   className={`p-4 rounded-sm border-2 transition-all relative flex flex-col justify-between ${
-                    !codAllowedByPincode
+                    !isCodStoreEnabled
+                      ? 'opacity-50 cursor-not-allowed bg-slate-50 border-slate-200'
+                      : !codAllowedByPincode
                       ? 'opacity-50 cursor-not-allowed bg-slate-50 border-slate-200'
                       : paymentMethod === 'COD'
                       ? 'cursor-pointer border-[#001244] bg-[#FAF7F2] shadow-sm'
@@ -951,9 +997,13 @@ export function CheckoutPage() {
                           Cash on Delivery (COD)
                         </span>
                         <span className="text-[11px] text-slate-500">
-                          {codAllowedByPincode
-                            ? 'Pay cash upon courier arrival'
-                            : 'Disabled for this PIN code'}
+                          {!isCodStoreEnabled
+                            ? 'Disabled by Store (Pay Online)'
+                            : !codAllowedByPincode
+                            ? 'Disabled for this PIN code'
+                            : isCodAdvanceRequired
+                            ? 'Pay partial advance, balance at doorstep'
+                            : '100% Cash on Delivery at doorstep'}
                         </span>
                       </div>
                     </div>
@@ -973,47 +1023,66 @@ export function CheckoutPage() {
                 </div>
               </div>
 
-              {/* Green Tree Parity (§2.1): COD Advance % Selector */}
-              {paymentMethod === 'COD' && codAllowedByPincode && (
-                <div className="mt-4 p-4 bg-amber-50/70 border border-amber-200 rounded-sm space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-serif font-bold text-[#001244]">
-                      Select Cash on Delivery Advance Deposit
-                    </span>
-                    <span className="text-[10px] text-amber-800 font-semibold bg-amber-100 px-2 py-0.5 rounded">
-                      Required for Dispatch
-                    </span>
+              {/* Green Tree Parity: COD Advance vs 100% Zero Advance */}
+              {paymentMethod === 'COD' && codAllowedByPincode && isCodStoreEnabled && (
+                isCodAdvanceRequired ? (
+                  <div className="mt-4 p-4 bg-amber-50/70 border border-amber-200 rounded-sm space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-serif font-bold text-[#001244]">
+                        Select Cash on Delivery Advance Deposit
+                      </span>
+                      <span className="text-[10px] text-amber-800 font-semibold bg-amber-100 px-2 py-0.5 rounded">
+                        Required for Dispatch
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-relaxed">
+                      To reserve atomic FIFO inventory and protect against logistics transit losses, a partial advance deposit is payable online now. The remaining balance is collected in cash at your doorstep.
+                    </p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {[20, 50, 80].map((pct) => (
+                        <button
+                          key={pct}
+                          type="button"
+                          onClick={() => {
+                            setCodAdvancePercent(pct);
+                            fetchCheckoutPreview('COD', resellerConfig, couponCode, pct);
+                          }}
+                          className={`py-2 px-3 text-xs font-bold rounded-sm border transition-all text-center ${
+                            codAdvancePercent === pct
+                              ? 'bg-[#001244] text-[#FFE7A8] border-[#001244] shadow-xs'
+                              : 'bg-white text-slate-700 border-slate-200 hover:border-[#D4AF37]'
+                          }`}
+                        >
+                          {pct}% Advance
+                          <span className="block text-[10px] font-normal opacity-80 mt-0.5">
+                            {pct === 20 ? '(Standard)' : pct === 50 ? '(Recommended)' : '(Max)'}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="pt-2 border-t border-amber-200/80 flex items-center justify-between text-xs font-mono">
+                      <span className="text-slate-600">Payable Now Online ({codAdvancePercent}%): <strong className="text-[#001244]">{formatPaise(payableNowPaise)}</strong></span>
+                      <span className="text-slate-600">Cash on Delivery: <strong className="text-amber-800">{formatPaise(codCollectAmountPaise)}</strong></span>
+                    </div>
                   </div>
-                  <p className="text-[11px] text-slate-600 leading-relaxed">
-                    To reserve atomic FIFO inventory and protect against logistics transit losses, a partial advance deposit is payable online now. The remaining balance is collected in cash at your doorstep.
-                  </p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[20, 50, 80].map((pct) => (
-                      <button
-                        key={pct}
-                        type="button"
-                        onClick={() => {
-                          setCodAdvancePercent(pct);
-                          fetchCheckoutPreview('COD', resellerConfig, couponCode, pct);
-                        }}
-                        className={`py-2 px-3 text-xs font-bold rounded-sm border transition-all text-center ${
-                          codAdvancePercent === pct
-                            ? 'bg-[#001244] text-[#FFE7A8] border-[#001244] shadow-xs'
-                            : 'bg-white text-slate-700 border-slate-200 hover:border-[#D4AF37]'
-                        }`}
-                      >
-                        {pct}% Advance
-                        <span className="block text-[10px] font-normal opacity-80 mt-0.5">
-                          {pct === 20 ? '(Standard)' : pct === 50 ? '(Recommended)' : '(Max)'}
+                ) : (
+                  <div className="mt-4 p-4 bg-emerald-50/70 border border-emerald-200 rounded-sm space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle className="w-4 h-4 text-emerald-600" />
+                        <span className="text-xs font-serif font-bold text-emerald-900">
+                          100% Cash on Delivery (Zero Advance Required)
                         </span>
-                      </button>
-                    ))}
+                      </div>
+                      <span className="text-[10px] text-emerald-800 font-semibold bg-emerald-100 px-2 py-0.5 rounded">
+                        Zero Online Payment
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-emerald-700 leading-relaxed">
+                      Zero advance required. Pay full {formatPaise(codCollectAmountPaise)} in cash directly to the courier executive upon delivery.
+                    </p>
                   </div>
-                  <div className="pt-2 border-t border-amber-200/80 flex items-center justify-between text-xs font-mono">
-                    <span className="text-slate-600">Payable Now Online ({codAdvancePercent}%): <strong className="text-[#001244]">{formatPaise(payableNowPaise)}</strong></span>
-                    <span className="text-slate-600">Cash on Delivery: <strong className="text-amber-800">{formatPaise(codCollectAmountPaise)}</strong></span>
-                  </div>
-                </div>
+                )
               )}
             </div>
           </div>

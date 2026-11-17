@@ -28,6 +28,7 @@ class SettingsService {
       payments: {
         onlineEnabled: s.payments.onlineEnabled,
         codEnabled: s.payments.codEnabled,
+        codAdvanceRequired: s.payments?.codAdvanceRequired !== false,
         codMinOrder: s.payments.codMinOrder,
         codMaxOrder: s.payments.codMaxOrder,
         codFee: s.payments.codFee,

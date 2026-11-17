@@ -1357,7 +1357,16 @@ class ResellerService {
     const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
     const skip = (page - 1) * limit;
 
-    const filter = { 'reselling.reseller': resellerId };
+    const filter = {
+      'reselling.reseller': resellerId,
+      status: { $ne: 'PENDING_PAYMENT' },
+      $nor: [
+        {
+          'payment.method': 'ONLINE',
+          'payment.status': { $in: ['PENDING', 'FAILED'] },
+        },
+      ],
+    };
     if (query.status) filter.status = query.status;
 
     const [orders, total] = await Promise.all([
@@ -1390,7 +1399,16 @@ class ResellerService {
     const limit = Math.min(100, Math.max(1, parseInt(query.limit, 10) || 20));
     const skip = (page - 1) * limit;
 
-    const filter = { 'reselling.isResellerOrder': true };
+    const filter = {
+      'reselling.isResellerOrder': true,
+      status: { $ne: 'PENDING_PAYMENT' },
+      $nor: [
+        {
+          'payment.method': 'ONLINE',
+          'payment.status': { $in: ['PENDING', 'FAILED'] },
+        },
+      ],
+    };
     if (query.status) filter.status = query.status;
     if (query.resellerId) filter['reselling.reseller'] = query.resellerId;
 

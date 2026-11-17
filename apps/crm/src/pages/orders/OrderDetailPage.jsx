@@ -77,7 +77,30 @@ export function OrderDetailPage() {
     setIsLoading(true);
     try {
       const res = await orderService.getOrder(orderNo);
-      setOrder(res?.data || res);
+      const data = res?.data || res;
+
+      // Exclude orders where online payment has not been successful
+      const isOnline = (data?.paymentMethod === 'ONLINE' || data?.payment?.method === 'ONLINE');
+      const isPaid =
+        (data?.paymentStatus || data?.payment?.status) === 'PAID' ||
+        ['DELIVERED', 'COMPLETED', 'SHIPPED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY'].includes(data?.status) ||
+        ['DELIVERED', 'COMPLETED', 'SHIPPED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY'].includes(data?.orderStatus);
+      const isUnsuccessfulOnline =
+        isOnline &&
+        !isPaid &&
+        (data?.status === 'PENDING_PAYMENT' || data?.orderStatus === 'PENDING_PAYMENT' || ['PENDING', 'FAILED'].includes(data?.paymentStatus || data?.payment?.status));
+
+      if (isUnsuccessfulOnline) {
+        addToast({
+          title: 'Payment Incomplete',
+          message: `Order ${orderNo} has not completed online payment and cannot be accessed in CRM.`,
+          type: 'warning',
+        });
+        navigate('/orders', { replace: true });
+        return;
+      }
+
+      setOrder(data);
     } catch (err) {
       addToast({
         title: 'Failed to load order',
@@ -87,7 +110,7 @@ export function OrderDetailPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [orderNo, addToast]);
+  }, [orderNo, navigate, addToast]);
 
   useEffect(() => {
     fetchOrder();

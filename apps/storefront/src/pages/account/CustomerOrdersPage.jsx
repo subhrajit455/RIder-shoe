@@ -29,7 +29,25 @@ export function CustomerOrdersPage() {
       setIsLoading(true);
       const res = await storefrontService.getCustomerOrders();
       const list = res?.orders || res?.data || res || [];
-      setOrders(Array.isArray(list) ? list : []);
+      const rawList = Array.isArray(list) ? list : [];
+      // Exclude orders where online payment has not been successful
+      const validOrders = rawList.filter((ord) => {
+        const isOnline = (ord?.paymentMethod === 'ONLINE' || ord?.payment?.method === 'ONLINE');
+        const isPaid =
+          (ord?.paymentStatus || ord?.payment?.status) === 'PAID' ||
+          ['DELIVERED', 'COMPLETED', 'SHIPPED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY'].includes(ord?.orderStatus) ||
+          ['DELIVERED', 'COMPLETED', 'SHIPPED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY'].includes(ord?.status);
+        const isUnsuccessfulOnline =
+          isOnline &&
+          !isPaid &&
+          (ord?.orderStatus === 'PENDING_PAYMENT' || ord?.status === 'PENDING_PAYMENT' || ['PENDING', 'FAILED'].includes(ord?.paymentStatus || ord?.payment?.status));
+
+        if (isUnsuccessfulOnline) {
+          return false;
+        }
+        return true;
+      });
+      setOrders(validOrders);
     } catch {
       setOrders([]);
     } finally {

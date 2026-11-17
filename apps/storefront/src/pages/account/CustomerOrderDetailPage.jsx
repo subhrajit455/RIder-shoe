@@ -115,6 +115,24 @@ export function CustomerOrderDetailPage() {
       setError(null);
       const orderData = await storefrontService.getOrder(orderNo);
       const ord = orderData?.data || orderData;
+
+      // Exclude orders where online payment has not been successful
+      const isOnline = (ord?.paymentMethod === 'ONLINE' || ord?.payment?.method === 'ONLINE');
+      const isPaid =
+        (ord?.paymentStatus || ord?.payment?.status) === 'PAID' ||
+        ['DELIVERED', 'COMPLETED', 'SHIPPED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY'].includes(ord?.orderStatus) ||
+        ['DELIVERED', 'COMPLETED', 'SHIPPED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY'].includes(ord?.status);
+      const isUnsuccessfulOnline =
+        isOnline &&
+        !isPaid &&
+        (ord?.orderStatus === 'PENDING_PAYMENT' || ord?.status === 'PENDING_PAYMENT' || ['PENDING', 'FAILED'].includes(ord?.paymentStatus || ord?.payment?.status));
+
+      if (isUnsuccessfulOnline) {
+        setError('Order payment was incomplete. Unpaid online orders are not available.');
+        setOrder(null);
+        return;
+      }
+
       setOrder(ord);
 
       // Attempt to load live tracking

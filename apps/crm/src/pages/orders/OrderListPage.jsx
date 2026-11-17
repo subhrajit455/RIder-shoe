@@ -12,6 +12,7 @@ import {
 } from '@younora/shared-ui';
 import { useAuth } from '../../context/AuthContext';
 import { orderService } from '../../services/order.service';
+import { settingsService } from '../../services/settings.service';
 import {
   ShoppingBag,
   Plus,
@@ -87,6 +88,49 @@ export function OrderListPage() {
   const [resellerOnly, setResellerOnly] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Green Tree Commerce: Live Quick COD Switch
+  const [isCodEnabled, setIsCodEnabled] = useState(true);
+  const [isTogglingCod, setIsTogglingCod] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    settingsService.getSettings()
+      .then((res) => {
+        if (!mounted) return;
+        const s = res?.data || res || {};
+        setIsCodEnabled(s.payments?.codEnabled !== false);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleToggleCod = async () => {
+    if (isTogglingCod || !canWrite) return;
+    setIsTogglingCod(true);
+    const nextState = !isCodEnabled;
+    try {
+      await settingsService.updateSection('payments', { codEnabled: nextState });
+      setIsCodEnabled(nextState);
+      addToast({
+        title: nextState ? 'Cash on Delivery Active' : 'Cash on Delivery Disabled',
+        message: nextState
+          ? 'COD is now available for customers at storefront checkout.'
+          : 'COD has been disabled. Customers can only checkout with online prepaid methods.',
+        type: nextState ? 'success' : 'warning',
+      });
+    } catch (err) {
+      addToast({
+        title: 'COD Toggle Failed',
+        message: err.response?.data?.message || err.message,
+        type: 'error',
+      });
+    } finally {
+      setIsTogglingCod(false);
+    }
+  };
+
   // Quick Shipping / Bigship Modal
   const [shippingModalOrder, setShippingModalOrder] = useState(null);
   const [shippingAwb, setShippingAwb] = useState('');
@@ -160,8 +204,24 @@ export function OrderListPage() {
 
       const res = await orderService.listOrders(params);
       const items = extractList(res);
-      setOrders(items);
-      setTotal(res?.meta?.total ?? (Array.isArray(res) ? res.length : items.length));
+      const validItems = items.filter((ord) => {
+        const isOnline = (ord?.paymentMethod === 'ONLINE' || ord?.payment?.method === 'ONLINE');
+        const isPaid =
+          (ord?.paymentStatus || ord?.payment?.status) === 'PAID' ||
+          ['DELIVERED', 'COMPLETED', 'SHIPPED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY'].includes(ord?.status) ||
+          ['DELIVERED', 'COMPLETED', 'SHIPPED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY'].includes(ord?.orderStatus);
+        const isUnsuccessfulOnline =
+          isOnline &&
+          !isPaid &&
+          (ord?.status === 'PENDING_PAYMENT' || ord?.orderStatus === 'PENDING_PAYMENT' || ['PENDING', 'FAILED'].includes(ord?.paymentStatus || ord?.payment?.status));
+
+        if (isUnsuccessfulOnline) {
+          return false;
+        }
+        return true;
+      });
+      setOrders(validItems);
+      setTotal(res?.meta?.total ?? validItems.length);
     } catch (err) {
       addToast({
         title: 'Failed to load orders',
@@ -317,7 +377,34 @@ export function OrderListPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Green Tree Quick COD Master Toggle */}
+          <div className="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200 shadow-2xs">
+            <div className="flex items-center gap-1.5">
+              <span className={`w-2 h-2 rounded-full ${isCodEnabled ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
+              <span className="text-xs font-semibold text-slate-700">COD:</span>
+            </div>
+            <button
+              type="button"
+              disabled={isTogglingCod || !canWrite}
+              onClick={handleToggleCod}
+              className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#001244] focus:ring-offset-1 ${
+                isCodEnabled ? 'bg-emerald-600' : 'bg-slate-300'
+              } ${isTogglingCod ? 'opacity-50 cursor-wait' : 'cursor-pointer'}`}
+              title={isCodEnabled ? 'Click to turn OFF Cash on Delivery' : 'Click to turn ON Cash on Delivery'}
+            >
+              <span className="sr-only">Toggle Cash on Delivery</span>
+              <span
+                className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform shadow-xs ${
+                  isCodEnabled ? 'translate-x-4.5' : 'translate-x-1'
+                }`}
+              />
+            </button>
+            <span className={`text-[11px] font-bold uppercase tracking-wider ${isCodEnabled ? 'text-emerald-700' : 'text-slate-500'}`}>
+              {isCodEnabled ? 'ON' : 'OFF'}
+            </span>
+          </div>
+
           {canWrite ? (
             <Button
               size="sm"

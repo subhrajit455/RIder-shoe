@@ -340,6 +340,11 @@ class CheckoutService {
     const paymentMethod = body.paymentMethod || PAYMENT_METHOD.ONLINE;
     const settings = await Settings.getSettings();
 
+    // Validate COD availability against store settings
+    if (paymentMethod === PAYMENT_METHOD.COD && settings.payments?.codEnabled === false) {
+      throw AppError.badRequest('Cash on Delivery is currently disabled by store settings');
+    }
+
     // 3. Resolve line items
     let lineItems = [];
     let shareToken = body.shareToken || null;
@@ -763,8 +768,9 @@ class CheckoutService {
 
     await orderDoc.save();
 
-    // 13. Clear cart if order originated from user's cart
-    if (cartDoc) {
+    // 13. Clear cart if order originated from user's cart AND does not require online payment
+    // For online payments, products stay in the cart until payment is successfully confirmed.
+    if (cartDoc && !requiresOnlinePayment) {
       cartDoc.items = [];
       cartDoc.couponCode = null;
       await cartDoc.save().catch(() => {});
@@ -772,13 +778,15 @@ class CheckoutService {
 
     return {
       order: orderDoc,
-      payment: isOnline
+      payment: requiresOnlinePayment
         ? {
             provider: 'RAZORPAY',
-            razorpayOrderId: rzpOrder.id,
+            razorpayOrderId: rzpOrder?.id || orderDoc.payment?.razorpayOrderId,
             amount: pricing.payableNow ?? pricing.grandTotal,
             currency: 'INR',
             keyId: env.RAZORPAY_KEY_ID || 'rzp_test_nRkrV0ODyqs6co',
+            isCodAdvance: Boolean(isCodWithAdvance),
+            codCollectAmount: pricing.codCollectAmount ?? 0,
           }
         : {
             provider: 'COD',
