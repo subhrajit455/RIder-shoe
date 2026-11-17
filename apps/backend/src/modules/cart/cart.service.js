@@ -480,13 +480,13 @@ class CartService {
   }
 
   /**
-   * Admin view of active carts (ported & adapted from reference Green Tree AdminCart)
+   * Admin view of active carts of registered customers (excludes guest users)
    */
   async listAdminCarts({ search = '', page = 1, limit = 20 }) {
     const currentPage = Math.max(1, parseInt(page, 10) || 1);
     const perPage = Math.max(1, Math.min(100, parseInt(limit, 10) || 20));
 
-    let filter = { 'items.0': { $exists: true } };
+    let filter = { customer: { $ne: null }, 'items.0': { $exists: true } };
 
     if (search && search.trim()) {
       const q = search.trim();
@@ -506,11 +506,14 @@ class CartService {
       const customerIds = matchingCustomers.map((c) => c._id);
       const productIds = matchingProducts.map((p) => p._id);
 
-      filter.$or = [
-        { customer: { $in: customerIds } },
-        { 'items.product': { $in: productIds } },
-        { guestToken: { $regex: q, $options: 'i' } },
-      ];
+      filter = {
+        customer: { $ne: null },
+        'items.0': { $exists: true },
+        $or: [
+          { customer: { $in: customerIds } },
+          { 'items.product': { $in: productIds } },
+        ],
+      };
     }
 
     const total = await Cart.countDocuments(filter);
@@ -529,32 +532,34 @@ class CartService {
       .limit(perPage)
       .lean();
 
-    const enriched = carts.map((cart) => {
-      let totalPaise = 0;
-      let totalUnits = 0;
-      const validItems = (cart.items || []).filter((i) => i.product && i.variant);
+    const enriched = carts
+      .filter((cart) => cart.customer)
+      .map((cart) => {
+        let totalPaise = 0;
+        let totalUnits = 0;
+        const validItems = (cart.items || []).filter((i) => i.product && i.variant);
 
-      validItems.forEach((i) => {
-        const price = i.variant?.sellingPrice || 0;
-        const qty = i.qty || 1;
-        totalPaise += price * qty;
-        totalUnits += qty;
+        validItems.forEach((i) => {
+          const price = i.variant?.sellingPrice || 0;
+          const qty = i.qty || 1;
+          totalPaise += price * qty;
+          totalUnits += qty;
+        });
+
+        return {
+          _id: cart._id,
+          customer: cart.customer,
+          guestToken: null,
+          isGuest: false,
+          couponCode: cart.couponCode || null,
+          itemsCount: validItems.length,
+          totalUnits,
+          totalPaise,
+          items: validItems,
+          updatedAt: cart.updatedAt,
+          createdAt: cart.createdAt,
+        };
       });
-
-      return {
-        _id: cart._id,
-        customer: cart.customer || null,
-        guestToken: cart.guestToken || null,
-        isGuest: !cart.customer,
-        couponCode: cart.couponCode || null,
-        itemsCount: validItems.length,
-        totalUnits,
-        totalPaise,
-        items: validItems,
-        updatedAt: cart.updatedAt,
-        createdAt: cart.createdAt,
-      };
-    });
 
     return {
       data: enriched,

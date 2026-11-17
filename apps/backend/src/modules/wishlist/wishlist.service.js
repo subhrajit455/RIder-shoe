@@ -142,13 +142,13 @@ class WishlistService {
   }
 
   /**
-   * Admin view of wishlists across all customers and guests (ported & adapted from reference Green Tree AdminWishlist)
+   * Admin view of wishlists across registered customers (excludes guest users)
    */
   async listAdminWishlists({ search = '', page = 1, limit = 20 }) {
     const currentPage = Math.max(1, parseInt(page, 10) || 1);
     const perPage = Math.max(1, Math.min(100, parseInt(limit, 10) || 20));
 
-    let filter = {};
+    let filter = { customer: { $ne: null } };
 
     if (search && search.trim()) {
       const q = search.trim();
@@ -168,11 +168,13 @@ class WishlistService {
       const customerIds = matchingCustomers.map((c) => c._id);
       const productIds = matchingProducts.map((p) => p._id);
 
-      filter.$or = [
-        { customer: { $in: customerIds } },
-        { product: { $in: productIds } },
-        { guestToken: { $regex: q, $options: 'i' } },
-      ];
+      filter = {
+        customer: { $ne: null },
+        $or: [
+          { customer: { $in: customerIds } },
+          { product: { $in: productIds } },
+        ],
+      };
     }
 
     const total = await Wishlist.countDocuments(filter);
@@ -187,11 +189,13 @@ class WishlistService {
       .limit(perPage)
       .lean();
 
-    const formattedWishlists = wishlists.map(item => ({
-      ...item,
-      isGuest: !item.customer,
-      guestToken: item.guestToken || null,
-    }));
+    const formattedWishlists = wishlists
+      .filter((item) => item.customer)
+      .map((item) => ({
+        ...item,
+        isGuest: false,
+        guestToken: null,
+      }));
 
     return {
       data: formattedWishlists,

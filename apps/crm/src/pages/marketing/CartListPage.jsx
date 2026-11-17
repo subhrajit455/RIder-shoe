@@ -93,7 +93,7 @@ export function CartListPage() {
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Real-time customer intent desk: monitor shopping bags, pending garments, and applied discount coupons.
+            Real-time customer intent desk: monitor shopping bags, pending garments, and applied discount coupons of registered patrons.
           </p>
         </div>
 
@@ -199,20 +199,14 @@ export function CartListPage() {
                     <tr key={cart._id} className="hover:bg-slate-50/70 transition-colors">
                       {/* Customer */}
                       <td className="py-3 px-4">
-                        {customer ? (
-                          <div className="space-y-0.5">
-                            <span className="font-semibold text-slate-800 block text-xs">
-                              {customer.name || 'Registered Customer'}
-                            </span>
-                            <span className="text-[11px] text-slate-400 font-mono block">
-                              {customer.phone || customer.email || '—'}
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 font-mono">
-                            Guest User ({cart.guestToken ? `${cart.guestToken.slice(0, 8)}...` : 'Anonymous'})
+                        <div className="space-y-0.5">
+                          <span className="font-semibold text-slate-800 block text-xs">
+                            {customer?.name || 'Registered Patron'}
                           </span>
-                        )}
+                          <span className="text-[11px] text-slate-400 font-mono block">
+                            {customer?.phone || customer?.email || '—'}
+                          </span>
+                        </div>
                       </td>
 
                       {/* Garments Preview */}
@@ -357,7 +351,7 @@ export function CartListPage() {
                 <span className="text-slate-400 text-[10px] uppercase font-semibold block">Customer</span>
                 <div className="font-semibold text-slate-800 text-sm flex items-center gap-1.5">
                   <User className="h-3.5 w-3.5 text-[#D4AF37]" />
-                  {selectedCart.customer?.name || (selectedCart.isGuest ? 'Guest Customer' : 'Registered Customer')}
+                  {selectedCart.customer?.name || 'Registered Patron'}
                 </div>
                 <div className="flex items-center gap-4 text-slate-500 font-mono text-[11px] pt-0.5">
                   {selectedCart.customer?.phone ? (
