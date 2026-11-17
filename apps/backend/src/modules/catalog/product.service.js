@@ -364,7 +364,22 @@ class ProductService {
 
     const filter = { isDeleted: { $ne: true } };
     if (audience) filter.audience = audience;
-    if (category) filter.category = category;
+    if (category) {
+      if (/^[0-9a-fA-F]{24}$/.test(String(category).trim())) {
+        filter.category = String(category).trim();
+      } else {
+        const catStr = String(category).trim();
+        const matchedCat = await Category.findOne({
+          $or: [
+            { slug: catStr.toLowerCase() },
+            { name: new RegExp(catStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') },
+          ],
+        }).lean();
+        if (matchedCat) {
+          filter.category = matchedCat._id;
+        }
+      }
+    }
     if (subcategory) filter.subcategory = subcategory;
     if (status) filter.status = status;
 

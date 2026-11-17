@@ -99,6 +99,18 @@ export function App() {
 
                 {/* Catalog & Taxonomy Routes */}
                 <Route
+                  path="catalog"
+                  element={<Navigate to="/catalog/products" replace />}
+                />
+                <Route
+                  path="products"
+                  element={
+                    <PermissionGuard permission={PERMISSIONS.PRODUCTS_READ}>
+                      <ProductListPage />
+                    </PermissionGuard>
+                  }
+                />
+                <Route
                   path="catalog/products"
                   element={
                     <PermissionGuard permission={PERMISSIONS.PRODUCTS_READ}>

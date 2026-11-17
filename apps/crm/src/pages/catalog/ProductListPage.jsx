@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Button,
   Input,
@@ -36,6 +36,7 @@ const extractList = (res) => (Array.isArray(res) ? res : res?.data || []);
 
 export function ProductListPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { isSuperAdmin, hasPermission } = useAuth();
   const { addToast } = useToast();
 
@@ -47,9 +48,9 @@ export function ProductListPage() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('search') || '');
   const [audienceFilter, setAudienceFilter] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState(() => searchParams.get('category') || '');
   const [statusFilter, setStatusFilter] = useState('');
   const [lowStockFilter, setLowStockFilter] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -74,8 +75,22 @@ export function ProductListPage() {
           catalogService.listCategories({ limit: 100 }),
         ]);
         if (isMounted) {
+          const loadedCats = extractList(catRes);
           setAudiences(extractList(audRes));
-          setCategories(extractList(catRes));
+          setCategories(loadedCats);
+
+          const urlCategory = searchParams.get('category');
+          if (urlCategory && loadedCats.length > 0) {
+            const matched = loadedCats.find(
+              (c) =>
+                c._id === urlCategory ||
+                c.slug?.toLowerCase() === urlCategory.toLowerCase() ||
+                c.name?.toLowerCase().includes(urlCategory.toLowerCase())
+            );
+            if (matched) {
+              setCategoryFilter(matched._id);
+            }
+          }
         }
       } catch {
         // silent fallback
@@ -85,7 +100,7 @@ export function ProductListPage() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [searchParams]);
 
   // Fetch products
   const fetchProducts = useCallback(async () => {

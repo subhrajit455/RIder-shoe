@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Button,
   Input,
+  Select,
   Badge,
   Modal,
   Skeleton,
@@ -33,7 +34,7 @@ export function BannerListPage() {
   const [subtitle, setSubtitle] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [linkUrl, setLinkUrl] = useState('');
-  const [position, setPosition] = useState(1);
+  const [position, setPosition] = useState('HERO_MAIN');
   const [startsAt, setStartsAt] = useState('');
   const [endsAt, setEndsAt] = useState('');
   const [isActive, setIsActive] = useState(true);
@@ -96,7 +97,7 @@ export function BannerListPage() {
     setSubtitle('');
     setImageUrl('');
     setLinkUrl('');
-    setPosition(1);
+    setPosition('HERO_MAIN');
     setStartsAt('');
     setEndsAt('');
     setIsActive(true);
@@ -106,12 +107,19 @@ export function BannerListPage() {
     e.preventDefault();
     if (!title.trim() || !imageUrl.trim()) return;
 
+    const cleanImageUrl = imageUrl.trim();
+    const cleanLinkUrl = linkUrl.trim() || '/';
+
     createMutation.mutate({
       title: title.trim(),
       subtitle: subtitle.trim() || undefined,
-      imageUrl: imageUrl.trim(),
+      imageUrl: cleanImageUrl,
+      image: {
+        desktop: { url: cleanImageUrl, publicId: '' },
+      },
+      link: cleanLinkUrl,
       linkUrl: linkUrl.trim() || undefined,
-      position: Number(position) || 1,
+      position: position || 'HERO_MAIN',
       startsAt: startsAt ? new Date(startsAt).toISOString() : new Date().toISOString(),
       endsAt: endsAt ? new Date(endsAt).toISOString() : undefined,
       isActive,
@@ -193,7 +201,7 @@ export function BannerListPage() {
                 {/* Image Preview */}
                 <div className="relative h-40 bg-muted overflow-hidden">
                   <img
-                    src={banner.imageUrl}
+                    src={banner.image?.desktop?.url || banner.imageUrl}
                     alt={banner.title}
                     className="w-full h-full object-cover"
                     onError={(e) => {
@@ -202,7 +210,7 @@ export function BannerListPage() {
                   />
                   <div className="absolute top-2 right-2 flex items-center gap-1.5">
                     <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-background/90 text-foreground border border-border/40 shadow-xs">
-                      Pos: {banner.position || 1}
+                      Pos: {banner.position || 'HERO_MAIN'}
                     </span>
                     {banner.isActive ? (
                       <Badge variant="success" className="text-[10px] bg-emerald-500/90 text-white">
@@ -224,15 +232,15 @@ export function BannerListPage() {
                   {banner.subtitle && (
                     <p className="text-xs text-muted-foreground line-clamp-1">{banner.subtitle}</p>
                   )}
-                  {banner.linkUrl && (
+                  {(banner.linkUrl || banner.link) && (
                     <a
-                      href={banner.linkUrl}
+                      href={banner.linkUrl || banner.link}
                       target="_blank"
                       rel="noreferrer"
                       className="text-xs text-primary hover:underline flex items-center gap-1 pt-1 truncate"
                     >
                       <ExternalLink className="w-3 h-3" />
-                      <span>{banner.linkUrl}</span>
+                      <span>{banner.linkUrl || banner.link}</span>
                     </a>
                   )}
                 </div>
@@ -318,14 +326,18 @@ export function BannerListPage() {
 
             <div>
               <label className="text-xs font-semibold text-foreground block mb-1">
-                Display Position
+                Display Position *
               </label>
-              <Input
-                type="number"
-                min="1"
+              <Select
                 value={position}
                 onChange={(e) => setPosition(e.target.value)}
-              />
+                className="w-full"
+              >
+                <option value="HERO_MAIN">HERO_MAIN (Hero Main Slider)</option>
+                <option value="HERO_SIDE">HERO_SIDE (Hero Side Banner)</option>
+                <option value="CATEGORY_TOP">CATEGORY_TOP (Category Top Banner)</option>
+                <option value="FOOTER_FEATURE">FOOTER_FEATURE (Footer Feature Banner)</option>
+              </Select>
             </div>
           </div>
 

@@ -3,11 +3,11 @@ const { z } = require('zod');
 const objectIdRegex = /^[0-9a-fA-F]{24}$/;
 
 const bannerImageSchema = z.object({
-  url: z.string().url('Banner image must be a valid URL'),
+  url: z.string().trim().min(1, 'Banner image must be a valid URL'),
   publicId: z.string().trim().optional().default(''),
 });
 
-const createBannerSchema = z.object({
+const baseBannerObjectSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(150),
   subtitle: z.string().trim().max(250).optional().default(''),
   link: z.string().trim().optional().default('/'),
@@ -24,7 +24,21 @@ const createBannerSchema = z.object({
   isActive: z.boolean().optional().default(true),
 });
 
-const updateBannerSchema = createBannerSchema.partial();
+function normalizeBannerInput(val) {
+  if (!val || typeof val !== 'object') return val;
+  const out = { ...val };
+  if (!out.image && out.imageUrl) {
+    out.image = { desktop: { url: String(out.imageUrl).trim(), publicId: '' } };
+  }
+  if (!out.link && out.linkUrl) {
+    out.link = String(out.linkUrl).trim();
+  }
+  return out;
+}
+
+const createBannerSchema = z.preprocess(normalizeBannerInput, baseBannerObjectSchema);
+
+const updateBannerSchema = z.preprocess(normalizeBannerInput, baseBannerObjectSchema.partial());
 
 const createCmsPageSchema = z.object({
   slug: z
