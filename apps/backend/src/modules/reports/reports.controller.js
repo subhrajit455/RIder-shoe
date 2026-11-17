@@ -35,7 +35,9 @@ function handleReportResponse(res, result, title) {
 class ReportsController {
   async getSalesReport(req, res, next) {
     try {
-      const { startDate, endDate, format } = req.query;
+      const startDate = req.query.startDate || req.query.from;
+      const endDate = req.query.endDate || req.query.to;
+      const { format } = req.query;
       const result = await reportsService.getSalesReport({ startDate, endDate, format });
       return handleReportResponse(res, result, 'Sales report');
     } catch (err) {
@@ -45,7 +47,9 @@ class ReportsController {
 
   async getGstInvoicesReport(req, res, next) {
     try {
-      const { startDate, endDate, format } = req.query;
+      const startDate = req.query.startDate || req.query.from;
+      const endDate = req.query.endDate || req.query.to;
+      const { format } = req.query;
       const result = await reportsService.getGstInvoicesReport({ startDate, endDate, format });
       return handleReportResponse(res, result, 'GST invoices report');
     } catch (err) {
@@ -70,7 +74,9 @@ class ReportsController {
 
   async getManualReturnsReport(req, res, next) {
     try {
-      const { startDate, endDate, format } = req.query;
+      const startDate = req.query.startDate || req.query.from;
+      const endDate = req.query.endDate || req.query.to;
+      const { format } = req.query;
       const result = await reportsService.getManualReturnsReport({ startDate, endDate, format });
       return handleReportResponse(res, result, 'Manual returns report');
     } catch (err) {
@@ -100,7 +106,9 @@ class ReportsController {
 
   async getResellerMarginsReport(req, res, next) {
     try {
-      const { startDate, endDate, status, format } = req.query;
+      const startDate = req.query.startDate || req.query.from;
+      const endDate = req.query.endDate || req.query.to;
+      const { status, format } = req.query;
       const result = await reportsService.getResellerMarginsReport({
         startDate,
         endDate,

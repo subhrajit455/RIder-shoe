@@ -31,7 +31,13 @@ class ReportsService {
     if (startDate || endDate) {
       filter.createdAt = {};
       if (startDate) filter.createdAt.$gte = new Date(startDate);
-      if (endDate) filter.createdAt.$lte = new Date(endDate);
+      if (endDate) {
+        const end = new Date(endDate);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(String(endDate).trim())) {
+          end.setHours(23, 59, 59, 999);
+        }
+        filter.createdAt.$lte = end;
+      }
     }
 
     const orders = await Order.find(filter)
@@ -41,22 +47,49 @@ class ReportsService {
 
     const rows = orders.map((o) => {
       const itemsCount = (o.items || []).reduce((acc, i) => acc + (i.qty || 0), 0);
+      const itemsTotalPaise = o.pricing?.itemsTotal || 0;
+      const discountPaise = o.pricing?.discount || o.pricing?.couponDiscount || 0;
+      const grandTotalPaise = o.pricing?.grandTotal || o.pricing?.total || 0;
+      const cgstPaise = o.pricing?.gstTotal?.cgst || 0;
+      const sgstPaise = o.pricing?.gstTotal?.sgst || 0;
+      const igstPaise = o.pricing?.gstTotal?.igst || 0;
+      const itemGstSum = (o.items || []).reduce((sum, i) => sum + (i.gstAmount || 0), 0);
+      const totalGstPaise =
+        o.pricing?.gstTotal?.total ||
+        cgstPaise + sgstPaise + igstPaise ||
+        itemGstSum ||
+        Math.round(grandTotalPaise - grandTotalPaise / 1.12);
+      const itemTaxableSum = (o.items || []).reduce((sum, i) => sum + (i.taxableValue || 0), 0);
+      const taxableAmountPaise =
+        o.pricing?.taxableAmount ||
+        itemTaxableSum ||
+        Math.max(0, grandTotalPaise - totalGstPaise - (o.pricing?.shippingFee || 0) - (o.pricing?.codFee || 0));
+
       return {
+        _id: o._id,
         orderNo: o.orderNo,
         date: formatIstDate(o.createdAt),
+        orderDate: o.createdAt,
         customerName: o.shippingAddress?.name || o.customer?.name || 'Guest',
         status: o.status,
+        orderStatus: o.status,
         paymentMethod: o.payment?.method || 'ONLINE',
         paymentStatus: o.payment?.status || 'PENDING',
         itemsCount,
-        itemsTotal: paiseToRupees(o.pricing?.itemsTotal),
-        discount: paiseToRupees(o.pricing?.discount || o.pricing?.couponDiscount),
-        taxableAmount: paiseToRupees(o.pricing?.taxableAmount),
-        cgst: paiseToRupees(o.pricing?.gstTotal?.cgst),
-        sgst: paiseToRupees(o.pricing?.gstTotal?.sgst),
-        igst: paiseToRupees(o.pricing?.gstTotal?.igst),
-        shippingFee: paiseToRupees(o.pricing?.shippingFee),
-        grandTotal: paiseToRupees(o.pricing?.grandTotal || o.pricing?.total),
+        itemsTotalPaise,
+        discountPaise,
+        taxableAmountPaise,
+        totalGstPaise,
+        grandTotalPaise,
+        itemsTotal: paiseToRupees(itemsTotalPaise),
+        discount: paiseToRupees(discountPaise),
+        taxableAmount: paiseToRupees(taxableAmountPaise),
+        cgst: paiseToRupees(cgstPaise),
+        sgst: paiseToRupees(sgstPaise),
+        igst: paiseToRupees(igstPaise),
+        totalGst: paiseToRupees(totalGstPaise),
+        shippingFee: paiseToRupees(o.pricing?.shippingFee || 0),
+        grandTotal: paiseToRupees(grandTotalPaise),
       };
     });
 
@@ -105,20 +138,42 @@ class ReportsService {
       .sort({ createdAt: -1 })
       .lean();
 
-    const rows = invoices.map((inv) => ({
-      invoiceNo: inv.number || inv.invoiceNo,
-      type: inv.type,
-      date: formatIstDate(inv.createdAt),
-      orderNo: inv.order?.orderNo || inv.orderNo,
-      customerName: inv.issuedTo?.name || inv.customerSnapshot?.name || 'Customer',
-      state: inv.issuedTo?.state || inv.customerSnapshot?.state || '',
-      stateCode: inv.issuedTo?.stateCode || inv.customerSnapshot?.stateCode || '',
-      taxableAmount: paiseToRupees(inv.totals?.taxableAmount ?? inv.pricingSnapshot?.taxableAmount),
-      cgst: paiseToRupees(inv.totals?.cgst ?? inv.pricingSnapshot?.gstTotal?.cgst),
-      sgst: paiseToRupees(inv.totals?.sgst ?? inv.pricingSnapshot?.gstTotal?.sgst),
-      igst: paiseToRupees(inv.totals?.igst ?? inv.pricingSnapshot?.gstTotal?.igst),
-      grandTotal: paiseToRupees(inv.totals?.grandTotal ?? inv.pricingSnapshot?.grandTotal),
-    }));
+    const rows = invoices.map((inv) => {
+      const taxableValuePaise = inv.totals?.taxableAmount ?? inv.pricingSnapshot?.taxableAmount ?? 0;
+      const cgstPaise = inv.totals?.cgst ?? inv.pricingSnapshot?.gstTotal?.cgst ?? 0;
+      const sgstPaise = inv.totals?.sgst ?? inv.pricingSnapshot?.gstTotal?.sgst ?? 0;
+      const igstPaise = inv.totals?.igst ?? inv.pricingSnapshot?.gstTotal?.igst ?? 0;
+      const totalTaxPaise = inv.totals?.totalGst ?? cgstPaise + sgstPaise + igstPaise;
+      const totalAmountPaise = inv.totals?.grandTotal ?? inv.pricingSnapshot?.grandTotal ?? 0;
+      const stateName = inv.issuedTo?.state || inv.customerSnapshot?.state || '';
+      const stateCode = inv.issuedTo?.stateCode || inv.customerSnapshot?.stateCode || '';
+      const buyerName = inv.issuedTo?.name || inv.customerSnapshot?.name || 'Customer';
+
+      return {
+        _id: inv._id,
+        invoiceNo: inv.number || inv.invoiceNo,
+        type: inv.type,
+        date: formatIstDate(inv.createdAt),
+        invoiceDate: inv.generatedAt || inv.createdAt,
+        orderNo: inv.order?.orderNo || inv.orderNo,
+        customerName: buyerName,
+        buyerName,
+        state: stateName,
+        stateCode,
+        placeOfSupply: stateName ? (stateCode ? `${stateName} (${stateCode})` : stateName) : '—',
+        taxableValuePaise,
+        totalTaxPaise,
+        totalAmountPaise,
+        taxableAmount: paiseToRupees(taxableValuePaise),
+        taxableValue: paiseToRupees(taxableValuePaise),
+        cgst: paiseToRupees(cgstPaise),
+        sgst: paiseToRupees(sgstPaise),
+        igst: paiseToRupees(igstPaise),
+        totalTax: paiseToRupees(totalTaxPaise),
+        grandTotal: paiseToRupees(totalAmountPaise),
+        totalAmount: paiseToRupees(totalAmountPaise),
+      };
+    });
 
     const columns = [
       { key: 'invoiceNo', label: 'Invoice Number' },
@@ -201,9 +256,12 @@ class ReportsService {
     const rows = [];
     for (const ret of returns) {
       for (const item of ret.items || []) {
+        const refundAmountPaise = item.itemRefundAmount ?? ret.refund?.amount ?? 0;
         rows.push({
+          _id: ret._id,
           returnNo: ret.returnNo,
           date: formatIstDate(ret.createdAt),
+          returnDate: ret.createdAt,
           orderNo: ret.orderNo,
           customerName: ret.customer?.name || 'Customer',
           sku: item.sku,
@@ -213,7 +271,8 @@ class ReportsService {
           reason: item.reason,
           restocked: item.restocked ? 'YES' : 'NO',
           refundMode: ret.refund?.mode || 'NONE',
-          refundAmount: paiseToRupees(item.itemRefundAmount),
+          refundAmountPaise,
+          refundAmount: paiseToRupees(refundAmountPaise),
           resellerMarginReversed: paiseToRupees(ret.resellerReversal?.amountReversed),
         });
       }
@@ -260,18 +319,36 @@ class ReportsService {
     const rows = await Promise.all(
       resellers.map(async (r) => {
         const balances = await resellerService.getWalletBalances(r._id);
-        const ordersCount = await Order.countDocuments({
+        const resellerOrders = await Order.find({
           'reselling.reseller': r._id,
           status: { $ne: ORDER_STATUS.CANCELLED },
-        });
+        })
+          .select('pricing reselling')
+          .lean();
+        const ordersCount = resellerOrders.length;
+        const grossSalesPaise = resellerOrders.reduce(
+          (sum, o) => sum + (o.reselling?.buyerAmount || o.pricing?.finalPrice || o.pricing?.grandTotal || 0),
+          0
+        );
+        const marginEarnedPaise = balances.lifetimeEarnings || 0;
+        const pendingLiabilityPaise = balances.pendingBalance || 0;
 
         return {
+          _id: r._id,
           resellerCode: r.resellerCode || 'N/A',
           name: r.name,
+          resellerName: r.name,
           email: r.email,
           phone: r.phone,
           status: r.resellerStatus,
           ordersCount,
+          totalOrders: ordersCount,
+          grossSalesPaise,
+          grossSales: paiseToRupees(grossSalesPaise),
+          marginEarnedPaise,
+          marginEarned: paiseToRupees(marginEarnedPaise),
+          pendingLiabilityPaise,
+          pendingLiability: paiseToRupees(pendingLiabilityPaise),
           lifetimeEarnings: paiseToRupees(balances.lifetimeEarnings),
           availableBalance: paiseToRupees(balances.availableBalance),
           withdrawableBalance: paiseToRupees(balances.withdrawableBalance),
@@ -330,15 +407,21 @@ class ReportsService {
         );
 
         return {
+          _id: c._id,
           name: c.name,
+          customerName: c.name,
           email: c.email,
           phone: c.phone,
           isVerified: c.isVerified ? 'YES' : 'NO',
           isBlocked: c.isBlocked ? 'YES' : 'NO',
           resellerStatus: c.resellerStatus,
           ordersCount: orders.length,
+          totalOrders: orders.length,
+          lifetimeSpendPaise: totalSpend,
+          lifetimeSpend: paiseToRupees(totalSpend),
           totalSpend: paiseToRupees(totalSpend),
           registeredAt: formatIstDate(c.createdAt),
+          registeredDate: c.createdAt,
         };
       })
     );

@@ -928,17 +928,23 @@ class InventoryService {
       }
 
       const row = {
+        _id: b._id,
         batchId: b._id,
         batchNo: b.batchNo,
+        batchNumber: b.batchNo,
         status: b.status,
         receivedOn: b.receivedOn,
+        productName: b.product?.name || 'Garment Piece',
         product: b.product
           ? { _id: b.product._id, name: b.product.name, slug: b.product.slug }
           : null,
         totalReceived,
         totalAvailable,
+        available: totalAvailable,
         totalReserved,
+        reserved: totalReserved,
         totalSold,
+        sold: totalSold,
         totalReturned,
         totalDamaged,
       };

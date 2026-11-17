@@ -37,6 +37,8 @@ export function ReportsPage() {
       reportsService.getReport(reportType, {
         from: from || undefined,
         to: to || undefined,
+        startDate: from || undefined,
+        endDate: to || undefined,
       }),
   });
 
@@ -45,12 +47,46 @@ export function ReportsPage() {
     : data?.data?.rows || data?.data?.items || [];
   const meta = data?.meta || {};
 
+  const formatReportMoney = (paiseVal, rawVal) => {
+    if (typeof paiseVal === 'number' && !Number.isNaN(paiseVal)) {
+      return formatPaise(paiseVal);
+    }
+    if (typeof rawVal === 'number' && !Number.isNaN(rawVal)) {
+      return formatPaise(rawVal);
+    }
+    if (typeof rawVal === 'string' && rawVal.trim() !== '') {
+      if (rawVal.includes('.')) {
+        const numRupees = Number(rawVal);
+        if (!Number.isNaN(numRupees)) {
+          return formatPaise(Math.round(numRupees * 100));
+        }
+      }
+      const numVal = Number(rawVal);
+      if (!Number.isNaN(numVal)) {
+        return formatPaise(numVal);
+      }
+    }
+    return formatPaise(0);
+  };
+
+  const formatReportDate = (dateVal, fallbackStr) => {
+    const val = dateVal || fallbackStr;
+    if (!val) return '—';
+    const d = new Date(val);
+    if (!Number.isNaN(d.getTime())) {
+      return d.toLocaleDateString('en-IN');
+    }
+    return String(val);
+  };
+
   const handleExportCsv = async () => {
     try {
       setIsExporting(true);
       const blob = await reportsService.exportReportCsv(reportType, {
         from: from || undefined,
         to: to || undefined,
+        startDate: from || undefined,
+        endDate: to || undefined,
       });
       const url = window.URL.createObjectURL(new Blob([blob], { type: 'text/csv;charset=utf-8;' }));
       const link = document.createElement('a');
@@ -277,7 +313,7 @@ export function ReportsPage() {
                     {reportType === 'sales' && (
                       <>
                         <td className="py-3 px-4 text-xs text-muted-foreground font-mono">
-                          {row.orderDate ? new Date(row.orderDate).toLocaleDateString('en-IN') : '—'}
+                          {formatReportDate(row.orderDate, row.date)}
                         </td>
                         <td className="py-3 px-4 font-mono font-bold text-foreground">
                           {row.orderNo}
@@ -287,20 +323,20 @@ export function ReportsPage() {
                         </td>
                         <td className="py-3 px-4 text-xs">
                           <Badge variant="outline" className="text-[10px]">
-                            {row.orderStatus}
+                            {row.orderStatus || row.status || 'CONFIRMED'}
                           </Badge>
                         </td>
                         <td className="py-3 px-4 text-xs text-muted-foreground">
-                          {row.paymentMethod}
+                          {row.paymentMethod || 'ONLINE'}
                         </td>
                         <td className="py-3 px-4 text-right font-serif">
-                          {formatPaise(row.taxableAmount || 0)}
+                          {formatReportMoney(row.taxableAmountPaise, row.taxableAmount)}
                         </td>
                         <td className="py-3 px-4 text-right font-serif">
-                          {formatPaise(row.totalGst || 0)}
+                          {formatReportMoney(row.totalGstPaise, row.totalGst)}
                         </td>
                         <td className="py-3 px-4 text-right font-serif font-bold text-foreground">
-                          {formatPaise(row.grandTotal || 0)}
+                          {formatReportMoney(row.grandTotalPaise, row.grandTotal)}
                         </td>
                       </>
                     )}
@@ -308,28 +344,28 @@ export function ReportsPage() {
                     {reportType === 'gst-invoices' && (
                       <>
                         <td className="py-3 px-4 font-mono font-bold text-foreground">
-                          {row.invoiceNo}
+                          {row.invoiceNo || row.number}
                         </td>
                         <td className="py-3 px-4 text-xs text-muted-foreground font-mono">
-                          {row.invoiceDate ? new Date(row.invoiceDate).toLocaleDateString('en-IN') : '—'}
+                          {formatReportDate(row.invoiceDate, row.date)}
                         </td>
                         <td className="py-3 px-4 font-mono text-xs text-primary">
                           {row.orderNo}
                         </td>
                         <td className="py-3 px-4 text-xs text-foreground">
-                          {row.buyerName}
+                          {row.buyerName || row.customerName || 'Customer'}
                         </td>
                         <td className="py-3 px-4 text-xs text-muted-foreground">
-                          {row.placeOfSupply}
+                          {row.placeOfSupply || (row.state ? (row.stateCode ? `${row.state} (${row.stateCode})` : row.state) : '—')}
                         </td>
                         <td className="py-3 px-4 text-right font-serif">
-                          {formatPaise(row.taxableValue || 0)}
+                          {formatReportMoney(row.taxableValuePaise, row.taxableValue ?? row.taxableAmount)}
                         </td>
                         <td className="py-3 px-4 text-right font-serif">
-                          {formatPaise(row.totalTax || 0)}
+                          {formatReportMoney(row.totalTaxPaise, row.totalTax)}
                         </td>
                         <td className="py-3 px-4 text-right font-serif font-bold text-foreground">
-                          {formatPaise(row.totalAmount || 0)}
+                          {formatReportMoney(row.totalAmountPaise, row.totalAmount ?? row.grandTotal)}
                         </td>
                       </>
                     )}
@@ -337,10 +373,10 @@ export function ReportsPage() {
                     {reportType === 'batch-wise' && (
                       <>
                         <td className="py-3 px-4 font-mono font-bold text-primary">
-                          {row.batchNumber}
+                          {row.batchNumber || row.batchNo}
                         </td>
                         <td className="py-3 px-4 text-xs font-medium text-foreground">
-                          {row.productName || 'Garment Piece'}
+                          {row.productName || row.product?.name || 'Garment Piece'}
                         </td>
                         <td className="py-3 px-4 text-xs">
                           <Badge variant="outline" className="text-[10px]">
@@ -351,13 +387,13 @@ export function ReportsPage() {
                           {row.totalReceived || 0}
                         </td>
                         <td className="py-3 px-4 text-right font-mono font-semibold text-emerald-600">
-                          {row.available || 0}
+                          {row.available ?? row.totalAvailable ?? 0}
                         </td>
                         <td className="py-3 px-4 text-right font-mono text-amber-600">
-                          {row.reserved || 0}
+                          {row.reserved ?? row.totalReserved ?? 0}
                         </td>
                         <td className="py-3 px-4 text-right font-mono">
-                          {row.sold || 0}
+                          {row.sold ?? row.totalSold ?? 0}
                         </td>
                       </>
                     )}
@@ -371,10 +407,10 @@ export function ReportsPage() {
                           {row.orderNo}
                         </td>
                         <td className="py-3 px-4 text-xs text-muted-foreground">
-                          {row.returnDate ? new Date(row.returnDate).toLocaleDateString('en-IN') : '—'}
+                          {formatReportDate(row.returnDate, row.date)}
                         </td>
                         <td className="py-3 px-4 text-xs text-foreground">
-                          {row.customerName}
+                          {row.customerName || 'Customer'}
                         </td>
                         <td className="py-3 px-4 text-xs">
                           <Badge variant="outline" className="text-[10px]">
@@ -382,7 +418,7 @@ export function ReportsPage() {
                           </Badge>
                         </td>
                         <td className="py-3 px-4 text-right font-serif font-bold text-foreground">
-                          {formatPaise(row.refundAmount || 0)}
+                          {formatReportMoney(row.refundAmountPaise, row.refundAmount)}
                         </td>
                         <td className="py-3 px-4 text-xs text-muted-foreground">
                           {row.refundMode}
@@ -396,19 +432,19 @@ export function ReportsPage() {
                           {row.resellerCode || 'RSL'}
                         </td>
                         <td className="py-3 px-4 text-xs font-semibold text-foreground">
-                          {row.resellerName}
+                          {row.resellerName || row.name}
                         </td>
                         <td className="py-3 px-4 text-center font-mono">
-                          {row.totalOrders || 0}
+                          {row.totalOrders ?? row.ordersCount ?? 0}
                         </td>
                         <td className="py-3 px-4 text-right font-serif font-medium text-foreground">
-                          {formatPaise(row.grossSales || 0)}
+                          {formatReportMoney(row.grossSalesPaise, row.grossSales)}
                         </td>
                         <td className="py-3 px-4 text-right font-serif font-bold text-ynr-gold-600 dark:text-ynr-gold-400">
-                          {formatPaise(row.marginEarned || 0)}
+                          {formatReportMoney(row.marginEarnedPaise, row.marginEarned ?? row.lifetimeEarnings)}
                         </td>
                         <td className="py-3 px-4 text-right font-serif text-amber-600">
-                          {formatPaise(row.pendingLiability || 0)}
+                          {formatReportMoney(row.pendingLiabilityPaise, row.pendingLiability ?? row.pendingBalance)}
                         </td>
                       </>
                     )}
@@ -416,19 +452,19 @@ export function ReportsPage() {
                     {reportType === 'customers' && (
                       <>
                         <td className="py-3 px-4 font-semibold text-foreground">
-                          {row.customerName}
+                          {row.customerName || row.name}
                         </td>
                         <td className="py-3 px-4 text-xs text-muted-foreground">
                           {row.email || row.phone || '—'}
                         </td>
                         <td className="py-3 px-4 text-xs text-muted-foreground">
-                          {row.registeredDate ? new Date(row.registeredDate).toLocaleDateString('en-IN') : '—'}
+                          {formatReportDate(row.registeredDate, row.registeredAt)}
                         </td>
                         <td className="py-3 px-4 text-center font-mono font-semibold">
-                          {row.totalOrders || 0}
+                          {row.totalOrders ?? row.ordersCount ?? 0}
                         </td>
                         <td className="py-3 px-4 text-right font-serif font-bold text-foreground">
-                          {formatPaise(row.lifetimeSpend || 0)}
+                          {formatReportMoney(row.lifetimeSpendPaise, row.lifetimeSpend ?? row.totalSpend)}
                         </td>
                       </>
                     )}
