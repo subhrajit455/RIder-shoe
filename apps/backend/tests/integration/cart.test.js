@@ -314,6 +314,8 @@ describe('Slice 4: Cart Module, Stock Checks, Guest Merge & Pricing Integration'
 
   describe('Reseller share token in cart', () => {
     it('applies reseller margin when shareToken is provided', async () => {
+      await Settings.findOneAndUpdate({}, { 'reselling.enabled': true });
+
       await ResellerShare.create({
         reseller: customer._id,
         product: product._id,

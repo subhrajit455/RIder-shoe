@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { formatPaise } from '@younora/shared-ui';
+import { storefrontService } from '../services/storefront.service';
 
 const CartContext = createContext(null);
 
@@ -46,6 +47,90 @@ export function CartProvider({ children }) {
       // Storage error fallback
     }
   }, [wishlist]);
+
+  // Background synchronization on mount
+  useEffect(() => {
+    let isMounted = true;
+
+    async function syncCartAndWishlist() {
+      try {
+        // 1. Sync Cart
+        if (typeof storefrontService?.getCart === 'function') {
+          const cartRes = await Promise.resolve(storefrontService.getCart()).catch(() => null);
+          const serverItems = cartRes?.data?.items || cartRes?.items || [];
+
+          if (serverItems.length > 0) {
+            const mapped = serverItems
+              .filter((si) => si.variant && si.product)
+              .map((si) => {
+                const p = si.product;
+                const v = si.variant;
+                return {
+                  productId: p._id,
+                  variantId: v._id,
+                  sku: v.sku,
+                  name: p.name,
+                  slug: p.slug,
+                  image: si.variant?.image || p.image || '/placeholder-garment.jpg',
+                  color: (typeof v.color === 'object' ? v.color?.name : v.color) || 'Standard',
+                  size: v.size || 'M',
+                  pricePaise: v.sellingPrice || 0,
+                  qty: si.qty || 1,
+                  lineTotalPaise: (si.qty || 1) * (v.sellingPrice || 0),
+                };
+              });
+            if (isMounted) {
+              setCart(mapped);
+            }
+          } else if (cart.length > 0 && typeof storefrontService?.addToCart === 'function') {
+            // Push existing local cart items to server so CRM immediately sees them
+            for (const item of cart) {
+              const vId = item.variantId || item.sku;
+              if (vId) {
+                await Promise.resolve(
+                  storefrontService.addToCart({
+                    variantId: String(vId),
+                    qty: item.qty || 1,
+                  })
+                ).catch(() => {});
+              }
+            }
+          }
+        }
+
+        // 2. Sync Wishlist
+        if (typeof storefrontService?.getWishlist === 'function') {
+          const wishlistRes = await Promise.resolve(storefrontService.getWishlist()).catch(() => null);
+          const serverWishlistItems = wishlistRes?.data || wishlistRes?.items || [];
+
+          if (serverWishlistItems.length > 0) {
+            const mappedWishlist = serverWishlistItems
+              .filter((wi) => wi.product)
+              .map((wi) => wi.product);
+            if (isMounted) {
+              setWishlist(mappedWishlist);
+            }
+          } else if (wishlist.length > 0 && typeof storefrontService?.addToWishlist === 'function') {
+            // Push existing local wishlist items to server so CRM immediately sees them
+            for (const item of wishlist) {
+              const pId = item._id || item.id;
+              if (pId) {
+                await Promise.resolve(storefrontService.addToWishlist(String(pId))).catch(() => {});
+              }
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('[CartContext] Background sync notice:', err);
+      }
+    }
+
+    syncCartAndWishlist();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const addToCart = (productOrItem, variant = null, qty = 1) => {
     let itemToAdd;
@@ -148,36 +233,71 @@ export function CartProvider({ children }) {
         },
       ];
     });
+
+    // Sync to backend API
+    const targetVariantId = itemToAdd.variantId || variant?._id || productOrItem.variants?.[0]?._id;
+    if (targetVariantId && typeof storefrontService?.addToCart === 'function') {
+      Promise.resolve(
+        storefrontService.addToCart({
+          variantId: String(targetVariantId),
+          qty: itemToAdd.qty,
+          shareToken: itemToAdd.shareToken || null,
+        })
+      ).catch((err) => {
+        console.warn('[CartContext] Failed to sync cart item with backend:', err?.message);
+      });
+    }
   };
 
   const updateQty = (sku, qty) => {
+    const item = cart.find((i) => i.sku === sku || i.variantId === sku);
     if (qty <= 0) {
       removeFromCart(sku);
       return;
     }
     setCart((prev) =>
-      prev.map((item) =>
-        item.sku === sku
+      prev.map((i) =>
+        i.sku === sku
           ? {
-              ...item,
+              ...i,
               qty,
-              lineTotalPaise: qty * item.pricePaise,
+              lineTotalPaise: qty * i.pricePaise,
             }
-          : item
+          : i
       )
     );
+
+    const targetVariantId = item?.variantId || sku;
+    if (targetVariantId && typeof storefrontService?.updateCartQty === 'function') {
+      Promise.resolve(storefrontService.updateCartQty(String(targetVariantId), qty)).catch((err) => {
+        console.warn('[CartContext] Failed to update cart item qty on backend:', err?.message);
+      });
+    }
   };
 
   const removeFromCart = (sku) => {
-    setCart((prev) => prev.filter((item) => item.sku !== sku));
+    const item = cart.find((i) => i.sku === sku || i.variantId === sku);
+    setCart((prev) => prev.filter((i) => i.sku !== sku));
+
+    const targetVariantId = item?.variantId || sku;
+    if (targetVariantId && typeof storefrontService?.removeFromCart === 'function') {
+      Promise.resolve(storefrontService.removeFromCart(String(targetVariantId))).catch((err) => {
+        console.warn('[CartContext] Failed to remove cart item from backend:', err?.message);
+      });
+    }
   };
 
   const clearCart = () => {
     setCart([]);
+    if (typeof storefrontService?.clearCart === 'function') {
+      Promise.resolve(storefrontService.clearCart()).catch((err) => {
+        console.warn('[CartContext] Failed to clear cart on backend:', err?.message);
+      });
+    }
   };
 
   const toggleWishlist = (product) => {
-    const productId = product._id || product.id;
+    const productId = product._id || product.id || product.productId;
     if (!productId) return;
 
     const firstColor = product.colors?.[0];
@@ -206,17 +326,27 @@ export function CartProvider({ children }) {
       price: resolvedPrice,
     };
 
-    setWishlist((prev) => {
-      const exists = prev.some((p) => (p._id || p.id) === productId);
-      if (exists) {
-        return prev.filter((p) => (p._id || p.id) !== productId);
+    const exists = wishlist.some((p) => (p._id || p.id || p.productId) === productId);
+
+    if (exists) {
+      setWishlist((prev) => prev.filter((p) => (p._id || p.id || p.productId) !== productId));
+      if (typeof storefrontService?.removeFromWishlist === 'function') {
+        Promise.resolve(storefrontService.removeFromWishlist(String(productId))).catch((err) => {
+          console.warn('[CartContext] Failed to remove item from backend wishlist:', err?.message);
+        });
       }
-      return [...prev, normalizedProduct];
-    });
+    } else {
+      setWishlist((prev) => [...prev, normalizedProduct]);
+      if (typeof storefrontService?.addToWishlist === 'function') {
+        Promise.resolve(storefrontService.addToWishlist(String(productId))).catch((err) => {
+          console.warn('[CartContext] Failed to add item to backend wishlist:', err?.message);
+        });
+      }
+    }
   };
 
   const isInWishlist = (productId) => {
-    return wishlist.some((p) => (p._id || p.id) === productId);
+    return wishlist.some((p) => (p._id || p.id || p.productId) === productId);
   };
 
   const openBatchModal = (batchNo = '') => {

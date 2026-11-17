@@ -2,10 +2,29 @@ const express = require('express');
 const wishlistController = require('./wishlist.controller');
 const authenticate = require('../../core/middleware/authenticate');
 const { TOKEN_AUDIENCE } = require('@younora/shared-constants');
+const AppError = require('../../core/errors/appError');
+const ERROR_CODES = require('../../core/errors/errorCodes');
 
 const wishlistRouter = express.Router();
 
-wishlistRouter.use(authenticate(TOKEN_AUDIENCE.CUSTOMER));
+function authenticateCustomerOrGuest(req, res, next) {
+  const authHeader = req.headers.authorization;
+  const guestToken = req.headers['x-guest-token'] || req.query.guestToken || req.body?.guestToken;
+
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    return authenticate(TOKEN_AUDIENCE.CUSTOMER)(req, res, next);
+  }
+
+  if (guestToken) {
+    return next();
+  }
+
+  return next(
+    new AppError(401, ERROR_CODES.UNAUTHORIZED, 'Authentication token required')
+  );
+}
+
+wishlistRouter.use(authenticateCustomerOrGuest);
 
 wishlistRouter.get('/', (req, res, next) => wishlistController.getWishlist(req, res, next));
 wishlistRouter.get('/check/:productId', (req, res, next) =>

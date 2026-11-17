@@ -100,6 +100,24 @@ class CartController {
     }
   }
 
+  async clearCart(req, res, next) {
+    try {
+      const { customerId, guestToken } = this._getAuthContext(req);
+
+      const data = await cartService.clearCart({
+        customerId,
+        guestToken,
+      });
+
+      return sendSuccess(res, {
+        message: 'Cart cleared successfully',
+        data,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
   async applyCoupon(req, res, next) {
     try {
       const { customerId, guestToken } = this._getAuthContext(req);

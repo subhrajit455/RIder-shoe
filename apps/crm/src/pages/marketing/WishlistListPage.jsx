@@ -191,7 +191,10 @@ export function WishlistListPage() {
                 wishlists.map((entry) => {
                   const customer = entry.customer;
                   const product = entry.product;
-                  const primaryImage = product?.colors?.[0]?.images?.[0]?.url || product?.images?.[0]?.url;
+                  const primaryImage =
+                    product?.colors?.[0]?.images?.[0]?.url ||
+                    product?.media?.images?.[0]?.url ||
+                    product?.images?.[0]?.url;
                   const minPrice = product?.priceRange?.min || product?.price || 0;
                   const maxPrice = product?.priceRange?.max || product?.price || 0;
 
@@ -199,14 +202,20 @@ export function WishlistListPage() {
                     <tr key={entry._id} className="hover:bg-slate-50/70 transition-colors">
                       {/* Customer */}
                       <td className="py-3 px-4">
-                        <div className="space-y-0.5">
-                          <span className="font-semibold text-slate-800 block text-xs">
-                            {customer?.name || 'Registered Customer'}
+                        {customer ? (
+                          <div className="space-y-0.5">
+                            <span className="font-semibold text-slate-800 block text-xs">
+                              {customer.name || 'Registered Customer'}
+                            </span>
+                            <span className="text-[11px] text-slate-400 font-mono block">
+                              {customer.phone || customer.email || '—'}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 font-mono">
+                            Guest User ({entry.guestToken ? `${entry.guestToken.slice(0, 8)}...` : 'Anonymous'})
                           </span>
-                          <span className="text-[11px] text-slate-400 font-mono block">
-                            {customer?.phone || customer?.email || '—'}
-                          </span>
-                        </div>
+                        )}
                       </td>
 
                       {/* Garment */}
@@ -342,7 +351,7 @@ export function WishlistListPage() {
               <span className="text-slate-400 text-[10px] uppercase font-semibold block">Client Identity</span>
               <div className="font-semibold text-slate-800 text-sm flex items-center gap-1.5">
                 <User className="h-3.5 w-3.5 text-[#D4AF37]" />
-                {selectedWishlist.customer?.name || 'Registered Customer'}
+                {selectedWishlist.customer?.name || (selectedWishlist.guestToken ? `Guest User (${selectedWishlist.guestToken.slice(0, 8)}...)` : 'Guest Shopper')}
               </div>
               <div className="flex items-center gap-4 text-slate-500 font-mono text-[11px] pt-1">
                 {selectedWishlist.customer?.phone ? (
@@ -362,9 +371,15 @@ export function WishlistListPage() {
             <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
               <span className="text-slate-400 text-[10px] uppercase font-semibold block">Saved Garment</span>
               <div className="flex items-start gap-3">
-                {selectedWishlist.product?.colors?.[0]?.images?.[0]?.url ? (
+                {selectedWishlist.product?.colors?.[0]?.images?.[0]?.url ||
+                selectedWishlist.product?.media?.images?.[0]?.url ||
+                selectedWishlist.product?.images?.[0]?.url ? (
                   <img
-                    src={selectedWishlist.product.colors[0].images[0].url}
+                    src={
+                      selectedWishlist.product?.colors?.[0]?.images?.[0]?.url ||
+                      selectedWishlist.product?.media?.images?.[0]?.url ||
+                      selectedWishlist.product?.images?.[0]?.url
+                    }
                     alt={selectedWishlist.product.name}
                     className="h-20 w-16 object-cover rounded border border-slate-200"
                   />

@@ -24,6 +24,32 @@ export const api = createApiClient({
   },
 });
 
+export function getGuestToken() {
+  if (typeof window === 'undefined') return null;
+  try {
+    let token = localStorage.getItem('ynr_guest_token');
+    if (!token) {
+      token = 'gst_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem('ynr_guest_token', token);
+    }
+    return token;
+  } catch {
+    return null;
+  }
+}
+
+// Request Interceptor: Attach x-guest-token header
+api.interceptors.request.use(
+  config => {
+    const guestToken = getGuestToken();
+    if (guestToken && !config.headers['x-guest-token']) {
+      config.headers['x-guest-token'] = guestToken;
+    }
+    return config;
+  },
+  error => Promise.reject(error)
+);
+
 export function setCustomerToken(token) {
   inMemoryCustomerToken = token;
   if (token) {

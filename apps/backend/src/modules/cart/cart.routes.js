@@ -9,6 +9,7 @@ const cartRouter = express.Router();
 cartRouter.use(authenticate.optional(TOKEN_AUDIENCE.CUSTOMER));
 
 cartRouter.get('/', (req, res, next) => cartController.getCart(req, res, next));
+cartRouter.delete('/', (req, res, next) => cartController.clearCart(req, res, next));
 cartRouter.post('/items', (req, res, next) => cartController.addItem(req, res, next));
 cartRouter.patch('/items/:variantId', (req, res, next) => cartController.updateItemQty(req, res, next));
 cartRouter.delete('/items/:variantId', (req, res, next) => cartController.removeItem(req, res, next));

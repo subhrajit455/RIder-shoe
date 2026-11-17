@@ -401,6 +401,49 @@ export const storefrontService = {
     const res = await api.get(`/store/share/${token}`);
     return res.data || res;
   },
+
+  // ---------------------------------------------------------------------------
+  // Cart & Bag Management
+  // ---------------------------------------------------------------------------
+  async getCart(params = {}) {
+    const res = await api.get('/cart', { params });
+    return res.data || res;
+  },
+
+  async addToCart({ variantId, qty = 1, shareToken = null }) {
+    const res = await api.post('/cart/items', { variantId, qty, shareToken });
+    return res.data || res;
+  },
+
+  async updateCartQty(variantId, qty) {
+    const res = await api.patch(`/cart/items/${variantId}`, { qty });
+    return res.data || res;
+  },
+
+  async removeFromCart(variantId) {
+    const res = await api.delete(`/cart/items/${variantId}`);
+    return res.data || res;
+  },
+
+  async clearCart() {
+    const res = await api.delete('/cart');
+    return res.data || res;
+  },
+
+  async applyCartCoupon(code) {
+    const res = await api.post('/cart/coupon', { code });
+    return res.data || res;
+  },
+
+  async removeCartCoupon() {
+    const res = await api.delete('/cart/coupon');
+    return res.data || res;
+  },
+
+  async mergeCart(guestToken) {
+    const res = await api.post('/cart/merge', { guestToken });
+    return res.data || res;
+  },
 };
 
 export default storefrontService;

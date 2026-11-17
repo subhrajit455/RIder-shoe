@@ -4,16 +4,30 @@ const Product = require('../catalog/models/product.model');
 const AppError = require('../../core/errors/appError');
 
 class WishlistService {
+  _getFilter(customerId, guestToken) {
+    if (customerId) {
+      return { customer: customerId };
+    }
+    if (guestToken) {
+      return { guestToken };
+    }
+    throw AppError.unauthorized('Authentication token or x-guest-token is required');
+  }
+
   /**
-   * Retrieves paginated wishlisted products for a customer
+   * Retrieves paginated wishlisted products for a customer or guest
    */
-  async getWishlist(customerId, query = {}) {
+  async getWishlist(authContext, query = {}) {
+    const customerId = typeof authContext === 'object' ? authContext?.customerId : authContext;
+    const guestToken = typeof authContext === 'object' ? authContext?.guestToken : null;
+    const filter = this._getFilter(customerId, guestToken);
+
     const page = Number(query.page) || 1;
     const limit = Number(query.limit) || 20;
     const skip = (page - 1) * limit;
 
     const [items, total] = await Promise.all([
-      Wishlist.find({ customer: customerId })
+      Wishlist.find(filter)
         .sort({ addedAt: -1, _id: -1 })
         .skip(skip)
         .limit(limit)
@@ -24,7 +38,7 @@ class WishlistService {
           match: { isDeleted: false, status: 'ACTIVE' },
         })
         .lean(),
-      Wishlist.countDocuments({ customer: customerId }),
+      Wishlist.countDocuments(filter),
     ]);
 
     // Format output and exclude items where product is deleted or inactive
@@ -49,9 +63,13 @@ class WishlistService {
   }
 
   /**
-   * Adds a product to customer's wishlist idempotently
+   * Adds a product to customer's or guest's wishlist idempotently
    */
-  async addToWishlist(customerId, productId) {
+  async addToWishlist(authContext, productId) {
+    const customerId = typeof authContext === 'object' ? authContext?.customerId : authContext;
+    const guestToken = typeof authContext === 'object' ? authContext?.guestToken : null;
+    const filter = this._getFilter(customerId, guestToken);
+
     const product = await Product.findOne({
       _id: productId,
       isDeleted: false,
@@ -62,9 +80,18 @@ class WishlistService {
       throw AppError.notFound('Product not found or unavailable');
     }
 
+    const query = { ...filter, product: productId };
+    const update = {
+      $setOnInsert: {
+        ...(customerId ? { customer: customerId } : { guestToken }),
+        product: productId,
+        addedAt: new Date(),
+      },
+    };
+
     const item = await Wishlist.findOneAndUpdate(
-      { customer: customerId, product: productId },
-      { $setOnInsert: { customer: customerId, product: productId, addedAt: new Date() } },
+      query,
+      update,
       { new: true, upsert: true }
     )
       .populate('product', '_id name slug brand colors priceRange totalStock')
@@ -74,11 +101,15 @@ class WishlistService {
   }
 
   /**
-   * Removes a product from customer's wishlist
+   * Removes a product from customer's or guest's wishlist
    */
-  async removeFromWishlist(customerId, productId) {
+  async removeFromWishlist(authContext, productId) {
+    const customerId = typeof authContext === 'object' ? authContext?.customerId : authContext;
+    const guestToken = typeof authContext === 'object' ? authContext?.guestToken : null;
+    const filter = this._getFilter(customerId, guestToken);
+
     const result = await Wishlist.findOneAndDelete({
-      customer: customerId,
+      ...filter,
       product: productId,
     });
 
@@ -89,11 +120,18 @@ class WishlistService {
   }
 
   /**
-   * Checks if a product is in the customer's wishlist
+   * Checks if a product is in the customer's or guest's wishlist
    */
-  async checkInWishlist(customerId, productId) {
+  async checkInWishlist(authContext, productId) {
+    const customerId = typeof authContext === 'object' ? authContext?.customerId : authContext;
+    const guestToken = typeof authContext === 'object' ? authContext?.guestToken : null;
+    if (!customerId && !guestToken) {
+      return { productId, inWishlist: false };
+    }
+    const filter = this._getFilter(customerId, guestToken);
+
     const exists = await Wishlist.exists({
-      customer: customerId,
+      ...filter,
       product: productId,
     });
 
@@ -104,7 +142,7 @@ class WishlistService {
   }
 
   /**
-   * Admin view of wishlists across all customers (ported & adapted from reference Green Tree AdminWishlist)
+   * Admin view of wishlists across all customers and guests (ported & adapted from reference Green Tree AdminWishlist)
    */
   async listAdminWishlists({ search = '', page = 1, limit = 20 }) {
     const currentPage = Math.max(1, parseInt(page, 10) || 1);
@@ -133,6 +171,7 @@ class WishlistService {
       filter.$or = [
         { customer: { $in: customerIds } },
         { product: { $in: productIds } },
+        { guestToken: { $regex: q, $options: 'i' } },
       ];
     }
 
@@ -141,15 +180,21 @@ class WishlistService {
       .populate('customer', 'name email phone')
       .populate({
         path: 'product',
-        select: '_id name slug brand fabric colors priceRange rating totalStock status isDeleted',
+        select: '_id name slug brand fabric colors media priceRange rating totalStock status isDeleted',
       })
       .sort({ addedAt: -1 })
       .skip((currentPage - 1) * perPage)
       .limit(perPage)
       .lean();
 
+    const formattedWishlists = wishlists.map(item => ({
+      ...item,
+      isGuest: !item.customer,
+      guestToken: item.guestToken || null,
+    }));
+
     return {
-      data: wishlists,
+      data: formattedWishlists,
       meta: {
         page: currentPage,
         limit: perPage,
@@ -161,4 +206,3 @@ class WishlistService {
 }
 
 module.exports = new WishlistService();
-

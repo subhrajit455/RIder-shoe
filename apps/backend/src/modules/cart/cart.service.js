@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Cart = require('./models/cart.model');
 const Customer = require('../users/models/customer.model');
 const Variant = require('../catalog/models/variant.model');
@@ -245,7 +246,14 @@ class CartService {
     }
     const quantity = Math.max(1, parseInt(qty, 10) || 1);
 
-    const variant = await Variant.findById(variantId).populate('product');
+    let variant = null;
+    if (mongoose.Types.ObjectId.isValid(variantId)) {
+      variant = await Variant.findById(variantId).populate('product');
+    }
+    if (!variant) {
+      variant = await Variant.findOne({ sku: variantId }).populate('product');
+    }
+
     if (!variant || !variant.isActive) {
       throw AppError.badRequest('Variant is not available');
     }
@@ -308,8 +316,17 @@ class CartService {
     const quantity = parseInt(qty, 10);
     const cart = await this.getOrCreateCart({ customerId, guestToken });
 
+    let variant = null;
+    if (mongoose.Types.ObjectId.isValid(variantId)) {
+      variant = await Variant.findById(variantId);
+    }
+    if (!variant) {
+      variant = await Variant.findOne({ sku: variantId });
+    }
+    const targetVariantId = variant ? variant._id.toString() : String(variantId);
+
     if (quantity <= 0) {
-      cart.items = cart.items.filter((i) => i.variant.toString() !== variantId.toString());
+      cart.items = cart.items.filter((i) => i.variant.toString() !== targetVariantId);
       await cart.save();
       return this.getCartDetails({ customerId, guestToken });
     }
@@ -318,7 +335,6 @@ class CartService {
       throw AppError.badRequest('Maximum 10 units allowed per item');
     }
 
-    const variant = await Variant.findById(variantId);
     if (!variant || !variant.isActive) {
       throw AppError.badRequest('Variant is no longer active');
     }
@@ -328,7 +344,7 @@ class CartService {
       throw AppError.badRequest(`Only ${availableStock} units available in stock`);
     }
 
-    const item = cart.items.find((i) => i.variant.toString() === variantId.toString());
+    const item = cart.items.find((i) => i.variant.toString() === targetVariantId);
     if (!item) {
       throw AppError.notFound('Item not found in cart');
     }
@@ -347,8 +363,29 @@ class CartService {
       throw AppError.badRequest('Variant ID is required');
     }
 
+    let variant = null;
+    if (mongoose.Types.ObjectId.isValid(variantId)) {
+      variant = await Variant.findById(variantId);
+    }
+    if (!variant) {
+      variant = await Variant.findOne({ sku: variantId });
+    }
+    const targetVariantId = variant ? variant._id.toString() : String(variantId);
+
     const cart = await this.getOrCreateCart({ customerId, guestToken });
-    cart.items = cart.items.filter((i) => i.variant.toString() !== variantId.toString());
+    cart.items = cart.items.filter((i) => i.variant.toString() !== targetVariantId);
+    await cart.save();
+
+    return this.getCartDetails({ customerId, guestToken });
+  }
+
+  /**
+   * Clears all items and applied coupon from the cart
+   */
+  async clearCart({ customerId = null, guestToken = null }) {
+    const cart = await this.getOrCreateCart({ customerId, guestToken });
+    cart.items = [];
+    cart.couponCode = null;
     await cart.save();
 
     return this.getCartDetails({ customerId, guestToken });
@@ -472,6 +509,7 @@ class CartService {
       filter.$or = [
         { customer: { $in: customerIds } },
         { 'items.product': { $in: productIds } },
+        { guestToken: { $regex: q, $options: 'i' } },
       ];
     }
 

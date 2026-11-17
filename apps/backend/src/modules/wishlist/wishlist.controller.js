@@ -2,9 +2,21 @@ const wishlistService = require('./wishlist.service');
 const { sendSuccess } = require('../../core/http/response');
 
 class WishlistController {
+  _getAuthContext(req) {
+    const customerId = req.user?._id || req.user?.id || null;
+    const guestToken =
+      req.headers['x-guest-token'] ||
+      req.query.guestToken ||
+      req.body?.guestToken ||
+      null;
+
+    return { customerId, guestToken };
+  }
+
   async getWishlist(req, res, next) {
     try {
-      const result = await wishlistService.getWishlist(req.user.id || req.user._id, req.query);
+      const { customerId, guestToken } = this._getAuthContext(req);
+      const result = await wishlistService.getWishlist({ customerId, guestToken }, req.query);
       return sendSuccess(res, {
         message: 'Wishlist retrieved successfully',
         data: result.data,
@@ -17,8 +29,9 @@ class WishlistController {
 
   async addToWishlist(req, res, next) {
     try {
+      const { customerId, guestToken } = this._getAuthContext(req);
       const data = await wishlistService.addToWishlist(
-        req.user.id || req.user._id,
+        { customerId, guestToken },
         req.params.productId
       );
       return sendSuccess(res, {
@@ -33,8 +46,9 @@ class WishlistController {
 
   async removeFromWishlist(req, res, next) {
     try {
+      const { customerId, guestToken } = this._getAuthContext(req);
       const data = await wishlistService.removeFromWishlist(
-        req.user.id || req.user._id,
+        { customerId, guestToken },
         req.params.productId
       );
       return sendSuccess(res, {
@@ -48,8 +62,9 @@ class WishlistController {
 
   async checkInWishlist(req, res, next) {
     try {
+      const { customerId, guestToken } = this._getAuthContext(req);
       const data = await wishlistService.checkInWishlist(
-        req.user.id || req.user._id,
+        { customerId, guestToken },
         req.params.productId
       );
       return sendSuccess(res, {
