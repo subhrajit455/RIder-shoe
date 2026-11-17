@@ -112,14 +112,27 @@ export function CouponListPage() {
     e.preventDefault();
     if (!code.trim() || !discountValue) return;
 
+    const isPercent = discountType === 'PERCENTAGE' || discountType === 'PERCENT';
+    const type = isPercent ? 'PERCENT' : 'FLAT';
+    const numValue = Number(discountValue);
+    // Flat discounts entered in ₹ are stored in integer paise per Rule 7
+    const valInPaiseOrPercent = isPercent ? numValue : Math.round(numValue * 100);
+    const minOrderValPaise = minOrderRupees ? Math.round(Number(minOrderRupees) * 100) : 0;
+    const maxDiscountPaise = maxDiscountRupees ? Math.round(Number(maxDiscountRupees) * 100) : null;
+    const expiryIso = validUntil ? new Date(validUntil).toISOString() : null;
+
     createMutation.mutate({
       code: code.trim().toUpperCase(),
-      discountType,
-      discountValue: Number(discountValue),
-      minOrderValue: minOrderRupees ? Math.round(Number(minOrderRupees) * 100) : 0,
-      maxDiscount: maxDiscountRupees ? Math.round(Number(maxDiscountRupees) * 100) : null,
+      type,
+      value: valInPaiseOrPercent,
+      discountType: isPercent ? 'PERCENTAGE' : 'FLAT',
+      discountValue: valInPaiseOrPercent,
+      minCartValue: minOrderValPaise,
+      minOrderValue: minOrderValPaise,
+      maxDiscount: maxDiscountPaise,
       usageLimit: usageLimit ? Number(usageLimit) : null,
-      validUntil: validUntil ? new Date(validUntil).toISOString() : null,
+      expiresAt: expiryIso,
+      validUntil: expiryIso,
       isActive,
     });
   };
@@ -225,13 +238,15 @@ export function CouponListPage() {
                     </td>
 
                     <td className="py-3.5 px-4 font-semibold text-foreground">
-                      {coupon.discountType === 'PERCENTAGE'
-                        ? `${coupon.discountValue}% Off`
-                        : formatPaise(coupon.discountValue || 0)}
+                      {(coupon.type === 'PERCENT' || coupon.discountType === 'PERCENTAGE')
+                        ? `${coupon.value ?? coupon.discountValue}% Off`
+                        : formatPaise(coupon.value ?? coupon.discountValue ?? 0)}
                     </td>
 
                     <td className="py-3.5 px-4 text-right font-serif text-foreground">
-                      {coupon.minOrderValue ? formatPaise(coupon.minOrderValue) : '₹0 (None)'}
+                      {(coupon.minCartValue || coupon.minOrderValue)
+                        ? formatPaise(coupon.minCartValue || coupon.minOrderValue)
+                        : '₹0 (None)'}
                     </td>
 
                     <td className="py-3.5 px-4 text-right font-serif text-foreground">
@@ -243,10 +258,10 @@ export function CouponListPage() {
                     </td>
 
                     <td className="py-3.5 px-4 text-xs text-muted-foreground">
-                      {coupon.validUntil ? (
+                      {(coupon.expiresAt || coupon.validUntil) ? (
                         <div className="flex items-center gap-1">
                           <Calendar className="w-3.5 h-3.5" />
-                          <span>{new Date(coupon.validUntil).toLocaleDateString('en-IN')}</span>
+                          <span>{new Date(coupon.expiresAt || coupon.validUntil).toLocaleDateString('en-IN')}</span>
                         </div>
                       ) : (
                         'Never Expires'

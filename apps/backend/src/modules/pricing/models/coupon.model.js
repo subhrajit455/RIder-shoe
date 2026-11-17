@@ -89,6 +89,25 @@ const couponSchema = new mongoose.Schema(
 
 couponSchema.index({ code: 1, isActive: 1 });
 
+couponSchema.virtual('discountType').get(function () {
+  return this.type === COUPON_TYPE.PERCENT ? 'PERCENTAGE' : this.type;
+});
+
+couponSchema.virtual('discountValue').get(function () {
+  return this.value;
+});
+
+couponSchema.virtual('minOrderValue').get(function () {
+  return this.minCartValue;
+});
+
+couponSchema.virtual('validUntil').get(function () {
+  return this.expiresAt;
+});
+
+couponSchema.set('toJSON', { virtuals: true });
+couponSchema.set('toObject', { virtuals: true });
+
 const Coupon = mongoose.models.Coupon || mongoose.model('Coupon', couponSchema);
 
 module.exports = Coupon;

@@ -145,6 +145,32 @@ describe('Slice 3: Admin Coupons Management & Validation Integration Tests', () 
       expect(res.body.data.value).toBe(50000);
     });
 
+    it('creates a coupon using CRM payload aliases (discountType, discountValue, minOrderValue, validUntil)', async () => {
+      const res = await request(app)
+        .post('/api/v1/admin/coupons')
+        .set('Authorization', `Bearer ${authorizedStaffToken}`)
+        .send({
+          code: 'CRMALIASES20',
+          discountType: 'PERCENTAGE',
+          discountValue: 20,
+          minOrderValue: 500000,
+          maxDiscount: 100000,
+          usageLimit: 50,
+          validUntil: new Date(Date.now() + 86400000).toISOString(),
+          isActive: true,
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.code).toBe('CRMALIASES20');
+      expect(res.body.data.type).toBe('PERCENT');
+      expect(res.body.data.value).toBe(20);
+      expect(res.body.data.discountType).toBe('PERCENTAGE');
+      expect(res.body.data.discountValue).toBe(20);
+      expect(res.body.data.minCartValue).toBe(500000);
+      expect(res.body.data.minOrderValue).toBe(500000);
+    });
+
     it('rejects duplicate coupon code with 409 Conflict', async () => {
       await request(app)
         .post('/api/v1/admin/coupons')

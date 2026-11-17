@@ -140,7 +140,7 @@ export const storefrontService = {
   },
 
   async applyCoupon(code) {
-    const res = await api.post('/cart/coupon/apply', { code });
+    const res = await api.post('/cart/coupon', { code });
     return res.data || res;
   },
 

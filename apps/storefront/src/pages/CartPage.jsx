@@ -22,11 +22,20 @@ export function CartPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const { isAuthenticated } = useCustomerAuth();
-  const { cart, updateQty, removeFromCart, subtotalPaise, clearCart, totalCount } = useCart();
+  const {
+    cart,
+    updateQty,
+    removeFromCart,
+    subtotalPaise,
+    clearCart,
+    totalCount,
+    couponCode: appliedCouponCode,
+    couponDiscountPaise,
+    applyCoupon,
+    removeCoupon,
+  } = useCart();
 
   const [couponInput, setCouponInput] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState(null);
-  const [couponDiscountPaise, setCouponDiscountPaise] = useState(0);
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
 
   // Free shipping progress calculations
@@ -41,33 +50,29 @@ export function CartPage() {
   // Total quantity of items in cart
   const totalItemsCount = cart.reduce((acc, item) => acc + (item.qty || 1), 0) || totalCount || 0;
 
-  const handleApplyCoupon = (e) => {
+  const handleApplyCoupon = async (e) => {
     e.preventDefault();
     const code = couponInput.trim().toUpperCase();
     if (!code) return;
 
     setIsApplyingCoupon(true);
-    setTimeout(() => {
+    try {
+      const result = await applyCoupon(code);
+      setCouponInput('');
+      toast.success(`Coupon "${result.code}" applied! You saved ${formatPaise(result.discountPaise)}`);
+    } catch (err) {
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        `Coupon "${code}" is invalid or expired.`;
+      toast.error(msg);
+    } finally {
       setIsApplyingCoupon(false);
-      if (code === 'YOUNORA10' || code === 'FESTIVE10') {
-        const discount = Math.round(subtotalPaise * 0.1);
-        setAppliedCoupon({ code, percent: 10 });
-        setCouponDiscountPaise(discount);
-        toast.success(`Coupon "${code}" applied! You saved ${formatPaise(discount)}`);
-      } else if (code === 'ROYAL500') {
-        const discount = 50000; // ₹500
-        setAppliedCoupon({ code, flat: 500 });
-        setCouponDiscountPaise(discount);
-        toast.success(`Coupon "${code}" applied! You saved ${formatPaise(discount)}`);
-      } else {
-        toast.error(`Coupon "${code}" is invalid or expired.`);
-      }
-    }, 350);
+    }
   };
 
-  const handleRemoveCoupon = () => {
-    setAppliedCoupon(null);
-    setCouponDiscountPaise(0);
+  const handleRemoveCoupon = async () => {
+    await removeCoupon();
     setCouponInput('');
     toast.info('Coupon removed.');
   };
@@ -273,11 +278,11 @@ export function CartPage() {
             <div className="pt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
               {/* Coupon Form */}
               <div>
-                {appliedCoupon ? (
+                {appliedCouponCode ? (
                   <div className="flex items-center gap-3 p-2 bg-emerald-50 border border-emerald-200 rounded-md">
                     <span className="text-xs font-semibold text-emerald-800 flex items-center gap-1.5">
                       <Tag className="w-3.5 h-3.5 text-emerald-600" />
-                      Coupon <span className="font-bold">{appliedCoupon.code}</span> applied (-{formatPaise(couponDiscountPaise)})
+                      Coupon <span className="font-bold">{appliedCouponCode}</span> applied (-{formatPaise(couponDiscountPaise)})
                     </span>
                     <button
                       type="button"

@@ -429,7 +429,18 @@ class CartService {
     cart.couponCode = coupon.code;
     await cart.save();
 
-    return this.getCartDetails({ customerId, guestToken });
+    const details = await this.getCartDetails({ customerId, guestToken });
+
+    if (details.items.length > 0 && (!details.pricing || !details.pricing.couponDiscount)) {
+      cart.couponCode = null;
+      await cart.save();
+      const reason =
+        (details.warnings && details.warnings[0]) ||
+        `Coupon '${coupon.code}' is not eligible for your current cart`;
+      throw AppError.badRequest(reason);
+    }
+
+    return details;
   }
 
   /**

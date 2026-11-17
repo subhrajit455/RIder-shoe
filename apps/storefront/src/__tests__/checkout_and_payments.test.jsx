@@ -20,6 +20,8 @@ vi.mock('../services/storefront.service', () => ({
     verifyPayment: vi.fn(),
     getOrder: vi.fn(),
     checkPincode: vi.fn(),
+    applyCartCoupon: vi.fn(),
+    removeCartCoupon: vi.fn(),
     listAddresses: vi.fn().mockResolvedValue([]),
     createAddress: vi.fn().mockResolvedValue({}),
     getSettings: vi.fn().mockResolvedValue({ data: { features: { reseller: true }, reselling: { enabled: true } } }),
@@ -174,9 +176,20 @@ describe('Phase F9: Cart, Checkout, Reselling Sheet & Payments', () => {
     fireEvent.click(plusBtn);
     expect(screen.getByText('2')).toBeDefined();
 
-    // Apply Coupon Code
+    // Apply Coupon Code via backend API
+    storefrontService.applyCartCoupon.mockResolvedValueOnce({
+      couponCode: 'DIWALI20',
+      pricing: {
+        couponCode: 'DIWALI20',
+        couponDiscount: 200000,
+        discount: 200000,
+        grandTotal: 3799800,
+      },
+      warnings: [],
+    });
+
     const couponInput = screen.getByPlaceholderText(/e\.g\. younora10/i);
-    fireEvent.change(couponInput, { target: { value: 'YOUNORA10' } });
+    fireEvent.change(couponInput, { target: { value: 'DIWALI20' } });
     fireEvent.click(screen.getByRole('button', { name: /apply/i }));
   });
 

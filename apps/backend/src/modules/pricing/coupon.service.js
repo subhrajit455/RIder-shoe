@@ -6,10 +6,46 @@ const { COUPON_TYPE } = require('@younora/shared-constants');
 
 class CouponService {
   /**
+   * Normalize input fields to support both backend standard schema (type, value, minCartValue, expiresAt)
+   * and CRM/frontend legacy fields (discountType, discountValue, minOrderValue, validUntil).
+   */
+  _normalizeCouponData(data = {}) {
+    const normalized = { ...data };
+
+    if (!normalized.type && normalized.discountType) {
+      const dt = String(normalized.discountType).toUpperCase();
+      if (dt === 'PERCENTAGE' || dt === 'PERCENT') {
+        normalized.type = COUPON_TYPE.PERCENT;
+      } else if (dt === 'FLAT') {
+        normalized.type = COUPON_TYPE.FLAT;
+      }
+    }
+
+    if (normalized.value === undefined && normalized.discountValue !== undefined) {
+      normalized.value = Number(normalized.discountValue);
+    }
+
+    if (normalized.minCartValue === undefined) {
+      if (normalized.minOrderValue !== undefined) {
+        normalized.minCartValue = Number(normalized.minOrderValue);
+      } else if (normalized.minOrderValuePaise !== undefined) {
+        normalized.minCartValue = Number(normalized.minOrderValuePaise);
+      }
+    }
+
+    if (!normalized.expiresAt && normalized.validUntil) {
+      normalized.expiresAt = normalized.validUntil;
+    }
+
+    return normalized;
+  }
+
+  /**
    * Create a new coupon
    */
   async createCoupon(data, adminUser) {
-    const code = (data.code || '').trim().toUpperCase();
+    const normalized = this._normalizeCouponData(data);
+    const code = (normalized.code || '').trim().toUpperCase();
     if (!code) {
       throw AppError.badRequest('Coupon code is required');
     }
@@ -19,26 +55,26 @@ class CouponService {
       throw AppError.conflict(`Coupon with code '${code}' already exists`);
     }
 
-    if (data.type === COUPON_TYPE.PERCENT) {
-      if (data.value <= 0 || data.value > 100) {
+    if (normalized.type === COUPON_TYPE.PERCENT) {
+      if (normalized.value <= 0 || normalized.value > 100) {
         throw AppError.badRequest('Percentage coupon value must be between 1 and 100');
       }
-    } else if (data.type === COUPON_TYPE.FLAT) {
-      if (!Number.isInteger(data.value) || data.value <= 0) {
+    } else if (normalized.type === COUPON_TYPE.FLAT) {
+      if (!Number.isInteger(normalized.value) || normalized.value <= 0) {
         throw AppError.badRequest('Flat coupon value must be a positive integer in paise');
       }
     }
 
-    if (data.startsAt && data.expiresAt) {
-      const starts = new Date(data.startsAt);
-      const expires = new Date(data.expiresAt);
+    if (normalized.startsAt && normalized.expiresAt) {
+      const starts = new Date(normalized.startsAt);
+      const expires = new Date(normalized.expiresAt);
       if (expires <= starts) {
         throw AppError.badRequest('Expiry date must be after start date');
       }
     }
 
     const coupon = new Coupon({
-      ...data,
+      ...normalized,
       code,
     });
 
@@ -76,7 +112,7 @@ class CouponService {
       filter.isActive = isActive === 'true' || isActive === true;
     }
     if (type) {
-      filter.type = type;
+      filter.type = type === 'PERCENTAGE' ? COUPON_TYPE.PERCENT : type;
     }
     if (scope) {
       filter.scope = scope;
@@ -120,17 +156,18 @@ class CouponService {
    * Update coupon
    */
   async updateCoupon(id, updateData, adminUser) {
+    const normalized = this._normalizeCouponData(updateData);
     const coupon = await Coupon.findById(id);
     if (!coupon) {
       throw AppError.notFound('Coupon not found');
     }
 
     // If code is modified, check uniqueness and ensure not already used
-    if (updateData.code && updateData.code.trim().toUpperCase() !== coupon.code) {
+    if (normalized.code && normalized.code.trim().toUpperCase() !== coupon.code) {
       if (coupon.usedCount > 0) {
         throw AppError.badRequest('Cannot change coupon code after it has been used');
       }
-      const newCode = updateData.code.trim().toUpperCase();
+      const newCode = normalized.code.trim().toUpperCase();
       const existing = await Coupon.findOne({ code: newCode, _id: { $ne: id } });
       if (existing) {
         throw AppError.conflict(`Coupon with code '${newCode}' already exists`);
@@ -138,15 +175,15 @@ class CouponService {
       coupon.code = newCode;
     }
 
-    if (typeof updateData.value !== 'undefined') {
-      const type = updateData.type || coupon.type;
-      if (type === COUPON_TYPE.PERCENT && (updateData.value <= 0 || updateData.value > 100)) {
+    if (typeof normalized.value !== 'undefined') {
+      const type = normalized.type || coupon.type;
+      if (type === COUPON_TYPE.PERCENT && (normalized.value <= 0 || normalized.value > 100)) {
         throw AppError.badRequest('Percentage coupon value must be between 1 and 100');
       }
-      if (type === COUPON_TYPE.FLAT && (!Number.isInteger(updateData.value) || updateData.value <= 0)) {
+      if (type === COUPON_TYPE.FLAT && (!Number.isInteger(normalized.value) || normalized.value <= 0)) {
         throw AppError.badRequest('Flat coupon value must be a positive integer in paise');
       }
-      coupon.value = updateData.value;
+      coupon.value = normalized.value;
     }
 
     const fields = [
@@ -168,8 +205,8 @@ class CouponService {
     const before = coupon.toObject();
 
     fields.forEach((field) => {
-      if (typeof updateData[field] !== 'undefined') {
-        coupon[field] = updateData[field];
+      if (typeof normalized[field] !== 'undefined') {
+        coupon[field] = normalized[field];
       }
     });
 

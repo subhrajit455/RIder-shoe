@@ -81,7 +81,15 @@ const loadRazorpayScript = () => {
 export function CheckoutPage() {
   const navigate = useNavigate();
   const toast = useToast();
-  const { cart, subtotalPaise, clearCart } = useCart();
+  const {
+    cart,
+    subtotalPaise,
+    clearCart,
+    couponCode: cartCouponCode,
+    couponDiscountPaise: cartCouponDiscountPaise,
+    applyCoupon: applyCartCoupon,
+    removeCoupon: removeCartCoupon,
+  } = useCart();
   const { customer, isAuthenticated, isReseller, refreshProfile } = useCustomerAuth();
 
   // Saved addresses state for seamless auto-fetch
@@ -205,9 +213,15 @@ export function CheckoutPage() {
   const [codAdvancePercent, setCodAdvancePercent] = useState(20);
 
   // Coupon state
-  const [couponCode, setCouponCode] = useState('');
+  const [couponCode, setCouponCode] = useState(cartCouponCode || '');
   const [couponInput, setCouponInput] = useState('');
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
+
+  useEffect(() => {
+    if (cartCouponCode && !couponCode) {
+      setCouponCode(cartCouponCode);
+    }
+  }, [cartCouponCode]);
 
   // Live Server Pricing & Preview
   const [pricingPreview, setPricingPreview] = useState(null);
@@ -266,9 +280,10 @@ export function CheckoutPage() {
     methodToUse = paymentMethod,
     resellerToUse = resellerConfig,
     couponToUse = couponCode,
-    codPercentToUse = codAdvancePercent
+    codPercentToUse = codAdvancePercent,
+    options = {}
   ) => {
-    if (!cart || cart.length === 0) return;
+    if (!cart || cart.length === 0) return null;
     setIsPreviewLoading(true);
     setPreviewError(null);
 
@@ -304,6 +319,15 @@ export function CheckoutPage() {
       const res = await storefrontService.previewCheckout(payload);
       const data = res?.data || res;
       setPricingPreview(data?.pricing || null);
+
+      if (options.throwOnCouponWarning && couponToUse) {
+        const discount = data?.pricing?.discount ?? data?.pricing?.couponDiscount ?? 0;
+        if (discount <= 0 && Array.isArray(data?.warnings) && data.warnings.length > 0) {
+          throw new Error(data.warnings[0]);
+        }
+      }
+
+      return data;
     } catch (err) {
       // If server returns validation or mock fallback
       const errorMsg = err?.response?.data?.message || err?.message || null;
@@ -311,6 +335,10 @@ export function CheckoutPage() {
       if (errorMsg && typeof errorMsg === 'string' && errorMsg.includes('Reseller account') && resellerToUse?.enabled) {
         setResellerConfig({ enabled: false, finalPrice: undefined });
       }
+      if (options.throwOnCouponWarning) {
+        throw err;
+      }
+      return null;
     } finally {
       setIsPreviewLoading(false);
     }
@@ -355,27 +383,61 @@ export function CheckoutPage() {
   };
 
   // Coupon handling
-  const handleApplyCoupon = (e) => {
+  const handleApplyCoupon = async (e) => {
     e.preventDefault();
     const clean = couponInput.trim().toUpperCase();
     if (!clean) return;
     setIsApplyingCoupon(true);
-    setCouponCode(clean);
-    setTimeout(() => {
+    try {
+      let cartDiscount = 0;
+      if (typeof applyCartCoupon === 'function') {
+        const applied = await applyCartCoupon(clean);
+        cartDiscount = applied?.discountPaise || 0;
+      }
+      const previewData = await fetchCheckoutPreview(
+        paymentMethod,
+        resellerConfig,
+        clean,
+        codAdvancePercent,
+        { throwOnCouponWarning: true }
+      );
+      const discount =
+        previewData?.pricing?.discount ??
+        previewData?.pricing?.couponDiscount ??
+        cartDiscount ??
+        0;
+      setCouponCode(clean);
+      setCouponInput('');
+      toast.success(
+        discount > 0
+          ? `Coupon "${clean}" applied! You saved ${formatPaise(discount)}`
+          : `Coupon "${clean}" applied to checkout.`
+      );
+    } catch (err) {
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        `Coupon "${clean}" is invalid or expired.`;
+      setCouponCode('');
+      toast.error(msg);
+    } finally {
       setIsApplyingCoupon(false);
-      toast.success(`Coupon "${clean}" applied to checkout.`);
-    }, 300);
+    }
   };
 
-  const handleRemoveCoupon = () => {
+  const handleRemoveCoupon = async () => {
     setCouponCode('');
     setCouponInput('');
+    if (typeof removeCartCoupon === 'function') {
+      await removeCartCoupon();
+    }
     toast.info('Coupon removed.');
   };
 
   // Computed amounts (using server preview if available, with Rule 7 fallbacks)
   const preview = pricingPreview || {};
-  const orderTotalPaise = preview.grandTotal || subtotalPaise;
+  const couponDiscountPaise = preview.discount ?? preview.couponDiscount ?? (couponCode ? cartCouponDiscountPaise : 0) ?? 0;
+  const orderTotalPaise = preview.grandTotal || Math.max(0, subtotalPaise - couponDiscountPaise);
   const payableNowPaise = preview.payableNow ?? (paymentMethod === 'ONLINE' ? orderTotalPaise : 0);
   const codCollectAmountPaise = preview.codCollectAmount ?? (paymentMethod === 'COD' ? (resellerConfig.enabled ? resellerConfig.finalPrice : orderTotalPaise) : 0);
   const prepaidDiscountPaise = preview.prepaidDiscount || (paymentMethod === 'ONLINE' ? Math.round(subtotalPaise * 0.05) : 0); // 5% prepaid savings
@@ -1149,7 +1211,9 @@ export function CheckoutPage() {
                   {couponCode && (
                     <div className="flex justify-between text-emerald-700 font-medium">
                       <span>Promo Coupon ({couponCode})</span>
-                      <span className="font-mono">-Included</span>
+                      <span className="font-mono">
+                        {couponDiscountPaise > 0 ? `-${formatPaise(couponDiscountPaise)}` : '-Included'}
+                      </span>
                     </div>
                   )}
 
