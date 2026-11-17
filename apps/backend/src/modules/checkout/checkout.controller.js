@@ -4,13 +4,14 @@ const { sendSuccess } = require('../../core/http/response');
 class CheckoutController {
   _getAuthContext(req) {
     const customer = req.user || null;
-    const guestToken =
-      req.headers['x-guest-token'] ||
-      req.query.guestToken ||
-      req.body?.guestToken ||
-      null;
+    // Guest accounts disabled - guestToken commented out:
+    // const guestToken =
+    //   req.headers['x-guest-token'] ||
+    //   req.query.guestToken ||
+    //   req.body?.guestToken ||
+    //   null;
 
-    return { customer, guestToken };
+    return { customer, guestToken: null };
   }
 
   async previewCheckout(req, res, next) {

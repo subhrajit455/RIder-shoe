@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   ChevronLeft,
@@ -17,11 +17,15 @@ import {
 } from 'lucide-react';
 import { storefrontService } from '../services/storefront.service';
 import { ProductCard } from '../components/catalog/ProductCard';
-import { useCart } from '../context/CartContext';
-import { Button, Skeleton, formatPaise } from '@younora/shared-ui';
+import { useCart, setPendingAction } from '../context/CartContext';
+import { useCustomerAuth } from '../context/CustomerAuthContext';
+import { Button, Skeleton, formatPaise, useToast } from '@younora/shared-ui';
 import { Seo } from '../components/common/Seo';
 
 export function HomePage() {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const { isAuthenticated } = useCustomerAuth();
   const { addToCart, toggleWishlist, isInWishlist } = useCart();
   const [banners, setBanners] = useState([]);
   const [sections, setSections] = useState([]);
@@ -599,6 +603,16 @@ export function HomePage() {
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
+                            if (!isAuthenticated) {
+                              setPendingAction({
+                                type: 'wishlist',
+                                product: prod,
+                                redirectTo: '/',
+                              });
+                              toast.info('Please sign in or register to save items to your wishlist.');
+                              navigate('/login?redirect=/');
+                              return;
+                            }
                             toggleWishlist(prod);
                           }}
                           className={`p-1 transition-colors focus:outline-none ${
@@ -670,7 +684,21 @@ export function HomePage() {
                         </span>
                         <button
                           type="button"
-                          onClick={() => addToCart(prod, null, 1)}
+                          onClick={() => {
+                            if (!isAuthenticated) {
+                              setPendingAction({
+                                type: 'add_to_cart',
+                                product: prod,
+                                variant: null,
+                                qty: 1,
+                                redirectTo: '/cart',
+                              });
+                              toast.info('Please sign in or register to add items to your cart.');
+                              navigate('/login?redirect=/cart');
+                              return;
+                            }
+                            addToCart(prod, null, 1);
+                          }}
                           className="w-full py-2.5 px-4 rounded-xl bg-[#A68A72] hover:bg-[#8C6D58] text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors"
                         >
                           <ShoppingCart className="w-3.5 h-3.5" />
@@ -685,7 +713,21 @@ export function HomePage() {
 
                         <button
                           type="button"
-                          onClick={() => addToCart(prod, null, 1)}
+                          onClick={() => {
+                            if (!isAuthenticated) {
+                              setPendingAction({
+                                type: 'add_to_cart',
+                                product: prod,
+                                variant: null,
+                                qty: 1,
+                                redirectTo: '/cart',
+                              });
+                              toast.info('Please sign in or register to add items to your cart.');
+                              navigate('/login?redirect=/cart');
+                              return;
+                            }
+                            addToCart(prod, null, 1);
+                          }}
                           className="w-8 h-8 rounded-full bg-[#F3EDE6] text-[#8C6D58] hover:bg-[#8C6D58] hover:text-white flex items-center justify-center transition-colors"
                           aria-label="Add to Cart"
                         >

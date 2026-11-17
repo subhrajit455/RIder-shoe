@@ -92,8 +92,11 @@ class CheckoutService {
   /**
    * Previews checkout calculations and validates stock without committing any reservations.
    */
-  async previewCheckout({ customer = null, guestToken = null, body = {} }) {
+  async previewCheckout({ customer = null, _guestToken = null, body = {} }) {
     const customerId = customer?._id || null;
+    if (!customerId) {
+      throw AppError.unauthorized('Customer authentication is required to preview checkout');
+    }
     const paymentMethod = body.paymentMethod || PAYMENT_METHOD.ONLINE;
     const settings = await Settings.getSettings();
 
@@ -105,9 +108,11 @@ class CheckoutService {
     if (body.items && Array.isArray(body.items) && body.items.length > 0) {
       lineItems = body.items;
     } else {
-      const cart = await Cart.findOne(
-        customerId ? { customer: customerId } : { guestToken }
-      ).lean();
+      // Guest lookup disabled:
+      // const cart = await Cart.findOne(
+      //   customerId ? { customer: customerId } : { guestToken }
+      // ).lean();
+      const cart = await Cart.findOne({ customer: customerId }).lean();
 
       if (!cart || !cart.items || cart.items.length === 0) {
         throw AppError.badRequest('Your cart is empty');
@@ -305,7 +310,7 @@ class CheckoutService {
   /**
    * Places an order atomically, reserves inventory via FIFO batches, and creates payment intent
    */
-  async placeOrder({ customer = null, guestToken = null, body = {} }) {
+  async placeOrder({ customer = null, _guestToken = null, body = {} }) {
     const customerId = customer?._id || null;
     const { idempotencyKey } = body;
 
@@ -323,14 +328,11 @@ class CheckoutService {
       }
     }
 
-    // 2. Guest details validation
-    let guestInfo = null;
+    // 2. Customer authentication check: mandatory account creation/registration before checkout
     if (!customerId) {
-      if (!body.guest || !body.guest.name || !body.guest.email || !body.guest.phone) {
-        throw AppError.badRequest('Guest name, email, and phone are required for guest checkout');
-      }
-      guestInfo = body.guest;
+      throw AppError.unauthorized('Customer authentication required to place an order. Please log in or register.');
     }
+    const guestInfo = null;
 
     const shippingAddress = body.shippingAddress;
     if (!shippingAddress || !shippingAddress.name || !shippingAddress.line1 || !shippingAddress.pincode) {
@@ -354,9 +356,11 @@ class CheckoutService {
     if (body.items && Array.isArray(body.items) && body.items.length > 0) {
       lineItems = body.items;
     } else {
-      cartDoc = await Cart.findOne(
-        customerId ? { customer: customerId } : { guestToken }
-      );
+      // Guest lookup disabled:
+      // cartDoc = await Cart.findOne(
+      //   customerId ? { customer: customerId } : { guestToken }
+      // );
+      cartDoc = await Cart.findOne({ customer: customerId });
       if (!cartDoc || !cartDoc.items || cartDoc.items.length === 0) {
         throw AppError.badRequest('Your cart is empty');
       }
@@ -662,8 +666,8 @@ class CheckoutService {
           at: new Date(),
           by: {
             id: customerId,
-            role: customer ? 'CUSTOMER' : 'GUEST',
-            name: customer ? customer.name : guestInfo.name,
+            role: 'CUSTOMER',
+            name: customer.name,
           },
           note: isOnline
             ? 'Order placed, awaiting online payment'

@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Heart, ShoppingBag } from 'lucide-react';
-import { formatPaise } from '@younora/shared-ui';
-import { useCart } from '../../context/CartContext';
+import { formatPaise, useToast } from '@younora/shared-ui';
+import { useCart, setPendingAction } from '../../context/CartContext';
+import { useCustomerAuth } from '../../context/CustomerAuthContext';
 
 export function ProductCard({ product, badge, onQuickAdd }) {
   const navigate = useNavigate();
+  const toast = useToast();
+  const { isAuthenticated } = useCustomerAuth();
   const { toggleWishlist, isInWishlist, addToCart } = useCart();
   const [isHovered, setIsHovered] = useState(false);
 
@@ -61,21 +64,34 @@ export function ProductCard({ product, badge, onQuickAdd }) {
   const handleQuickAdd = (e) => {
     e.preventDefault();
     e.stopPropagation();
+    const firstColor = product.colors?.[0];
+    const colorName = typeof firstColor === 'object' ? firstColor?.name : firstColor || 'Pristine Ivory';
+    const variantPayload = {
+      ...(product.variants?.[0] || {}),
+      sku: product.variants?.[0]?.sku || `${product.sku || 'YNR'}-${product.sizes?.[0] || 'M'}`,
+      size: product.variants?.[0]?.size || product.sizes?.[0] || 'M',
+      color: colorName,
+      image: primaryImage,
+      pricing: { sellingPrice, mrp },
+      sellingPrice,
+      mrp,
+    };
+
+    if (!isAuthenticated) {
+      setPendingAction({
+        type: 'add_to_cart',
+        product,
+        variant: variantPayload,
+        qty: 1,
+        redirectTo: '/cart',
+      });
+      toast.info('Please sign in or register to add items to your cart.');
+      navigate('/login?redirect=/cart');
+      return;
+    }
     if (onQuickAdd) {
       onQuickAdd(product);
     } else {
-      const firstColor = product.colors?.[0];
-      const colorName = typeof firstColor === 'object' ? firstColor?.name : firstColor || 'Pristine Ivory';
-      const variantPayload = {
-        ...(product.variants?.[0] || {}),
-        sku: product.variants?.[0]?.sku || `${product.sku || 'YNR'}-${product.sizes?.[0] || 'M'}`,
-        size: product.variants?.[0]?.size || product.sizes?.[0] || 'M',
-        color: colorName,
-        image: primaryImage,
-        pricing: { sellingPrice, mrp },
-        sellingPrice,
-        mrp,
-      };
       addToCart(product, variantPayload, 1);
       navigate('/cart');
     }
@@ -121,6 +137,16 @@ export function ProductCard({ product, badge, onQuickAdd }) {
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
+            if (!isAuthenticated) {
+              setPendingAction({
+                type: 'wishlist',
+                product,
+                redirectTo: '/wishlist',
+              });
+              toast.info('Please sign in or register to save items to your wishlist.');
+              navigate('/login?redirect=/wishlist');
+              return;
+            }
             toggleWishlist(product);
           }}
           className="absolute top-2.5 right-2.5 p-1 text-slate-400 hover:text-[#C05638] transition-colors focus:outline-none"

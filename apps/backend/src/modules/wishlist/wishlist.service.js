@@ -1,17 +1,19 @@
+const mongoose = require('mongoose');
 const Wishlist = require('./models/wishlist.model');
 const Customer = require('../users/models/customer.model');
 const Product = require('../catalog/models/product.model');
 const AppError = require('../../core/errors/appError');
 
 class WishlistService {
-  _getFilter(customerId, guestToken) {
+  _getFilter(customerId, _guestToken) {
     if (customerId) {
       return { customer: customerId };
     }
-    if (guestToken) {
-      return { guestToken };
-    }
-    throw AppError.unauthorized('Authentication token or x-guest-token is required');
+    // Guest accounts disabled - guestToken commented out:
+    // if (guestToken) {
+    //   return { guestToken };
+    // }
+    throw AppError.unauthorized('Customer authentication is required to access wishlist');
   }
 
   /**
@@ -139,6 +141,71 @@ class WishlistService {
       productId,
       inWishlist: Boolean(exists),
     };
+  }
+
+  /**
+   * Merges guest wishlist and/or client-side product IDs into customer account on login
+   */
+  async mergeWishlist({ customerId, guestToken, productIds = [] }) {
+    if (!customerId) {
+      throw AppError.unauthorized('Customer authentication required to merge wishlist');
+    }
+
+    const candidateProductIds = [];
+
+    // 1. Collect guest wishlist items by guestToken
+    if (guestToken) {
+      const guestItems = await Wishlist.find({ guestToken }).select('product').lean();
+      candidateProductIds.push(...guestItems.map((i) => i.product.toString()));
+    }
+
+    // 2. Add client-side product IDs
+    if (Array.isArray(productIds)) {
+      candidateProductIds.push(...productIds.map((id) => String(id)));
+    }
+
+    // Filter valid, unique ObjectId strings
+    const uniqueCandidates = Array.from(
+      new Set(
+        candidateProductIds.filter((id) => mongoose.Types.ObjectId.isValid(id))
+      )
+    );
+
+    // 3. Upsert into customer's wishlist without duplicate keys
+    if (uniqueCandidates.length > 0) {
+      const validProducts = await Product.find({
+        _id: { $in: uniqueCandidates },
+        isDeleted: false,
+        status: 'ACTIVE',
+      })
+        .select('_id')
+        .lean();
+
+      const validIdSet = new Set(validProducts.map((p) => p._id.toString()));
+
+      for (const prodId of uniqueCandidates) {
+        if (!validIdSet.has(prodId)) continue;
+        await Wishlist.findOneAndUpdate(
+          { customer: customerId, product: prodId },
+          {
+            $setOnInsert: {
+              customer: customerId,
+              product: prodId,
+              addedAt: new Date(),
+            },
+          },
+          { upsert: true, new: true, setDefaultsOnInsert: true }
+        ).catch(() => {});
+      }
+    }
+
+    // 4. Clean up guest records
+    if (guestToken) {
+      await Wishlist.deleteMany({ guestToken }).catch(() => {});
+    }
+
+    // 5. Return updated customer wishlist
+    return this.getWishlist({ customerId });
   }
 
   /**

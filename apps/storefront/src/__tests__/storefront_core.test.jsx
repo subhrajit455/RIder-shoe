@@ -164,6 +164,11 @@ describe('Phase F8: Storefront Core Architecture & Browsing', () => {
   // 3. Cart Context & Slide-Over Drawer
   // ---------------------------------------------------------------------------
   it('manages cart state, subtotal in paise, and free shipping progress', () => {
+    localStorage.setItem(
+      'ynr_cust_profile',
+      JSON.stringify({ id: 'cust-01', name: 'Aanya Sharma' })
+    );
+
     function TestCartConsumer() {
       const { items, addToCart, subtotal, totalCount, openCart } = useCart();
       return (

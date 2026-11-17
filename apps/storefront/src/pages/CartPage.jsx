@@ -12,6 +12,7 @@ import {
   Tag,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useCustomerAuth } from '../context/CustomerAuthContext';
 import { formatPaise, Button, useToast } from '@younora/shared-ui';
 import { Seo } from '../components/common/Seo';
 
@@ -20,6 +21,7 @@ const FREE_SHIPPING_THRESHOLD_PAISE = 500000; // ₹5,000 in integer paise
 export function CartPage() {
   const navigate = useNavigate();
   const toast = useToast();
+  const { isAuthenticated } = useCustomerAuth();
   const { cart, updateQty, removeFromCart, subtotalPaise, clearCart, totalCount } = useCart();
 
   const [couponInput, setCouponInput] = useState('');
@@ -85,6 +87,14 @@ export function CartPage() {
             <p className="mt-2 text-xs sm:text-sm text-slate-500 leading-relaxed">
               Your shopping bag awaits handcrafted royal silhouettes. Discover our master-woven Banarasi silks and modern luxury edits.
             </p>
+            {!isAuthenticated && (
+              <div className="mt-4 p-3 bg-[#FAF7F2] border border-[#D4AF37]/30 rounded-lg text-xs text-slate-700 flex items-center justify-center gap-2">
+                <span>Already have items saved in your account?</span>
+                <Link to="/login?redirect=/cart" className="font-bold underline text-[#001244]">
+                  Sign In
+                </Link>
+              </div>
+            )}
             <div className="mt-8">
               <Link to="/products">
                 <Button className="bg-[#2C1810] hover:bg-[#1E110B] text-white text-xs font-bold uppercase tracking-wider px-8 py-3.5 rounded-md shadow-sm">
@@ -356,7 +366,14 @@ export function CartPage() {
               {/* Proceed to Checkout Button */}
               <button
                 type="button"
-                onClick={() => navigate('/checkout')}
+                onClick={() => {
+                  if (!isAuthenticated) {
+                    toast.info('Please sign in or create an account to proceed to checkout.');
+                    navigate('/login?redirect=/checkout');
+                  } else {
+                    navigate('/checkout');
+                  }
+                }}
                 aria-label="Proceed to Secure Checkout"
                 className="w-full mt-4 py-3.5 bg-[#2C1810] hover:bg-[#1E110B] text-white rounded-md text-xs sm:text-sm font-semibold tracking-wide shadow-xs transition-all text-center block focus:outline-none"
               >

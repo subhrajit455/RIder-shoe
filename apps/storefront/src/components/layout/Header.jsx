@@ -14,7 +14,7 @@ import {
   Bell,
   Briefcase,
 } from 'lucide-react';
-import { useCart } from '../../context/CartContext';
+import { useCart, getWishlistItemProductId } from '../../context/CartContext';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
 import { storefrontService } from '../../services/storefront.service';
 import { MobileNav } from './MobileNav';
@@ -22,13 +22,20 @@ import { MobileNav } from './MobileNav';
 export function Header() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { cart, productCount: cartProductCount, wishlist } = useCart();
+  const { cart, productCount: cartProductCount, wishlist, wishlistCount: contextWishlistCount } = useCart();
   const { customer, isAuthenticated, isReseller, logout } = useCustomerAuth();
 
   // Distinct number of products in cart (Rule: badge shows number of products, not quantity)
   const productCount =
     cartProductCount ??
     (Array.isArray(cart) ? new Set(cart.map((i) => i.productId || i.id || i.sku)).size : 0);
+
+  // Distinct number of garments in wishlist
+  const wishlistCount =
+    contextWishlistCount ??
+    (Array.isArray(wishlist)
+      ? new Set(wishlist.map((p) => getWishlistItemProductId(p)).filter(Boolean)).size
+      : 0);
 
   const [menu, setMenu] = useState([]);
   const [activeMegaMenu, setActiveMegaMenu] = useState(null);
@@ -395,9 +402,9 @@ export function Header() {
               title="Saved Wishlist"
             >
               <Heart className="w-5 h-5" />
-              {wishlist.length > 0 && (
+              {wishlistCount > 0 && (
                 <span className="absolute top-1 right-1 flex items-center justify-center min-w-[16px] h-4 px-1 text-[9px] font-bold text-white bg-[#1A100B] rounded-full">
-                  {wishlist.length}
+                  {wishlistCount}
                 </span>
               )}
             </Link>

@@ -5,8 +5,10 @@ const { TOKEN_AUDIENCE } = require('@younora/shared-constants');
 
 const cartRouter = express.Router();
 
-// Allow authenticated customer or guest with token
-cartRouter.use(authenticate.optional(TOKEN_AUDIENCE.CUSTOMER));
+// Guest account support disabled - commented out:
+// cartRouter.use(authenticate.optional(TOKEN_AUDIENCE.CUSTOMER));
+// Cart strictly requires customer authentication; guest cart is disabled
+cartRouter.use(authenticate(TOKEN_AUDIENCE.CUSTOMER));
 
 cartRouter.get('/', (req, res, next) => cartController.getCart(req, res, next));
 cartRouter.delete('/', (req, res, next) => cartController.clearCart(req, res, next));

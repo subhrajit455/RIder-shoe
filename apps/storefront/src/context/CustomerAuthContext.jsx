@@ -51,6 +51,9 @@ export function CustomerAuthProvider({ children }) {
         setCustomerToken(token);
       }
       setCustomer(user);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new window.CustomEvent('ynr:cust_logged_in', { detail: { user, token } }));
+      }
       return user;
     } finally {
       setIsLoading(false);
@@ -68,6 +71,9 @@ export function CustomerAuthProvider({ children }) {
         setCustomerToken(token);
       }
       setCustomer(user);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new window.CustomEvent('ynr:cust_logged_in', { detail: { user, token } }));
+      }
       return user;
     } finally {
       setIsLoading(false);
@@ -81,6 +87,9 @@ export function CustomerAuthProvider({ children }) {
       setCustomerToken(null);
       setCustomer(null);
       localStorage.removeItem(CUSTOMER_PROFILE_KEY);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new window.CustomEvent('ynr:cust_logged_out'));
+      }
     }
   };
 

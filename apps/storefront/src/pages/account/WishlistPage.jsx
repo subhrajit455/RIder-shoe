@@ -2,7 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Heart, ShoppingBag, Trash2, ArrowRight, Loader2, Sparkles } from 'lucide-react';
 import { storefrontService } from '../../services/storefront.service';
-import { useCart } from '../../context/CartContext';
+import {
+  useCart,
+  extractWishlistItems,
+  getWishlistItemProductId,
+  matchesWishlistItem,
+} from '../../context/CartContext';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
 import { formatPaise, useToast } from '@younora/shared-ui';
 
@@ -88,7 +93,7 @@ export function WishlistPage() {
   const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  const { addToCart, wishlist, toggleWishlist } = useCart();
+  const { addToCart, removeFromWishlist, setWishlist } = useCart();
   const { isAuthenticated } = useCustomerAuth();
   const toast = useToast();
 
@@ -96,20 +101,26 @@ export function WishlistPage() {
     try {
       setIsLoading(true);
       if (!isAuthenticated) {
-        // Guest mode: load directly from local wishlist state
-        setItems(Array.isArray(wishlist) ? wishlist : []);
+        setItems([]);
         return;
       }
       const res = await storefrontService.getWishlist();
-      const list = res?.data || res?.items || res || [];
-      const remoteList = Array.isArray(list) ? list : [];
-      if (remoteList.length > 0) {
-        setItems(remoteList);
-      } else {
-        setItems(Array.isArray(wishlist) ? wishlist : []);
+      const remoteList = extractWishlistItems(res);
+      const normalized = remoteList.map((i) => {
+        const p = i.product || i;
+        const pid = getWishlistItemProductId(i);
+        return {
+          ...p,
+          _id: pid || p._id || p.id,
+          productId: pid || p._id || p.id,
+        };
+      });
+      setItems(normalized);
+      if (typeof setWishlist === 'function') {
+        setWishlist(normalized);
       }
     } catch {
-      setItems(Array.isArray(wishlist) ? wishlist : []);
+      setItems([]);
     } finally {
       setIsLoading(false);
     }
@@ -117,18 +128,17 @@ export function WishlistPage() {
 
   useEffect(() => {
     loadWishlist();
-  }, [isAuthenticated, wishlist]);
+  }, [isAuthenticated]);
 
   const handleRemove = async (productId) => {
     try {
-      if (isAuthenticated) {
-        await storefrontService.removeFromWishlist(productId).catch(() => {});
+      const idStr = String(productId || '');
+      if (typeof removeFromWishlist === 'function') {
+        removeFromWishlist(idStr);
+      } else if (isAuthenticated) {
+        await storefrontService.removeFromWishlist(idStr).catch(() => {});
       }
-      const target = items.find((i) => (i._id || i.productId || i.id) === productId);
-      if (target) {
-        toggleWishlist(target.product || target);
-      }
-      setItems((prev) => prev.filter((i) => (i._id || i.productId || i.id || i.product?._id) !== productId));
+      setItems((prev) => prev.filter((i) => !matchesWishlistItem(i, idStr)));
       toast.info('Item removed from wishlist');
     } catch (err) {
       toast.error(err?.response?.data?.message || err?.message || 'Failed to remove item');
@@ -137,15 +147,16 @@ export function WishlistPage() {
 
   const handleMoveToBag = async (product) => {
     try {
-      const prodId = product._id || product.id || product.productId;
-      const { price, mrp } = resolveProductPricing(product);
-      const photo = resolveProductImage(product);
-      const firstColor = product.colors?.[0];
+      const prod = product.product || product;
+      const prodId = getWishlistItemProductId(product);
+      const { price, mrp } = resolveProductPricing(prod);
+      const photo = resolveProductImage(prod);
+      const firstColor = prod.colors?.[0];
       const colorName = typeof firstColor === 'object' ? firstColor?.name : firstColor || 'Original';
 
-      const variant = product.variants?.[0] || {
+      const variant = prod.variants?.[0] || {
         _id: prodId,
-        sku: product.sku || `${product.slug || 'garment'}-STD`,
+        sku: prod.sku || `${prod.slug || 'garment'}-STD`,
         size: 'M',
         color: colorName,
         image: photo,
@@ -154,19 +165,52 @@ export function WishlistPage() {
         mrp,
       };
 
-      addToCart(product, variant, 1);
+      addToCart(prod, variant, 1);
 
-      if (isAuthenticated) {
+      if (typeof removeFromWishlist === 'function') {
+        removeFromWishlist(prodId);
+      } else if (isAuthenticated) {
         await storefrontService.removeFromWishlist(prodId).catch(() => {});
       }
-      toggleWishlist(product);
-      setItems((prev) => prev.filter((i) => (i._id || i.productId || i.id || i.product?._id) !== prodId));
+      setItems((prev) => prev.filter((i) => !matchesWishlistItem(i, prodId)));
       toast.success('Moved to shopping cart');
       navigate('/cart');
     } catch (err) {
       toast.error(err?.message || 'Could not move item to cart');
     }
   };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="space-y-6">
+        <div className="bg-white rounded-2xl border border-[#E2E6EE] shadow-xs p-6 sm:p-8">
+          <div className="text-center py-20 bg-[#FAF7F2]/60 rounded-2xl border border-dashed border-[#E2E6EE]">
+            <Heart className="w-12 h-12 text-[#C05638] mx-auto mb-3" />
+            <h2 className="font-serif text-lg font-bold text-[#001244]">
+              Sign In to View Your Wishlist
+            </h2>
+            <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-6">
+              Please sign in or create an account to curate and view your bespoke wishlist across all devices.
+            </p>
+            <div className="flex items-center justify-center gap-3">
+              <Link
+                to="/login?redirect=/wishlist"
+                className="inline-flex items-center gap-2 py-2.5 px-6 rounded-xl bg-[#001244] text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#001b66] transition-colors shadow-xs"
+              >
+                Sign In
+              </Link>
+              <Link
+                to="/register?redirect=/wishlist"
+                className="inline-flex items-center gap-2 py-2.5 px-6 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold uppercase tracking-wider hover:bg-slate-50 transition-colors shadow-xs"
+              >
+                Create Account
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

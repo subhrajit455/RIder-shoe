@@ -982,6 +982,32 @@
 
 /**
  * @openapi
+ * /wishlist/merge:
+ *   post:
+ *     tags: [Cart & Wishlist]
+ *     summary: Merge guest wishlist into customer account on login
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: false
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               guestToken: { type: string }
+ *               productIds:
+ *                 type: array
+ *                 items: { type: string }
+ *     responses:
+ *       200:
+ *         description: Merged customer wishlist
+ *       401:
+ *         description: Unauthorized
+ */
+
+/**
+ * @openapi
  * /wishlist/{productId}:
  *   post:
  *     tags: [Cart & Wishlist]
@@ -1082,11 +1108,15 @@
  *                 type: string
  *               shareToken:
  *                 type: string
+ *     security:
+ *       - BearerAuth: []
  *     responses:
  *       201:
  *         description: Order placed successfully; returns order details and Razorpay payload if ONLINE
  *       400:
  *         $ref: '#/components/responses/ValidationError'
+ *       401:
+ *         $ref: '#/components/responses/UnauthorizedError'
  */
 
 /**

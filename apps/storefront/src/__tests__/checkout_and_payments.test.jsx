@@ -138,6 +138,15 @@ describe('Phase F9: Cart, Checkout, Reselling Sheet & Payments', () => {
   });
 
   it('renders cart items with Rule 7 paise pricing, stepper, and coupon input', () => {
+    localStorage.setItem(
+      'ynr_cust_profile',
+      JSON.stringify({
+        id: 'cust-vikram',
+        name: 'Vikram Mehta',
+        email: 'vikram@mehta.com',
+      })
+    );
+
     function CartPopulator() {
       const { addToCart } = useCart();
       return (
@@ -216,7 +225,38 @@ describe('Phase F9: Cart, Checkout, Reselling Sheet & Payments', () => {
   // ---------------------------------------------------------------------------
   // 3. Checkout Page & Payment Selection
   // ---------------------------------------------------------------------------
+  it('renders account required prompt when patron is logged out', () => {
+    function UnauthCheckout() {
+      const { addToCart } = useCart();
+      return (
+        <div>
+          <button type="button" onClick={() => addToCart(mockCartItem)}>
+            Populate Cart
+          </button>
+          <CheckoutPage />
+        </div>
+      );
+    }
+
+    renderWithAllProviders(<UnauthCheckout />);
+    fireEvent.click(screen.getByRole('button', { name: /populate cart/i }));
+
+    expect(screen.getByText('Account Required for Checkout')).toBeDefined();
+    expect(screen.getByRole('link', { name: /sign in/i })).toBeDefined();
+    expect(screen.getByRole('link', { name: /create account/i })).toBeDefined();
+  });
+
   it('renders checkout form, payment method cards, and completes COD order placement', async () => {
+    localStorage.setItem(
+      'ynr_cust_profile',
+      JSON.stringify({
+        id: 'cust-vikram',
+        name: 'Vikram Mehta',
+        email: 'vikram@mehta.com',
+        phone: '9123456789',
+      })
+    );
+
     function CheckoutPopulator() {
       const { addToCart } = useCart();
       return (

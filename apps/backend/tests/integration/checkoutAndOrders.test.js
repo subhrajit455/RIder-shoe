@@ -307,5 +307,29 @@ describe('Slice 2: Checkout Preview, Idempotency & FIFO Atomic Order Placement',
       const orderCount = await Order.countDocuments();
       expect(orderCount).toBe(0);
     });
+
+    it('rejects order with 401 unauthorized when customer is logged out', async () => {
+      const res = await request(app)
+        .post('/api/v1/checkout/place')
+        .send({
+          idempotencyKey: 'idemp-loggedout-attempt',
+          items: [{ variantId: variant._id.toString(), qty: 1 }],
+          shippingAddress: {
+            name: 'Logged Out User',
+            phone: '9876543210',
+            line1: 'B-102, Shivalik Residency',
+            city: 'New Delhi',
+            state: 'Delhi',
+            stateCode: '07',
+            pincode: '110001',
+            country: 'IN',
+          },
+          paymentMethod: PAYMENT_METHOD.ONLINE,
+        });
+
+      expect(res.status).toBe(401);
+      expect(res.body.success).toBe(false);
+      expect(res.body.code).toBe('UNAUTHORIZED');
+    });
   });
 });

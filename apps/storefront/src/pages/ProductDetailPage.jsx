@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Heart,
   Share2,
@@ -18,16 +18,20 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { storefrontService } from '../services/storefront.service';
-import { useCart } from '../context/CartContext';
+import { useCart, setPendingAction } from '../context/CartContext';
+import { useCustomerAuth } from '../context/CustomerAuthContext';
 import { ProductCard } from '../components/catalog/ProductCard';
 import { SizeChartModal } from '../components/catalog/SizeChartModal';
-import { formatPaise, Button, Skeleton } from '@younora/shared-ui';
+import { formatPaise, Button, Skeleton, useToast } from '@younora/shared-ui';
 import { Seo } from '../components/common/Seo';
 import { analytics } from '../services/analytics.service';
 
 export function ProductDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const toast = useToast();
+  const { isAuthenticated } = useCustomerAuth();
   const { addToCart, toggleWishlist, isInWishlist } = useCart();
 
   // Product & UI State
@@ -247,6 +251,20 @@ export function ProductDetailPage() {
       sellingPrice,
       mrp,
     };
+
+    if (!isAuthenticated) {
+      setPendingAction({
+        type: 'add_to_cart',
+        product,
+        variant: variantPayload,
+        qty: quantity,
+        redirectTo: '/cart',
+      });
+      toast.info('Please sign in or register to add items to your cart.');
+      navigate(`/login?redirect=${encodeURIComponent('/cart')}`);
+      return;
+    }
+
     addToCart(product, variantPayload, quantity);
     analytics.addToCart({
       productId: product._id || product.id,
@@ -260,7 +278,30 @@ export function ProductDetailPage() {
   // Instant Buy Now handler
   function handleBuyNow() {
     if (isOutOfStock) return;
-    addToCart(product, activeVariant, quantity);
+    const variantPayload = {
+      ...activeVariant,
+      image: primaryImage,
+      color: typeof selectedColor === 'object' ? selectedColor?.name : selectedColor || activeVariant?.color,
+      size: selectedSize || activeVariant?.size || 'M',
+      pricing: { sellingPrice, mrp },
+      sellingPrice,
+      mrp,
+    };
+
+    if (!isAuthenticated) {
+      setPendingAction({
+        type: 'add_to_cart',
+        product,
+        variant: variantPayload,
+        qty: quantity,
+        redirectTo: '/checkout',
+      });
+      toast.info('Please sign in or register to proceed to checkout.');
+      navigate('/login?redirect=/checkout');
+      return;
+    }
+
+    addToCart(product, variantPayload, quantity);
     analytics.addToCart({
       productId: product._id || product.id,
       name: productName,
@@ -268,6 +309,20 @@ export function ProductDetailPage() {
       qty: quantity,
     });
     navigate('/checkout');
+  }
+
+  function handleToggleWishlist() {
+    if (!isAuthenticated) {
+      setPendingAction({
+        type: 'wishlist',
+        product,
+        redirectTo: location.pathname,
+      });
+      toast.info('Please sign in or register to save items to your wishlist.');
+      navigate(`/login?redirect=${encodeURIComponent(location.pathname)}`);
+      return;
+    }
+    toggleWishlist(product);
   }
 
   // Check pincode serviceability
@@ -636,7 +691,7 @@ export function ProductDetailPage() {
               {/* Wishlist Button */}
               <button
                 type="button"
-                onClick={() => toggleWishlist(product)}
+                onClick={handleToggleWishlist}
                 className="w-12 h-12 rounded-lg border border-slate-300 hover:border-slate-400 flex items-center justify-center text-slate-600 hover:text-rose-600 transition-colors shrink-0"
                 aria-label="Add to Wishlist"
               >

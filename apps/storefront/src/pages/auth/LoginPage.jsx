@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { Crown, Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
+import { useCart, getPendingAction, clearPendingAction } from '../../context/CartContext';
 import { useToast } from '@younora/shared-ui';
 
 export function LoginPage() {
@@ -12,6 +13,7 @@ export function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { login } = useCustomerAuth();
+  const { addToCart, toggleWishlist } = useCart();
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -21,6 +23,8 @@ export function LoginPage() {
     location.state?.from?.pathname ||
     searchParams.get('redirect') ||
     '/account';
+
+  const pendingAction = getPendingAction();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -39,7 +43,27 @@ export function LoginPage() {
       } else {
         toast.success('Welcome back to Younora Atelier');
       }
-      navigate(redirectPath, { replace: true });
+
+      // Automatically execute pending cart or wishlist action initiated before login
+      const pending = getPendingAction();
+      let targetPath = redirectPath;
+      if (pending) {
+        if (pending.type === 'add_to_cart' && pending.product) {
+          await addToCart(pending.product, pending.variant, pending.qty || 1);
+          const garmentTitle = pending.product.name || pending.product.title || 'selected garment';
+          toast.success(`Added ${garmentTitle} to your atelier bag`);
+        } else if (pending.type === 'wishlist' && pending.product) {
+          await toggleWishlist(pending.product);
+          const garmentTitle = pending.product.name || pending.product.title || 'selected garment';
+          toast.success(`Saved ${garmentTitle} to your wishlist`);
+        }
+        if (pending.redirectTo) {
+          targetPath = pending.redirectTo;
+        }
+        clearPendingAction();
+      }
+
+      navigate(targetPath, { replace: true });
     } catch (err) {
       const msg = err?.response?.data?.message || err?.message || 'Invalid login credentials';
       setError(msg);
@@ -69,6 +93,28 @@ export function LoginPage() {
             Access your curated bespoke orders, verified reviews, saved silks, and reseller earnings.
           </p>
         </div>
+
+        {searchParams.get('redirect') === '/checkout' && (
+          <div className="mb-6 p-3.5 rounded-md bg-amber-50/80 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
+            <Crown className="w-4 h-4 text-[#9A6700] shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <span className="font-semibold block text-[#001244]">Sign in to Complete Checkout</span>
+              <span className="text-slate-600">Please authenticate your account to place your couture order. All items in your bag are preserved.</span>
+            </div>
+          </div>
+        )}
+
+        {pendingAction?.type === 'add_to_cart' && (
+          <div className="mb-6 p-3.5 rounded-md bg-amber-50/80 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
+            <Crown className="w-4 h-4 text-[#9A6700] shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <span className="font-semibold block text-[#001244]">Sign In to Add to Bag</span>
+              <span className="text-slate-600">
+                Sign in to automatically save <strong>{pendingAction.product?.name || pendingAction.product?.title || 'your selected garment'}</strong> into your shopping bag.
+              </span>
+            </div>
+          </div>
+        )}
 
         {error && (
           <div
@@ -160,7 +206,7 @@ export function LoginPage() {
           <p className="text-xs text-slate-600">
             Don't have an Atelier account yet?{' '}
             <Link
-              to="/register"
+              to={redirectPath && redirectPath !== '/account' ? `/register?redirect=${encodeURIComponent(redirectPath)}` : '/register'}
               className="font-semibold text-[#001244] hover:text-[#9A6700] underline"
             >
               Create Account

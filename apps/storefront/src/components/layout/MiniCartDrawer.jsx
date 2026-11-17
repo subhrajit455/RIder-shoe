@@ -1,10 +1,13 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
+import { useCustomerAuth } from '../../context/CustomerAuthContext';
 import { formatPaise, Button } from '@younora/shared-ui';
 
 export function MiniCartDrawer() {
+  const navigate = useNavigate();
+  const { isAuthenticated } = useCustomerAuth();
   const {
     isCartOpen,
     closeCart,
@@ -196,7 +199,11 @@ export function MiniCartDrawer() {
                   className="w-full bg-[#2A1810] hover:bg-[#1E110B] text-white font-medium py-3 rounded-xs shadow-md flex items-center justify-center gap-2"
                   onClick={() => {
                     closeCart();
-                    window.location.href = '/checkout';
+                    if (!isAuthenticated) {
+                      navigate('/login?redirect=/checkout');
+                    } else {
+                      navigate('/checkout');
+                    }
                   }}
                 >
                   <span>Proceed to Checkout</span>

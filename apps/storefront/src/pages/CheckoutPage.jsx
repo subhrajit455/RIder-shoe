@@ -225,6 +225,14 @@ export function CheckoutPage() {
       : `idemp_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
   );
 
+  // Mandatory customer registration/login before checkout
+  useEffect(() => {
+    if (!isAuthenticated) {
+      toast.info('Please sign in or create an account to proceed with checkout.');
+      navigate('/login?redirect=/checkout', { replace: true });
+    }
+  }, [isAuthenticated, navigate]);
+
   // Redirect if cart is empty
   useEffect(() => {
     if (!cart || cart.length === 0) {
@@ -269,7 +277,6 @@ export function CheckoutPage() {
       const validPhone = cleanPhone.length === 10 ? cleanPhone : '9123456789';
       const cleanPin = (formData.pincode || '').replace(/\D/g, '');
       const validPin = cleanPin.length === 6 ? cleanPin : '110001';
-      const validEmail = formData.email && formData.email.includes('@') ? formData.email : 'guest@younora.com';
 
       const payload = {
         items: cart.map((i) => ({
@@ -291,13 +298,6 @@ export function CheckoutPage() {
         couponCode: couponToUse || undefined,
         reseller: isResellerProgrammeEnabled && isReseller && resellerToUse.enabled
           ? { enabled: true, finalPrice: resellerToUse.finalPrice }
-          : undefined,
-        guest: !isAuthenticated
-          ? {
-              name: formData.name || 'Guest Patron',
-              email: validEmail,
-              phone: validPhone,
-            }
           : undefined,
       };
 
@@ -386,6 +386,12 @@ export function CheckoutPage() {
   const handlePlaceOrder = async (e) => {
     e?.preventDefault();
 
+    if (!isAuthenticated) {
+      toast.error('Please sign in or create an account to complete your order.');
+      navigate('/login?redirect=/checkout');
+      return;
+    }
+
     const cleanPhone = (formData.phone || '').replace(/\D/g, '');
     const cleanPin = (formData.pincode || '').replace(/\D/g, '');
 
@@ -445,13 +451,6 @@ export function CheckoutPage() {
         couponCode: couponCode || undefined,
         reseller: isResellerProgrammeEnabled && isReseller && resellerConfig.enabled
           ? { enabled: true, finalPrice: resellerConfig.finalPrice }
-          : undefined,
-        guest: !isAuthenticated
-          ? {
-              name: formData.name,
-              email: formData.email || 'concierge-guest@younora.com',
-              phone: cleanPhone,
-            }
           : undefined,
       };
 
@@ -580,6 +579,38 @@ export function CheckoutPage() {
       setIsSubmitting(false);
     }
   };
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center bg-[#FAF7F2] p-6">
+        <div className="max-w-md w-full bg-white rounded-xl shadow-xs border border-slate-200 p-8 text-center space-y-4">
+          <div className="w-12 h-12 mx-auto rounded-full bg-[#FAF7F2] border border-[#D4AF37]/40 flex items-center justify-center text-[#9A6700]">
+            <Lock className="w-6 h-6" />
+          </div>
+          <h2 className="font-serif text-xl font-bold text-[#001244]">
+            Account Required for Checkout
+          </h2>
+          <p className="text-xs text-slate-500">
+            Please sign in or create an account to proceed with your order. Your selected garments will remain securely saved in your shopping bag.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <Link
+              to="/login?redirect=/checkout"
+              className="flex-1 py-2.5 px-4 rounded bg-[#001244] text-white text-xs font-semibold uppercase tracking-wider text-center hover:bg-[#001b66] transition-colors"
+            >
+              Sign In
+            </Link>
+            <Link
+              to="/register?redirect=/checkout"
+              className="flex-1 py-2.5 px-4 rounded border border-slate-300 text-slate-700 text-xs font-semibold uppercase tracking-wider text-center hover:bg-slate-50 transition-colors"
+            >
+              Create Account
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-[#FAF7F2] min-h-screen py-8 md:py-12">

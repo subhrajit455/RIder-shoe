@@ -13,7 +13,6 @@ const Product = require('../../src/modules/catalog/models/product.model');
 const Variant = require('../../src/modules/catalog/models/variant.model');
 const Coupon = require('../../src/modules/pricing/models/coupon.model');
 const ResellerShare = require('../../src/modules/pricing/models/resellerShare.model');
-const Cart = require('../../src/modules/cart/models/cart.model');
 const Settings = require('../../src/modules/settings/models/settings.model');
 const { TOKEN_AUDIENCE, PRODUCT_STATUS, COUPON_TYPE } = require('@younora/shared-constants');
 
@@ -139,20 +138,17 @@ describe('Slice 4: Cart Module, Stock Checks, Guest Merge & Pricing Integration'
   });
 
   describe('GET /api/v1/cart', () => {
-    it('returns 400 Bad Request when neither user token nor x-guest-token is provided', async () => {
+    it('returns 401 Unauthorized when unauthenticated', async () => {
       const res = await request(app).get('/api/v1/cart');
-      expect(res.status).toBe(400);
+      expect(res.status).toBe(401);
     });
 
-    it('creates and returns an empty cart for a guest with x-guest-token', async () => {
+    it('rejects guest requests with x-guest-token when guest cart is disabled with 401', async () => {
       const res = await request(app)
         .get('/api/v1/cart')
         .set('x-guest-token', 'guest_abc_123');
 
-      expect(res.status).toBe(200);
-      expect(res.body.success).toBe(true);
-      expect(res.body.data.items).toEqual([]);
-      expect(res.body.data.pricing.grandTotal).toBe(0);
+      expect(res.status).toBe(401);
     });
 
     it('returns cart for authenticated customer', async () => {
@@ -166,10 +162,10 @@ describe('Slice 4: Cart Module, Stock Checks, Guest Merge & Pricing Integration'
   });
 
   describe('POST /api/v1/cart/items', () => {
-    it('adds an item to guest cart and computes pricing breakdown', async () => {
+    it('adds an item to customer cart and computes pricing breakdown', async () => {
       const res = await request(app)
         .post('/api/v1/cart/items')
-        .set('x-guest-token', 'guest_abc_123')
+        .set('Authorization', `Bearer ${customerToken}`)
         .send({
           variantId: variant1._id.toString(),
           qty: 2,
@@ -187,7 +183,7 @@ describe('Slice 4: Cart Module, Stock Checks, Guest Merge & Pricing Integration'
     it('rejects adding an out-of-stock variant', async () => {
       const res = await request(app)
         .post('/api/v1/cart/items')
-        .set('x-guest-token', 'guest_abc_123')
+        .set('Authorization', `Bearer ${customerToken}`)
         .send({
           variantId: outOfStockVariant._id.toString(),
           qty: 1,
@@ -200,12 +196,12 @@ describe('Slice 4: Cart Module, Stock Checks, Guest Merge & Pricing Integration'
     it('increments quantity when same variant is added again', async () => {
       await request(app)
         .post('/api/v1/cart/items')
-        .set('x-guest-token', 'guest_abc_123')
+        .set('Authorization', `Bearer ${customerToken}`)
         .send({ variantId: variant1._id.toString(), qty: 1 });
 
       const res = await request(app)
         .post('/api/v1/cart/items')
-        .set('x-guest-token', 'guest_abc_123')
+        .set('Authorization', `Bearer ${customerToken}`)
         .send({ variantId: variant1._id.toString(), qty: 2 });
 
       expect(res.status).toBe(201);
@@ -216,7 +212,7 @@ describe('Slice 4: Cart Module, Stock Checks, Guest Merge & Pricing Integration'
       // Stock is 5
       const res = await request(app)
         .post('/api/v1/cart/items')
-        .set('x-guest-token', 'guest_abc_123')
+        .set('Authorization', `Bearer ${customerToken}`)
         .send({ variantId: variant1._id.toString(), qty: 8 });
 
       expect(res.status).toBe(400);
@@ -228,14 +224,14 @@ describe('Slice 4: Cart Module, Stock Checks, Guest Merge & Pricing Integration'
     beforeEach(async () => {
       await request(app)
         .post('/api/v1/cart/items')
-        .set('x-guest-token', 'guest_abc_123')
+        .set('Authorization', `Bearer ${customerToken}`)
         .send({ variantId: variant1._id.toString(), qty: 2 });
     });
 
     it('updates item quantity successfully', async () => {
       const res = await request(app)
         .patch(`/api/v1/cart/items/${variant1._id}`)
-        .set('x-guest-token', 'guest_abc_123')
+        .set('Authorization', `Bearer ${customerToken}`)
         .send({ qty: 4 });
 
       expect(res.status).toBe(200);
@@ -246,7 +242,7 @@ describe('Slice 4: Cart Module, Stock Checks, Guest Merge & Pricing Integration'
     it('removes item when quantity is updated to 0', async () => {
       const res = await request(app)
         .patch(`/api/v1/cart/items/${variant1._id}`)
-        .set('x-guest-token', 'guest_abc_123')
+        .set('Authorization', `Bearer ${customerToken}`)
         .send({ qty: 0 });
 
       expect(res.status).toBe(200);
@@ -257,7 +253,7 @@ describe('Slice 4: Cart Module, Stock Checks, Guest Merge & Pricing Integration'
     it('deletes item explicitly via DELETE', async () => {
       const res = await request(app)
         .delete(`/api/v1/cart/items/${variant1._id}`)
-        .set('x-guest-token', 'guest_abc_123');
+        .set('Authorization', `Bearer ${customerToken}`);
 
       expect(res.status).toBe(200);
       expect(res.body.data.items).toHaveLength(0);
@@ -278,14 +274,14 @@ describe('Slice 4: Cart Module, Stock Checks, Guest Merge & Pricing Integration'
 
       await request(app)
         .post('/api/v1/cart/items')
-        .set('x-guest-token', 'guest_abc_123')
+        .set('Authorization', `Bearer ${customerToken}`)
         .send({ variantId: variant1._id.toString(), qty: 1 }); // 50,000 INR
     });
 
     it('applies coupon and recalculates discounted grand total', async () => {
       const res = await request(app)
         .post('/api/v1/cart/coupon')
-        .set('x-guest-token', 'guest_abc_123')
+        .set('Authorization', `Bearer ${customerToken}`)
         .send({ code: 'royal10' });
 
       expect(res.status).toBe(200);
@@ -298,12 +294,12 @@ describe('Slice 4: Cart Module, Stock Checks, Guest Merge & Pricing Integration'
     it('removes applied coupon', async () => {
       await request(app)
         .post('/api/v1/cart/coupon')
-        .set('x-guest-token', 'guest_abc_123')
+        .set('Authorization', `Bearer ${customerToken}`)
         .send({ code: 'ROYAL10' });
 
       const res = await request(app)
         .delete('/api/v1/cart/coupon')
-        .set('x-guest-token', 'guest_abc_123');
+        .set('Authorization', `Bearer ${customerToken}`);
 
       expect(res.status).toBe(200);
       expect(res.body.data.couponCode).toBeNull();
@@ -326,7 +322,7 @@ describe('Slice 4: Cart Module, Stock Checks, Guest Merge & Pricing Integration'
 
       const res = await request(app)
         .post('/api/v1/cart/items')
-        .set('x-guest-token', 'guest_buyer_999')
+        .set('Authorization', `Bearer ${customerToken}`)
         .send({
           variantId: variant1._id.toString(),
           qty: 1,
@@ -343,29 +339,23 @@ describe('Slice 4: Cart Module, Stock Checks, Guest Merge & Pricing Integration'
   });
 
   describe('POST /api/v1/cart/merge', () => {
-    it('merges guest cart items into authenticated customer cart on login', async () => {
-      // 1. Guest adds variant 1 and variant 2
-      await request(app)
-        .post('/api/v1/cart/items')
-        .set('x-guest-token', 'guest_session_temp')
-        .send({ variantId: variant1._id.toString(), qty: 1 });
-
-      await request(app)
-        .post('/api/v1/cart/items')
-        .set('x-guest-token', 'guest_session_temp')
-        .send({ variantId: variant2._id.toString(), qty: 2 });
-
-      // 2. Customer already had 1 unit of variant 1
+    it('merges client items into authenticated customer cart on login', async () => {
+      // 1. Customer already had 1 unit of variant 1
       await request(app)
         .post('/api/v1/cart/items')
         .set('Authorization', `Bearer ${customerToken}`)
         .send({ variantId: variant1._id.toString(), qty: 1 });
 
-      // 3. Customer logs in and calls merge
+      // 2. Customer logs in and calls merge with items
       const res = await request(app)
         .post('/api/v1/cart/merge')
         .set('Authorization', `Bearer ${customerToken}`)
-        .send({ guestToken: 'guest_session_temp' });
+        .send({
+          items: [
+            { variantId: variant1._id.toString(), qty: 1 },
+            { variantId: variant2._id.toString(), qty: 2 },
+          ],
+        });
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
@@ -378,14 +368,10 @@ describe('Slice 4: Cart Module, Stock Checks, Guest Merge & Pricing Integration'
         (i) => i.variant._id.toString() === variant2._id.toString()
       );
 
-      // 1 from customer + 1 from guest = 2
+      // 1 from customer + 1 from client merge = 2
       expect(v1Item.qty).toBe(2);
-      // 2 from guest
+      // 2 from client merge
       expect(v2Item.qty).toBe(2);
-
-      // Verify guest cart was deleted
-      const guestCartInDb = await Cart.findOne({ guestToken: 'guest_session_temp' });
-      expect(guestCartInDb).toBeNull();
     });
   });
 });

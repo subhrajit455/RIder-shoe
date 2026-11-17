@@ -223,6 +223,43 @@ describe('Slice 3: Customer Wishlist Module', () => {
         .set('Authorization', `Bearer ${customerToken1}`);
       expect(listRes.body.data).toHaveLength(0);
     });
+
+    it('merges client productIds into authenticated customer account', async () => {
+      // Customer currently has activeProduct2
+      await request(app)
+        .post(`/api/v1/wishlist/${activeProduct2._id}`)
+        .set('Authorization', `Bearer ${customerToken1}`);
+
+      // Perform merge on login with client productIds
+      const mergeRes = await request(app)
+        .post('/api/v1/wishlist/merge')
+        .set('Authorization', `Bearer ${customerToken1}`)
+        .send({ productIds: [activeProduct1._id.toString()] });
+
+      expect(mergeRes.status).toBe(200);
+      expect(mergeRes.body.success).toBe(true);
+      expect(mergeRes.body.data.length).toBe(2);
+
+      // Verify customer's wishlist contains both activeProduct1 and activeProduct2
+      const customerWishlist = await request(app)
+        .get('/api/v1/wishlist')
+        .set('Authorization', `Bearer ${customerToken1}`);
+      expect(customerWishlist.body.data.length).toBe(2);
+    });
+
+    it('rejects merging wishlist when unauthenticated with 401', async () => {
+      const res = await request(app)
+        .post('/api/v1/wishlist/merge')
+        .send({ productIds: [activeProduct1._id.toString()] });
+      expect(res.status).toBe(401);
+    });
+
+    it('rejects guest requests with x-guest-token when guest wishlist is disabled with 401', async () => {
+      const res = await request(app)
+        .get('/api/v1/wishlist')
+        .set('x-guest-token', 'gst_test_wishlist_temp');
+      expect(res.status).toBe(401);
+    });
   });
 });
 

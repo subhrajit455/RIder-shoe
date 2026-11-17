@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { Sparkles, User, Mail, Phone, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
+import { useCart, getPendingAction, clearPendingAction } from '../../context/CartContext';
 import { useToast } from '@younora/shared-ui';
 
 export function RegisterPage() {
@@ -18,8 +19,16 @@ export function RegisterPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { register } = useCustomerAuth();
+  const { addToCart, toggleWishlist } = useCart();
   const toast = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+
+  const redirectPath =
+    location.state?.from?.pathname ||
+    searchParams.get('redirect') ||
+    '/account';
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -68,7 +77,27 @@ export function RegisterPage() {
 
       await register(payload);
       toast.success('Your Younora Atelier account has been created');
-      navigate('/account', { replace: true });
+
+      // Automatically execute pending cart or wishlist action initiated before registration
+      const pending = getPendingAction();
+      let targetPath = redirectPath;
+      if (pending) {
+        if (pending.type === 'add_to_cart' && pending.product) {
+          await addToCart(pending.product, pending.variant, pending.qty || 1);
+          const garmentTitle = pending.product.name || pending.product.title || 'selected garment';
+          toast.success(`Added ${garmentTitle} to your atelier bag`);
+        } else if (pending.type === 'wishlist' && pending.product) {
+          await toggleWishlist(pending.product);
+          const garmentTitle = pending.product.name || pending.product.title || 'selected garment';
+          toast.success(`Saved ${garmentTitle} to your wishlist`);
+        }
+        if (pending.redirectTo) {
+          targetPath = pending.redirectTo;
+        }
+        clearPendingAction();
+      }
+
+      navigate(targetPath, { replace: true });
     } catch (err) {
       const msg = err?.response?.data?.message || err?.message || 'Registration failed';
       setError(msg);
@@ -98,6 +127,16 @@ export function RegisterPage() {
             Join the Younora collective for order tracking, verified batch lineage, and curated luxury Indian couture.
           </p>
         </div>
+
+        {searchParams.get('redirect') === '/checkout' && (
+          <div className="mb-6 p-3.5 rounded-md bg-amber-50/80 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
+            <Sparkles className="w-4 h-4 text-[#9A6700] shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <span className="font-semibold block text-[#001244]">Create Account to Complete Checkout</span>
+              <span className="text-slate-600">Register your bespoke patron account to place your order. All garments in your bag are preserved.</span>
+            </div>
+          </div>
+        )}
 
         {error && (
           <div
@@ -277,7 +316,7 @@ export function RegisterPage() {
           <p className="text-xs text-slate-600">
             Already registered?{' '}
             <Link
-              to="/login"
+              to={redirectPath && redirectPath !== '/account' ? `/login?redirect=${encodeURIComponent(redirectPath)}` : '/login'}
               className="font-semibold text-[#001244] hover:text-[#9A6700] underline"
             >
               Sign In Instead

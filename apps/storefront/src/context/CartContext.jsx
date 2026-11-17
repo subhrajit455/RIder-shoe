@@ -1,138 +1,261 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { formatPaise } from '@younora/shared-ui';
 import { storefrontService } from '../services/storefront.service';
+import { useCustomerAuth } from './CustomerAuthContext';
 
 const CartContext = createContext(null);
 
-const CART_STORAGE_KEY = 'ynr_store_cart';
-const WISHLIST_STORAGE_KEY = 'ynr_store_wishlist';
+// LocalStorage persistence for cart/wishlist disabled - server database operations are the single source of truth
+// const CART_STORAGE_KEY = 'ynr_store_cart';
+// const WISHLIST_STORAGE_KEY = 'ynr_store_wishlist';
+
+export const PENDING_ACTION_STORAGE_KEY = 'ynr_pending_auth_action';
+
+export function setPendingAction(action) {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.setItem(PENDING_ACTION_STORAGE_KEY, JSON.stringify(action));
+  } catch {
+    // Storage fallback
+  }
+}
+
+export function getPendingAction() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = sessionStorage.getItem(PENDING_ACTION_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearPendingAction() {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.removeItem(PENDING_ACTION_STORAGE_KEY);
+  } catch {
+    // Storage fallback
+  }
+}
+
+export function extractCartItems(res) {
+  if (!res) return [];
+  if (Array.isArray(res)) return res;
+  if (Array.isArray(res.items)) return res.items;
+  if (Array.isArray(res.data?.items)) return res.data.items;
+  if (Array.isArray(res.data)) return res.data;
+  return [];
+}
+
+export function extractWishlistItems(res) {
+  if (!res) return [];
+  if (Array.isArray(res)) return res;
+  if (Array.isArray(res.data)) return res.data;
+  if (Array.isArray(res.items)) return res.items;
+  if (Array.isArray(res.data?.items)) return res.data.items;
+  return [];
+}
+
+export function getWishlistItemProductId(item) {
+  if (!item) return '';
+  if (typeof item === 'string') return item;
+  return String(
+    item.product?._id ||
+    item.product?.id ||
+    item.productId ||
+    item._id ||
+    item.id ||
+    ''
+  );
+}
+
+export function matchesWishlistItem(item, targetId) {
+  if (!item || !targetId) return false;
+  const target = String(targetId);
+  const prodId = getWishlistItemProductId(item);
+  const directId = String(item._id || item.id || '');
+  return prodId === target || directId === target;
+}
+
+function mapServerCartItems(serverItems) {
+  const items = extractCartItems(serverItems);
+  return items
+    .filter((si) => si.variant && si.product)
+    .map((si) => {
+      const p = si.product;
+      const v = si.variant;
+      const colorVal = typeof v.color === 'object' ? v.color?.name : v.color;
+      const fallbackColor = typeof p.colors?.[0] === 'object' ? p.colors[0]?.name : p.colors?.[0];
+      return {
+        productId: p._id,
+        variantId: v._id,
+        sku: v.sku || (v._id ? String(v._id) : `YNR-${Date.now()}`),
+        name: p.name || p.title,
+        slug: p.slug,
+        image:
+          v.image ||
+          (Array.isArray(v.images)
+            ? typeof v.images[0] === 'string'
+              ? v.images[0]
+              : v.images[0]?.url
+            : null) ||
+          p.primaryImage ||
+          p.image ||
+          '/placeholder-garment.jpg',
+        color: colorVal || fallbackColor || 'Standard',
+        size: v.size || 'M',
+        pricePaise: v.sellingPrice || 0,
+        qty: si.qty || 1,
+        lineTotalPaise: (si.qty || 1) * (v.sellingPrice || 0),
+      };
+    });
+}
+
+function mapServerWishlistItems(serverWishlistItems) {
+  const items = extractWishlistItems(serverWishlistItems);
+  return items
+    .map((wi) => {
+      const p = wi.product || wi;
+      const pid = getWishlistItemProductId(wi);
+      return {
+        ...p,
+        _id: pid || p._id || p.id,
+        productId: pid || p._id || p.id,
+      };
+    })
+    .filter((p) => p && (p._id || p.productId));
+}
 
 export function CartProvider({ children }) {
-  const [cart, setCart] = useState(() => {
-    try {
-      const saved = localStorage.getItem(CART_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const customerAuth = useCustomerAuth();
+  const isAuthenticated = customerAuth ? customerAuth.isAuthenticated : false;
 
-  const [wishlist, setWishlist] = useState(() => {
-    try {
-      const saved = localStorage.getItem(WISHLIST_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  // Skip use of local storage for cart and wishlist: in-memory state hydrated directly from MongoDB
+  const [cart, setCart] = useState([]);
+  const [wishlist, setWishlist] = useState([]);
 
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
   const [activeBatchLookup, setActiveBatchLookup] = useState('');
 
-  // Sync cart to localStorage
+  const cartRef = useRef(cart);
+  const wishlistRef = useRef(wishlist);
+
   useEffect(() => {
-    try {
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
-    } catch {
-      // Storage error fallback
-    }
+    cartRef.current = cart;
   }, [cart]);
 
-  // Sync wishlist to localStorage
   useEffect(() => {
-    try {
-      localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlist));
-    } catch {
-      // Storage error fallback
-    }
+    wishlistRef.current = wishlist;
   }, [wishlist]);
 
-  // Background synchronization on mount
-  useEffect(() => {
-    let isMounted = true;
+  // Local storage persistence skipped - persistence handled via server database operations
 
-    async function syncCartAndWishlist() {
-      try {
-        // 1. Sync Cart
-        if (typeof storefrontService?.getCart === 'function') {
-          const cartRes = await Promise.resolve(storefrontService.getCart()).catch(() => null);
-          const serverItems = cartRes?.data?.items || cartRes?.items || [];
+  // Single Source of Truth Synchronization with Database
+  const syncCartAndWishlist = useCallback(async () => {
+    try {
+      const isAuth =
+        Boolean(customerAuth?.isAuthenticated) ||
+        (typeof window !== 'undefined' && Boolean(localStorage.getItem('ynr_cust_at') || localStorage.getItem('ynr_cust_profile')));
 
-          if (serverItems.length > 0) {
-            const mapped = serverItems
-              .filter((si) => si.variant && si.product)
-              .map((si) => {
-                const p = si.product;
-                const v = si.variant;
-                return {
-                  productId: p._id,
-                  variantId: v._id,
-                  sku: v.sku,
-                  name: p.name,
-                  slug: p.slug,
-                  image: si.variant?.image || p.image || '/placeholder-garment.jpg',
-                  color: (typeof v.color === 'object' ? v.color?.name : v.color) || 'Standard',
-                  size: v.size || 'M',
-                  pricePaise: v.sellingPrice || 0,
-                  qty: si.qty || 1,
-                  lineTotalPaise: (si.qty || 1) * (v.sellingPrice || 0),
-                };
-              });
-            if (isMounted) {
-              setCart(mapped);
-            }
-          } else if (cart.length > 0 && typeof storefrontService?.addToCart === 'function') {
-            // Push existing local cart items to server so CRM immediately sees them
-            for (const item of cart) {
-              const vId = item.variantId || item.sku;
-              if (vId) {
-                await Promise.resolve(
-                  storefrontService.addToCart({
-                    variantId: String(vId),
-                    qty: item.qty || 1,
-                  })
-                ).catch(() => {});
-              }
-            }
-          }
-        }
+      // Guest account support disabled - guestToken commented out:
+      // const guestToken = localStorage.getItem('ynr_guest_token');
 
-        // 2. Sync Wishlist
-        if (typeof storefrontService?.getWishlist === 'function') {
-          const wishlistRes = await Promise.resolve(storefrontService.getWishlist()).catch(() => null);
-          const serverWishlistItems = wishlistRes?.data || wishlistRes?.items || [];
-
-          if (serverWishlistItems.length > 0) {
-            const mappedWishlist = serverWishlistItems
-              .filter((wi) => wi.product)
-              .map((wi) => wi.product);
-            if (isMounted) {
-              setWishlist(mappedWishlist);
-            }
-          } else if (wishlist.length > 0 && typeof storefrontService?.addToWishlist === 'function') {
-            // Push existing local wishlist items to server so CRM immediately sees them
-            for (const item of wishlist) {
-              const pId = item._id || item.id;
-              if (pId) {
-                await Promise.resolve(storefrontService.addToWishlist(String(pId))).catch(() => {});
-              }
-            }
-          }
-        }
-      } catch (err) {
-        console.warn('[CartContext] Background sync notice:', err);
+      if (!isAuth) {
+        setCart([]);
+        setWishlist([]);
+        return;
       }
+
+      // 1. Sync Cart from Database (Single Source of Truth)
+      if (typeof storefrontService?.getCart === 'function') {
+        const cartRes = await Promise.resolve(storefrontService.getCart()).catch(() => null);
+        const serverCartItems = extractCartItems(cartRes);
+        const mapped = mapServerCartItems(serverCartItems);
+        setCart(mapped);
+      }
+
+      // 2. Sync Wishlist from Database (Single Source of Truth)
+      if (typeof storefrontService?.getWishlist === 'function') {
+        const wishRes = await Promise.resolve(storefrontService.getWishlist()).catch(() => null);
+        const serverWishlistItems = extractWishlistItems(wishRes);
+        const mappedWishlist = mapServerWishlistItems(serverWishlistItems);
+        setWishlist(mappedWishlist);
+      }
+    } catch (err) {
+      console.warn('[CartContext] Background sync notice:', err);
     }
+  }, [customerAuth?.isAuthenticated]);
 
+  // Initial sync on mount
+  useEffect(() => {
     syncCartAndWishlist();
+  }, [syncCartAndWishlist]);
 
-    return () => {
-      isMounted = false;
+  // Sync on auth status change
+  useEffect(() => {
+    if (isAuthenticated) {
+      syncCartAndWishlist();
+    }
+  }, [isAuthenticated, syncCartAndWishlist]);
+
+  // Listen for login and logout events across the application
+  useEffect(() => {
+    const handleLogin = () => {
+      syncCartAndWishlist();
     };
-  }, []);
+
+    const handleLogout = () => {
+      setCart([]);
+      setWishlist([]);
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('ynr:cust_logged_in', handleLogin);
+      window.addEventListener('ynr:cust_logged_out', handleLogout);
+      return () => {
+        window.removeEventListener('ynr:cust_logged_in', handleLogin);
+        window.removeEventListener('ynr:cust_logged_out', handleLogout);
+      };
+    }
+  }, [syncCartAndWishlist]);
+
+  // Auto-sync across multiple windows/tabs on focus and visibility change
+  useEffect(() => {
+    const handleRevalidate = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        syncCartAndWishlist();
+      }
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('focus', handleRevalidate);
+      document.addEventListener('visibilitychange', handleRevalidate);
+
+      return () => {
+        window.removeEventListener('focus', handleRevalidate);
+        document.removeEventListener('visibilitychange', handleRevalidate);
+      };
+    }
+  }, [syncCartAndWishlist]);
 
   const addToCart = (productOrItem, variant = null, qty = 1) => {
+    const isAuth =
+      (customerAuth ? customerAuth.isAuthenticated : true) ||
+      (typeof window !== 'undefined' && Boolean(localStorage.getItem('ynr_cust_at') || localStorage.getItem('ynr_cust_profile')));
+
+    if (!isAuth) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new window.CustomEvent('ynr:auth_required', {
+            detail: { message: 'Please sign in or register to add items to your cart' },
+          })
+        );
+      }
+      return false;
+    }
+
     let itemToAdd;
     if (variant || productOrItem.variants || productOrItem.title) {
       const p = productOrItem;
@@ -235,18 +358,27 @@ export function CartProvider({ children }) {
     });
 
     // Sync to backend API
-    const targetVariantId = itemToAdd.variantId || variant?._id || productOrItem.variants?.[0]?._id;
+    const targetVariantId = itemToAdd.variantId || variant?._id || productOrItem.variants?.[0]?._id || itemToAdd.productId;
     if (targetVariantId && typeof storefrontService?.addToCart === 'function') {
-      Promise.resolve(
-        storefrontService.addToCart({
+      return storefrontService
+        .addToCart({
           variantId: String(targetVariantId),
           qty: itemToAdd.qty,
           shareToken: itemToAdd.shareToken || null,
         })
-      ).catch((err) => {
-        console.warn('[CartContext] Failed to sync cart item with backend:', err?.message);
-      });
+        .then((res) => {
+          const serverItems = extractCartItems(res);
+          if (serverItems.length > 0) {
+            setCart(mapServerCartItems(serverItems));
+          }
+          return res;
+        })
+        .catch((err) => {
+          console.warn('[CartContext] Failed to sync cart item with backend:', err?.message);
+          return null;
+        });
     }
+    return Promise.resolve(null);
   };
 
   const updateQty = (sku, qty) => {
@@ -255,35 +387,50 @@ export function CartProvider({ children }) {
       removeFromCart(sku);
       return;
     }
+    const newQty = Math.max(1, Math.min(10, parseInt(qty, 10) || 1));
     setCart((prev) =>
       prev.map((i) =>
-        i.sku === sku
+        i.sku === sku || i.variantId === sku
           ? {
               ...i,
-              qty,
-              lineTotalPaise: qty * i.pricePaise,
+              qty: newQty,
+              lineTotalPaise: newQty * i.pricePaise,
             }
           : i
       )
     );
 
-    const targetVariantId = item?.variantId || sku;
+    const targetVariantId = item?.variantId || item?.productId || sku;
     if (targetVariantId && typeof storefrontService?.updateCartQty === 'function') {
-      Promise.resolve(storefrontService.updateCartQty(String(targetVariantId), qty)).catch((err) => {
-        console.warn('[CartContext] Failed to update cart item qty on backend:', err?.message);
-      });
+      storefrontService
+        .updateCartQty(String(targetVariantId), newQty)
+        .then((res) => {
+          const serverItems = extractCartItems(res);
+          if (serverItems.length > 0) {
+            setCart(mapServerCartItems(serverItems));
+          }
+        })
+        .catch((err) => {
+          console.warn('[CartContext] Failed to update cart item qty on backend:', err?.message);
+        });
     }
   };
 
   const removeFromCart = (sku) => {
     const item = cart.find((i) => i.sku === sku || i.variantId === sku);
-    setCart((prev) => prev.filter((i) => i.sku !== sku));
+    setCart((prev) => prev.filter((i) => i.sku !== sku && i.variantId !== sku));
 
-    const targetVariantId = item?.variantId || sku;
+    const targetVariantId = item?.variantId || item?.productId || sku;
     if (targetVariantId && typeof storefrontService?.removeFromCart === 'function') {
-      Promise.resolve(storefrontService.removeFromCart(String(targetVariantId))).catch((err) => {
-        console.warn('[CartContext] Failed to remove cart item from backend:', err?.message);
-      });
+      storefrontService
+        .removeFromCart(String(targetVariantId))
+        .then((res) => {
+          const serverItems = extractCartItems(res);
+          setCart(mapServerCartItems(serverItems));
+        })
+        .catch((err) => {
+          console.warn('[CartContext] Failed to remove cart item from backend:', err?.message);
+        });
     }
   };
 
@@ -296,57 +443,83 @@ export function CartProvider({ children }) {
     }
   };
 
+  const removeFromWishlist = (productId) => {
+    const idStr = String(productId || '');
+    if (!idStr) return;
+    setWishlist((prev) => prev.filter((p) => !matchesWishlistItem(p, idStr)));
+    if (typeof storefrontService?.removeFromWishlist === 'function') {
+      Promise.resolve(storefrontService.removeFromWishlist(idStr)).catch((err) => {
+        console.warn('[CartContext] Failed to remove item from backend wishlist:', err?.message);
+      });
+    }
+  };
+
   const toggleWishlist = (product) => {
-    const productId = product._id || product.id || product.productId;
+    const productId = getWishlistItemProductId(product);
     if (!productId) return;
 
-    const firstColor = product.colors?.[0];
-    const resolvedImage =
-      product.primaryImage ||
-      product.image ||
-      (typeof firstColor?.images?.[0] === 'string' ? firstColor.images[0] : firstColor?.images?.[0]?.url) ||
-      (typeof product.media?.images?.[0] === 'string' ? product.media.images[0] : product.media?.images?.[0]?.url) ||
-      (typeof product.images?.[0] === 'string' ? product.images[0] : product.images?.[0]?.url) ||
-      '/placeholder-garment.jpg';
+    const isAuth =
+      (customerAuth ? customerAuth.isAuthenticated : true) ||
+      (typeof window !== 'undefined' && Boolean(localStorage.getItem('ynr_cust_at') || localStorage.getItem('ynr_cust_profile')));
 
-    const resolvedPrice =
-      product.variants?.[0]?.pricing?.sellingPrice ??
-      product.variants?.[0]?.sellingPrice ??
-      product.pricing?.sellingPrice ??
-      product.sellingPrice ??
-      product.priceRange?.minSelling ??
-      product.priceRange?.min ??
-      product.price ??
-      0;
+    if (!isAuth) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new window.CustomEvent('ynr:auth_required', {
+            detail: { message: 'Please sign in or register to save items to your wishlist' },
+          })
+        );
+      }
+      return false;
+    }
 
-    const normalizedProduct = {
-      ...product,
-      primaryImage: resolvedImage,
-      sellingPrice: resolvedPrice,
-      price: resolvedPrice,
-    };
-
-    const exists = wishlist.some((p) => (p._id || p.id || p.productId) === productId);
+    const exists = wishlist.some((p) => matchesWishlistItem(p, productId));
 
     if (exists) {
-      setWishlist((prev) => prev.filter((p) => (p._id || p.id || p.productId) !== productId));
-      if (typeof storefrontService?.removeFromWishlist === 'function') {
-        Promise.resolve(storefrontService.removeFromWishlist(String(productId))).catch((err) => {
-          console.warn('[CartContext] Failed to remove item from backend wishlist:', err?.message);
-        });
-      }
+      removeFromWishlist(productId);
     } else {
+      const firstColor = product.colors?.[0];
+      const resolvedImage =
+        product.primaryImage ||
+        product.image ||
+        (typeof firstColor?.images?.[0] === 'string' ? firstColor.images[0] : firstColor?.images?.[0]?.url) ||
+        (typeof product.media?.images?.[0] === 'string' ? product.media.images[0] : product.media?.images?.[0]?.url) ||
+        (typeof product.images?.[0] === 'string' ? product.images[0] : product.images?.[0]?.url) ||
+        '/placeholder-garment.jpg';
+
+      const resolvedPrice =
+        product.variants?.[0]?.pricing?.sellingPrice ??
+        product.variants?.[0]?.sellingPrice ??
+        product.pricing?.sellingPrice ??
+        product.sellingPrice ??
+        product.priceRange?.minSelling ??
+        product.priceRange?.min ??
+        product.price ??
+        0;
+
+      const normalizedProduct = {
+        ...product,
+        _id: productId,
+        productId,
+        primaryImage: resolvedImage,
+        sellingPrice: resolvedPrice,
+        price: resolvedPrice,
+      };
+
       setWishlist((prev) => [...prev, normalizedProduct]);
       if (typeof storefrontService?.addToWishlist === 'function') {
-        Promise.resolve(storefrontService.addToWishlist(String(productId))).catch((err) => {
+        return Promise.resolve(storefrontService.addToWishlist(productId)).catch((err) => {
           console.warn('[CartContext] Failed to add item to backend wishlist:', err?.message);
         });
       }
     }
+    return Promise.resolve(null);
   };
 
   const isInWishlist = (productId) => {
-    return wishlist.some((p) => (p._id || p.id || p.productId) === productId);
+    const idStr = String(productId || '');
+    if (!idStr) return false;
+    return wishlist.some((p) => matchesWishlistItem(p, idStr));
   };
 
   const openBatchModal = (batchNo = '') => {
@@ -359,6 +532,9 @@ export function CartProvider({ children }) {
     ? new Set(cart.map((i) => i.productId || i.id || i.sku)).size
     : 0;
   const itemsCount = Array.isArray(cart) ? cart.length : 0;
+  const wishlistCount = Array.isArray(wishlist)
+    ? new Set(wishlist.map((p) => getWishlistItemProductId(p)).filter(Boolean)).size
+    : 0;
   const subtotalPaise = cart.reduce((sum, item) => sum + (item.lineTotalPaise || item.pricePaise * item.qty), 0);
   const formattedSubtotal = formatPaise(subtotalPaise);
 
@@ -382,8 +558,15 @@ export function CartProvider({ children }) {
         openCart: () => setIsCartOpen(true),
         closeCart: () => setIsCartOpen(false),
         wishlist,
+        wishlistCount,
         toggleWishlist,
+        removeFromWishlist,
         isInWishlist,
+        setWishlist,
+        syncCartAndWishlist,
+        setPendingAction,
+        getPendingAction,
+        clearPendingAction,
         isBatchModalOpen,
         setIsBatchModalOpen,
         activeBatchLookup,

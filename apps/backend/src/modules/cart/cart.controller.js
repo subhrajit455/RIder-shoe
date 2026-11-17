@@ -4,13 +4,13 @@ const { sendSuccess } = require('../../core/http/response');
 class CartController {
   _getAuthContext(req) {
     const customerId = req.user?._id || null;
-    const guestToken =
-      req.headers['x-guest-token'] ||
-      req.query.guestToken ||
-      req.body?.guestToken ||
-      null;
-
-    return { customerId, guestToken };
+    // Guest accounts disabled - guestToken commented out:
+    // const guestToken =
+    //   req.headers['x-guest-token'] ||
+    //   req.query.guestToken ||
+    //   req.body?.guestToken ||
+    //   null;
+    return { customerId, guestToken: null };
   }
 
   async getCart(req, res, next) {
@@ -159,18 +159,20 @@ class CartController {
   async mergeCart(req, res, next) {
     try {
       const customerId = req.user?._id;
-      const guestToken =
-        req.body?.guestToken ||
-        req.headers['x-guest-token'] ||
-        req.query.guestToken;
+      // Guest accounts disabled - guestToken commented out:
+      // const guestToken =
+      //   req.body?.guestToken ||
+      //   req.headers['x-guest-token'] ||
+      //   req.query.guestToken;
 
       const data = await cartService.mergeCart({
         customerId,
-        guestToken,
+        guestToken: null,
+        items: req.body?.items || [],
       });
 
       return sendSuccess(res, {
-        message: 'Guest cart merged into account successfully',
+        message: 'Cart synced successfully',
         data,
       });
     } catch (err) {

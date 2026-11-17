@@ -12,26 +12,26 @@ const { PRODUCT_STATUS, PAYMENT_METHOD } = require('@younora/shared-constants');
 
 class CartService {
   /**
-   * Resolves or creates a cart document for a user or guest
+   * Resolves or creates a cart document for an authenticated customer
    */
-  async getOrCreateCart({ customerId = null, guestToken = null }) {
-    if (!customerId && !guestToken) {
-      throw AppError.badRequest('Either customer authentication or x-guest-token is required');
+  async getOrCreateCart({ customerId = null, _guestToken = null }) {
+    if (!customerId) {
+      // Guest account support disabled - commented out:
+      // if (guestToken) {
+      //   let cart = await Cart.findOne({ guestToken });
+      //   if (!cart) {
+      //     cart = new Cart({ guestToken, items: [] });
+      //     await cart.save();
+      //   }
+      //   return cart;
+      // }
+      throw AppError.unauthorized('Customer authentication is required to access cart');
     }
 
-    let cart;
-    if (customerId) {
-      cart = await Cart.findOne({ customer: customerId });
-      if (!cart) {
-        cart = new Cart({ customer: customerId, items: [] });
-        await cart.save();
-      }
-    } else {
-      cart = await Cart.findOne({ guestToken });
-      if (!cart) {
-        cart = new Cart({ guestToken, items: [] });
-        await cart.save();
-      }
+    let cart = await Cart.findOne({ customer: customerId });
+    if (!cart) {
+      cart = new Cart({ customer: customerId, items: [] });
+      await cart.save();
     }
 
     return cart;
@@ -253,6 +253,9 @@ class CartService {
     if (!variant) {
       variant = await Variant.findOne({ sku: variantId }).populate('product');
     }
+    if (!variant && mongoose.Types.ObjectId.isValid(variantId)) {
+      variant = await Variant.findOne({ product: variantId, isActive: true }).populate('product');
+    }
 
     if (!variant || !variant.isActive) {
       throw AppError.badRequest('Variant is not available');
@@ -323,10 +326,18 @@ class CartService {
     if (!variant) {
       variant = await Variant.findOne({ sku: variantId });
     }
+    if (!variant && mongoose.Types.ObjectId.isValid(variantId)) {
+      variant = await Variant.findOne({ product: variantId, isActive: true });
+    }
     const targetVariantId = variant ? variant._id.toString() : String(variantId);
 
     if (quantity <= 0) {
-      cart.items = cart.items.filter((i) => i.variant.toString() !== targetVariantId);
+      cart.items = cart.items.filter(
+        (i) =>
+          i.variant.toString() !== targetVariantId &&
+          (!variant || i.product.toString() !== variant.product?.toString()) &&
+          i.product.toString() !== String(variantId)
+      );
       await cart.save();
       return this.getCartDetails({ customerId, guestToken });
     }
@@ -344,7 +355,12 @@ class CartService {
       throw AppError.badRequest(`Only ${availableStock} units available in stock`);
     }
 
-    const item = cart.items.find((i) => i.variant.toString() === targetVariantId);
+    const item = cart.items.find(
+      (i) =>
+        i.variant.toString() === targetVariantId ||
+        (variant && i.product.toString() === variant.product?.toString()) ||
+        i.product.toString() === String(variantId)
+    );
     if (!item) {
       throw AppError.notFound('Item not found in cart');
     }
@@ -370,10 +386,18 @@ class CartService {
     if (!variant) {
       variant = await Variant.findOne({ sku: variantId });
     }
+    if (!variant && mongoose.Types.ObjectId.isValid(variantId)) {
+      variant = await Variant.findOne({ product: variantId, isActive: true });
+    }
     const targetVariantId = variant ? variant._id.toString() : String(variantId);
 
     const cart = await this.getOrCreateCart({ customerId, guestToken });
-    cart.items = cart.items.filter((i) => i.variant.toString() !== targetVariantId);
+    cart.items = cart.items.filter(
+      (i) =>
+        i.variant.toString() !== targetVariantId &&
+        (!variant || i.product.toString() !== variant.product?.toString()) &&
+        i.product.toString() !== String(variantId)
+    );
     await cart.save();
 
     return this.getCartDetails({ customerId, guestToken });
@@ -420,61 +444,108 @@ class CartService {
   }
 
   /**
-   * Merges guest cart into authenticated customer cart on login
+   * Merges guest cart and/or client-side items into authenticated customer cart on login
    */
-  async mergeCart({ customerId, guestToken }) {
+  async mergeCart({ customerId, guestToken = null, items = [] }) {
     if (!customerId) {
       throw AppError.unauthorized('Customer authentication required to merge carts');
     }
-    if (!guestToken) {
-      return this.getCartDetails({ customerId });
-    }
 
-    const guestCart = await Cart.findOne({ guestToken });
-    if (!guestCart || guestCart.items.length === 0) {
+    const guestCart = guestToken ? await Cart.findOne({ guestToken }) : null;
+    const hasGuestCartItems = guestCart && Array.isArray(guestCart.items) && guestCart.items.length > 0;
+    const hasClientItems = Array.isArray(items) && items.length > 0;
+
+    if (!hasGuestCartItems && !hasClientItems) {
       return this.getCartDetails({ customerId });
     }
 
     const customerCart = await this.getOrCreateCart({ customerId });
 
-    // Preload stock for merging
-    const guestVariantIds = guestCart.items.map((i) => i.variant);
-    const variants = await Variant.find({ _id: { $in: guestVariantIds } }).lean();
+    // Collect all candidate variant IDs to preload stock
+    const candidateVariantIds = [];
+    if (hasGuestCartItems) {
+      candidateVariantIds.push(...guestCart.items.map((i) => i.variant.toString()));
+    }
+    if (hasClientItems) {
+      for (const item of items) {
+        const vId = item.variantId || item.variant?._id || item.variant || item.sku;
+        if (vId) candidateVariantIds.push(String(vId));
+      }
+    }
+
+    const uniqueVariantIds = Array.from(new Set(candidateVariantIds));
+    const objectIds = uniqueVariantIds.filter((id) => mongoose.Types.ObjectId.isValid(id));
+    const nonObjectIds = uniqueVariantIds.filter((id) => !mongoose.Types.ObjectId.isValid(id));
+
+    const variants = await Variant.find({
+      $or: [
+        { _id: { $in: objectIds } },
+        { sku: { $in: nonObjectIds.concat(objectIds) } },
+      ],
+      isActive: true,
+    }).lean();
+
+    const variantLookup = new Map();
     const stockMap = new Map();
     variants.forEach((v) => {
-      stockMap.set(v._id.toString(), Math.max(0, (v.stock || 0) - (v.reservedStock || 0)));
+      const vId = v._id.toString();
+      variantLookup.set(vId, v);
+      if (v.sku) variantLookup.set(v.sku, v);
+      stockMap.set(vId, Math.max(0, (v.stock || 0) - (v.reservedStock || 0)));
     });
 
-    for (const gItem of guestCart.items) {
-      const vId = gItem.variant.toString();
+    const mergeItem = (variantDoc, qty) => {
+      if (!variantDoc) return;
+      const vId = variantDoc._id.toString();
       const availableStock = stockMap.get(vId) || 0;
-      if (availableStock <= 0) continue;
+      if (availableStock <= 0) return;
 
+      const requestedQty = Math.max(1, parseInt(qty, 10) || 1);
       const existingIndex = customerCart.items.findIndex(
         (i) => i.variant.toString() === vId
       );
 
       if (existingIndex > -1) {
-        const combined = customerCart.items[existingIndex].qty + gItem.qty;
+        const combined = customerCart.items[existingIndex].qty + requestedQty;
         customerCart.items[existingIndex].qty = Math.min(10, Math.min(combined, availableStock));
       } else {
         customerCart.items.push({
-          variant: gItem.variant,
-          product: gItem.product,
-          qty: Math.min(10, Math.min(gItem.qty, availableStock)),
+          variant: variantDoc._id,
+          product: variantDoc.product,
+          qty: Math.min(10, Math.min(requestedQty, availableStock)),
         });
+      }
+    };
+
+    // 1. Merge guest cart items
+    if (hasGuestCartItems) {
+      for (const gItem of guestCart.items) {
+        const vId = gItem.variant.toString();
+        const vDoc = variantLookup.get(vId);
+        mergeItem(vDoc, gItem.qty);
       }
     }
 
-    if (!customerCart.shareToken && guestCart.shareToken) {
-      customerCart.shareToken = guestCart.shareToken;
+    // 2. Merge client-side items
+    if (hasClientItems) {
+      for (const cItem of items) {
+        const key = String(cItem.variantId || cItem.variant?._id || cItem.variant || cItem.sku || '');
+        const vDoc = variantLookup.get(key);
+        mergeItem(vDoc, cItem.qty);
+      }
     }
-    if (!customerCart.couponCode && guestCart.couponCode) {
-      customerCart.couponCode = guestCart.couponCode;
+
+    if (guestCart) {
+      if (!customerCart.shareToken && guestCart.shareToken) {
+        customerCart.shareToken = guestCart.shareToken;
+      }
+      if (!customerCart.couponCode && guestCart.couponCode) {
+        customerCart.couponCode = guestCart.couponCode;
+      }
+      await Cart.findByIdAndDelete(guestCart._id).catch(() => {});
     }
 
     await customerCart.save();
-    await Cart.findByIdAndDelete(guestCart._id);
 
     return this.getCartDetails({ customerId });
   }

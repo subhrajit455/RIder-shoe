@@ -311,6 +311,12 @@ export const storefrontService = {
     return res.data || res;
   },
 
+  async mergeWishlist(payload = {}) {
+    const body = typeof payload === 'string' ? { guestToken: payload } : payload;
+    const res = await api.post('/wishlist/merge', body);
+    return res.data || res;
+  },
+
   // ---------------------------------------------------------------------------
   // Notifications (Phase F10)
   // ---------------------------------------------------------------------------
@@ -443,8 +449,9 @@ export const storefrontService = {
     return res.data || res;
   },
 
-  async mergeCart(guestToken) {
-    const res = await api.post('/cart/merge', { guestToken });
+  async mergeCart(payload = {}) {
+    const body = typeof payload === 'string' ? { guestToken: payload } : payload;
+    const res = await api.post('/cart/merge', body);
     return res.data || res;
   },
 };

@@ -4,13 +4,14 @@ const { sendSuccess } = require('../../core/http/response');
 class WishlistController {
   _getAuthContext(req) {
     const customerId = req.user?._id || req.user?.id || null;
-    const guestToken =
-      req.headers['x-guest-token'] ||
-      req.query.guestToken ||
-      req.body?.guestToken ||
-      null;
+    // Guest accounts disabled - guestToken commented out:
+    // const guestToken =
+    //   req.headers['x-guest-token'] ||
+    //   req.query.guestToken ||
+    //   req.body?.guestToken ||
+    //   null;
 
-    return { customerId, guestToken };
+    return { customerId, guestToken: null };
   }
 
   async getWishlist(req, res, next) {
@@ -70,6 +71,31 @@ class WishlistController {
       return sendSuccess(res, {
         message: 'Wishlist status checked',
         data,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
+  async mergeWishlist(req, res, next) {
+    try {
+      const customerId = req.user?._id;
+      // Guest accounts disabled - guestToken commented out:
+      // const guestToken =
+      //   req.body?.guestToken ||
+      //   req.headers['x-guest-token'] ||
+      //   req.query.guestToken;
+
+      const result = await wishlistService.mergeWishlist({
+        customerId,
+        guestToken: null,
+        productIds: req.body?.productIds || [],
+      });
+
+      return sendSuccess(res, {
+        message: 'Wishlist synced successfully',
+        data: result.data,
+        meta: result.meta,
       });
     } catch (err) {
       return next(err);

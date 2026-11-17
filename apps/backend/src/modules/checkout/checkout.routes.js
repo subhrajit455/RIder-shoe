@@ -7,17 +7,17 @@ const { TOKEN_AUDIENCE } = require('@younora/shared-constants');
 
 const checkoutRouter = express.Router();
 
-// Allow authenticated customer or guest
-checkoutRouter.use(authenticate.optional(TOKEN_AUDIENCE.CUSTOMER));
-
+// Guest checkout preview disabled - customer authentication is mandatory
 checkoutRouter.post(
   '/preview',
+  authenticate(TOKEN_AUDIENCE.CUSTOMER),
   validate({ body: checkoutPreviewSchema }),
   (req, res, next) => checkoutController.previewCheckout(req, res, next)
 );
 
 checkoutRouter.post(
   '/place',
+  authenticate(TOKEN_AUDIENCE.CUSTOMER),
   validate({ body: checkoutPlaceSchema }),
   (req, res, next) => checkoutController.placeOrder(req, res, next)
 );
