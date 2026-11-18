@@ -185,11 +185,11 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white border-b border-[#E7DCC8] shadow-xs">
-        {/* Top Luxury Announcement Bar */}
-        <div className="bg-[#1A100B] text-[#F8F1E4] text-[11px] py-1.5 px-4 font-mono tracking-wider flex items-center justify-between border-b border-[#D9A441]/30">
+      <header className="sticky top-0 z-40 bg-white border-b border-slate-200/80 shadow-2xs">
+        {/* Top Luxury Announcement Bar (compact) */}
+        <div className="bg-[#1A100B] text-[#F8F1E4] text-[10px] py-1 px-4 font-mono tracking-wider flex items-center justify-between">
           <div className="hidden sm:flex items-center gap-2">
-            <Sparkles className="w-3.5 h-3.5 text-[#D9A441]" />
+            <Sparkles className="w-3 h-3 text-[#D9A441]" />
             <span>Complimentary Insured Pan-India Dispatch on Orders Above ₹5,000</span>
           </div>
           <div className="mx-auto sm:mx-0 flex items-center gap-4 text-[10px]">
@@ -202,141 +202,147 @@ export function Header() {
           </div>
         </div>
 
-        {/* Main Header Bar */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-          {/* Left: Mobile Nav Toggle & Desktop Mega Nav Links */}
-          <div className="flex items-center gap-6">
+        {/* Main Header Bar (Matching Reference Image Navbar) */}
+        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-3.5 h-20 flex items-center justify-between gap-6">
+          {/* Left: Mobile Nav Toggle & Brand Logo */}
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setIsMobileNavOpen(true)}
-              className="lg:hidden p-2 text-[#1A100B] hover:text-[#B07D2A] focus:outline-none"
+              className="lg:hidden p-2 text-slate-900 hover:text-[#E84E1B] focus:outline-none"
               aria-label="Open mobile navigation"
             >
               <Menu className="w-6 h-6" />
             </button>
 
-            {/* Brand Logo */}
-            <Link to="/" className="flex items-center gap-3 shrink-0">
+            <Link to="/" className="flex items-center gap-2.5 shrink-0">
               <img
                 src="/logo.png"
                 alt="Younora"
-                className="h-11 w-11 object-contain rounded-full shadow-sm ring-1 ring-[#D9A441]/60"
+                className="h-9 w-9 object-contain rounded-full shadow-2xs ring-1 ring-slate-200"
                 onError={(e) => {
                   e.target.style.display = 'none';
                 }}
               />
               <div>
-                <span className="font-serif font-bold text-xl tracking-[0.25em] text-[#1A100B] block leading-none">
+                <span className="font-sans font-extrabold text-xl tracking-tight text-slate-900 block leading-none">
                   YOUNORA
                 </span>
-                <span className="text-[9px] uppercase tracking-[0.25em] text-[#B07D2A] font-semibold block mt-1">
+                <span className="text-[8px] uppercase tracking-[0.2em] text-slate-400 font-semibold block mt-0.5">
                   Haute Couture
                 </span>
               </div>
             </Link>
           </div>
 
-          {/* Center: Desktop Mega Menu Nav (Matching Luxora Modern Clean Sans-Serif) */}
+          {/* Center: Clean Horizontal Nav Links (Matching Reference Image) */}
           <nav className="hidden lg:flex items-center gap-7 h-full">
             <Link
               to="/"
-              className="text-sm font-medium text-slate-800 hover:text-[#B33924] py-2 transition-colors"
+              className={`text-xs font-semibold py-1.5 transition-colors relative ${
+                location.pathname === '/'
+                  ? 'text-slate-900 after:content-[""] after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-[#E84E1B]'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
             >
               Home
             </Link>
             <Link
               to="/products"
-              className="text-sm font-medium text-slate-800 hover:text-[#B33924] py-2 transition-colors"
+              className={`text-xs font-semibold py-1.5 transition-colors relative ${
+                location.pathname === '/products' && !location.search
+                  ? 'text-slate-900 after:content-[""] after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-[#E84E1B]'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
             >
               Shop
             </Link>
-            {menu.map((audience, idx) => (
-              <div
-                key={audience._id || idx}
-                className="h-full flex items-center"
-                onMouseEnter={() => setActiveMegaMenu(audience)}
-                onMouseLeave={() => setActiveMegaMenu(null)}
+            <Link
+              to="/products?sort=newest"
+              className="text-xs font-medium text-slate-600 hover:text-slate-900 py-1.5 transition-colors"
+            >
+              New Arrivals
+            </Link>
+            <Link
+              to="/products?sort=bestsellers"
+              className="text-xs font-medium text-slate-600 hover:text-slate-900 py-1.5 transition-colors"
+            >
+              Best Sellers
+            </Link>
+
+            {/* Categories Dropdown with Mega Menu */}
+            <div
+              className="h-full flex items-center relative"
+              onMouseEnter={() => setActiveMegaMenu('categories')}
+              onMouseLeave={() => setActiveMegaMenu(null)}
+            >
+              <button
+                type="button"
+                onClick={() => navigate('/products')}
+                className="text-xs font-medium text-slate-600 hover:text-slate-900 py-1.5 flex items-center gap-1 transition-colors"
               >
-                <Link
-                  to={`/products?audience=${audience.slug || audience._id}`}
-                  className="text-sm font-medium text-slate-800 hover:text-[#B33924] py-2 flex items-center gap-1 transition-colors"
-                >
-                  <span>{audience.name}</span>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#B33924]" />
-                </Link>
+                <span>Categories</span>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              </button>
 
-                {/* Mega Menu Dropdown */}
-                {activeMegaMenu && activeMegaMenu._id === audience._id && (
-                  <div className="absolute top-full left-0 w-full bg-white border-b border-[#E7DCC8] shadow-2xl py-8 px-12 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-                    <div className="max-w-7xl mx-auto grid grid-cols-4 gap-8">
-                      {/* Category Columns */}
-                      <div className="col-span-3 grid grid-cols-3 gap-6">
-                        {(audience.categories || []).map((cat) => (
-                          <div key={cat._id || cat.slug} className="space-y-2">
-                            <Link
-                              to={`/products?category=${cat.slug || cat._id}`}
-                              className="font-serif font-bold text-sm text-[#1A100B] hover:text-[#B07D2A] block border-b border-slate-100 pb-1"
-                            >
-                              {cat.name}
-                            </Link>
-                            {Array.isArray(cat.subcategories) && (
-                              <ul className="space-y-1 text-xs text-slate-600">
-                                {cat.subcategories.map((sub) => (
-                                  <li key={sub._id || sub.slug}>
-                                    <Link
-                                      to={`/products?subcategory=${sub.slug || sub._id}`}
-                                      className="hover:text-[#1A100B] hover:translate-x-1 inline-block transition-transform py-0.5"
-                                    >
-                                      {sub.name}
-                                    </Link>
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Editorial Highlight Spotlight */}
-                      <div className="col-span-1 bg-[#F8F1E4] p-5 rounded-sm border border-[#E7DCC8] flex flex-col justify-between">
-                        <div>
-                          <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-[#B07D2A] block mb-1">
-                            Atelier Spotlight
-                          </span>
-                          <h4 className="font-serif font-bold text-base text-[#1A100B] leading-snug">
-                            The Royal Chanderi & Banarasi Silk Edit
-                          </h4>
-                          <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-                            Bespoke bridal silhouettes crafted with hand-spun metallic Zari threads and pure raw silks.
-                          </p>
-                        </div>
+              {activeMegaMenu === 'categories' && (
+                <div className="absolute top-full left-1/2 -translate-x-1/2 w-[680px] bg-white border border-slate-200 shadow-2xl rounded-2xl p-6 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                  <div className="grid grid-cols-3 gap-6">
+                    {menu.map((audience, idx) => (
+                      <div key={audience._id || idx} className="space-y-2.5">
                         <Link
-                          to="/products"
-                          className="mt-4 text-xs font-serif font-bold text-[#1A100B] hover:text-[#B07D2A] flex items-center gap-1.5"
+                          to={`/products?audience=${audience.slug || audience._id}`}
+                          onClick={() => setActiveMegaMenu(null)}
+                          className="font-sans font-bold text-xs uppercase tracking-wider text-[#E84E1B] hover:underline block border-b border-slate-100 pb-1.5"
                         >
-                          <span>Discover Collection</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
+                          {audience.name}
                         </Link>
+                        <ul className="space-y-1.5">
+                          {(audience.categories || []).map((cat) => (
+                            <li key={cat._id || cat.slug}>
+                              <Link
+                                to={`/products?category=${cat.slug || cat._id}`}
+                                onClick={() => setActiveMegaMenu(null)}
+                                className="text-xs font-medium text-slate-700 hover:text-[#E84E1B] flex items-center gap-2 py-0.5 transition-colors"
+                              >
+                                {(cat.image?.url || (typeof cat.image === 'string' && cat.image)) && (
+                                  <img
+                                    src={cat.image?.url || cat.image}
+                                    alt={cat.name}
+                                    className="w-5 h-5 rounded object-cover shrink-0"
+                                  />
+                                )}
+                                <span>{cat.name}</span>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
-                    </div>
+                    ))}
                   </div>
-                )}
-              </div>
-            ))}
+                </div>
+              )}
+            </div>
 
             <Link
-              to="/products"
-              className="font-serif text-xs uppercase tracking-widest font-bold text-[#1A100B] hover:text-[#B07D2A] py-2 transition-colors"
+              to="/pages/about"
+              className="text-xs font-medium text-slate-600 hover:text-slate-900 py-1.5 transition-colors"
             >
-              All Garments
+              About
+            </Link>
+            <Link
+              to="/contact"
+              className="text-xs font-medium text-slate-600 hover:text-slate-900 py-1.5 transition-colors"
+            >
+              Contact
             </Link>
           </nav>
 
-          {/* Right: Search, Batch Lookup, Wishlist, Cart */}
-          <div className="flex items-center gap-3">
+          {/* Right: Search, Wishlist, Account, Cart (Matching Reference Image) */}
+          <div className="flex items-center gap-2 sm:gap-3">
             {/* Search Input Box */}
             <div className="relative" ref={searchRef}>
-              <form onSubmit={handleSearchSubmit} className="relative hidden md:block w-48 lg:w-64">
+              <form onSubmit={handleSearchSubmit} className="relative hidden md:block w-44 lg:w-56">
                 <input
                   type="text"
                   placeholder="Search silhouettes, silks, zari..."
@@ -346,9 +352,9 @@ export function Header() {
                     setIsSearchOpen(true);
                   }}
                   onFocus={() => setIsSearchOpen(true)}
-                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-full border border-slate-300 bg-slate-50 focus:bg-white focus:border-[#D9A441] focus:outline-none transition-all placeholder:text-slate-400"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-full border border-slate-200 bg-slate-50/80 focus:bg-white focus:border-slate-400 focus:outline-none transition-all placeholder:text-slate-400"
                 />
-                <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2 pointer-events-none" />
               </form>
 
               {/* Autocomplete Dropdown */}
@@ -397,13 +403,13 @@ export function Header() {
             {/* Wishlist Button */}
             <Link
               to="/wishlist"
-              className="p-2 text-slate-600 hover:text-[#1A100B] hover:bg-[#F8F1E4] rounded-full transition-colors relative"
+              className="p-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-full transition-colors relative"
               aria-label="Wishlist"
               title="Saved Wishlist"
             >
               <Heart className="w-5 h-5" />
               {wishlistCount > 0 && (
-                <span className="absolute top-1 right-1 flex items-center justify-center min-w-[16px] h-4 px-1 text-[9px] font-bold text-white bg-[#1A100B] rounded-full">
+                <span className="absolute top-0.5 right-0.5 flex items-center justify-center min-w-[16px] h-4 px-1 text-[9px] font-bold text-white bg-[#E84E1B] rounded-full shadow-xs">
                   {wishlistCount}
                 </span>
               )}
@@ -445,13 +451,13 @@ export function Header() {
             {/* Cart Button */}
             <Link
               to="/cart"
-              className="p-2 text-slate-600 hover:text-[#1A100B] hover:bg-[#F8F1E4] rounded-full transition-colors relative"
+              className="p-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-full transition-colors relative"
               aria-label="Bag"
               title="Shopping Bag"
             >
               <ShoppingBag className="w-5 h-5" />
               {productCount > 0 && (
-                <span className="absolute top-1 right-1 flex items-center justify-center min-w-[16px] h-4 px-1 text-[9px] font-bold text-[#1A100B] bg-[#D9A441] rounded-full shadow-xs">
+                <span className="absolute top-0.5 right-0.5 flex items-center justify-center min-w-[16px] h-4 px-1 text-[9px] font-bold text-white bg-[#E84E1B] rounded-full shadow-xs">
                   {productCount}
                 </span>
               )}

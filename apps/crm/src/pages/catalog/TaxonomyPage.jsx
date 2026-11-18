@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Button,
   Input,
@@ -19,6 +19,10 @@ import {
   Edit,
   Trash2,
   Users,
+  Upload,
+  Loader2,
+  X,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { ATTRIBUTE_TYPE, SIZE_CHART_UNIT } from '@younora/shared-constants';
 
@@ -63,6 +67,8 @@ export function TaxonomyPage() {
   const [editingItem, setEditingItem] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingCategoryImage, setIsUploadingCategoryImage] = useState(false);
+  const categoryFileInputRef = useRef(null);
 
   // Forms
   const [audienceForm, setAudienceForm] = useState({ name: '', slug: '', sortOrder: 0, isActive: true });
@@ -70,6 +76,8 @@ export function TaxonomyPage() {
     name: '',
     slug: '',
     audience: '',
+    imageUrl: '',
+    imagePublicId: '',
     maxResellerMarginPercent: '',
     sortOrder: 0,
     isActive: true,
@@ -187,6 +195,8 @@ export function TaxonomyPage() {
         name: item.name || '',
         slug: item.slug || '',
         audience: item.audience?._id || item.audience || '',
+        imageUrl: item.image?.url || (typeof item.image === 'string' ? item.image : '') || '',
+        imagePublicId: item.image?.publicId || '',
         maxResellerMarginPercent: item.maxResellerMarginPercent ?? '',
         sortOrder: item.sortOrder || 0,
         isActive: item.isActive !== false,
@@ -196,6 +206,8 @@ export function TaxonomyPage() {
         name: '',
         slug: '',
         audience: audiences[0]?._id || '',
+        imageUrl: '',
+        imagePublicId: '',
         maxResellerMarginPercent: '',
         sortOrder: categories.length,
         isActive: true,
@@ -204,15 +216,56 @@ export function TaxonomyPage() {
     setIsCategoryModalOpen(true);
   };
 
+  const handleCategoryImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUploadingCategoryImage(true);
+    try {
+      const res = await catalogService.uploadImage(file);
+      const uploadedUrl = res?.data?.url || res?.url;
+      const uploadedPublicId =
+        res?.data?.publicId || res?.data?.key || res?.publicId || `cat-${Date.now()}`;
+      if (!uploadedUrl) {
+        throw new Error('Upload did not return a valid image URL.');
+      }
+      setCategoryForm((prev) => ({
+        ...prev,
+        imageUrl: uploadedUrl,
+        imagePublicId: uploadedPublicId,
+      }));
+      addToast({
+        title: 'Category Photo Uploaded',
+        message: 'Category image uploaded to Vais Bucket.',
+        type: 'success',
+      });
+    } catch (err) {
+      addToast({
+        title: 'Upload Failed',
+        message: err?.response?.data?.message || err?.message || 'Could not upload category photo.',
+        type: 'error',
+      });
+    } finally {
+      setIsUploadingCategoryImage(false);
+      if (e.target) e.target.value = '';
+    }
+  };
+
   const handleSaveCategory = async (e) => {
     e.preventDefault();
     if (!categoryForm.name.trim() || !categoryForm.audience) return;
     setIsSaving(true);
     try {
+      const cleanImgUrl = (categoryForm.imageUrl || '').trim();
       const payload = {
         name: categoryForm.name.trim(),
         slug: categoryForm.slug.trim() || undefined,
         audience: categoryForm.audience,
+        image: cleanImgUrl
+          ? {
+              url: cleanImgUrl,
+              publicId: categoryForm.imagePublicId || `cat-${Date.now()}`,
+            }
+          : null,
         maxResellerMarginPercent:
           categoryForm.maxResellerMarginPercent === ''
             ? null
@@ -666,10 +719,25 @@ export function TaxonomyPage() {
                   .map((cat) => (
                     <tr key={cat._id} className="hover:bg-slate-50/70 transition-colors">
                       <td className="py-3.5 px-4">
-                        <span className="font-semibold text-[#001244] block">{cat.name}</span>
-                        <span className="text-[10px] text-slate-400 font-mono block">
-                          /{cat.slug}
-                        </span>
+                        <div className="flex items-center gap-3">
+                          {cat.image?.url || (typeof cat.image === 'string' && cat.image) ? (
+                            <img
+                              src={cat.image?.url || cat.image}
+                              alt={cat.name}
+                              className="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0"
+                            />
+                          ) : (
+                            <div className="w-9 h-9 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 shrink-0">
+                              <ImageIcon className="w-4 h-4" />
+                            </div>
+                          )}
+                          <div>
+                            <span className="font-semibold text-[#001244] block">{cat.name}</span>
+                            <span className="text-[10px] text-slate-400 font-mono block">
+                              /{cat.slug}
+                            </span>
+                          </div>
+                        </div>
                       </td>
                       <td className="py-3.5 px-4">
                         <span className="text-[#B27D31] font-semibold uppercase text-[10px] tracking-wider">
@@ -1100,6 +1168,76 @@ export function TaxonomyPage() {
                 value={categoryForm.slug}
                 onChange={(e) => setCategoryForm({ ...categoryForm, slug: e.target.value })}
                 placeholder="Auto-generated if empty"
+              />
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-semibold text-slate-700">
+                  Category Photo (Vais Bucket)
+                </label>
+                <input
+                  ref={categoryFileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleCategoryImageUpload}
+                  className="hidden"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isUploadingCategoryImage}
+                  onClick={() => categoryFileInputRef.current?.click()}
+                  className="h-7 px-2.5 text-xs flex items-center gap-1.5"
+                >
+                  {isUploadingCategoryImage ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Uploading...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{categoryForm.imageUrl ? 'Replace Photo' : 'Upload Photo'}</span>
+                    </>
+                  )}
+                </Button>
+              </div>
+              {categoryForm.imageUrl ? (
+                <div className="relative rounded-lg border border-slate-200 overflow-hidden bg-slate-50 h-28">
+                  <img
+                    src={categoryForm.imageUrl}
+                    alt={categoryForm.name || 'Category preview'}
+                    className="w-full h-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCategoryForm({ ...categoryForm, imageUrl: '', imagePublicId: '' })
+                    }
+                    className="absolute top-2 right-2 p-1 rounded-md bg-white/90 text-rose-600 hover:bg-white shadow-xs"
+                    title="Remove Photo"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <div
+                  onClick={() => !isUploadingCategoryImage && categoryFileInputRef.current?.click()}
+                  className="border-2 border-dashed border-slate-200 hover:border-[#D4AF37] rounded-lg p-3 text-center cursor-pointer transition-colors bg-slate-50/50"
+                >
+                  <Upload className="w-5 h-5 mx-auto text-slate-400 mb-1" />
+                  <p className="text-xs font-medium text-slate-700">
+                    Click to upload category photo to Vais Bucket
+                  </p>
+                </div>
+              )}
+              <Input
+                value={categoryForm.imageUrl}
+                onChange={(e) =>
+                  setCategoryForm({ ...categoryForm, imageUrl: e.target.value })
+                }
+                placeholder="Or paste image URL..."
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
