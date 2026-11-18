@@ -2015,7 +2015,7 @@
  * /admin/uploads:
  *   post:
  *     tags: [Catalog]
- *     summary: Upload media image to Cloudinary CDN
+ *     summary: Upload media image to Vais Bucket CDN
  *     security:
  *       - BearerAuth: []
  *     requestBody:
