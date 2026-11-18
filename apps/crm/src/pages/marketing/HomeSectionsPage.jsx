@@ -19,13 +19,15 @@ import {
   ArrowDown,
   Sparkles,
   LayoutGrid,
+  Pencil,
 } from 'lucide-react';
 
 export function HomeSectionsPage() {
   const { addToast } = useToast();
   const queryClient = useQueryClient();
 
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingSection, setEditingSection] = useState(null);
 
   // Form State
   const [type, setType] = useState('FEATURED_COLLECTION');
@@ -41,7 +43,7 @@ export function HomeSectionsPage() {
 
   const sections = (Array.isArray(data?.data) ? data.data : data?.data?.sections || [])
     .slice()
-    .sort((a, b) => (a.position || 0) - (b.position || 0));
+    .sort((a, b) => (a.sortOrder ?? a.position ?? 0) - (b.sortOrder ?? b.position ?? 0));
 
   const createMutation = useMutation({
     mutationFn: (payload) => marketingService.createHomeSection(payload),
@@ -51,7 +53,7 @@ export function HomeSectionsPage() {
         description: 'New storefront home section added.',
         variant: 'success',
       });
-      setIsCreateModalOpen(false);
+      setIsModalOpen(false);
       resetForm();
       queryClient.invalidateQueries(['adminHomeSections']);
     },
@@ -59,6 +61,27 @@ export function HomeSectionsPage() {
       addToast({
         title: 'Creation Failed',
         description: err?.response?.data?.message || err?.message || 'Could not add section.',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, payload }) => marketingService.updateHomeSection(id, payload),
+    onSuccess: () => {
+      addToast({
+        title: 'Section Updated',
+        description: 'Home section updated successfully.',
+        variant: 'success',
+      });
+      setIsModalOpen(false);
+      resetForm();
+      queryClient.invalidateQueries(['adminHomeSections']);
+    },
+    onError: (err) => {
+      addToast({
+        title: 'Update Failed',
+        description: err?.response?.data?.message || err?.message || 'Could not update section.',
         variant: 'destructive',
       });
     },
@@ -103,6 +126,7 @@ export function HomeSectionsPage() {
   });
 
   const resetForm = () => {
+    setEditingSection(null);
     setType('FEATURED_COLLECTION');
     setTitle('');
     setSubtitle('');
@@ -110,17 +134,39 @@ export function HomeSectionsPage() {
     setIsActive(true);
   };
 
-  const handleCreate = (e) => {
+  const handleOpenCreate = () => {
+    resetForm();
+    setIsModalOpen(true);
+  };
+
+  const handleOpenEdit = (section) => {
+    setEditingSection(section);
+    setType(section.type || 'FEATURED_COLLECTION');
+    setTitle(section.title || '');
+    setSubtitle(section.subtitle || '');
+    setPosition(section.sortOrder ?? section.position ?? 1);
+    setIsActive(section.isActive !== false);
+    setIsModalOpen(true);
+  };
+
+  const handleSubmit = (e) => {
     e.preventDefault();
     if (!title.trim()) return;
 
-    createMutation.mutate({
+    const payload = {
       type,
       title: title.trim(),
       subtitle: subtitle.trim() || undefined,
-      position: Number(position) || sections.length + 1,
+      sortOrder: Number(position) || 1,
+      position: Number(position) || 1,
       isActive,
-    });
+    };
+
+    if (editingSection) {
+      updateMutation.mutate({ id: editingSection._id, payload });
+    } else {
+      createMutation.mutate(payload);
+    }
   };
 
   const handleMove = (index, direction) => {
@@ -133,6 +179,7 @@ export function HomeSectionsPage() {
 
     const reorderedPayload = newSections.map((sec, idx) => ({
       id: sec._id,
+      sortOrder: idx + 1,
       position: idx + 1,
     }));
 
@@ -165,10 +212,7 @@ export function HomeSectionsPage() {
           </Button>
           <Button
             size="sm"
-            onClick={() => {
-              resetForm();
-              setIsCreateModalOpen(true);
-            }}
+            onClick={handleOpenCreate}
             className="flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4" />
@@ -229,7 +273,7 @@ export function HomeSectionsPage() {
                   </div>
                 </div>
 
-                {/* Reorder and Delete controls */}
+                {/* Reorder, Edit, and Delete controls */}
                 <div className="flex items-center gap-1.5 self-end sm:self-auto">
                   <Button
                     variant="outline"
@@ -252,6 +296,15 @@ export function HomeSectionsPage() {
                     <ArrowDown className="w-3.5 h-3.5" />
                   </Button>
                   <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleOpenEdit(section)}
+                    className="h-8 w-8 p-0"
+                    title="Edit Section"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </Button>
+                  <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => {
@@ -271,13 +324,13 @@ export function HomeSectionsPage() {
         </div>
       </div>
 
-      {/* Create Section Modal */}
+      {/* Create / Edit Section Modal */}
       <Modal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        title="Add Storefront Homepage Section"
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title={editingSection ? 'Edit Storefront Homepage Section' : 'Add Storefront Homepage Section'}
       >
-        <form onSubmit={handleCreate} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="text-xs font-semibold text-foreground block mb-1">
               Section Module Type *
@@ -292,6 +345,10 @@ export function HomeSectionsPage() {
               <option value="NEW_ARRIVALS">New Artisanal Arrivals</option>
               <option value="EDITORIAL_GRID">Editorial Haute Couture Grid</option>
               <option value="BANNER_GRID">Promotional Dual Banners</option>
+              <option value="HERO_CAROUSEL">Hero Carousel</option>
+              <option value="FEATURED_CATEGORIES">Featured Categories Grid</option>
+              <option value="PRODUCT_CAROUSEL">Product Carousel</option>
+              <option value="TEXT_BLOCK">Editorial Text Block</option>
             </Select>
           </div>
 
@@ -332,11 +389,13 @@ export function HomeSectionsPage() {
           </div>
 
           <div className="flex justify-end gap-2 pt-3 border-t border-border/40">
-            <Button variant="outline" size="sm" type="button" onClick={() => setIsCreateModalOpen(false)}>
+            <Button variant="outline" size="sm" type="button" onClick={() => setIsModalOpen(false)}>
               Cancel
             </Button>
-            <Button size="sm" type="submit" disabled={createMutation.isPending}>
-              {createMutation.isPending ? 'Saving...' : 'Add Section'}
+            <Button size="sm" type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
+              {editingSection
+                ? (updateMutation.isPending ? 'Saving...' : 'Update Section')
+                : (createMutation.isPending ? 'Saving...' : 'Add Section')}
             </Button>
           </div>
         </form>

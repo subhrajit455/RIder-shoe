@@ -81,8 +81,12 @@ export const marketingService = {
   },
 
   async reorderHomeSections(orderArray) {
+    const list = Array.isArray(orderArray)
+      ? orderArray
+      : orderArray?.orders || orderArray?.sections || [];
     const res = await api.post('/admin/home-sections/reorder', {
-      sections: orderArray,
+      orders: list,
+      sections: list,
     });
     return res;
   },
