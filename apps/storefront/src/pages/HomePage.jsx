@@ -29,11 +29,13 @@ export function HomePage() {
   const { addToCart, toggleWishlist, isInWishlist } = useCart();
   const [banners, setBanners] = useState([]);
   const [sections, setSections] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [newArrivals, setNewArrivals] = useState([]);
   const [activeTab, setActiveTab] = useState('All');
   const [carouselIndex, setCarouselIndex] = useState(0);
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
+  const [isHeroPaused, setIsHeroPaused] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   // Load Home Data from API
@@ -41,18 +43,30 @@ export function HomePage() {
     async function loadHomeData() {
       setIsLoading(true);
       try {
-        const [bannersRes, homeRes, productsRes] = await Promise.all([
+        const [bannersRes, homeRes, productsRes, menuRes] = await Promise.all([
           storefrontService.getBanners().catch(() => null),
           storefrontService.getHomePage().catch(() => null),
           storefrontService.listProducts({ limit: 15 }).catch(() => null),
+          typeof storefrontService.getStoreMenu === 'function'
+            ? storefrontService.getStoreMenu().catch(() => null)
+            : Promise.resolve(null),
         ]);
 
         const rawBanners = bannersRes?.data || bannersRes || [];
-        setBanners(Array.isArray(rawBanners) ? rawBanners : []);
-
         const homeData = homeRes?.data || homeRes || {};
+        const homeBanners = Array.isArray(homeData.banners) ? homeData.banners : [];
+        const mergedBanners = Array.isArray(rawBanners) && rawBanners.length > 0 ? rawBanners : homeBanners;
+        setBanners(mergedBanners);
+
         const rawSections = homeData.homeSections || homeData.sections || [];
         setSections(Array.isArray(rawSections) ? rawSections : []);
+
+        const menuList = Array.isArray(menuRes) ? menuRes : menuRes?.data || [];
+        const menuCats = menuList.flatMap((aud) => (Array.isArray(aud.categories) ? aud.categories : []));
+        const homeCats = Array.isArray(homeData.categories) && homeData.categories.length > 0
+          ? homeData.categories
+          : menuCats;
+        setCategories(homeCats);
 
         const fallbackList = productsRes?.data || productsRes?.products || [];
         const featured = Array.isArray(homeData.featured) && homeData.featured.length > 0
@@ -89,60 +103,225 @@ export function HomePage() {
   const nextCarousel = () => setCarouselIndex((prev) => (prev + 1) % totalFeatured);
   const prevCarousel = () => setCarouselIndex((prev) => (prev - 1 + totalFeatured) % totalFeatured);
 
-  // Hero Models Slides (Matching Reference Image 2)
-  const heroSlides =
-    banners.length > 0
-      ? banners.map((b, i) => ({
-          id: `0${i + 1}`,
-          tag: 'NEW SEASON 2024',
-          titleLine1: 'Own Your',
-          titleLine2: 'Signature Style',
-          subtitle: b.subtitle || 'Timeless pieces. Modern silhouettes. Made for the way you live.',
-          image:
-            b.image?.desktop?.url ||
-            b.imageUrl ||
-            'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=80',
-        }))
-      : [
-          {
-            id: '01',
-            tag: 'NEW SEASON 2024',
-            titleLine1: 'Own Your',
-            titleLine2: 'Signature Style',
-            subtitle: 'Timeless pieces. Modern silhouettes. Made for the way you live.',
-            image:
-              'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=80',
-          },
-          {
-            id: '02',
-            tag: 'SPRING EDIT 2024',
-            titleLine1: 'Artisanal Pure',
-            titleLine2: 'Linen & Silk',
-            subtitle: 'Elevated tailoring. Pure natural fibers. Crafted for everyday luxury.',
-            image:
-              'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80',
-          },
-          {
-            id: '03',
-            tag: 'BESPOKE MENSWEAR',
-            titleLine1: 'Contemporary',
-            titleLine2: 'Urban Silhouette',
-            subtitle: 'Relaxed linen shirts, utility jackets, and tailored trousers.',
-            image:
-              'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=1200&q=80',
-          },
-          {
-            id: '04',
-            tag: 'CHIC ESSENTIALS',
-            titleLine1: 'Understated',
-            titleLine2: 'Luxury Pieces',
-            subtitle: 'Full-grain Italian leather totes and minimal gold-accented watches.',
-            image:
-              'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=1200&q=80',
-          },
-        ];
+  // Default 6 Hero Slides when CRM banners are fewer than 5-6
+  const defaultHeroSlides = [
+    {
+      id: '01',
+      tag: 'TRENDING NOW',
+      titleLine1: 'Discover Products',
+      titleLine2: 'You’ll Love',
+      subtitle: 'Shop the latest trending products curated for modern lifestyles.',
+      link: '/products',
+      image:
+        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=80',
+    },
+    {
+      id: '02',
+      tag: 'ROYAL HERITAGE',
+      titleLine1: 'Handwoven Silk',
+      titleLine2: '& Zari Couture',
+      subtitle: 'Master-woven Banarasi sarees and heirloom Chanderi ensembles.',
+      link: '/products?category=sarees',
+      image:
+        'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=1200&q=80',
+    },
+    {
+      id: '03',
+      tag: 'BRIDAL ATELIER',
+      titleLine1: 'Bespoke Bridal',
+      titleLine2: 'Lehenga Edit',
+      subtitle: 'Handcrafted Zardozi embroidery tailored for timeless celebrations.',
+      link: '/products?category=lehengas',
+      image:
+        'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=80',
+    },
+    {
+      id: '04',
+      tag: 'MODERN LUXURY',
+      titleLine1: 'Artisanal Pure',
+      titleLine2: 'Linen & Silk',
+      subtitle: 'Elevated tailoring and pure natural fibers crafted for everyday luxury.',
+      link: '/products',
+      image:
+        'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=80',
+    },
+    {
+      id: '05',
+      tag: 'MENSWEAR EDIT',
+      titleLine1: 'Contemporary',
+      titleLine2: 'Royal Sherwanis',
+      subtitle: 'Regal silhouettes, raw silk kurtas, and bespoke ceremonial jackets.',
+      link: '/products?audience=men',
+      image:
+        'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=1200&q=80',
+    },
+    {
+      id: '06',
+      tag: 'SIGNATURE COLLECTION',
+      titleLine1: 'Understated',
+      titleLine2: 'Festive Glamour',
+      subtitle: 'Curated luxury pieces with verified FIFO batch lineage.',
+      link: '/products',
+      image:
+        'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=1200&q=80',
+    },
+  ];
 
-  const currentHero = heroSlides[heroSlideIdx] || heroSlides[0];
+  // Build 5-6 Hero Slides from CRM Home Page Banners (with fallback padding up to 6 slides)
+  const heroSlides = React.useMemo(() => {
+    const mappedFromCrm = banners.map((b, i) => {
+      const rawTitle = (b.title || '').trim();
+      const words = rawTitle.split(/\s+/);
+      const mid = Math.ceil(words.length / 2);
+      return {
+        id: String(i + 1).padStart(2, '0'),
+        tag: b.position === 'HERO_MAIN' ? 'TRENDING NOW' : (b.position || 'TRENDING NOW').replace(/_/g, ' '),
+        titleLine1: words.length > 2 ? words.slice(0, mid).join(' ') : rawTitle || 'Discover Products',
+        titleLine2: words.length > 2 ? words.slice(mid).join(' ') : 'You’ll Love',
+        subtitle:
+          b.subtitle || 'Shop the latest trending products curated for modern lifestyles.',
+        link: b.link || b.linkUrl || '/products',
+        image:
+          b.image?.desktop?.url ||
+          b.imageUrl ||
+          defaultHeroSlides[i % defaultHeroSlides.length].image,
+      };
+    });
+
+    if (mappedFromCrm.length >= 5) {
+      return mappedFromCrm.slice(0, 6);
+    }
+    if (mappedFromCrm.length > 0) {
+      const combined = [...mappedFromCrm];
+      for (let i = mappedFromCrm.length; i < 6; i++) {
+        combined.push({
+          ...defaultHeroSlides[i % defaultHeroSlides.length],
+          id: String(i + 1).padStart(2, '0'),
+        });
+      }
+      return combined;
+    }
+    return defaultHeroSlides;
+  }, [banners]);
+
+  // Infinite auto-playing carousel for Hero section
+  useEffect(() => {
+    if (isHeroPaused || heroSlides.length <= 1) return undefined;
+    const timer = setInterval(() => {
+      setHeroSlideIdx((prev) => (prev + 1) % heroSlides.length);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [isHeroPaused, heroSlides.length]);
+
+  const currentHero = heroSlides[heroSlideIdx % heroSlides.length] || heroSlides[0];
+
+  // Floating product cards shown around the hero model (matching reference image)
+  const heroFloatingProducts = React.useMemo(() => {
+    const pool = featuredProducts.length > 0 ? featuredProducts : newArrivals;
+    if (pool.length >= 4) {
+      return pool.slice(0, 4).map((p) => ({
+        name: p.name || p.title || 'Luxury Piece',
+        slug: p.slug,
+        pricePaise:
+          p.pricing?.sellingPrice ??
+          p.variants?.[0]?.sellingPrice ??
+          p.priceRange?.minSelling ??
+          1999900,
+        image:
+          p.colors?.[0]?.images?.[0]?.url ||
+          (typeof p.media?.images?.[0] === 'string' ? p.media.images[0] : p.media?.images?.[0]?.url) ||
+          p.primaryImage ||
+          'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=300&q=80',
+      }));
+    }
+    return [
+      {
+        name: 'Banarasi Silk Saree',
+        slug: '',
+        pricePaise: 1899900,
+        image: 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=300&q=80',
+      },
+      {
+        name: 'Chanderi Anarkali',
+        slug: '',
+        pricePaise: 1499900,
+        image: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=300&q=80',
+      },
+      {
+        name: 'Zardozi Bridal Lehenga',
+        slug: '',
+        pricePaise: 3499900,
+        image: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=300&q=80',
+      },
+      {
+        name: 'Royal Silk Kurta',
+        slug: '',
+        pricePaise: 999900,
+        image: 'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=300&q=80',
+      },
+    ];
+  }, [featuredProducts, newArrivals]);
+
+  // Display Categories for "Shop by Categories" section (with Vais Bucket photo support)
+  const displayCategories = React.useMemo(() => {
+    const fallbackCategories = [
+      {
+        _id: 'cat-sarees',
+        name: 'Banarasi Sarees',
+        slug: 'banarasi-sarees',
+        image: { url: 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=600&q=80' },
+      },
+      {
+        _id: 'cat-lehengas',
+        name: 'Bridal Lehengas',
+        slug: 'bridal-lehengas',
+        image: { url: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80' },
+      },
+      {
+        _id: 'cat-anarkali',
+        name: 'Anarkali Suits',
+        slug: 'anarkali-suits',
+        image: { url: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=600&q=80' },
+      },
+      {
+        _id: 'cat-kurtas',
+        name: 'Silk Kurta Sets',
+        slug: 'silk-kurta-sets',
+        image: { url: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=80' },
+      },
+      {
+        _id: 'cat-sherwani',
+        name: 'Royal Sherwanis',
+        slug: 'royal-sherwanis',
+        image: { url: 'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=600&q=80' },
+      },
+      {
+        _id: 'cat-accessories',
+        name: 'Couture Accessories',
+        slug: 'accessories',
+        image: { url: 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=600&q=80' },
+      },
+    ];
+
+    if (categories.length > 0) {
+      return categories.slice(0, 6).map((c, idx) => ({
+        _id: c._id || c.slug || idx,
+        name: c.name,
+        slug: c.slug || c._id,
+        imageUrl:
+          c.image?.url ||
+          (typeof c.image === 'string' ? c.image : '') ||
+          fallbackCategories[idx % fallbackCategories.length].image.url,
+      }));
+    }
+
+    return fallbackCategories.map((c) => ({
+      _id: c._id,
+      name: c.name,
+      slug: c.slug,
+      imageUrl: c.image.url,
+    }));
+  }, [categories]);
 
   return (
     <div className="space-y-12 sm:space-y-16 pb-20 bg-white">
@@ -152,242 +331,287 @@ export function HomePage() {
         canonicalUrl="/"
       />
 
-      {/* 1. Hero Section (Exact Match to Reference Image 2: Luxora Architecture) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          {/* Left Column: Typography, CTA & Social Proof */}
-          <div className="lg:col-span-6 space-y-4 sm:space-y-5">
-            <span className="block text-xs uppercase tracking-widest font-semibold text-[#B33924]">
-              {currentHero.tag}
-            </span>
+      {/* 1. Hero Section (Matching Reference Image with 5-6 CRM Banners Infinite Carousel) */}
+      <section
+        className="w-full bg-gradient-to-r from-[#F9F9F9] via-[#F4F4F4] to-[#EFEFEF] overflow-hidden relative"
+        onMouseEnter={() => setIsHeroPaused(true)}
+        onMouseLeave={() => setIsHeroPaused(false)}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-0">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-4 items-center">
+            {/* Left Column: Typography, Dual CTAs & Customer Social Proof */}
+            <div className="lg:col-span-5 space-y-5 z-10 pb-8 lg:pb-12">
+              <span className="block text-[11px] uppercase tracking-[0.2em] font-bold text-[#E84E1B]">
+                {currentHero.tag}
+              </span>
 
-            <h1 className="font-sans font-bold text-4xl sm:text-5xl lg:text-6xl text-[#1E1E1E] tracking-tight leading-[1.08]">
-              {currentHero.titleLine1} <br />
-              {currentHero.titleLine2}
-            </h1>
+              <h1 className="font-sans font-extrabold text-4xl sm:text-5xl lg:text-[54px] text-slate-950 tracking-tight leading-[1.08]">
+                {currentHero.titleLine1} <br />
+                {currentHero.titleLine2}
+              </h1>
 
-            <p className="text-sm sm:text-base text-slate-500 font-normal leading-relaxed max-w-sm">
-              {currentHero.subtitle}
-            </p>
+              <p className="text-sm sm:text-base text-slate-600 font-normal leading-relaxed max-w-md">
+                {currentHero.subtitle}
+              </p>
 
-            <div className="flex flex-wrap items-center gap-4 pt-2">
-              <Link to="/products">
-                <Button className="bg-[#B33924] hover:bg-[#992E1C] text-white px-7 py-3 rounded-md text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 shadow-sm transition-all">
-                  <span>EXPLORE NOW</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Button>
-              </Link>
-            </div>
-
-            {/* Social Proof Customer Badge (Exact match to Image 2) */}
-            <div className="pt-4 flex items-center gap-3">
-              <div className="flex -space-x-2 overflow-hidden">
-                <img
-                  className="inline-block h-8 w-8 rounded-full ring-2 ring-white object-cover"
-                  src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
-                  alt="Customer avatar"
-                />
-                <img
-                  className="inline-block h-8 w-8 rounded-full ring-2 ring-white object-cover"
-                  src="https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=120&q=80"
-                  alt="Customer avatar"
-                />
-                <img
-                  className="inline-block h-8 w-8 rounded-full ring-2 ring-white object-cover"
-                  src="https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=120&q=80"
-                  alt="Customer avatar"
-                />
-                <img
-                  className="inline-block h-8 w-8 rounded-full ring-2 ring-white object-cover"
-                  src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=120&q=80"
-                  alt="Customer avatar"
-                />
+              <div className="flex flex-wrap items-center gap-3.5 pt-2">
+                <Link to={currentHero.link || '/products'}>
+                  <Button className="bg-[#E84E1B] hover:bg-[#D14112] text-white px-6 py-3 rounded-lg text-xs font-bold inline-flex items-center gap-2 shadow-sm transition-all">
+                    <span>Shop Now</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Button>
+                </Link>
+                <Link to="/products">
+                  <Button
+                    variant="outline"
+                    className="bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 px-6 py-3 rounded-lg text-xs font-semibold transition-all"
+                  >
+                    Explore Collection
+                  </Button>
+                </Link>
               </div>
-              <div className="space-y-0.5">
-                <p className="text-xs font-bold text-slate-900">20K+ Happy Customers</p>
-                <div className="flex items-center gap-1 text-[11px] text-amber-500 font-semibold">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Star key={i} className="w-3 h-3 fill-amber-400 text-amber-400" />
-                  ))}
-                  <span className="text-slate-500 font-medium ml-1">4.8</span>
+
+              {/* Social Proof Customer Avatars (Matching Reference Image) */}
+              <div className="pt-4 flex items-center gap-3">
+                <div className="flex -space-x-2 overflow-hidden">
+                  <img
+                    className="inline-block h-8 w-8 rounded-full ring-2 ring-white object-cover"
+                    src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
+                    alt="Customer avatar"
+                  />
+                  <img
+                    className="inline-block h-8 w-8 rounded-full ring-2 ring-white object-cover"
+                    src="https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=120&q=80"
+                    alt="Customer avatar"
+                  />
+                  <img
+                    className="inline-block h-8 w-8 rounded-full ring-2 ring-white object-cover"
+                    src="https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=120&q=80"
+                    alt="Customer avatar"
+                  />
+                  <img
+                    className="inline-block h-8 w-8 rounded-full ring-2 ring-white object-cover"
+                    src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=120&q=80"
+                    alt="Customer avatar"
+                  />
                 </div>
+                <p className="text-xs font-medium text-slate-600">
+                  Loved by <span className="font-bold text-slate-900">50,000+</span> customers worldwide
+                </p>
               </div>
             </div>
-          </div>
 
-          {/* Right Column: Organic Arch Portrait with Slide Indicators (Exact match to Image 2) */}
-          <div className="lg:col-span-6 flex justify-center lg:justify-end items-center relative">
-            {/* The Arch Frame */}
-            <div className="relative w-full max-w-[390px] aspect-[4/5] rounded-t-[190px] rounded-b-[40px] bg-[#EFE8DF] overflow-hidden flex items-end justify-center">
+            {/* Right Column: Seamless Hero Photo & Floating Product Cards (No outer box around hero image) */}
+            <div className="lg:col-span-7 relative flex items-end justify-center min-h-[400px] sm:min-h-[480px]">
+              {/* Organic Coral/Orange Studio Chair Shape Behind Hero Photo (Matching Reference Image) */}
+              <div className="w-[300px] h-[240px] sm:w-[460px] sm:h-[310px] rounded-[120px] bg-gradient-to-br from-[#F05A36] via-[#E13D1D] to-[#B8280E] shadow-2xl transform -rotate-12 translate-y-6 pointer-events-none absolute bottom-4 z-0" />
+
+              {/* Main Hero Image (No enclosing card/border div) */}
               <img
+                key={currentHero.image}
                 src={currentHero.image}
                 alt={currentHero.titleLine1}
-                className="w-full h-full object-cover object-top transition-all duration-700 hover:scale-105"
+                className="relative z-10 w-72 sm:w-96 lg:w-[430px] h-[380px] sm:h-[460px] object-cover object-top rounded-t-[140px] transition-all duration-700 select-none"
               />
-            </div>
 
-            {/* Slide Index Indicators (01, 02, 03, 04) to the right */}
-            <div className="hidden sm:flex flex-col gap-5 pl-4 text-xs font-mono">
-              {heroSlides.map((slide, idx) => (
-                <button
-                  key={slide.id}
-                  onClick={() => setHeroSlideIdx(idx)}
-                  className={`transition-all duration-200 flex items-center gap-2 ${
-                    idx === heroSlideIdx
-                      ? 'text-slate-900 font-bold text-sm'
-                      : 'text-slate-300 hover:text-slate-500'
-                  }`}
+              {/* Floating Card 1: Top Left */}
+              {heroFloatingProducts[0] && (
+                <Link
+                  to={heroFloatingProducts[0].slug ? `/products/${heroFloatingProducts[0].slug}` : '/products'}
+                  className="hidden sm:flex flex-col bg-white rounded-2xl p-3.5 shadow-[0_14px_34px_rgba(0,0,0,0.08)] w-[142px] absolute top-6 left-2 lg:left-6 z-20 hover:-translate-y-1 transition-transform"
                 >
-                  <span>{slide.id}</span>
-                  {idx === heroSlideIdx && <span className="w-3 h-0.5 bg-slate-900" />}
-                </button>
-              ))}
+                  <div className="h-20 w-full flex items-center justify-center mb-2 overflow-hidden">
+                    <img
+                      src={heroFloatingProducts[0].image}
+                      alt={heroFloatingProducts[0].name}
+                      className="max-h-full max-w-full object-contain rounded-lg"
+                    />
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-900 truncate leading-tight">
+                    {heroFloatingProducts[0].name}
+                  </span>
+                  <span className="text-[11px] font-semibold text-slate-500 mt-0.5">
+                    {formatPaise(heroFloatingProducts[0].pricePaise)}
+                  </span>
+                </Link>
+              )}
+
+              {/* Floating Card 2: Mid-Bottom Left */}
+              {heroFloatingProducts[1] && (
+                <Link
+                  to={heroFloatingProducts[1].slug ? `/products/${heroFloatingProducts[1].slug}` : '/products'}
+                  className="hidden sm:flex flex-col bg-white rounded-2xl p-3.5 shadow-[0_14px_34px_rgba(0,0,0,0.08)] w-[142px] absolute bottom-16 left-0 lg:left-2 z-20 hover:-translate-y-1 transition-transform"
+                >
+                  <div className="h-20 w-full flex items-center justify-center mb-2 overflow-hidden">
+                    <img
+                      src={heroFloatingProducts[1].image}
+                      alt={heroFloatingProducts[1].name}
+                      className="max-h-full max-w-full object-contain rounded-lg"
+                    />
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-900 truncate leading-tight">
+                    {heroFloatingProducts[1].name}
+                  </span>
+                  <span className="text-[11px] font-semibold text-slate-500 mt-0.5">
+                    {formatPaise(heroFloatingProducts[1].pricePaise)}
+                  </span>
+                </Link>
+              )}
+
+              {/* Floating Card 3: Top Right */}
+              {heroFloatingProducts[2] && (
+                <Link
+                  to={heroFloatingProducts[2].slug ? `/products/${heroFloatingProducts[2].slug}` : '/products'}
+                  className="hidden sm:flex flex-col bg-white rounded-2xl p-3.5 shadow-[0_14px_34px_rgba(0,0,0,0.08)] w-[142px] absolute top-10 right-2 lg:right-6 z-20 hover:-translate-y-1 transition-transform"
+                >
+                  <div className="h-20 w-full flex items-center justify-center mb-2 overflow-hidden">
+                    <img
+                      src={heroFloatingProducts[2].image}
+                      alt={heroFloatingProducts[2].name}
+                      className="max-h-full max-w-full object-contain rounded-lg"
+                    />
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-900 truncate leading-tight">
+                    {heroFloatingProducts[2].name}
+                  </span>
+                  <span className="text-[11px] font-semibold text-slate-500 mt-0.5">
+                    {formatPaise(heroFloatingProducts[2].pricePaise)}
+                  </span>
+                </Link>
+              )}
+
+              {/* Floating Card 4: Bottom Right */}
+              {heroFloatingProducts[3] && (
+                <Link
+                  to={heroFloatingProducts[3].slug ? `/products/${heroFloatingProducts[3].slug}` : '/products'}
+                  className="hidden sm:flex flex-col bg-white rounded-2xl p-3.5 shadow-[0_14px_34px_rgba(0,0,0,0.08)] w-[142px] absolute bottom-6 right-2 lg:right-6 z-20 hover:-translate-y-1 transition-transform"
+                >
+                  <div className="h-20 w-full flex items-center justify-center mb-2 overflow-hidden">
+                    <img
+                      src={heroFloatingProducts[3].image}
+                      alt={heroFloatingProducts[3].name}
+                      className="max-h-full max-w-full object-contain rounded-lg"
+                    />
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-900 truncate leading-tight">
+                    {heroFloatingProducts[3].name}
+                  </span>
+                  <span className="text-[11px] font-semibold text-slate-500 mt-0.5">
+                    {formatPaise(heroFloatingProducts[3].pricePaise)}
+                  </span>
+                </Link>
+              )}
+
+              {/* Minimal Carousel Dots (Matching Reference Image) */}
+              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 z-30">
+                {heroSlides.map((slide, idx) => (
+                  <button
+                    key={slide.id || idx}
+                    type="button"
+                    onClick={() => setHeroSlideIdx(idx)}
+                    aria-label={`Slide ${idx + 1}`}
+                    className={`w-2.5 h-2.5 rounded-full transition-all shadow-xs ${
+                      idx === heroSlideIdx % heroSlides.length
+                        ? 'bg-[#E84E1B] scale-110'
+                        : 'bg-white/90 hover:bg-white'
+                    }`}
+                  />
+                ))}
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Trust Pillars Bar (Exact Match to Reference Image 2: Minimalist Clean Stroke Icons) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-white border border-slate-200/80 rounded-2xl py-5 px-6 sm:px-8 shadow-xs grid grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className="flex items-center gap-3">
-            <Truck className="w-6 h-6 text-[#B33924] shrink-0 stroke-[1.75]" />
+      {/* 2. Trust Pillars Stripe (Exact Match to Reference Image) */}
+      <section className="w-full border-b border-slate-100 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="flex items-center gap-3.5">
+            <div className="relative flex items-center justify-center w-10 h-10 rounded-full bg-slate-50 text-slate-900 shrink-0">
+              <Truck className="w-5 h-5 stroke-[1.75]" />
+              <span className="w-2 h-2 rounded-full bg-[#E84E1B] absolute bottom-1.5 right-1.5" />
+            </div>
             <div>
-              <h4 className="text-xs font-bold text-slate-900">Free Shipping</h4>
+              <h4 className="text-xs sm:text-sm font-bold text-slate-900">Free Shipping</h4>
               <p className="text-[11px] text-slate-500">On orders over ₹5,000</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <RotateCcw className="w-6 h-6 text-[#B33924] shrink-0 stroke-[1.75]" />
+          <div className="flex items-center gap-3.5">
+            <div className="relative flex items-center justify-center w-10 h-10 rounded-full bg-slate-50 text-slate-900 shrink-0">
+              <Shield className="w-5 h-5 stroke-[1.75]" />
+              <span className="w-2 h-2 rounded-full bg-[#E84E1B] absolute bottom-1.5 right-1.5" />
+            </div>
             <div>
-              <h4 className="text-xs font-bold text-slate-900">Easy Returns</h4>
-              <p className="text-[11px] text-slate-500">Within 30 days</p>
+              <h4 className="text-xs sm:text-sm font-bold text-slate-900">Secure Payments</h4>
+              <p className="text-[11px] text-slate-500">100% secure checkout</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Shield className="w-6 h-6 text-[#B33924] shrink-0 stroke-[1.75]" />
+          <div className="flex items-center gap-3.5">
+            <div className="relative flex items-center justify-center w-10 h-10 rounded-full bg-slate-50 text-slate-900 shrink-0">
+              <RotateCcw className="w-5 h-5 stroke-[1.75]" />
+              <span className="w-2 h-2 rounded-full bg-[#E84E1B] absolute bottom-1.5 right-1.5" />
+            </div>
             <div>
-              <h4 className="text-xs font-bold text-slate-900">Secure Payments</h4>
-              <p className="text-[11px] text-slate-500">100% protected</p>
+              <h4 className="text-xs sm:text-sm font-bold text-slate-900">Easy Returns</h4>
+              <p className="text-[11px] text-slate-500">30-day return policy</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Headphones className="w-6 h-6 text-[#B33924] shrink-0 stroke-[1.75]" />
+          <div className="flex items-center gap-3.5">
+            <div className="relative flex items-center justify-center w-10 h-10 rounded-full bg-slate-50 text-slate-900 shrink-0">
+              <Headphones className="w-5 h-5 stroke-[1.75]" />
+              <span className="w-2 h-2 rounded-full bg-[#E84E1B] absolute bottom-1.5 right-1.5" />
+            </div>
             <div>
-              <h4 className="text-xs font-bold text-slate-900">24/7 Support</h4>
-              <p className="text-[11px] text-slate-500">We're here to help</p>
+              <h4 className="text-xs sm:text-sm font-bold text-slate-900">24/7 Support</h4>
+              <p className="text-[11px] text-slate-500">Always here to help</p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. Curated Category Editorial Mosaic (Exact Match to Reference Image 2: 5 Tiles) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5">
-          {/* Left Tall Tile: Summer Vibes */}
+      {/* 3. Shop by Categories (Exact Match to Reference Image, using Vais Bucket category photos) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div className="flex items-center justify-between">
+          <h2 className="font-sans font-bold text-xl sm:text-2xl text-slate-900">
+            Shop by Categories
+          </h2>
           <Link
-            to="/products?category=women-collection"
-            className="group relative md:col-span-5 h-[380px] md:h-[440px] rounded-2xl overflow-hidden bg-[#F5EFEB] block shadow-xs"
+            to="/products"
+            className="text-xs font-semibold text-slate-600 hover:text-[#E84E1B] flex items-center gap-1 transition-colors"
           >
-            <img
-              src="https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=900&q=80"
-              alt="Summer Vibes"
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-            />
-            {/* Top-left text content overlay */}
-            <div className="absolute top-6 left-6 z-10 max-w-[80%]">
-              <h3 className="font-sans font-bold text-2xl sm:text-3xl text-slate-900">
-                Summer Vibes
-              </h3>
-              <p className="text-xs text-slate-700 mt-1">Fresh styles for sunny days</p>
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-900 mt-4 group-hover:translate-x-1 transition-transform">
-                <span>SHOP NOW</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </span>
-            </div>
+            <span>View All Categories</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </Link>
+        </div>
 
-          {/* Right 4 Tiles (2x2 Grid) */}
-          <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-            {/* Tile 1: Chic Accessories (Green Handbag) */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-5">
+          {displayCategories.map((cat) => (
             <Link
-              to="/products?category=accessories-collection"
-              className="group relative h-[180px] md:h-[210px] rounded-2xl overflow-hidden bg-[#EFEFE9] p-5 flex justify-between items-center shadow-xs"
+              key={cat._id}
+              to={`/products?category=${cat.slug || cat._id}`}
+              className="group bg-[#F7F7F7] hover:bg-white rounded-2xl p-2.5 border border-slate-100 hover:border-slate-200 hover:shadow-md transition-all flex flex-col justify-between"
             >
-              <div className="z-10 max-w-[60%]">
-                <h4 className="font-sans font-bold text-base text-slate-900">Chic Accessories</h4>
-                <p className="text-xs text-slate-500 mt-0.5">Complete your look</p>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1 mt-3 group-hover:translate-x-1 transition-transform">
-                  SHOP NOW &rarr;
-                </span>
+              <div className="aspect-[4/3] w-full rounded-xl overflow-hidden bg-slate-200 mb-3">
+                <img
+                  src={cat.imageUrl}
+                  alt={cat.name}
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
               </div>
-              <img
-                src="https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=400&q=80"
-                alt="Chic Accessories"
-                className="w-32 h-32 object-contain transition-transform duration-500 group-hover:scale-110"
-              />
-            </Link>
-
-            {/* Tile 2: Trendy Footwear (Sneakers) */}
-            <Link
-              to="/products?category=accessories-collection"
-              className="group relative h-[180px] md:h-[210px] rounded-2xl overflow-hidden bg-[#F6F4F0] p-5 flex justify-between items-center shadow-xs"
-            >
-              <div className="z-10 max-w-[60%]">
-                <h4 className="font-sans font-bold text-base text-slate-900">Trendy Footwear</h4>
-                <p className="text-xs text-slate-500 mt-0.5">Step into comfort</p>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1 mt-3 group-hover:translate-x-1 transition-transform">
-                  SHOP NOW &rarr;
-                </span>
+              <div className="px-1 pb-1">
+                <h3 className="font-sans font-bold text-sm text-slate-900 truncate">
+                  {cat.name}
+                </h3>
+                <div className="flex items-center justify-between text-[11px] text-slate-500 group-hover:text-[#E84E1B] mt-0.5 transition-colors">
+                  <span>Shop Now</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                </div>
               </div>
-              <img
-                src="https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&w=400&q=80"
-                alt="Trendy Footwear"
-                className="w-32 h-32 object-contain transition-transform duration-500 group-hover:scale-110"
-              />
             </Link>
-
-            {/* Tile 3: Sunglasses Collection */}
-            <Link
-              to="/products?category=accessories-collection"
-              className="group relative h-[180px] md:h-[210px] rounded-2xl overflow-hidden bg-[#EEF1F2] p-5 flex justify-between items-center shadow-xs"
-            >
-              <div className="z-10 max-w-[60%]">
-                <h4 className="font-sans font-bold text-base text-slate-900">Sunglasses Collection</h4>
-                <p className="text-xs text-slate-500 mt-0.5">Style that shines</p>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1 mt-3 group-hover:translate-x-1 transition-transform">
-                  SHOP NOW &rarr;
-                </span>
-              </div>
-              <img
-                src="https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=400&q=80"
-                alt="Sunglasses Collection"
-                className="w-32 h-32 object-contain transition-transform duration-500 group-hover:scale-110"
-              />
-            </Link>
-
-            {/* Tile 4: Effortless Outfits */}
-            <Link
-              to="/products?category=women-collection"
-              className="group relative h-[180px] md:h-[210px] rounded-2xl overflow-hidden bg-[#FAF0F0] p-5 flex justify-between items-center shadow-xs"
-            >
-              <div className="z-10 max-w-[60%]">
-                <h4 className="font-sans font-bold text-base text-slate-900">Effortless Outfits</h4>
-                <p className="text-xs text-slate-500 mt-0.5">Everyday essentials</p>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-900 flex items-center gap-1 mt-3 group-hover:translate-x-1 transition-transform">
-                  SHOP NOW &rarr;
-                </span>
-              </div>
-              <img
-                src="https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=400&q=80"
-                alt="Effortless Outfits"
-                className="w-32 h-32 object-cover rounded-xl transition-transform duration-500 group-hover:scale-110"
-              />
-            </Link>
-          </div>
+          ))}
         </div>
       </section>
 

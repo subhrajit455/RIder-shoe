@@ -8,7 +8,7 @@ const objectIdSchema = z.string().refine((val) => mongoose.Types.ObjectId.isVali
 const imageInputSchema = z
   .object({
     url: z.string().url().or(z.string().min(1)),
-    publicId: z.string().min(1),
+    publicId: z.string().optional().default(''),
   })
   .nullable()
   .optional();
