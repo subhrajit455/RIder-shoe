@@ -1,0 +1,197 @@
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Heart, ShoppingBag } from 'lucide-react';
+import { formatPaise, useToast } from '@younora/shared-ui';
+import { useCart, setPendingAction } from '../../context/CartContext';
+import { useCustomerAuth } from '../../context/CustomerAuthContext';
+
+export function ProductCard({ product, badge, onQuickAdd }) {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const { isAuthenticated } = useCustomerAuth();
+  const { toggleWishlist, isInWishlist, addToCart } = useCart();
+  const [isHovered, setIsHovered] = useState(false);
+
+  if (!product) return null;
+
+  const id = product._id || product.id;
+  const isWishlisted = isInWishlist(id);
+
+  // Extract images from media, colors array or fallback
+  const colorImages = Array.isArray(product.colors)
+    ? product.colors.flatMap((c) =>
+        Array.isArray(c?.images)
+          ? c.images.map((img) => (typeof img === 'string' ? img : img?.url))
+          : []
+      )
+    : [];
+
+  const rawImages = Array.isArray(product.media?.images)
+    ? product.media.images.map((img) => (typeof img === 'string' ? img : img?.url))
+    : Array.isArray(product.images)
+    ? product.images.map((img) => (typeof img === 'string' ? img : img?.url))
+    : [];
+
+  const images = [...rawImages, ...colorImages].filter(Boolean);
+  const primaryImage = images[0] || product.primaryImage || '/placeholder-garment.jpg';
+  const secondaryImage = images[1] || primaryImage;
+
+  // Pricing (Rule 7 integer paise)
+  const sellingPrice =
+    product.pricing?.sellingPrice ??
+    product.sellingPrice ??
+    product.priceRange?.minSelling ??
+    0;
+  const mrp =
+    product.pricing?.mrp ??
+    product.mrp ??
+    product.priceRange?.minMrp ??
+    sellingPrice;
+
+  const discountPercent = mrp > sellingPrice ? Math.round(((mrp - sellingPrice) / mrp) * 100) : 0;
+
+  // Badge label: custom prop, or automatic based on product flags / discount
+  const displayBadge =
+    badge ||
+    (discountPercent > 0
+      ? `${discountPercent}% OFF`
+      : product.isNewArrival
+      ? 'NEW'
+      : product.isBestSeller
+      ? 'BEST SELLER'
+      : null);
+
+  const handleQuickAdd = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const firstColor = product.colors?.[0];
+    const colorName = typeof firstColor === 'object' ? firstColor?.name : firstColor || 'Pristine Ivory';
+    const variantPayload = {
+      ...(product.variants?.[0] || {}),
+      sku: product.variants?.[0]?.sku || `${product.sku || 'YNR'}-${product.sizes?.[0] || 'M'}`,
+      size: product.variants?.[0]?.size || product.sizes?.[0] || 'M',
+      color: colorName,
+      image: primaryImage,
+      pricing: { sellingPrice, mrp },
+      sellingPrice,
+      mrp,
+    };
+
+    if (!isAuthenticated) {
+      setPendingAction({
+        type: 'add_to_cart',
+        product,
+        variant: variantPayload,
+        qty: 1,
+        redirectTo: '/cart',
+      });
+      toast.info('Please sign in or register to add items to your cart.');
+      navigate('/login?redirect=/cart');
+      return;
+    }
+    if (onQuickAdd) {
+      onQuickAdd(product);
+    } else {
+      addToCart(product, variantPayload, 1);
+      navigate('/cart');
+    }
+  };
+
+  return (
+    <div
+      className="group relative flex flex-col bg-transparent cursor-pointer"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
+      {/* Image Container (Matching Reference Image: rounded-2xl, soft sand background, borderless) */}
+      <Link
+        to={`/products/${product.slug}`}
+        className="relative block aspect-[3/4] w-full rounded-2xl overflow-hidden bg-[#F6F4F0]"
+      >
+        <img
+          src={isHovered && secondaryImage ? secondaryImage : primaryImage}
+          alt={product.title || product.name}
+          className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+          onError={(e) => {
+            e.target.style.display = 'none';
+          }}
+        />
+
+        {/* Top Badges (Matching Reference Image: small terracotta pill) */}
+        {displayBadge && (
+          <span className="absolute top-2.5 left-2.5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-sm bg-[#C05638] text-white shadow-xs">
+            {displayBadge}
+          </span>
+        )}
+
+        {/* Handcrafted Silk Tag */}
+        {product.isHandloom && (
+          <span className="absolute bottom-2.5 left-2.5 px-2 py-0.5 text-[9px] font-mono font-semibold uppercase tracking-wider bg-white/90 text-slate-800 rounded-sm shadow-xs backdrop-blur-xs">
+            Pure Handloom
+          </span>
+        )}
+
+        {/* Wishlist Icon Button (Matching Reference Image: clean outline) */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!isAuthenticated) {
+              setPendingAction({
+                type: 'wishlist',
+                product,
+                redirectTo: '/wishlist',
+              });
+              toast.info('Please sign in or register to save items to your wishlist.');
+              navigate('/login?redirect=/wishlist');
+              return;
+            }
+            toggleWishlist(product);
+          }}
+          className="absolute top-2.5 right-2.5 p-1 text-slate-400 hover:text-[#C05638] transition-colors focus:outline-none"
+          aria-label="Wishlist"
+        >
+          <Heart
+            className={`w-4 h-4 transition-colors ${
+              isWishlisted ? 'fill-[#C05638] text-[#C05638]' : 'text-slate-400'
+            }`}
+          />
+        </button>
+
+        {/* Quick Add Floating Button on Image Hover */}
+        <button
+          type="button"
+          onClick={handleQuickAdd}
+          className="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 text-slate-700 hover:bg-[#C05638] hover:text-white shadow-sm flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 transform translate-y-1 group-hover:translate-y-0 focus:outline-none"
+          title="Add to Cart"
+          aria-label="Add to Cart"
+        >
+          <ShoppingBag className="w-3.5 h-3.5" />
+        </button>
+      </Link>
+
+      {/* Content Below Image (Matching Reference Image: title + price) */}
+      <div className="pt-2.5 flex flex-col">
+        <Link to={`/products/${product.slug}`}>
+          <h3 className="text-xs sm:text-sm font-medium text-slate-800 line-clamp-1 hover:text-[#C05638] transition-colors">
+            {product.title || product.name}
+          </h3>
+        </Link>
+
+        <div className="flex items-baseline gap-2 mt-1">
+          <span className="text-xs sm:text-sm font-bold text-[#C05638]">
+            {formatPaise(sellingPrice)}
+          </span>
+          {mrp > sellingPrice && (
+            <span className="text-xs text-slate-400 line-through">
+              {formatPaise(mrp)}
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default ProductCard;

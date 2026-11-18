@@ -1,0 +1,25 @@
+# Younora Luxury Haute Couture - Robots.txt
+User-agent: *
+Allow: /
+Allow: /products
+Allow: /category/
+Allow: /batches
+Allow: /pages/
+Allow: /returns
+Allow: /wishlist
+
+# Disallow private customer account, checkout, and admin routes
+Disallow: /account/
+Disallow: /reseller/
+Disallow: /checkout
+Disallow: /order-success/
+Disallow: /order-failed
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /verify-email
+Disallow: /api/
+
+Sitemap: https://younora.com/sitemap.xml
+

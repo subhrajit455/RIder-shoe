@@ -1,0 +1,23 @@
+{
+  "status": "success",
+  "message": "Rates calculated successfully",
+  "data": {
+    "couriers": [
+      {
+        "courier_id": "101",
+        "courier_name": "Bluedart Air Express",
+        "rate": 185.00,
+        "freight_charge": 185.00,
+        "estimated_delivery_days": 2
+      },
+      {
+        "courier_id": "102",
+        "courier_name": "Delhivery Surface",
+        "rate": 95.00,
+        "freight_charge": 95.00,
+        "estimated_delivery_days": 4
+      }
+    ]
+  }
+}
+

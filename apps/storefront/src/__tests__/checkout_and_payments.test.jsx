@@ -1,0 +1,427 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import React from 'react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { BrowserRouter } from 'react-router-dom';
+import { ToastProvider } from '@younora/shared-ui';
+import { CartProvider, useCart } from '../context/CartContext';
+import { CustomerAuthProvider } from '../context/CustomerAuthContext';
+import { CartPage } from '../pages/CartPage';
+import { CheckoutPage } from '../pages/CheckoutPage';
+import { ResellingSheet } from '../components/checkout/ResellingSheet';
+import { OrderSuccessPage } from '../pages/OrderSuccessPage';
+import { OrderFailedPage } from '../pages/OrderFailedPage';
+import { storefrontService } from '../services/storefront.service';
+
+// Mock storefrontService
+vi.mock('../services/storefront.service', () => ({
+  storefrontService: {
+    previewCheckout: vi.fn(),
+    placeOrder: vi.fn(),
+    verifyPayment: vi.fn(),
+    getOrder: vi.fn(),
+    checkPincode: vi.fn(),
+    applyCartCoupon: vi.fn(),
+    removeCartCoupon: vi.fn(),
+    listAddresses: vi.fn().mockResolvedValue([]),
+    createAddress: vi.fn().mockResolvedValue({}),
+    getSettings: vi.fn().mockResolvedValue({ data: { features: { reseller: true }, reselling: { enabled: true } } }),
+  },
+}));
+
+const mockCartItem = {
+  productId: 'prod-01',
+  variantId: 'var-01',
+  sku: 'YNR-ANR-001-M',
+  name: 'Royal Chanderi Silk Anarkali',
+  slug: 'royal-chanderi-silk-anarkali',
+  image: '/anarkali-1.jpg',
+  color: 'Emerald Green',
+  size: 'M',
+  pricePaise: 1999900, // ₹19,999 in paise
+  qty: 1,
+  lineTotalPaise: 1999900,
+};
+
+function renderWithAllProviders(ui) {
+  return render(
+    <ToastProvider>
+      <CustomerAuthProvider>
+        <BrowserRouter>
+          <CartProvider>{ui}</CartProvider>
+        </BrowserRouter>
+      </CustomerAuthProvider>
+    </ToastProvider>
+  );
+}
+
+describe('Phase F9: Cart, Checkout, Reselling Sheet & Payments', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+    window.scrollTo = vi.fn();
+
+    storefrontService.checkPincode.mockResolvedValue({
+      serviceable: true,
+      codAvailable: true,
+      estimatedDays: 3,
+    });
+
+    storefrontService.previewCheckout.mockResolvedValue({
+      pricing: {
+        itemsTotal: 1999900,
+        taxableAmount: 1785625,
+        shippingFee: 0,
+        codFee: 0,
+        prepaidDiscount: 99995,
+        payableNow: 1899905,
+        codCollectAmount: 1999900,
+        grandTotal: 1999900,
+      },
+      paymentMethod: 'ONLINE',
+      warnings: [],
+    });
+
+    storefrontService.placeOrder.mockResolvedValue({
+      order: {
+        orderNo: 'YNR-2611-00042',
+        status: 'CONFIRMED',
+        payment: { method: 'COD', status: 'COD_PENDING' },
+        pricing: { grandTotal: 1999900 },
+        shippingAddress: {
+          name: 'Vikram Mehta',
+          phone: '9123456789',
+          line1: '42 Marine Drive',
+          city: 'Mumbai',
+          state: 'Maharashtra',
+          pincode: '400020',
+        },
+        items: [mockCartItem],
+      },
+      payment: { provider: 'COD', amount: 1999900, status: 'COD_PENDING' },
+    });
+
+    storefrontService.getOrder.mockResolvedValue({
+      orderNo: 'YNR-2611-00042',
+      status: 'CONFIRMED',
+      payment: { method: 'ONLINE', status: 'PAID' },
+      pricing: { grandTotal: 1999900 },
+      shippingAddress: {
+        name: 'Vikram Mehta',
+        phone: '9123456789',
+        line1: '42 Marine Drive',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        pincode: '400020',
+      },
+      items: [
+        {
+          name: 'Royal Chanderi Silk Anarkali',
+          size: 'M',
+          color: 'Emerald Green',
+          qty: 1,
+          sellingPrice: 1999900,
+        },
+      ],
+      reselling: {
+        isResellerOrder: true,
+        marginTotal: 300000, // ₹3,000 margin in paise
+      },
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // 1. Cart Page Experience
+  // ---------------------------------------------------------------------------
+  it('renders empty cart state when no items in bag', () => {
+    renderWithAllProviders(<CartPage />);
+
+    expect(screen.getByText('Your Atelier Bag is Empty')).toBeDefined();
+    expect(screen.getByRole('button', { name: /explore haute couture/i })).toBeDefined();
+  });
+
+  it('renders cart items with Rule 7 paise pricing, stepper, and coupon input', () => {
+    localStorage.setItem(
+      'ynr_cust_profile',
+      JSON.stringify({
+        id: 'cust-vikram',
+        name: 'Vikram Mehta',
+        email: 'vikram@mehta.com',
+      })
+    );
+
+    function CartPopulator() {
+      const { addToCart } = useCart();
+      return (
+        <div>
+          <button type="button" onClick={() => addToCart(mockCartItem)}>
+            Add Test Item
+          </button>
+          <CartPage />
+        </div>
+      );
+    }
+
+    renderWithAllProviders(<CartPopulator />);
+
+    // Add item to bag
+    fireEvent.click(screen.getByRole('button', { name: /add test item/i }));
+
+    expect(screen.getByText('Royal Chanderi Silk Anarkali')).toBeDefined();
+    expect(screen.getAllByText('₹19,999').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/complimentary insured pan-india express shipping unlocked/i)).toBeDefined();
+    expect(screen.getByRole('button', { name: /proceed to secure checkout/i })).toBeDefined();
+
+    // Increase item quantity
+    const plusBtn = screen.getByRole('button', { name: /increase quantity/i });
+    fireEvent.click(plusBtn);
+    expect(screen.getByText('2')).toBeDefined();
+
+    // Apply Coupon Code via backend API
+    storefrontService.applyCartCoupon.mockResolvedValueOnce({
+      couponCode: 'DIWALI20',
+      pricing: {
+        couponCode: 'DIWALI20',
+        couponDiscount: 200000,
+        discount: 200000,
+        grandTotal: 3799800,
+      },
+      warnings: [],
+    });
+
+    const couponInput = screen.getByPlaceholderText(/e\.g\. younora10/i);
+    fireEvent.change(couponInput, { target: { value: 'DIWALI20' } });
+    fireEvent.click(screen.getByRole('button', { name: /apply/i }));
+  });
+
+  // ---------------------------------------------------------------------------
+  // 2. Reselling Sheet (Meesho Model with Younora Styling)
+  // ---------------------------------------------------------------------------
+  it('toggles NO/YES reselling options, validates collection price, and calculates margin', () => {
+    const handleConfirm = vi.fn();
+    renderWithAllProviders(
+      <ResellingSheet
+        isOpen={true}
+        onClose={() => {}}
+        orderTotalPaise={1999900} // ₹19,999
+        initialConfig={{ enabled: false, finalPricePaise: 0 }}
+        onConfirm={handleConfirm}
+      />
+    );
+
+    expect(screen.getByText('Reselling This Order?')).toBeDefined();
+    expect(screen.getByText('No (Personal Order)')).toBeDefined();
+    expect(screen.getByText('Yes (Reseller Order)')).toBeDefined();
+
+    // Select YES
+    fireEvent.click(screen.getByText('Yes (Reseller Order)'));
+
+    expect(screen.getByText(/wholesale order total:/i)).toBeDefined();
+    expect(screen.getByLabelText(/customer collection price/i)).toBeDefined();
+    expect(screen.getByText(/statutory privacy guarantee/i)).toBeDefined();
+
+    // Enter Final Price ₹22,999
+    const priceInput = screen.getByLabelText(/customer collection price/i);
+    fireEvent.change(priceInput, { target: { value: '22999' } });
+
+    // Live margin calculated: 22,999 - 19,999 = ₹3,000
+    expect(screen.getByText(/your earned margin:/i)).toBeDefined();
+    expect(screen.getByText('+₹3,000')).toBeDefined();
+
+    // Confirm & Save
+    fireEvent.click(screen.getByRole('button', { name: /confirm & continue/i }));
+    expect(handleConfirm).toHaveBeenCalledWith({
+      enabled: true,
+      finalPrice: 2299900,
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // 3. Checkout Page & Payment Selection
+  // ---------------------------------------------------------------------------
+  it('renders account required prompt when patron is logged out', () => {
+    function UnauthCheckout() {
+      const { addToCart } = useCart();
+      return (
+        <div>
+          <button type="button" onClick={() => addToCart(mockCartItem)}>
+            Populate Cart
+          </button>
+          <CheckoutPage />
+        </div>
+      );
+    }
+
+    renderWithAllProviders(<UnauthCheckout />);
+    fireEvent.click(screen.getByRole('button', { name: /populate cart/i }));
+
+    expect(screen.getByText('Account Required for Checkout')).toBeDefined();
+    expect(screen.getByRole('link', { name: /sign in/i })).toBeDefined();
+    expect(screen.getByRole('link', { name: /create account/i })).toBeDefined();
+  });
+
+  it('renders checkout form, payment method cards, and completes COD order placement', async () => {
+    localStorage.setItem(
+      'ynr_cust_profile',
+      JSON.stringify({
+        id: 'cust-vikram',
+        name: 'Vikram Mehta',
+        email: 'vikram@mehta.com',
+        phone: '9123456789',
+      })
+    );
+
+    function CheckoutPopulator() {
+      const { addToCart } = useCart();
+      return (
+        <div>
+          <button type="button" onClick={() => addToCart(mockCartItem)}>
+            Populate Cart
+          </button>
+          <CheckoutPage />
+        </div>
+      );
+    }
+
+    renderWithAllProviders(<CheckoutPopulator />);
+
+    // Populate cart
+    fireEvent.click(screen.getByRole('button', { name: /populate cart/i }));
+
+    expect(screen.getByText('Patron Contact Information')).toBeDefined();
+    expect(screen.getByText('Delivery Coordinates & Address')).toBeDefined();
+    expect(screen.getByText('Select Payment Method')).toBeDefined();
+
+    // Check payment cards
+    expect(screen.getByText('Pay Online')).toBeDefined();
+    expect(screen.getByText(/save ₹999\.95 \(prepaid perk\)/i)).toBeDefined();
+    expect(screen.getByText('Cash on Delivery (COD)')).toBeDefined();
+
+    // Fill required delivery fields
+    fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: 'Vikram Mehta' } });
+    fireEvent.change(screen.getByLabelText(/mobile contact/i), { target: { value: '9123456789' } });
+    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 'vikram@mehta.com' } });
+    fireEvent.change(screen.getByLabelText(/house \/ flat no/i), { target: { value: '42 Marine Drive' } });
+    fireEvent.change(screen.getByLabelText(/pin code/i), { target: { value: '400020' } });
+    fireEvent.change(screen.getByLabelText(/city \/ district/i), { target: { value: 'Mumbai' } });
+
+    // Switch to COD payment
+    fireEvent.click(screen.getByText('Cash on Delivery (COD)'));
+
+    // Wait for preview & pincode checks to resolve so button is enabled
+    const placeBtn = screen.getByRole('button', { name: /confirm cash on delivery/i });
+    await waitFor(() => {
+      expect(placeBtn.hasAttribute('disabled')).toBe(false);
+    });
+
+    fireEvent.click(placeBtn);
+
+    await waitFor(() => {
+      expect(storefrontService.placeOrder).toHaveBeenCalled();
+    });
+
+    const callPayload = storefrontService.placeOrder.mock.calls[0][0];
+    expect(callPayload.paymentMethod).toBe('COD');
+    expect(callPayload.shippingAddress.name).toBe('Vikram Mehta');
+    expect(callPayload.idempotencyKey).toBeDefined();
+  });
+
+  it('automatically fetches and populates saved addresses for authenticated patrons', async () => {
+    const mockSavedAddresses = [
+      {
+        _id: 'addr-01',
+        name: 'Sakirul Islam',
+        phone: '9876543210',
+        line1: 'Flat 4B, Park Street Mansions',
+        line2: 'Near Allen Park',
+        city: 'Kolkata',
+        state: 'West Bengal',
+        pincode: '700016',
+        type: 'HOME',
+        isDefault: true,
+      },
+      {
+        _id: 'addr-02',
+        name: 'Sakirul Office',
+        phone: '9876543210',
+        line1: 'Salt Lake Sector V',
+        city: 'Kolkata',
+        state: 'West Bengal',
+        pincode: '700091',
+        type: 'WORK',
+        isDefault: false,
+      },
+    ];
+
+    storefrontService.listAddresses.mockResolvedValueOnce(mockSavedAddresses);
+
+    window.localStorage.setItem('ynr_cust_at', 'dummy-token');
+    window.localStorage.setItem(
+      'ynr_cust_profile',
+      JSON.stringify({
+        id: 'cust-01',
+        name: 'Sakirul Islam',
+        email: 'sakirul@domain.com',
+        phone: '9876543210',
+      })
+    );
+
+    function AuthenticatedCheckoutPopulator() {
+      const { addToCart } = useCart();
+      return (
+        <div>
+          <button type="button" onClick={() => addToCart(mockCartItem)}>
+            Populate Cart
+          </button>
+          <CheckoutPage />
+        </div>
+      );
+    }
+
+    renderWithAllProviders(<AuthenticatedCheckoutPopulator />);
+
+    fireEvent.click(screen.getByRole('button', { name: /populate cart/i }));
+
+    await waitFor(() => {
+      expect(storefrontService.listAddresses).toHaveBeenCalled();
+      expect(screen.getByText('Select Saved Delivery Address')).toBeDefined();
+    });
+
+    // Verify default address was applied to form inputs
+    expect(screen.getByLabelText(/house \/ flat no/i).value).toBe('Flat 4B, Park Street Mansions');
+    expect(screen.getByLabelText(/pin code/i).value).toBe('700016');
+    expect(screen.getByLabelText(/city \/ district/i).value).toBe('Kolkata');
+
+    // Click second address to switch
+    fireEvent.click(screen.getByText('Sakirul Office'));
+    expect(screen.getByLabelText(/house \/ flat no/i).value).toBe('Salt Lake Sector V');
+    expect(screen.getByLabelText(/pin code/i).value).toBe('700091');
+  });
+
+  // ---------------------------------------------------------------------------
+  // 4. Order Confirmation & Success Page
+  // ---------------------------------------------------------------------------
+  it('renders order success celebration with order number, reseller margin, and invoice link', async () => {
+    renderWithAllProviders(<OrderSuccessPage />);
+
+    await waitFor(() => {
+      expect(storefrontService.getOrder).toHaveBeenCalled();
+    });
+
+    expect(screen.getByText('Thank You For Your Patronage')).toBeDefined();
+    expect(screen.getByText('YNR-2611-00042')).toBeDefined();
+    expect(screen.getByText('Reseller Margin Recorded')).toBeDefined();
+    expect(screen.getByText('+₹3,000')).toBeDefined();
+    expect(screen.getByText('Download Official GST Tax Invoice (PDF)')).toBeDefined();
+  });
+
+  // ---------------------------------------------------------------------------
+  // 5. Order Failed Page & Retry
+  // ---------------------------------------------------------------------------
+  it('renders order failed state with retry button', () => {
+    renderWithAllProviders(<OrderFailedPage />);
+
+    expect(screen.getByText('Unable to Complete Order')).toBeDefined();
+    expect(screen.getByRole('button', { name: /retry payment/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /view shopping bag/i })).toBeDefined();
+  });
+});

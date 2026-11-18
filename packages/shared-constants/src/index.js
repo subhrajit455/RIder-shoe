@@ -1,0 +1,360 @@
+/**
+ * Younora Core Shared Constants and Enums
+ */
+const { PERMISSIONS, ALL_PERMISSIONS } = require('./permissions');
+
+const ROLES = Object.freeze({
+  SUPER_ADMIN: 'SUPER_ADMIN',
+  STAFF: 'STAFF',
+  CUSTOMER: 'CUSTOMER',
+});
+
+const USER_TYPES = Object.freeze({
+  ADMIN: 'ADMIN',
+  CUSTOMER: 'CUSTOMER',
+});
+
+const TOKEN_AUDIENCE = Object.freeze({
+  ADMIN: 'younora:admin',
+  CUSTOMER: 'younora:customer',
+});
+
+const RESELLER_STATUS = Object.freeze({
+  NONE: 'NONE',
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  SUSPENDED: 'SUSPENDED',
+});
+
+const ADDRESS_TYPE = Object.freeze({
+  HOME: 'HOME',
+  WORK: 'WORK',
+  OTHER: 'OTHER',
+});
+
+const GENDER = Object.freeze({
+  MALE: 'MALE',
+  FEMALE: 'FEMALE',
+  OTHER: 'OTHER',
+});
+
+const ORDER_STATUS = Object.freeze({
+  PENDING_PAYMENT: 'PENDING_PAYMENT',
+  CONFIRMED: 'CONFIRMED',
+  PACKED: 'PACKED',
+  READY_TO_SHIP: 'READY_TO_SHIP',
+  SHIPPED: 'SHIPPED',
+  OUT_FOR_DELIVERY: 'OUT_FOR_DELIVERY',
+  DELIVERED: 'DELIVERED',
+  CANCELLED: 'CANCELLED',
+  RTO: 'RTO',
+  COMPLETED: 'COMPLETED',
+});
+
+const PAYMENT_METHOD = Object.freeze({
+  ONLINE: 'ONLINE',
+  COD: 'COD',
+});
+
+const PAYMENT_STATUS = Object.freeze({
+  PENDING: 'PENDING',
+  PAID: 'PAID',
+  PARTIALLY_PAID: 'PARTIALLY_PAID',
+  FAILED: 'FAILED',
+  REFUNDED: 'REFUNDED',
+  PARTIAL_REFUND: 'PARTIAL_REFUND',
+  COD_PENDING: 'COD_PENDING',
+  COD_COLLECTED: 'COD_COLLECTED',
+});
+
+const PAYMENT_MODES = Object.freeze({
+  CASH: 'CASH',
+  UPI: 'UPI',
+  BANK: 'BANK',
+  CARD: 'CARD',
+  RAZORPAY: 'RAZORPAY',
+});
+
+const RETURN_STATUS = Object.freeze({
+  REQUESTED: 'REQUESTED',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  PICKUP_SCHEDULED: 'PICKUP_SCHEDULED',
+  PICKED_UP: 'PICKED_UP',
+  RECEIVED: 'RECEIVED',
+  QC_PASSED: 'QC_PASSED',
+  QC_FAILED: 'QC_FAILED',
+  REFUNDED: 'REFUNDED',
+  EXCHANGE_SHIPPED: 'EXCHANGE_SHIPPED',
+  COMPLETED: 'COMPLETED',
+  CANCELLED: 'CANCELLED',
+});
+
+const RETURN_REASONS = Object.freeze({
+  WRONG_SIZE: 'WRONG_SIZE',
+  DEFECTIVE: 'DEFECTIVE',
+  DAMAGED: 'DAMAGED',
+  WRONG_ITEM: 'WRONG_ITEM',
+  NOT_AS_DESCRIBED: 'NOT_AS_DESCRIBED',
+  OTHER: 'OTHER',
+});
+
+const NOTIFICATION_RECIPIENT_TYPE = Object.freeze({
+  CUSTOMER: 'CUSTOMER',
+  ADMIN: 'ADMIN',
+});
+
+const EVENT_NAMES = Object.freeze({
+  ORDER_PLACED: 'order.placed',
+  PAYMENT_FAILED: 'payment.failed',
+  ORDER_SHIPPED: 'order.shipped',
+  ORDER_OUT_FOR_DELIVERY: 'order.out_for_delivery',
+  ORDER_DELIVERED: 'order.delivered',
+  ORDER_CANCELLED: 'order.cancelled',
+  SHIPMENT_FAILED: 'shipment.failed',
+  STOCK_LOW: 'stock.low',
+  STOCK_OUT: 'stock.out',
+  REVIEW_CREATED: 'review.created',
+  RESELLER_APPLIED: 'reseller.applied',
+  RESELLER_APPROVED: 'reseller.approved',
+  RESELLER_ACTIVATED: 'reseller.activated',
+  RESELLER_ORDER_PLACED: 'reseller.order.placed',
+  RESELLER_MARGIN_PENDING: 'reseller.margin.pending',
+  RESELLER_EARNING_AVAILABLE: 'reseller.earning.available',
+  RESELLER_MARGIN_REVERSED: 'reseller.margin.reversed',
+  PAYOUT_REQUESTED: 'payout.requested',
+  PAYOUT_APPROVED: 'payout.approved',
+  PAYOUT_REJECTED: 'payout.rejected',
+  PAYOUT_PAID: 'payout.paid',
+  RESELLER_KYC_VERIFIED: 'reseller.kyc.verified',
+  RESELLER_KYC_REJECTED: 'reseller.kyc.rejected',
+  MANUAL_RETURN_RECORDED: 'manual_return.recorded',
+});
+
+const ATTRIBUTE_TYPE = Object.freeze({
+  COLOR: 'COLOR',
+  FABRIC: 'FABRIC',
+  FIT: 'FIT',
+  PATTERN: 'PATTERN',
+  OCCASION: 'OCCASION',
+  SLEEVE: 'SLEEVE',
+  NECK: 'NECK',
+});
+
+const SIZE_CHART_UNIT = Object.freeze({
+  INCH: 'INCH',
+  CM: 'CM',
+});
+
+const AUDIENCE_NAMES = Object.freeze(['Men', 'Women', 'Kids']);
+
+const PRODUCT_STATUS = Object.freeze({
+  DRAFT: 'DRAFT',
+  ACTIVE: 'ACTIVE',
+  HIDDEN: 'HIDDEN',
+});
+
+const BATCH_STATUS = Object.freeze({
+  ACTIVE: 'ACTIVE',
+  EXHAUSTED: 'EXHAUSTED',
+  QUARANTINED: 'QUARANTINED',
+});
+
+const STOCK_MOVEMENT_TYPE = Object.freeze({
+  RECEIVE: 'RECEIVE',
+  RESERVE: 'RESERVE',
+  RELEASE: 'RELEASE',
+  SALE: 'SALE',
+  RETURN_RESTOCK: 'RETURN_RESTOCK',
+  DAMAGE: 'DAMAGE',
+  ADJUST: 'ADJUST',
+  CANCEL: 'CANCEL',
+});
+
+const STOCK_MOVEMENT_REF_TYPE = Object.freeze({
+  ORDER: 'ORDER',
+  MANUAL_RETURN: 'MANUAL_RETURN',
+  MANUAL: 'MANUAL',
+  BATCH: 'BATCH',
+});
+
+const ADJUSTMENT_REASON = Object.freeze({
+  STOCK_RECONCILIATION: 'STOCK_RECONCILIATION',
+  DAMAGE_WRITE_OFF: 'DAMAGE_WRITE_OFF',
+  QUARANTINE: 'QUARANTINE',
+  THEFT_LOSS: 'THEFT_LOSS',
+  OTHER: 'OTHER',
+});
+
+const COUPON_TYPE = Object.freeze({
+  PERCENT: 'PERCENT',
+  FLAT: 'FLAT',
+});
+
+const COUPON_SCOPE = Object.freeze({
+  ALL: 'ALL',
+  CATEGORY: 'CATEGORY',
+  PRODUCT: 'PRODUCT',
+});
+
+const SETTINGS_SECTIONS = Object.freeze({
+  STORE: 'store',
+  PAYMENTS: 'payments',
+  SHIPPING: 'shipping',
+  RETURNS: 'returns',
+  TAX: 'tax',
+  INVOICE: 'invoice',
+  RESELLING: 'reselling',
+  NOTIFICATIONS: 'notifications',
+  REVIEWS: 'reviews',
+});
+
+const INVOICE_TYPE = Object.freeze({
+  INTERNAL: 'INTERNAL',
+  RESELLING: 'RESELLING',
+});
+
+const ORDER_SOURCE = Object.freeze({
+  WEB: 'WEB',
+  ADMIN: 'ADMIN',
+});
+
+const ORDER_ITEM_STATUS = Object.freeze({
+  ACTIVE: 'ACTIVE',
+  CANCELLED: 'CANCELLED',
+  RETURNED: 'RETURNED',
+});
+
+const SHIPMENT_STATUS = Object.freeze({
+  CREATED: 'CREATED',
+  PICKUP_SCHEDULED: 'PICKUP_SCHEDULED',
+  PICKED_UP: 'PICKED_UP',
+  IN_TRANSIT: 'IN_TRANSIT',
+  OUT_FOR_DELIVERY: 'OUT_FOR_DELIVERY',
+  DELIVERED: 'DELIVERED',
+  NDR: 'NDR',
+  RTO_INITIATED: 'RTO_INITIATED',
+  RTO_DELIVERED: 'RTO_DELIVERED',
+  CANCELLED: 'CANCELLED',
+  FAILED: 'FAILED',
+});
+
+const SHIPMENT_PROVIDER = Object.freeze({
+  BIGSHIP: 'BIGSHIP',
+  MANUAL: 'MANUAL',
+});
+
+const SHIPMENT_TYPE = Object.freeze({
+  FORWARD: 'FORWARD',
+});
+
+const JOB_STATUS = Object.freeze({
+  PENDING: 'PENDING',
+  RUNNING: 'RUNNING',
+  DONE: 'DONE',
+  FAILED: 'FAILED',
+});
+
+const WALLET_TRANSACTION_TYPE = Object.freeze({
+  EARNING: 'EARNING',
+  EARNING_CANCEL: 'EARNING_CANCEL',
+  EARNING_RETURN: 'EARNING_RETURN',
+  PAYOUT: 'PAYOUT',
+  ADJUSTMENT_CREDIT: 'ADJUSTMENT_CREDIT',
+  ADJUSTMENT_DEBIT: 'ADJUSTMENT_DEBIT',
+});
+
+const WALLET_TRANSACTION_STATUS = Object.freeze({
+  PENDING: 'PENDING',
+  AVAILABLE: 'AVAILABLE',
+  PAID: 'PAID',
+  REVERSED: 'REVERSED',
+});
+
+const PAYOUT_STATUS = Object.freeze({
+  REQUESTED: 'REQUESTED',
+  APPROVED: 'APPROVED',
+  PAID: 'PAID',
+  REJECTED: 'REJECTED',
+});
+
+const CONDITION = Object.freeze({
+  RESELLABLE: 'RESELLABLE',
+  DAMAGED: 'DAMAGED',
+});
+
+const RETURN_REFUND_MODE = Object.freeze({
+  RAZORPAY: 'RAZORPAY',
+  UPI: 'UPI',
+  BANK: 'BANK',
+  NONE: 'NONE',
+});
+
+const MANUAL_RETURN_STATUS = Object.freeze({
+  OPEN: 'OPEN',
+  COMPLETED: 'COMPLETED',
+});
+
+const FIT_FEEDBACK = Object.freeze({
+  RUNS_SMALL: 'RUNS_SMALL',
+  TRUE_TO_SIZE: 'TRUE_TO_SIZE',
+  RUNS_LARGE: 'RUNS_LARGE',
+});
+
+const REVIEW_STATUS = Object.freeze({
+  VISIBLE: 'VISIBLE',
+  PENDING: 'PENDING',
+  HIDDEN: 'HIDDEN',
+});
+
+const MODERATION_MODE = Object.freeze({
+  AUTO: 'AUTO',
+  HOLD: 'HOLD',
+});
+
+module.exports = {
+  ROLES,
+  USER_TYPES,
+  TOKEN_AUDIENCE,
+  PERMISSIONS,
+  ALL_PERMISSIONS,
+  RESELLER_STATUS,
+  ADDRESS_TYPE,
+  GENDER,
+  ORDER_STATUS,
+  PAYMENT_METHOD,
+  PAYMENT_STATUS,
+  PAYMENT_MODES,
+  RETURN_STATUS,
+  RETURN_REASONS,
+  NOTIFICATION_RECIPIENT_TYPE,
+  EVENT_NAMES,
+  ATTRIBUTE_TYPE,
+  SIZE_CHART_UNIT,
+  AUDIENCE_NAMES,
+  PRODUCT_STATUS,
+  BATCH_STATUS,
+  STOCK_MOVEMENT_TYPE,
+  STOCK_MOVEMENT_REF_TYPE,
+  ADJUSTMENT_REASON,
+  COUPON_TYPE,
+  COUPON_SCOPE,
+  SETTINGS_SECTIONS,
+  INVOICE_TYPE,
+  ORDER_SOURCE,
+  ORDER_ITEM_STATUS,
+  SHIPMENT_STATUS,
+  SHIPMENT_PROVIDER,
+  SHIPMENT_TYPE,
+  JOB_STATUS,
+  WALLET_TRANSACTION_TYPE,
+  WALLET_TRANSACTION_STATUS,
+  PAYOUT_STATUS,
+  CONDITION,
+  RETURN_REFUND_MODE,
+  MANUAL_RETURN_STATUS,
+  FIT_FEEDBACK,
+  REVIEW_STATUS,
+  MODERATION_MODE,
+};

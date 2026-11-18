@@ -1,0 +1,33 @@
+{
+  "name": "younora",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Younora Luxury Fashion E-Commerce Platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:backend": "npm run dev --workspace=@younora/backend",
+    "dev:crm": "npm run dev --workspace=@younora/crm",
+    "dev:storefront": "npm run dev --workspace=@younora/storefront",
+    "seed:admin": "npm run seed:admin --workspace=@younora/backend",
+    "seed:demo": "npm run seed:demo --workspace=@younora/backend",
+    "build:crm": "npm run build --workspace=@younora/crm",
+    "build:storefront": "npm run build --workspace=@younora/storefront",
+    "test:backend": "npm run test --workspace=@younora/backend",
+    "test:crm": "npm run test --workspace=@younora/crm",
+    "test:storefront": "npm run test --workspace=@younora/storefront",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "eslint .",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^19.5.0",
+    "@commitlint/config-conventional": "^19.5.0",
+    "@eslint/js": "^9.14.0",
+    "eslint": "^9.14.0",
+    "prettier": "^3.3.3"
+  }
+}
+

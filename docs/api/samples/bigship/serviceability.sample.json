@@ -1,0 +1,30 @@
+{
+  "status": "success",
+  "message": "Serviceability retrieved successfully",
+  "data": {
+    "is_serviceable": true,
+    "pickup_pincode": "110001",
+    "delivery_pincode": "400001",
+    "available_couriers": [
+      {
+        "courier_id": "101",
+        "courier_name": "Bluedart Air Express",
+        "cod_available": true,
+        "estimated_delivery_days": 2
+      },
+      {
+        "courier_id": "102",
+        "courier_name": "Delhivery Surface",
+        "cod_available": true,
+        "estimated_delivery_days": 4
+      },
+      {
+        "courier_id": "103",
+        "courier_name": "Ekart Logistics",
+        "cod_available": false,
+        "estimated_delivery_days": 3
+      }
+    ]
+  }
+}
+
