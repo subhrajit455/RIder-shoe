@@ -60,6 +60,7 @@ const envSchema = z.object({
   BIGSHIP_API_URL: z.string().default('https://api.bigship.in'),
   BIGSHIP_USER_NAME: z.string().default(''),
   BIGSHIP_PASSWORD: z.string().default(''),
+  BIGSHIP_ACCESS_KEY: z.string().default(''),
   BIGSHIP_WEBHOOK_SECRET: z.string().default('placeholder_bigship_webhook_secret'),
 });
 
