@@ -5,6 +5,7 @@ const HomeSection = require('./models/homeSection.model');
 const Product = require('../catalog/models/product.model');
 const Variant = require('../catalog/models/variant.model');
 const Category = require('../catalog/models/category.model');
+require('../catalog/models/audience.model');
 const AuditService = require('../audit/audit.service');
 const AppError = require('../../core/errors/appError');
 
@@ -58,8 +59,8 @@ class CmsService {
           .select('_id name slug brand colors pricing priceRange rating isFeatured isNewArrival isBestSeller category audience')
           .populate('category', 'name slug')
           .populate('audience', 'name slug')
-          .sort({ createdAt: -1 })
-          .limit(12)
+          .sort({ isFeatured: -1, rating: -1, createdAt: -1 })
+          .limit(16)
           .lean(),
         Category.find({ isActive: true, isDeleted: false })
           .select('_id name slug image sortOrder audience')
@@ -71,7 +72,11 @@ class CmsService {
           .populate({
             path: 'products',
             match: { status: 'ACTIVE', isDeleted: false },
-            select: '_id name slug colors priceRange rating',
+            select: '_id name slug brand colors pricing priceRange rating isFeatured isNewArrival isBestSeller category audience',
+            populate: [
+              { path: 'category', select: 'name slug' },
+              { path: 'audience', select: 'name slug' },
+            ],
           })
           .populate('categories', '_id name slug image')
           .populate('banners')
@@ -79,7 +84,8 @@ class CmsService {
           .lean(),
       ]);
 
-    const allProducts = [...featured, ...newArrivals, ...bestSellers];
+    const sectionProducts = homeSections.flatMap((s) => s.products || []);
+    const allProducts = [...featured, ...newArrivals, ...bestSellers, ...sectionProducts];
     if (allProducts.length > 0) {
       const productIds = allProducts.map((p) => p._id);
       const variants = await Variant.find({
@@ -104,15 +110,31 @@ class CmsService {
     }
 
     const enrichedSections = homeSections.map((sec) => {
-      if (Array.isArray(sec.products) && sec.products.length > 0) return sec;
+      const hasProducts = Array.isArray(sec.products) && sec.products.length > 0;
+      if (hasProducts) return sec;
+
       if (sec.type === 'NEW_ARRIVALS') {
         return { ...sec, products: newArrivals.slice(0, 10) };
       }
       if (sec.type === 'BEST_SELLERS') {
         return { ...sec, products: bestSellers.slice(0, 10) };
       }
-      if (sec.type === 'FEATURED_COLLECTION' || sec.type === 'PRODUCT_CAROUSEL') {
+      if (
+        sec.type === 'FEATURED_COLLECTION' ||
+        sec.type === 'PRODUCT_CAROUSEL' ||
+        sec.type === 'EDITORIAL_GRID' ||
+        sec.type === 'PRODUCT_GRID'
+      ) {
         return { ...sec, products: featured.slice(0, 10) };
+      }
+      if (sec.type === 'FEATURED_CATEGORIES' && (!sec.categories || sec.categories.length === 0)) {
+        return { ...sec, categories: categories.slice(0, 6) };
+      }
+      if (
+        (sec.type === 'BANNER_GRID' || sec.type === 'GRID_BANNER' || sec.type === 'HERO_CAROUSEL') &&
+        (!sec.banners || sec.banners.length === 0)
+      ) {
+        return { ...sec, banners: banners.slice(0, 3) };
       }
       return sec;
     });

@@ -984,43 +984,15 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 7. Dynamic CMS Sections */}
+      {/* 7. Dynamic CMS Sections (Handled Dynamically by Section Module Type) */}
       {sections.length > 0 &&
         sections.map((section) => (
-          <section key={section._id} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-slate-100 pb-3">
-              <div>
-                <span className="text-[10px] uppercase tracking-[0.2em] font-mono font-bold text-[#9A6700]">
-                  Curated Collection
-                </span>
-                <h2 className="font-serif font-bold text-2xl text-slate-900 mt-1">
-                  {section.title}
-                </h2>
-                {section.subtitle && (
-                  <p className="text-xs text-slate-500 mt-0.5">{section.subtitle}</p>
-                )}
-              </div>
-              <Link
-                to="/products"
-                className="text-xs font-semibold text-slate-700 hover:text-[#B33924] flex items-center gap-1 mt-2 sm:mt-0"
-              >
-                <span>View All Silhouettes</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
-              {Array.isArray(section.products) && section.products.length > 0 ? (
-                section.products.slice(0, 10).map((product) => (
-                  <ProductCard key={product._id || product.id} product={product} />
-                ))
-              ) : (
-                <div className="col-span-full py-8 text-center text-xs text-slate-400">
-                  New seasonal silhouettes arriving shortly.
-                </div>
-              )}
-            </div>
-          </section>
+          <DynamicSection
+            key={section._id || section.id}
+            section={section}
+            displayCategories={displayCategories}
+            banners={banners}
+          />
         ))}
 
       {/* 8. FIFO Authenticity Banner */}
@@ -1054,6 +1026,540 @@ export function HomePage() {
       </section>
     </div>
   );
+}
+
+// ================= DYNAMIC SECTION RENDERERS =================
+
+function BestSellersSection({ section }) {
+  const prods = Array.isArray(section.products) ? section.products : [];
+  return (
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-amber-950/10 pb-3">
+        <div>
+          <span className="text-[10px] uppercase tracking-[0.22em] font-mono font-bold text-amber-700 flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+            Atelier Best Sellers
+          </span>
+          <h2 className="font-serif font-bold text-2xl sm:text-3xl text-slate-900 mt-1">
+            {section.title}
+          </h2>
+          {section.subtitle && (
+            <p className="text-xs text-slate-500 mt-0.5">{section.subtitle}</p>
+          )}
+        </div>
+        <Link
+          to="/products"
+          className="text-xs font-semibold text-slate-700 hover:text-[#B33924] flex items-center gap-1 mt-2 sm:mt-0"
+        >
+          <span>View All Best Sellers</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+        {prods.length > 0 ? (
+          prods.slice(0, 10).map((product) => (
+            <ProductCard key={product._id || product.id} product={product} badge="BEST SELLER" />
+          ))
+        ) : (
+          <div className="col-span-full py-8 text-center text-xs text-slate-400">
+            Top silhouettes being updated for this curation.
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ProductCarouselSection({ section }) {
+  const scrollRef = React.useRef(null);
+  const prods = Array.isArray(section.products) ? section.products : [];
+
+  const handleScroll = (dir) => {
+    if (scrollRef.current) {
+      const offset = dir === 'left' ? -320 : 320;
+      scrollRef.current.scrollBy({ left: offset, behavior: 'smooth' });
+    }
+  };
+
+  return (
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <div className="flex items-end justify-between border-b border-slate-100 pb-3">
+        <div>
+          <span className="text-[10px] uppercase tracking-[0.2em] font-mono font-bold text-[#8C6D58]">
+            Curated Showcase
+          </span>
+          <h2 className="font-serif font-bold text-2xl sm:text-3xl text-slate-900 mt-1">
+            {section.title}
+          </h2>
+          {section.subtitle && (
+            <p className="text-xs text-slate-500 mt-0.5">{section.subtitle}</p>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => handleScroll('left')}
+            className="w-8 h-8 rounded-full border border-slate-200 hover:border-slate-400 flex items-center justify-center text-slate-700 hover:text-slate-950 transition-colors"
+            aria-label="Scroll left"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleScroll('right')}
+            className="w-8 h-8 rounded-full border border-slate-200 hover:border-slate-400 flex items-center justify-center text-slate-700 hover:text-slate-950 transition-colors"
+            aria-label="Scroll right"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      <div
+        ref={scrollRef}
+        className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 scroll-smooth snap-x snap-mandatory"
+        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+      >
+        {prods.length > 0 ? (
+          prods.map((product) => (
+            <div
+              key={product._id || product.id}
+              className="w-48 sm:w-56 md:w-60 shrink-0 snap-start"
+            >
+              <ProductCard product={product} />
+            </div>
+          ))
+        ) : (
+          <div className="w-full py-8 text-center text-xs text-slate-400">
+            Showcase silhouettes arriving shortly.
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function EditorialGridSection({ section }) {
+  const prods = Array.isArray(section.products) ? section.products : [];
+  const leadProduct = prods[0];
+  const sideProducts = prods.slice(1, 5);
+
+  return (
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-slate-100 pb-3">
+        <div>
+          <span className="text-[10px] uppercase tracking-[0.2em] font-mono font-bold text-[#B33924]">
+            Haute Couture Spotlight
+          </span>
+          <h2 className="font-serif font-bold text-2xl sm:text-3xl text-slate-900 mt-1">
+            {section.title}
+          </h2>
+          {section.subtitle && (
+            <p className="text-xs text-slate-500 mt-0.5">{section.subtitle}</p>
+          )}
+        </div>
+        <Link
+          to="/products"
+          className="text-xs font-semibold text-slate-700 hover:text-[#B33924] flex items-center gap-1 mt-2 sm:mt-0"
+        >
+          <span>Explore All Creations</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {leadProduct && (
+          <div className="lg:col-span-5 bg-[#FAF6F1] rounded-3xl p-6 sm:p-8 flex flex-col justify-between border border-[#EDE4D8] relative overflow-hidden">
+            <div>
+              <span className="px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider bg-[#8C6D58] text-white rounded-md inline-block mb-3">
+                Curator's Centerpiece
+              </span>
+              <h3 className="font-serif font-bold text-2xl sm:text-3xl text-[#2B231F] leading-tight">
+                {leadProduct.name}
+              </h3>
+              <p className="text-xs text-[#7D746D] mt-2 line-clamp-3">
+                {leadProduct.description || 'Artisanal handcraft created by master heritage weavers.'}
+              </p>
+            </div>
+
+            <div className="my-6 aspect-[4/5] rounded-2xl overflow-hidden bg-white shadow-md">
+              <img
+                src={
+                  leadProduct.colors?.[0]?.images?.[0]?.url ||
+                  leadProduct.primaryImage ||
+                  '/placeholder-garment.jpg'
+                }
+                alt={leadProduct.name}
+                className="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-500"
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-[#E8DFD5]">
+              <span className="font-serif font-bold text-lg text-[#2B231F]">
+                {formatPaise(leadProduct.pricing?.sellingPrice || leadProduct.priceRange?.minSelling || 0)}
+              </span>
+              <Link to={`/products/${leadProduct.slug}`}>
+                <Button className="bg-[#8C6D58] hover:bg-[#735845] text-white text-xs px-4 py-2 rounded-lg">
+                  View Silhouette
+                </Button>
+              </Link>
+            </div>
+          </div>
+        )}
+
+        <div className={`grid grid-cols-2 gap-4 ${leadProduct ? 'lg:col-span-7' : 'lg:col-span-12 sm:grid-cols-4'}`}>
+          {sideProducts.map((p) => (
+            <ProductCard key={p._id || p.id} product={p} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function BannerGridSection({ section }) {
+  const banners = Array.isArray(section.banners) && section.banners.length > 0
+    ? section.banners
+    : [
+        {
+          _id: 'b1',
+          title: 'Royal Banarasi & Zari Edit',
+          subtitle: 'Hand-woven pure mulberry silk sarees from master weavers of Varanasi',
+          link: '/products?category=sarees',
+          image: { desktop: { url: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80' } },
+        },
+        {
+          _id: 'b2',
+          title: 'Artisanal Festive Lehengas',
+          subtitle: 'Intricate zardozi embroidery handcrafted for unforgettable celebrations',
+          link: '/products?category=lehengas',
+          image: { desktop: { url: 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=800&q=80' } },
+        },
+      ];
+
+  return (
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+      {section.title && (
+        <div className="border-b border-slate-100 pb-3">
+          <span className="text-[10px] uppercase tracking-[0.2em] font-mono font-bold text-[#B33924]">
+            Promotional Curation
+          </span>
+          <h2 className="font-serif font-bold text-2xl text-slate-900 mt-1">
+            {section.title}
+          </h2>
+          {section.subtitle && (
+            <p className="text-xs text-slate-500 mt-0.5">{section.subtitle}</p>
+          )}
+        </div>
+      )}
+
+      <div className={`grid gap-5 ${banners.length >= 3 ? 'grid-cols-1 md:grid-cols-3' : 'grid-cols-1 md:grid-cols-2'}`}>
+        {banners.map((b, idx) => {
+          const imgUrl = b.image?.desktop?.url || b.imageUrl || b.image?.url;
+          return (
+            <Link
+              key={b._id || idx}
+              to={b.link || '/products'}
+              className="group relative rounded-3xl overflow-hidden aspect-[16/9] md:aspect-[7/4] block shadow-md hover:shadow-xl transition-all"
+            >
+              <img
+                src={imgUrl}
+                alt={b.title || ''}
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/30 to-transparent flex flex-col justify-end p-6 sm:p-8 text-white">
+                <span className="text-[10px] font-mono uppercase tracking-[0.25em] text-[#E5C05B] font-bold">
+                  Exclusive Edit
+                </span>
+                <h3 className="font-serif font-bold text-xl sm:text-2xl text-white mt-1">
+                  {b.title}
+                </h3>
+                {b.subtitle && (
+                  <p className="text-xs text-slate-200 mt-1 line-clamp-2 font-light">
+                    {b.subtitle}
+                  </p>
+                )}
+                <div className="pt-3 flex items-center gap-1.5 text-xs font-semibold text-[#E5C05B] group-hover:translate-x-1 transition-transform">
+                  <span>Explore Edit</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </div>
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function FeaturedCategoriesSection({ section, fallbackCategories }) {
+  const cats = Array.isArray(section.categories) && section.categories.length > 0
+    ? section.categories
+    : fallbackCategories;
+
+  return (
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <span className="text-[10px] uppercase tracking-[0.2em] font-mono font-bold text-[#8C6D58]">
+            Explore By Craft
+          </span>
+          <h2 className="font-serif font-bold text-2xl text-slate-900 mt-1">
+            {section.title || 'Featured Categories'}
+          </h2>
+          {section.subtitle && (
+            <p className="text-xs text-slate-500 mt-0.5">{section.subtitle}</p>
+          )}
+        </div>
+        <Link
+          to="/products"
+          className="text-xs font-semibold text-slate-600 hover:text-[#B33924] flex items-center gap-1"
+        >
+          <span>All Categories</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-5">
+        {cats.map((c, idx) => {
+          const imgUrl = c.image?.url || (typeof c.image === 'string' ? c.image : '') || c.imageUrl;
+          return (
+            <Link
+              key={c._id || idx}
+              to={`/products?category=${c.slug || c._id}`}
+              className="group bg-[#FBF9F6] hover:bg-white rounded-2xl p-2.5 border border-slate-100 hover:border-slate-200 hover:shadow-md transition-all flex flex-col justify-between"
+            >
+              <div className="aspect-[4/3] w-full rounded-xl overflow-hidden bg-slate-200 mb-3">
+                <img
+                  src={imgUrl}
+                  alt={c.name}
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+              </div>
+              <div className="px-1 pb-1">
+                <h3 className="font-serif font-bold text-sm text-slate-900 truncate">
+                  {c.name}
+                </h3>
+                <div className="flex items-center justify-between text-[11px] text-[#8C6D58] mt-0.5">
+                  <span>Explore</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                </div>
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function TextBlockSection({ section }) {
+  return (
+    <section className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 text-center space-y-4">
+      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FAF6F1] text-[#8C6D58] text-[10px] font-mono uppercase tracking-[0.2em] border border-[#E8DFD5]">
+        <Sparkles className="w-3 h-3 text-[#8C6D58]" />
+        Artisan Manifesto
+      </div>
+      <h2 className="font-serif font-bold text-3xl sm:text-4xl text-slate-900 tracking-wide leading-tight">
+        {section.title}
+      </h2>
+      <div className="w-12 h-0.5 bg-[#D4AF37] mx-auto my-3" />
+      <p className="font-serif italic text-base sm:text-lg text-slate-700 leading-relaxed">
+        "{section.content || section.subtitle || 'Every weave is a conversation between ancient craftsmanship and contemporary royal silhouettes.'}"
+      </p>
+    </section>
+  );
+}
+
+function NewArrivalsSection({ section }) {
+  const prods = Array.isArray(section.products) ? section.products : [];
+  return (
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-slate-100 pb-3">
+        <div>
+          <span className="text-[10px] uppercase tracking-[0.2em] font-mono font-bold text-[#E84E1B]">
+            New Artisanal Arrivals
+          </span>
+          <h2 className="font-serif font-bold text-2xl sm:text-3xl text-slate-900 mt-1">
+            {section.title}
+          </h2>
+          {section.subtitle && (
+            <p className="text-xs text-slate-500 mt-0.5">{section.subtitle}</p>
+          )}
+        </div>
+        <Link
+          to="/products"
+          className="text-xs font-semibold text-slate-700 hover:text-[#E84E1B] flex items-center gap-1 mt-2 sm:mt-0"
+        >
+          <span>View All Silhouettes</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+        {prods.length > 0 ? (
+          prods.slice(0, 10).map((product) => (
+            <ProductCard key={product._id || product.id} product={product} badge="NEW" />
+          ))
+        ) : (
+          <div className="col-span-full py-8 text-center text-xs text-slate-400">
+            Fresh seasonal silhouettes arriving soon.
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function FeaturedCollectionSection({ section }) {
+  const prods = Array.isArray(section.products) ? section.products : [];
+  return (
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-slate-100 pb-3">
+        <div>
+          <span className="text-[10px] uppercase tracking-[0.2em] font-mono font-bold text-[#9A6700]">
+            Curated Collection
+          </span>
+          <h2 className="font-serif font-bold text-2xl text-slate-900 mt-1">
+            {section.title}
+          </h2>
+          {section.subtitle && (
+            <p className="text-xs text-slate-500 mt-0.5">{section.subtitle}</p>
+          )}
+        </div>
+        <Link
+          to="/products"
+          className="text-xs font-semibold text-slate-700 hover:text-[#B33924] flex items-center gap-1 mt-2 sm:mt-0"
+        >
+          <span>View All Silhouettes</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+        {prods.length > 0 ? (
+          prods.slice(0, 10).map((product) => (
+            <ProductCard key={product._id || product.id} product={product} />
+          ))
+        ) : (
+          <div className="col-span-full py-8 text-center text-xs text-slate-400">
+            New seasonal silhouettes arriving shortly.
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function HeroCarouselSection({ section, banners }) {
+  const [activeIdx, setActiveIdx] = useState(0);
+  const slides = Array.isArray(section.banners) && section.banners.length > 0
+    ? section.banners
+    : Array.isArray(banners) && banners.length > 0
+    ? banners
+    : [
+        {
+          _id: 'hero-1',
+          title: section.title || 'Royal Atelier Haute Couture',
+          subtitle: section.subtitle || 'Heirloom weaves and hand-embroidered Zardozi ensembles for timeless celebrations.',
+          link: '/products',
+          image: { desktop: { url: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1600&q=80' } },
+        },
+        {
+          _id: 'hero-2',
+          title: 'Handcrafted Banarasi Silk Edit',
+          subtitle: 'Certified pure mulberry silk handwoven by master artisans of Varanasi.',
+          link: '/products?category=sarees',
+          image: { desktop: { url: 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=1600&q=80' } },
+        },
+      ];
+
+  const currentSlide = slides[activeIdx % slides.length];
+  const imgUrl =
+    currentSlide?.image?.desktop?.url ||
+    currentSlide?.imageUrl ||
+    currentSlide?.image?.url ||
+    'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1600&q=80';
+
+  return (
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="relative rounded-3xl overflow-hidden aspect-[16/9] sm:aspect-[21/9] bg-slate-950 shadow-xl group">
+        <img
+          src={imgUrl}
+          alt={currentSlide?.title || section.title}
+          className="w-full h-full object-cover opacity-80 group-hover:scale-102 transition-transform duration-700"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/60 to-transparent flex flex-col justify-center p-8 sm:p-14 text-white">
+          <div className="max-w-xl space-y-3">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-mono uppercase tracking-[0.25em] font-bold bg-[#D4AF37]/20 text-[#E5C05B] border border-[#D4AF37]/40">
+              <Sparkles className="w-3 h-3 text-[#E5C05B]" />
+              Hero Atelier Showcase
+            </span>
+            <h2 className="font-serif font-bold text-2xl sm:text-4xl lg:text-5xl text-white leading-tight">
+              {currentSlide?.title || section.title}
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-200 line-clamp-2 font-light max-w-lg">
+              {currentSlide?.subtitle || section.subtitle || 'Timeless Indian haute couture crafted with master precision.'}
+            </p>
+            <div className="pt-2 flex items-center gap-3">
+              <Link to={currentSlide?.link || '/products'}>
+                <Button className="bg-[#D4AF37] hover:bg-[#B27D31] text-slate-950 text-xs font-bold px-6 py-2.5 rounded-lg shadow-md flex items-center gap-2">
+                  <span>Explore Collection</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {slides.length > 1 && (
+          <div className="absolute bottom-5 right-6 flex items-center gap-2 z-20">
+            {slides.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setActiveIdx(i)}
+                className={`transition-all rounded-full ${
+                  activeIdx % slides.length === i
+                    ? 'w-6 h-2 bg-[#D4AF37]'
+                    : 'w-2 h-2 bg-white/60 hover:bg-white'
+                }`}
+                aria-label={`Slide ${i + 1}`}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function DynamicSection({ section, displayCategories, banners }) {
+  switch (section.type) {
+    case 'HERO_CAROUSEL':
+      return <HeroCarouselSection section={section} banners={banners} />;
+    case 'BEST_SELLERS':
+      return <BestSellersSection section={section} />;
+    case 'PRODUCT_CAROUSEL':
+      return <ProductCarouselSection section={section} />;
+    case 'EDITORIAL_GRID':
+      return <EditorialGridSection section={section} />;
+    case 'BANNER_GRID':
+    case 'GRID_BANNER':
+      return <BannerGridSection section={section} />;
+    case 'FEATURED_CATEGORIES':
+      return <FeaturedCategoriesSection section={section} fallbackCategories={displayCategories} />;
+    case 'TEXT_BLOCK':
+      return <TextBlockSection section={section} />;
+    case 'NEW_ARRIVALS':
+      return <NewArrivalsSection section={section} />;
+    case 'FEATURED_COLLECTION':
+    case 'PRODUCT_GRID':
+    default:
+      return <FeaturedCollectionSection section={section} />;
+  }
 }
 
 export default HomePage;
