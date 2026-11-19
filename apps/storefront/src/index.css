@@ -25,6 +25,17 @@ body {
   background-color: var(--ynr-ivory, #F8F1E4);
   color: var(--ynr-espresso, #1A100B);
   font-family: var(--font-sans);
+  overflow-x: hidden;
+  width: 100%;
+}
+
+/* Hide scrollbar for clean horizontal tabs */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 /* Luxury Silk Scrollbar */

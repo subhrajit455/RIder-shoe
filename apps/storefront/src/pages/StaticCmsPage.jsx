@@ -126,6 +126,7 @@ export function StaticCmsPage() {
             <p>In accordance with the Information Technology Act 2000 and SPDI Rules, contact our designated Grievance Officer at privacy@younora.com for data access or erasure requests.</p>
           `,
         };
+      case 'faq':
       case 'faqs':
         return {
           title: 'Frequently Asked Questions',

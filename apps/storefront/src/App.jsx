@@ -16,6 +16,7 @@ import { OrderSuccessPage } from './pages/OrderSuccessPage';
 import { OrderFailedPage } from './pages/OrderFailedPage';
 import { BatchLookupPage } from './pages/BatchLookupPage';
 import { StaticCmsPage } from './pages/StaticCmsPage';
+import { ContactPage } from './pages/ContactPage';
 import { DesignShowcase } from './pages/DesignShowcase';
 
 // Customer Auth Pages (Phase F10)
@@ -59,7 +60,12 @@ export function App() {
       <ToastProvider>
         <CustomerAuthProvider>
           <CartProvider>
-            <BrowserRouter>
+            <BrowserRouter
+              future={{
+                v7_startTransition: true,
+                v7_relativeSplatPath: true,
+              }}
+            >
               <Routes>
                 {/* Luxury Storefront Shell Layout */}
                 <Route element={<StorefrontLayout />}>
@@ -73,6 +79,8 @@ export function App() {
                   <Route path="/order-success/:orderNo" element={<OrderSuccessPage />} />
                   <Route path="/order-failed" element={<OrderFailedPage />} />
                   <Route path="/batches" element={<BatchLookupPage />} />
+                  <Route path="/contact" element={<ContactPage />} />
+                  <Route path="/pages/contact" element={<ContactPage />} />
                   <Route path="/pages/:slug" element={<StaticCmsPage />} />
                   <Route path="/design" element={<DesignShowcase />} />
 
