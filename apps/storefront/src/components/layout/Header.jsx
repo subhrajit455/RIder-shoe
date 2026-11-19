@@ -101,10 +101,10 @@ export function Header() {
           typeof res === 'number'
             ? res
             : res?.unreadCount ??
-              res?.count ??
-              res?.data?.unreadCount ??
-              res?.data?.count ??
-              0;
+            res?.count ??
+            res?.data?.unreadCount ??
+            res?.data?.count ??
+            0;
         setUnreadNotifications(Number(count) || 0);
       } catch (err) {
         setUnreadNotifications(0);
@@ -151,10 +151,10 @@ export function Header() {
         const list = Array.isArray(raw?.products)
           ? raw.products
           : Array.isArray(raw?.suggestions)
-          ? raw.suggestions
-          : Array.isArray(raw)
-          ? raw
-          : [];
+            ? raw.suggestions
+            : Array.isArray(raw)
+              ? raw
+              : [];
         setSuggestions(list);
       } catch {
         setSuggestions([]);
@@ -203,32 +203,32 @@ export function Header() {
         </div>
 
         {/* Main Header Bar (Matching Reference Image Navbar) */}
-        <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-3.5 h-20 flex items-center justify-between gap-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 py-2.5 sm:py-3.5 h-16 sm:h-20 flex items-center justify-between gap-3 sm:gap-6">
           {/* Left: Mobile Nav Toggle & Brand Logo */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3">
             <button
               type="button"
               onClick={() => setIsMobileNavOpen(true)}
-              className="lg:hidden p-2 text-slate-900 hover:text-[#E84E1B] focus:outline-none"
+              className="lg:hidden p-1.5 -ml-1 text-slate-900 hover:text-[#E84E1B] focus:outline-none"
               aria-label="Open mobile navigation"
             >
-              <Menu className="w-6 h-6" />
+              <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
             </button>
 
-            <Link to="/" className="flex items-center gap-2.5 shrink-0">
+            <Link to="/" className="flex items-center gap-2 sm:gap-2.5 shrink-0">
               <img
                 src="/logo.png"
                 alt="Younora"
-                className="h-9 w-9 object-contain rounded-full shadow-2xs ring-1 ring-slate-200"
+                className="h-9 w-9 sm:h-12 sm:w-12 object-contain rounded-full shadow-2xs ring-1 ring-slate-200"
                 onError={(e) => {
                   e.target.style.display = 'none';
                 }}
               />
               <div>
-                <span className="font-sans font-extrabold text-xl tracking-tight text-slate-900 block leading-none">
+                <span className="font-sans font-extrabold text-base sm:text-xl tracking-tight text-slate-900 block leading-none">
                   YOUNORA
                 </span>
-                <span className="text-[8px] uppercase tracking-[0.2em] text-slate-400 font-semibold block mt-0.5">
+                <span className="text-[7px] sm:text-[8px] uppercase tracking-[0.18em] text-slate-400 font-semibold block mt-0.5">
                   Haute Couture
                 </span>
               </div>
@@ -239,21 +239,19 @@ export function Header() {
           <nav className="hidden lg:flex items-center gap-7 h-full">
             <Link
               to="/"
-              className={`text-xs font-semibold py-1.5 transition-colors relative ${
-                location.pathname === '/'
-                  ? 'text-slate-900 after:content-[""] after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-[#E84E1B]'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
+              className={`text-xs font-semibold py-1.5 transition-colors relative ${location.pathname === '/'
+                ? 'text-slate-900 after:content-[""] after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-[#E84E1B]'
+                : 'text-slate-600 hover:text-slate-900'
+                }`}
             >
               Home
             </Link>
             <Link
               to="/products"
-              className={`text-xs font-semibold py-1.5 transition-colors relative ${
-                location.pathname === '/products' && !location.search
-                  ? 'text-slate-900 after:content-[""] after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-[#E84E1B]'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
+              className={`text-xs font-semibold py-1.5 transition-colors relative ${location.pathname === '/products' && !location.search
+                ? 'text-slate-900 after:content-[""] after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-[#E84E1B]'
+                : 'text-slate-600 hover:text-slate-900'
+                }`}
             >
               Shop
             </Link>
@@ -339,7 +337,7 @@ export function Header() {
           </nav>
 
           {/* Right: Search, Wishlist, Account, Cart (Matching Reference Image) */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1 sm:gap-2 md:gap-3">
             {/* Search Input Box */}
             <div className="relative" ref={searchRef}>
               <form onSubmit={handleSearchSubmit} className="relative hidden md:block w-44 lg:w-56">
