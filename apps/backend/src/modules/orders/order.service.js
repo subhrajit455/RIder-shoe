@@ -801,7 +801,7 @@ class OrderService {
         qty: item.qty,
         baseSellingPrice: variant.sellingPrice,
         mrp: variant.mrp,
-        gstPercent: product.gstPercent || 12,
+        gstPercent: product.gstPercent ?? 0,
         resellingEnabled: false,
       });
     }
@@ -881,7 +881,7 @@ class OrderService {
           color: variant.color,
           size: variant.size,
           hsnCode: product.hsnCode || '',
-          gstPercent: product.gstPercent || 12,
+          gstPercent: product.gstPercent ?? 0,
           batchNo: alloc.batchNo,
           batch: alloc.batchId,
           mrp: variant.mrp,

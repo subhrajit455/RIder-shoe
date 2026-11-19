@@ -136,7 +136,7 @@ class CartService {
           qty: effectiveQty,
           baseSellingPrice: variant.sellingPrice,
           mrp: variant.mrp,
-          gstPercent: product.gstPercent || 12,
+          gstPercent: product.gstPercent ?? 0,
           resellingEnabled: product.resellingEnabled !== false,
         });
       }

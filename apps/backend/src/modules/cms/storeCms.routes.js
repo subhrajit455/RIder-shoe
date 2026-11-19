@@ -6,8 +6,8 @@ const { z } = require('zod');
 
 const storeCmsRouter = express.Router();
 
-// Apply ETag caching on safe GET endpoints
-storeCmsRouter.use(etagMiddleware());
+// Apply ETag caching on safe GET endpoints with immediate revalidation
+storeCmsRouter.use(etagMiddleware({ cacheControl: 'no-cache, must-revalidate' }));
 
 const enquirySchema = z.object({
   name: z.string().trim().min(1, 'Name is required'),
