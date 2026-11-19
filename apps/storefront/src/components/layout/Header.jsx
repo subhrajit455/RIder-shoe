@@ -48,6 +48,60 @@ export function Header() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const searchRef = useRef(null);
 
+  // Smart Header Scroll State (Hide on scroll down, Show on scroll up)
+  const [isHeaderVisible, setIsHeaderVisible] = useState(true);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const lastScrollY = useRef(0);
+
+  // Always make header visible on route change
+  useEffect(() => {
+    setIsHeaderVisible(true);
+  }, [location.pathname]);
+
+  // Scroll listener for smart hide on scroll-down and show on scroll-up
+  useEffect(() => {
+    const handleScroll = () => {
+      if (isMobileNavOpen) {
+        setIsHeaderVisible(true);
+        return;
+      }
+
+      const currentScrollY = window.scrollY;
+
+      // Track if page is scrolled past top threshold
+      setIsScrolled(currentScrollY > 20);
+
+      // Always show when near top or rubber-banded at top
+      if (currentScrollY <= 60) {
+        setIsHeaderVisible(true);
+        lastScrollY.current = currentScrollY <= 0 ? 0 : currentScrollY;
+        return;
+      }
+
+      const scrollDelta = currentScrollY - lastScrollY.current;
+
+      // Small jitter threshold to avoid flicker
+      if (Math.abs(scrollDelta) < 8) {
+        return;
+      }
+
+      if (scrollDelta > 0) {
+        // Scrolling down -> hide navbar (scrolls up out of view)
+        setIsHeaderVisible(false);
+        setActiveMegaMenu(null);
+        setIsSearchOpen(false);
+      } else {
+        // Scrolling up (pulling down) -> show navbar
+        setIsHeaderVisible(true);
+      }
+
+      lastScrollY.current = currentScrollY;
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [isMobileNavOpen]);
+
   // Fetch Store Menu
   useEffect(() => {
     async function loadMenu() {
@@ -185,7 +239,13 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white border-b border-slate-200/80 shadow-2xs">
+      <header
+        className={`sticky top-0 z-40 bg-white border-b border-slate-200/80 transition-transform duration-300 ease-in-out ${
+          isHeaderVisible
+            ? `translate-y-0 ${isScrolled ? 'shadow-sm' : ''}`
+            : '-translate-y-full shadow-none pointer-events-none'
+        }`}
+      >
         {/* Top Luxury Announcement Bar (compact) */}
         <div className="bg-[#1A100B] text-[#F8F1E4] text-[10px] py-1 px-4 font-mono tracking-wider flex items-center justify-between">
           <div className="hidden sm:flex items-center gap-2">

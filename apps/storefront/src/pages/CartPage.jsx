@@ -5,11 +5,11 @@ import {
   Plus,
   Minus,
   Check,
-  X,
   Package,
   CreditCard,
   Headphones,
   Tag,
+  Trash2,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useCustomerAuth } from '../context/CustomerAuthContext';
@@ -110,35 +110,35 @@ export function CartPage() {
           </div>
 
           {/* Trust Pillars */}
-          <section className="mt-16 pt-10 border-t border-slate-100">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-[#FDF6ED] border border-[#F5E5D3] flex items-center justify-center shrink-0 text-[#C68B59]">
-                  <Package className="w-7 h-7 stroke-[1.75]" />
+          <section className="mt-8 sm:mt-16 pt-6 sm:pt-10 border-t border-slate-100">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-8">
+              <div className="flex items-center gap-2.5 sm:gap-4 p-1.5 sm:p-0">
+                <div className="w-8 h-8 sm:w-14 sm:h-14 rounded-lg sm:rounded-2xl bg-[#FDF6ED] border border-[#F5E5D3] flex items-center justify-center shrink-0 text-[#C68B59]">
+                  <Package className="w-4 h-4 sm:w-7 sm:h-7 stroke-[1.75]" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900">Free Shipping</h4>
-                  <p className="text-xs text-slate-500 mt-0.5">Free shipping for order above ₹5,000</p>
+                  <h4 className="text-[11px] sm:text-sm font-bold text-slate-900 leading-tight">Free Shipping</h4>
+                  <p className="text-[9px] sm:text-xs text-slate-500 mt-0.5 leading-tight">Free shipping for order above ₹5,000</p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-[#FDF6ED] border border-[#F5E5D3] flex items-center justify-center shrink-0 text-[#C68B59]">
-                  <CreditCard className="w-7 h-7 stroke-[1.75]" />
+              <div className="flex items-center gap-2.5 sm:gap-4 p-1.5 sm:p-0">
+                <div className="w-8 h-8 sm:w-14 sm:h-14 rounded-lg sm:rounded-2xl bg-[#FDF6ED] border border-[#F5E5D3] flex items-center justify-center shrink-0 text-[#C68B59]">
+                  <CreditCard className="w-4 h-4 sm:w-7 sm:h-7 stroke-[1.75]" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900">Flexible Payment</h4>
-                  <p className="text-xs text-slate-500 mt-0.5">Multiple secure payment options</p>
+                  <h4 className="text-[11px] sm:text-sm font-bold text-slate-900 leading-tight">Flexible Payment</h4>
+                  <p className="text-[9px] sm:text-xs text-slate-500 mt-0.5 leading-tight">Multiple secure payment options</p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-[#FDF6ED] border border-[#F5E5D3] flex items-center justify-center shrink-0 text-[#C68B59]">
-                  <Headphones className="w-7 h-7 stroke-[1.75]" />
+              <div className="flex items-center gap-2.5 sm:gap-4 p-1.5 sm:p-0">
+                <div className="w-8 h-8 sm:w-14 sm:h-14 rounded-lg sm:rounded-2xl bg-[#FDF6ED] border border-[#F5E5D3] flex items-center justify-center shrink-0 text-[#C68B59]">
+                  <Headphones className="w-4 h-4 sm:w-7 sm:h-7 stroke-[1.75]" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900">24x7 Support</h4>
-                  <p className="text-xs text-slate-500 mt-0.5">We support online all days.</p>
+                  <h4 className="text-[11px] sm:text-sm font-bold text-slate-900 leading-tight">24x7 Support</h4>
+                  <p className="text-[9px] sm:text-xs text-slate-500 mt-0.5 leading-tight">We support online all days.</p>
                 </div>
               </div>
             </div>
@@ -149,16 +149,16 @@ export function CartPage() {
   }
 
   return (
-    <div className="bg-white min-h-screen py-8 sm:py-12">
+    <div className="bg-white min-h-screen py-4 sm:py-10">
       <Seo title={`Shopping Bag (${totalItemsCount} items) | Younora`} />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-4 sm:space-y-6">
         {/* Free Shipping Alert Banner */}
-        <div className="bg-[#FDF7F2] border border-[#F0E4D8] rounded-xl px-4 py-3 text-xs flex items-center justify-between text-slate-700">
-          <span className="font-medium">
+        <div className="bg-[#FDF7F2] border border-[#F0E4D8] rounded-xl px-3 py-2.5 sm:px-4 sm:py-3 text-[11px] sm:text-xs flex items-center justify-between text-slate-700 gap-2">
+          <span className="font-medium truncate">
             {remainingForFreeShipping === 0 ? (
               <span className="text-emerald-700 font-bold flex items-center gap-1.5">
-                <Check className="w-4 h-4 text-emerald-600" />
-                Complimentary Insured Pan-India Express Shipping Unlocked!
+                <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 shrink-0" />
+                <span className="truncate">Complimentary Express Shipping Unlocked!</span>
               </span>
             ) : (
               <>
@@ -166,23 +166,30 @@ export function CartPage() {
               </>
             )}
           </span>
-          <span className="text-slate-400 font-mono text-[11px]">Threshold: ₹5,000</span>
+          <span className="text-slate-400 font-mono text-[10px] sm:text-[11px] shrink-0">Threshold: ₹5,000</span>
         </div>
 
-        {/* Two-Column Layout (Matching Reference Image) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+        {/* Two-Column Layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-10 items-start">
           {/* Left Column: Cart Table & Controls (8 cols) */}
-          <div className="lg:col-span-8 space-y-6">
-            <div className="bg-white rounded-lg overflow-hidden">
-              {/* Warm Caramel Table Header Bar (Exact match to Reference Image) */}
-              <div className="bg-[#EAA855] text-[#2C1810] font-sans font-semibold text-xs sm:text-sm py-3.5 px-4 sm:px-6 rounded-md flex items-center justify-between shadow-xs">
-                <div className="w-[45%] sm:w-[48%] pl-8 sm:pl-9">Product</div>
-                <div className="w-[18%] sm:w-[17%] text-left">Price</div>
-                <div className="w-[20%] text-center">Quantity</div>
-                <div className="w-[17%] sm:w-[15%] text-right">Subtotal</div>
+          <div className="lg:col-span-8 space-y-4 sm:space-y-5">
+            <div className="bg-white rounded-lg overflow-hidden border border-slate-100 sm:border-transparent">
+              {/* Warm Caramel Table Header Bar */}
+              <div className="bg-[#EAA855] text-[#2C1810] font-sans font-bold text-[10px] sm:text-xs md:text-sm py-2 sm:py-3.5 px-2 sm:px-4 rounded-md flex items-center justify-between shadow-xs select-none">
+                <div className="w-[36%] sm:w-[42%]">Product</div>
+                <div className="w-[15%] sm:w-[15%] text-left">Price</div>
+                <div className="w-[22%] sm:w-[18%] text-center">
+                  <span className="sm:hidden">Qty</span>
+                  <span className="hidden sm:inline">Quantity</span>
+                </div>
+                <div className="w-[17%] sm:w-[15%] text-right">
+                  <span className="sm:hidden">Total</span>
+                  <span className="hidden sm:inline">Subtotal</span>
+                </div>
+                <div className="w-[10%] text-center">Action</div>
               </div>
 
-              {/* Table Rows (Matching Reference Image) */}
+              {/* Table Rows */}
               <div className="divide-y divide-slate-100">
                 {cart.map((item) => {
                   const itemLineTotal = item.lineTotalPaise || item.pricePaise * item.qty;
@@ -192,23 +199,12 @@ export function CartPage() {
                   return (
                     <div
                       key={item.sku}
-                      className="py-5 sm:py-6 px-2 sm:px-4 flex items-center justify-between hover:bg-slate-50/50 transition-colors"
+                      className="py-3 sm:py-5 px-1.5 sm:px-4 flex items-center justify-between hover:bg-slate-50/50 transition-colors"
                     >
-                      {/* Product Column: Remove [x] + Thumbnail + Title & Meta */}
-                      <div className="w-[45%] sm:w-[48%] flex items-center gap-2 sm:gap-3.5 min-w-0 pr-2">
-                        {/* Remove 'x' Button */}
-                        <button
-                          type="button"
-                          onClick={() => removeFromCart(item.sku)}
-                          className="text-slate-400 hover:text-slate-700 p-1 transition-colors shrink-0 focus:outline-none"
-                          aria-label={`Remove ${item.name}`}
-                          title="Remove item"
-                        >
-                          <X className="w-4 h-4 stroke-[2.2]" />
-                        </button>
-
+                      {/* Product Column: Thumbnail + Title & Meta */}
+                      <div className="w-[36%] sm:w-[42%] flex items-center gap-1.5 sm:gap-3.5 min-w-0 pr-1 sm:pr-2">
                         {/* Thumbnail Image */}
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-md overflow-hidden bg-[#FAF7F2] shrink-0 border border-slate-100">
+                        <div className="w-11 h-11 sm:w-18 sm:h-18 rounded-md overflow-hidden bg-[#FAF7F2] shrink-0 border border-slate-100">
                           <img
                             src={item.image || '/placeholder-garment.jpg'}
                             alt={item.name}
@@ -223,50 +219,65 @@ export function CartPage() {
                         <div className="min-w-0 flex-1">
                           <Link
                             to={item.slug ? `/products/${item.slug}` : '/products'}
-                            className="font-sans font-bold text-xs sm:text-sm text-slate-900 hover:text-[#B33924] transition-colors line-clamp-1 block leading-snug"
+                            className="font-sans font-semibold text-[11px] sm:text-sm text-slate-900 hover:text-[#B33924] transition-colors line-clamp-1 block leading-tight"
                           >
                             {item.name}
                           </Link>
-                          <p className="text-[11px] sm:text-xs text-slate-500 mt-1 font-normal truncate">
-                            Color : <span className="text-slate-700">{itemColor}</span> | Size : <span className="text-slate-700">{itemSize}</span>
+                          <p className="text-[9px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1 font-normal truncate">
+                            <span className="hidden sm:inline">Color : </span><span className="text-slate-700">{itemColor}</span>
+                            <span className="mx-1 text-slate-300">|</span>
+                            <span className="hidden sm:inline">Size : </span><span className="text-slate-700">{itemSize}</span>
                           </p>
                         </div>
                       </div>
 
                       {/* Price Column */}
-                      <div className="w-[18%] sm:w-[17%] text-left font-sans text-xs sm:text-sm font-medium text-slate-800">
+                      <div className="w-[15%] sm:w-[15%] text-left font-sans text-[10px] sm:text-xs md:text-sm font-medium text-slate-800 whitespace-nowrap">
                         {formatPaise(item.pricePaise)}
                       </div>
 
-                      {/* Quantity Stepper Column (Exact match to Reference Image) */}
-                      <div className="w-[20%] flex justify-center">
+                      {/* Quantity Stepper Column */}
+                      <div className="w-[22%] sm:w-[18%] flex justify-center">
                         <div className="flex items-center border border-slate-200 rounded-md bg-white shadow-2xs">
                           <button
                             type="button"
                             disabled={item.qty <= 1}
                             onClick={() => updateQty(item.sku, item.qty - 1)}
-                            className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-slate-500 hover:text-slate-900 disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+                            className="w-5 h-5 sm:w-7 sm:h-7 flex items-center justify-center text-slate-500 hover:text-slate-900 disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
                             aria-label="Decrease quantity"
                           >
-                            <Minus className="w-3 h-3 stroke-[2.5]" />
+                            <Minus className="w-2.5 h-2.5 sm:w-3 sm:h-3 stroke-[2.5]" />
                           </button>
-                          <span className="w-7 sm:w-9 text-center text-xs font-semibold text-slate-900 select-none">
+                          <span className="w-5 sm:w-7 text-center text-[10px] sm:text-xs font-semibold text-slate-900 select-none">
                             {item.qty}
                           </span>
                           <button
                             type="button"
                             onClick={() => updateQty(item.sku, item.qty + 1)}
-                            className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-slate-500 hover:text-slate-900 transition-colors"
+                            className="w-5 h-5 sm:w-7 sm:h-7 flex items-center justify-center text-slate-500 hover:text-slate-900 transition-colors"
                             aria-label="Increase quantity"
                           >
-                            <Plus className="w-3 h-3 stroke-[2.5]" />
+                            <Plus className="w-2.5 h-2.5 sm:w-3 sm:h-3 stroke-[2.5]" />
                           </button>
                         </div>
                       </div>
 
                       {/* Subtotal Column */}
-                      <div className="w-[17%] sm:w-[15%] text-right font-sans text-xs sm:text-sm font-semibold text-slate-900">
+                      <div className="w-[17%] sm:w-[15%] text-right font-sans text-[10px] sm:text-xs md:text-sm font-semibold text-slate-900 whitespace-nowrap pr-0.5">
                         {formatPaise(itemLineTotal)}
+                      </div>
+
+                      {/* Action Column: Delete Button on the Right Side */}
+                      <div className="w-[10%] flex justify-center">
+                        <button
+                          type="button"
+                          onClick={() => removeFromCart(item.sku)}
+                          className="p-1 sm:p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors focus:outline-none"
+                          aria-label={`Delete ${item.name} from cart`}
+                          title="Delete item"
+                        >
+                          <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[1.8]" />
+                        </button>
                       </div>
                     </div>
                   );
@@ -274,37 +285,37 @@ export function CartPage() {
               </div>
             </div>
 
-            {/* Below Table Actions: Coupon Form & Clear Cart (Matching Reference Image) */}
-            <div className="pt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+            {/* Below Table Actions: Coupon Form & Clear Cart */}
+            <div className="pt-2 sm:pt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 sm:gap-4">
               {/* Coupon Form */}
-              <div>
+              <div className="w-full sm:w-auto">
                 {appliedCouponCode ? (
-                  <div className="flex items-center gap-3 p-2 bg-emerald-50 border border-emerald-200 rounded-md">
-                    <span className="text-xs font-semibold text-emerald-800 flex items-center gap-1.5">
-                      <Tag className="w-3.5 h-3.5 text-emerald-600" />
-                      Coupon <span className="font-bold">{appliedCouponCode}</span> applied (-{formatPaise(couponDiscountPaise)})
+                  <div className="flex items-center justify-between sm:justify-start gap-2 sm:gap-3 p-1.5 sm:p-2 bg-emerald-50 border border-emerald-200 rounded-md">
+                    <span className="text-[10px] sm:text-xs font-semibold text-emerald-800 flex items-center gap-1.5">
+                      <Tag className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-600 shrink-0" />
+                      <span>Coupon <span className="font-bold">{appliedCouponCode}</span> applied (-{formatPaise(couponDiscountPaise)})</span>
                     </span>
                     <button
                       type="button"
                       onClick={handleRemoveCoupon}
-                      className="text-xs text-rose-600 hover:text-rose-800 font-semibold underline"
+                      className="text-[10px] sm:text-xs text-rose-600 hover:text-rose-800 font-semibold underline shrink-0"
                     >
                       Remove
                     </button>
                   </div>
                 ) : (
-                  <form onSubmit={handleApplyCoupon} className="flex items-center gap-3">
+                  <form onSubmit={handleApplyCoupon} className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
                     <input
                       type="text"
                       placeholder="Coupon Code (e.g. YOUNORA10)"
                       value={couponInput}
                       onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                      className="h-10 px-4 text-xs sm:text-sm border border-slate-200 rounded-md bg-white focus:outline-none focus:border-slate-400 placeholder:text-slate-400 w-48 sm:w-64"
+                      className="h-8 sm:h-10 px-2.5 sm:px-3 text-[11px] sm:text-xs border border-slate-200 rounded-md bg-white focus:outline-none focus:border-slate-400 placeholder:text-slate-400 placeholder:text-[10px] sm:placeholder:text-xs flex-1 sm:w-64 min-w-0"
                     />
                     <button
                       type="submit"
                       disabled={isApplyingCoupon || !couponInput.trim()}
-                      className="h-10 px-6 bg-[#2C1810] hover:bg-[#1E110B] text-white text-xs sm:text-sm font-semibold rounded-md transition-colors shrink-0 disabled:opacity-60"
+                      className="h-8 sm:h-10 px-3 sm:px-6 bg-[#2C1810] hover:bg-[#1E110B] text-white text-[11px] sm:text-sm font-semibold rounded-md transition-colors shrink-0 disabled:opacity-60 whitespace-nowrap"
                     >
                       {isApplyingCoupon ? '...' : 'Apply Coupon'}
                     </button>
@@ -316,21 +327,21 @@ export function CartPage() {
               <button
                 type="button"
                 onClick={clearCart}
-                className="text-xs sm:text-sm font-semibold text-slate-800 hover:text-[#B33924] underline underline-offset-4 self-end sm:self-auto transition-colors"
+                className="text-[10px] sm:text-xs font-semibold text-slate-500 hover:text-[#B33924] underline underline-offset-4 self-center sm:self-auto transition-colors"
               >
                 Clear Shopping Cart
               </button>
             </div>
           </div>
 
-          {/* Right Column: Order Summary Card (4 cols, Matching Reference Image) */}
+          {/* Right Column: Order Summary Card */}
           <div className="lg:col-span-4">
-            <div className="bg-white rounded-xl border border-slate-200/80 p-6 sm:p-7 shadow-xs space-y-5">
-              <h2 className="font-sans font-bold text-base sm:text-lg text-slate-900 pb-3 border-b border-slate-100">
+            <div className="bg-white rounded-lg sm:rounded-xl border border-slate-200/80 p-3 sm:p-6 shadow-xs space-y-2.5 sm:space-y-4">
+              <h2 className="font-sans font-bold text-xs sm:text-base md:text-lg text-slate-900 pb-1.5 sm:pb-3 border-b border-slate-100">
                 Order Summary
               </h2>
 
-              <div className="space-y-3.5 text-xs sm:text-sm">
+              <div className="space-y-1.5 sm:space-y-3 text-[11px] sm:text-sm">
                 <div className="flex justify-between text-slate-500">
                   <span>Items</span>
                   <span className="font-medium text-slate-900">{cart.length}</span>
@@ -360,9 +371,9 @@ export function CartPage() {
                   </div>
                 )}
 
-                <div className="pt-4 border-t border-slate-100 flex justify-between items-baseline">
-                  <span className="font-sans font-medium text-sm sm:text-base text-slate-900">Total</span>
-                  <span className="font-sans font-bold text-lg sm:text-xl text-slate-900">
+                <div className="pt-2 sm:pt-3 border-t border-slate-100 flex justify-between items-baseline">
+                  <span className="font-sans font-medium text-[11px] sm:text-base text-slate-900">Total</span>
+                  <span className="font-sans font-bold text-sm sm:text-xl text-slate-900">
                     {formatPaise(grandTotalPaise)}
                   </span>
                 </div>
@@ -380,7 +391,7 @@ export function CartPage() {
                   }
                 }}
                 aria-label="Proceed to Secure Checkout"
-                className="w-full mt-4 py-3.5 bg-[#2C1810] hover:bg-[#1E110B] text-white rounded-md text-xs sm:text-sm font-semibold tracking-wide shadow-xs transition-all text-center block focus:outline-none"
+                className="w-full mt-2.5 sm:mt-4 py-2.5 sm:py-3.5 bg-[#2C1810] hover:bg-[#1E110B] text-white rounded-md text-[11px] sm:text-sm font-semibold tracking-wide shadow-xs transition-all text-center block focus:outline-none"
               >
                 Proceed to Checkout
               </button>
@@ -388,39 +399,39 @@ export function CartPage() {
           </div>
         </div>
 
-        {/* Bottom 3 Trust Pillars (Exact Match to Reference Image) */}
-        <section className="mt-16 sm:mt-20 pt-10 border-t border-slate-100">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        {/* Bottom 3 Trust Pillars */}
+        <section className="mt-5 sm:mt-12 pt-4 sm:pt-8 border-t border-slate-100">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-6 md:gap-8">
             {/* 1. Free Shipping */}
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-[#FDF6ED] border border-[#F5E5D3] flex items-center justify-center shrink-0 text-[#C68B59]">
-                <Package className="w-7 h-7 stroke-[1.75]" />
+            <div className="flex items-center gap-2.5 sm:gap-4 p-1.5 sm:p-0">
+              <div className="w-8 h-8 sm:w-14 sm:h-14 rounded-lg sm:rounded-2xl bg-[#FDF6ED] border border-[#F5E5D3] flex items-center justify-center shrink-0 text-[#C68B59]">
+                <Package className="w-4 h-4 sm:w-7 sm:h-7 stroke-[1.75]" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-slate-900">Free Shipping</h4>
-                <p className="text-xs text-slate-500 mt-0.5">Free shipping for order above ₹5,000</p>
+                <h4 className="text-[11px] sm:text-sm font-bold text-slate-900 leading-tight">Free Shipping</h4>
+                <p className="text-[9px] sm:text-xs text-slate-500 mt-0.5 leading-tight">Free shipping for order above ₹5,000</p>
               </div>
             </div>
 
             {/* 2. Flexible Payment */}
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-[#FDF6ED] border border-[#F5E5D3] flex items-center justify-center shrink-0 text-[#C68B59]">
-                <CreditCard className="w-7 h-7 stroke-[1.75]" />
+            <div className="flex items-center gap-2.5 sm:gap-4 p-1.5 sm:p-0">
+              <div className="w-8 h-8 sm:w-14 sm:h-14 rounded-lg sm:rounded-2xl bg-[#FDF6ED] border border-[#F5E5D3] flex items-center justify-center shrink-0 text-[#C68B59]">
+                <CreditCard className="w-4 h-4 sm:w-7 sm:h-7 stroke-[1.75]" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-slate-900">Flexible Payment</h4>
-                <p className="text-xs text-slate-500 mt-0.5">Multiple secure payment options</p>
+                <h4 className="text-[11px] sm:text-sm font-bold text-slate-900 leading-tight">Flexible Payment</h4>
+                <p className="text-[9px] sm:text-xs text-slate-500 mt-0.5 leading-tight">Multiple secure payment options</p>
               </div>
             </div>
 
             {/* 3. 24x7 Support */}
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-[#FDF6ED] border border-[#F5E5D3] flex items-center justify-center shrink-0 text-[#C68B59]">
-                <Headphones className="w-7 h-7 stroke-[1.75]" />
+            <div className="flex items-center gap-2.5 sm:gap-4 p-1.5 sm:p-0">
+              <div className="w-8 h-8 sm:w-14 sm:h-14 rounded-lg sm:rounded-2xl bg-[#FDF6ED] border border-[#F5E5D3] flex items-center justify-center shrink-0 text-[#C68B59]">
+                <Headphones className="w-4 h-4 sm:w-7 sm:h-7 stroke-[1.75]" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-slate-900">24x7 Support</h4>
-                <p className="text-xs text-slate-500 mt-0.5">We support online all days.</p>
+                <h4 className="text-[11px] sm:text-sm font-bold text-slate-900 leading-tight">24x7 Support</h4>
+                <p className="text-[9px] sm:text-xs text-slate-500 mt-0.5 leading-tight">We support online all days.</p>
               </div>
             </div>
           </div>

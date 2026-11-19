@@ -222,7 +222,9 @@ class ReviewService {
     }
 
     let sort = { createdAt: -1 };
-    if (query.sort === 'rating_high') {
+    if (query.sort === 'oldest') {
+      sort = { createdAt: 1 };
+    } else if (query.sort === 'rating_high') {
       sort = { rating: -1, createdAt: -1 };
     } else if (query.sort === 'rating_low') {
       sort = { rating: 1, createdAt: -1 };

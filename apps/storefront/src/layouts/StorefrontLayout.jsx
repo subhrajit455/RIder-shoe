@@ -7,7 +7,7 @@ import { ErrorBoundary } from '../components/common/ErrorBoundary';
 
 export function StorefrontLayout() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#001244] overflow-x-hidden w-full">
+    <div className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#001244] overflow-x-clip w-full">
       {/* WCAG AA Accessible Skip Link */}
       <a
         href="#main-content"

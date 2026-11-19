@@ -11,11 +11,12 @@ import {
   Check,
   AlertCircle,
   Star,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Minus,
   Plus,
-  MessageCircle,
+  ShoppingBag,
 } from 'lucide-react';
 import { storefrontService } from '../services/storefront.service';
 import { useCart, setPendingAction } from '../context/CartContext';
@@ -46,9 +47,10 @@ export function ProductDetailPage() {
   const [selectedSize, setSelectedSize] = useState('M');
   const [quantity, setQuantity] = useState(1);
   const [isSizeChartOpen, setIsSizeChartOpen] = useState(false);
+  const [isDescExpanded, setIsDescExpanded] = useState(false);
 
-  // Tabs: 'description' | 'additional' | 'review'
-  const [activeTab, setActiveTab] = useState('review');
+  // Tabs: 'description' | 'additional'
+  const [activeTab, setActiveTab] = useState('description');
 
   // Pincode Checker State
   const [pincode, setPincode] = useState('');
@@ -62,6 +64,7 @@ export function ProductDetailPage() {
   // Dynamic Product Reviews
   const [reviewsList, setReviewsList] = useState([]);
   const [reviewsMeta, setReviewsMeta] = useState(null);
+  const [reviewSort, setReviewSort] = useState('newest');
 
   useEffect(() => {
     async function loadProduct() {
@@ -120,7 +123,7 @@ export function ProductDetailPage() {
                   const phone = s?.store?.returnPhone || s?.returns?.returnPhone || s?.store?.phone;
                   if (phone) setReturnPhone(phone);
                 })
-                .catch(() => {});
+                .catch(() => { });
             }
           } catch {
             // Ignore settings fetch failure
@@ -184,17 +187,17 @@ export function ProductDetailPage() {
   // Extract images from media, colors, or direct
   const colorImages = Array.isArray(product.colors)
     ? product.colors.flatMap((c) =>
-        Array.isArray(c?.images)
-          ? c.images.map((img) => (typeof img === 'string' ? img : img?.url))
-          : []
-      )
+      Array.isArray(c?.images)
+        ? c.images.map((img) => (typeof img === 'string' ? img : img?.url))
+        : []
+    )
     : [];
 
   const rawImages = Array.isArray(product.media?.images)
     ? product.media.images.map((img) => (typeof img === 'string' ? img : img?.url))
     : Array.isArray(product.images)
-    ? product.images.map((img) => (typeof img === 'string' ? img : img?.url))
-    : [];
+      ? product.images.map((img) => (typeof img === 'string' ? img : img?.url))
+      : [];
 
   const allImages = [...colorImages, ...rawImages].filter(Boolean);
   const images = allImages.length > 0 ? allImages : ['/placeholder-garment.jpg'];
@@ -369,36 +372,36 @@ export function ProductDetailPage() {
     const shareText = `Explore "${productName}" by Younora Atelier — ${formatPaise(sellingPrice)}. Pure Handloom Luxury:`;
 
     if (navigator.share) {
-      navigator.share({ title: productName, text: shareText, url: shareUrl }).catch(() => {});
-    } else {
+      navigator.share({ title: productName, text: shareText, url: shareUrl }).catch(() => {
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
+          setShareSuccess(true);
+          setTimeout(() => setShareSuccess(false), 3000);
+          toast.success('Product link copied to clipboard!');
+        }
+      });
+    } else if (navigator.clipboard) {
       navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
       setShareSuccess(true);
       setTimeout(() => setShareSuccess(false), 3000);
+      toast.success('Product link copied to clipboard!');
     }
-  }
-
-  function handleWhatsAppShare() {
-    const shareUrl = encodeURIComponent(window.location.href);
-    const shareText = encodeURIComponent(
-      `Namaste! Check out this exquisite luxury garment from Younora: "${productName}" (${formatPaise(sellingPrice)}):\n`
-    );
-    window.open(`https://api.whatsapp.com/send?text=${shareText}${shareUrl}`, '_blank');
   }
 
   const categoryName = product.category?.name || 'Coats & Silhouettes';
   const colorsList = Array.isArray(product.colors) && product.colors.length > 0
     ? product.colors
     : [
-        { name: 'Brown', hex: '#8B4513' },
-        { name: 'Ivory', hex: '#FFFFF0' },
-        { name: 'Crimson', hex: '#9B111E' },
-        { name: 'Navy', hex: '#001244' },
-      ];
+      { name: 'Brown', hex: '#8B4513' },
+      { name: 'Ivory', hex: '#FFFFF0' },
+      { name: 'Crimson', hex: '#9B111E' },
+      { name: 'Navy', hex: '#001244' },
+    ];
 
   const availableSizes = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 
   return (
-    <div className="bg-white min-h-screen pb-20">
+    <div className="bg-white min-h-screen pb-20 md:pb-12">
       <Seo
         title={productName}
         description={product.shortDescription || product.description || `Bespoke handcrafted ${productName} in pure handloom silk.`}
@@ -415,37 +418,30 @@ export function ProductDetailPage() {
         }}
       />
 
-      {/* 1. Header Breadcrumbs Banner (Matching Reference Image 1) */}
-      <section className="w-full bg-[#FAF7F2] py-10 sm:py-14 border-b border-[#EDE8DF] text-center">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2">
-          <h1 className="font-serif font-bold text-3xl sm:text-4xl text-[#001244]">
-            Product Details
-          </h1>
-          <nav className="flex items-center justify-center space-x-2 text-xs text-slate-500 font-sans" aria-label="Breadcrumb">
-            <Link to="/" className="hover:text-[#9A6700] transition-colors">
-              Home
-            </Link>
-            <span>/</span>
-            <Link to="/products" className="hover:text-[#9A6700] transition-colors">
-              Shop
-            </Link>
-            <span>/</span>
-            <Link to={`/products?category=${product.category?.slug || 'all'}`} className="hover:text-[#9A6700] transition-colors capitalize">
-              {categoryName}
-            </Link>
-            <span>/</span>
-            <span className="font-medium text-[#001244] truncate max-w-xs">{productName}</span>
-          </nav>
-        </div>
-      </section>
+      {/* Main Two-Column Garment Section with Breadcrumbs above Gallery/Image */}
+      <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-3 sm:pt-6">
+        {/* Breadcrumbs Navigation above Image */}
+        <nav className="flex items-center space-x-1.5 sm:space-x-2 text-[10px] sm:text-xs text-slate-500 font-sans mb-3 sm:mb-6" aria-label="Breadcrumb">
+          <Link to="/" className="hover:text-[#9A6700] transition-colors">
+            Home
+          </Link>
+          <span>/</span>
+          <Link to="/products" className="hover:text-[#9A6700] transition-colors">
+            Shop
+          </Link>
+          <span>/</span>
+          <Link to={`/products?category=${product.category?.slug || 'all'}`} className="hover:text-[#9A6700] transition-colors capitalize">
+            {categoryName}
+          </Link>
+          <span>/</span>
+          <span className="font-medium text-[#001244] truncate max-w-xs">{productName}</span>
+        </nav>
 
-      {/* 2. Main Two-Column Garment Section (Matching Reference Image 1) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-14">
           {/* Left Column: Interactive Product Gallery */}
-          <div className="lg:col-span-6 space-y-4">
+          <div className="lg:col-span-6 space-y-2.5 sm:space-y-4">
             {/* Main Hero Garment Photo with Overlaid Prev/Next Arrows */}
-            <div className="relative aspect-[3/4] w-full rounded-2xl overflow-hidden bg-[#FAF7F2] border border-[#EDE8DF] shadow-md group">
+            <div className="relative aspect-[3/4] w-full rounded-xl sm:rounded-2xl overflow-hidden bg-[#FAF7F2] border border-[#EDE8DF] shadow-xs sm:shadow-md group">
               <img
                 src={primaryImage}
                 alt={productName}
@@ -461,43 +457,70 @@ export function ProductDetailPage() {
                   <button
                     type="button"
                     onClick={prevImage}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-[#001244] shadow-md flex items-center justify-center transition-all focus:outline-none"
+                    className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-7 h-7 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-white text-[#001244] shadow-md flex items-center justify-center transition-all focus:outline-none"
                     aria-label="Previous photo"
                   >
-                    <ChevronLeft className="w-5 h-5" />
+                    <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
                   </button>
                   <button
                     type="button"
                     onClick={nextImage}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-[#001244] shadow-md flex items-center justify-center transition-all focus:outline-none"
+                    className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-7 h-7 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-white text-[#001244] shadow-md flex items-center justify-center transition-all focus:outline-none"
                     aria-label="Next photo"
                   >
-                    <ChevronRight className="w-5 h-5" />
+                    <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
                   </button>
                 </>
               )}
 
               {/* Discount Tag */}
               {discountPercent > 0 && (
-                <span className="absolute top-4 left-4 px-3 py-1 text-xs font-bold uppercase tracking-wider bg-[#C2273D] text-white rounded-full shadow-sm">
+                <span className="absolute top-2.5 left-2.5 sm:top-4 sm:left-4 px-2 sm:px-3 py-0.5 sm:py-1 text-[10px] sm:text-xs font-bold uppercase tracking-wider bg-[#C2273D] text-white rounded-full shadow-sm z-10">
                   {discountPercent}% OFF
                 </span>
               )}
+
+              {/* Top-Right Save (Wishlist) & Share Action Icons */}
+              <div className="absolute top-2.5 right-2.5 sm:top-4 sm:right-4 flex items-center gap-1.5 sm:gap-2 z-10">
+                {/* Save to Wishlist Button */}
+                <button
+                  type="button"
+                  onClick={handleToggleWishlist}
+                  className="w-7 h-7 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-white backdrop-blur-xs text-slate-700 hover:text-rose-600 shadow-md flex items-center justify-center transition-all focus:outline-none"
+                  aria-label={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+                  title={isWishlisted ? 'Saved in wishlist' : 'Save to wishlist'}
+                >
+                  <Heart
+                    className={`w-3.5 h-3.5 sm:w-5 sm:h-5 transition-colors ${isWishlisted ? 'fill-rose-600 text-rose-600' : 'text-slate-700'
+                      }`}
+                  />
+                </button>
+
+                {/* Share Button */}
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className="w-7 h-7 sm:w-10 sm:h-10 rounded-full bg-white/90 hover:bg-white backdrop-blur-xs text-slate-700 hover:text-[#001244] shadow-md flex items-center justify-center transition-all focus:outline-none"
+                  aria-label="Share product"
+                  title={shareSuccess ? 'Link copied!' : 'Share product'}
+                >
+                  <Share2 className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
+                </button>
+              </div>
             </div>
 
             {/* 4 Clean Thumbnails Below (Matching Image 1) */}
             {images.length > 1 && (
-              <div className="grid grid-cols-4 gap-3 sm:gap-4">
+              <div className="grid grid-cols-4 gap-2 sm:gap-4">
                 {images.slice(0, 4).map((imgUrl, idx) => (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => setSelectedImageIdx(idx)}
-                    className={`aspect-square rounded-xl overflow-hidden bg-[#FAF7F2] border-2 transition-all ${
-                      selectedImageIdx === idx
+                    className={`aspect-square rounded-lg sm:rounded-xl overflow-hidden bg-[#FAF7F2] border-2 transition-all ${selectedImageIdx === idx
                         ? 'border-[#C68B59] shadow-md scale-102 ring-2 ring-[#C68B59]/20'
                         : 'border-slate-200 opacity-70 hover:opacity-100 hover:border-slate-300'
-                    }`}
+                      }`}
                   >
                     <img
                       src={imgUrl}
@@ -511,59 +534,105 @@ export function ProductDetailPage() {
           </div>
 
           {/* Right Column: Garment Details & Actions */}
-          <div className="lg:col-span-6 space-y-6">
+          <div className="lg:col-span-6 space-y-3.5 sm:space-y-6">
             <div>
               {/* Category */}
-              <span className="text-xs uppercase tracking-widest font-semibold text-[#9A6700] block mb-1">
+              <span className="text-[10px] sm:text-xs uppercase tracking-widest font-semibold text-[#9A6700] block mb-0.5 sm:mb-1">
                 {categoryName}
               </span>
 
               {/* Title */}
-              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#001244] leading-tight">
+              <h2 className="font-serif text-xl sm:text-3xl lg:text-4xl font-bold text-[#001244] leading-snug sm:leading-tight">
                 {productName}
               </h2>
 
-              {/* Star Rating & Review Count (e.g. 4.8 [245 Review]) */}
-              <div className="flex items-center gap-2 mt-2">
-                <div className="flex items-center text-amber-500">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
-                  ))}
-                </div>
-                <span className="text-sm font-bold text-slate-800">4.8</span>
-                <span className="text-xs text-slate-500 font-medium">[245 Review]</span>
-              </div>
+              {/* Dynamic Original Rating & Reviews (Only shown when original reviews exist) */}
+              {reviewsList.length > 0 && (() => {
+                const avg = (reviewsList.reduce((acc, r) => acc + (Number(r.rating) || 5), 0) / reviewsList.length).toFixed(1);
+                return (
+                  <div className="flex items-center gap-1.5 sm:gap-2 mt-1.5 sm:mt-2">
+                    <div className="flex items-center text-amber-500">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <Star
+                          key={i}
+                          className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${
+                            i < Math.round(Number(avg))
+                              ? 'fill-amber-400 text-amber-400'
+                              : 'text-slate-200'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <span className="text-xs sm:text-sm font-bold text-slate-800">{avg}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab('review');
+                        const el = document.getElementById('product-tabs-section');
+                        if (el) el.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      className="text-[11px] sm:text-xs text-slate-500 hover:text-[#001244] font-medium transition-colors cursor-pointer"
+                    >
+                      [{reviewsList.length} {reviewsList.length === 1 ? 'Review' : 'Reviews'}]
+                    </button>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Price (e.g. $75.00 $150.00 / ₹9,999 ₹14,999) */}
-            <div className="flex items-baseline gap-3">
-              <span className="font-serif font-bold text-3xl text-[#001244]">
+            <div className="flex items-baseline gap-2.5 sm:gap-3">
+              <span className="font-serif font-bold text-xl sm:text-2xl lg:text-3xl text-[#001244]">
                 {formatPaise(sellingPrice)}
               </span>
               {mrp > sellingPrice && (
-                <span className="text-base text-slate-400 line-through">
+                <span className="text-xs sm:text-base text-slate-400 line-through">
                   {formatPaise(mrp)}
                 </span>
               )}
             </div>
 
-            {/* Short Editorial Description */}
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-light">
-              {product.description ||
-                'Crafted with master artisanal handloom weaving and tailored silhouettes. Features breathable natural mulberry fibers and meticulous heirloom finishing.'}
-            </p>
+            {/* Short Editorial Description with Expandable See More / See Less */}
+            {(() => {
+              const desc =
+                product.shortDescription ||
+                product.description ||
+                'Crafted with master artisanal handloom weaving and tailored silhouettes. Features breathable natural mulberry fibers and meticulous heirloom finishing.';
+              const isLong = desc.length > 110;
+
+              return (
+                <div className="space-y-1">
+                  <p
+                    className={`text-[11px] sm:text-xs lg:text-sm text-slate-600 leading-relaxed font-light ${
+                      !isDescExpanded && isLong ? 'line-clamp-2' : ''
+                    }`}
+                  >
+                    {desc}
+                  </p>
+                  {isLong && (
+                    <button
+                      type="button"
+                      onClick={() => setIsDescExpanded(!isDescExpanded)}
+                      className="text-[11px] sm:text-xs font-semibold text-[#9A6700] hover:text-[#7A5200] hover:underline transition-colors focus:outline-none flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>{isDescExpanded ? 'See less' : 'See more'}</span>
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
 
             <hr className="border-slate-100" />
 
             {/* Color Swatch Picker */}
-            <div className="space-y-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#001244]">
+            <div className="space-y-1.5 sm:space-y-2">
+              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#001244]">
                 Color :{' '}
                 <span className="font-semibold text-slate-600 normal-case">
                   {typeof selectedColor === 'object' ? selectedColor?.name : selectedColor || 'Standard'}
                 </span>
               </span>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5 sm:gap-3">
                 {colorsList.map((c, i) => {
                   const cName = typeof c === 'object' ? c.name : c;
                   const cHex = typeof c === 'object' ? c.hex : '#8B4513';
@@ -576,11 +645,10 @@ export function ProductDetailPage() {
                       key={cName}
                       type="button"
                       onClick={() => setSelectedColor(c)}
-                      className={`w-7 h-7 rounded-full p-0.5 transition-all ${
-                        isSelected
+                      className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full p-0.5 transition-all ${isSelected
                           ? 'ring-2 ring-offset-2 ring-[#001244] scale-110'
                           : 'hover:scale-105 opacity-80'
-                      }`}
+                        }`}
                       title={cName}
                     >
                       <span
@@ -594,22 +662,22 @@ export function ProductDetailPage() {
             </div>
 
             {/* Size Selector Pills (S, M, L, XL, XXL, XXXL) */}
-            <div className="space-y-2">
+            <div className="space-y-1.5 sm:space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#001244]">
+                <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#001244]">
                   Size : <span className="font-semibold text-slate-600">{selectedSize}</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => setIsSizeChartOpen(true)}
-                  className="text-xs text-[#9A6700] hover:underline font-semibold flex items-center gap-1"
+                  className="text-[11px] sm:text-xs text-[#9A6700] hover:underline font-semibold flex items-center gap-1"
                 >
-                  <Ruler className="w-3.5 h-3.5" />
+                  <Ruler className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                   <span>Size Guide</span>
                 </button>
               </div>
 
-              <div className="flex flex-wrap gap-2.5">
+              <div className="flex flex-wrap gap-1.5 sm:gap-2.5">
                 {availableSizes.map((sz) => {
                   const isSelected = selectedSize === sz;
                   return (
@@ -617,11 +685,10 @@ export function ProductDetailPage() {
                       key={sz}
                       type="button"
                       onClick={() => setSelectedSize(sz)}
-                      className={`min-w-[44px] h-10 px-3.5 rounded-lg text-xs font-bold transition-all border ${
-                        isSelected
-                          ? 'bg-[#C68B59] text-white border-[#C68B59] shadow-sm'
+                      className={`min-w-[36px] sm:min-w-[44px] h-8 sm:h-10 px-2.5 sm:px-3.5 rounded-md sm:rounded-lg text-[11px] sm:text-xs font-bold transition-all border ${isSelected
+                          ? 'bg-[#C68B59] text-white border-[#C68B59] shadow-xs'
                           : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
-                      }`}
+                        }`}
                     >
                       {sz}
                     </button>
@@ -630,43 +697,43 @@ export function ProductDetailPage() {
               </div>
 
               {/* Clear x & In Stock Badge */}
-              <div className="flex items-center gap-4 pt-1">
+              <div className="flex items-center gap-3 sm:gap-4 pt-0.5 sm:pt-1">
                 <button
                   type="button"
                   onClick={() => setSelectedSize('M')}
-                  className="text-[11px] text-slate-400 hover:text-slate-600 underline"
+                  className="text-[10px] sm:text-[11px] text-slate-400 hover:text-slate-600 underline"
                 >
                   Clear ×
                 </button>
 
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <Check className="w-3 h-3" /> In Stock
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3" /> In Stock
                 </span>
               </div>
             </div>
 
-            {/* Quantity Stepper & Add to Cart / Buy Now / Wishlist (Matching Image 1) */}
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            {/* Quantity Stepper & Add to Cart / Buy Now (Matching Image 1) */}
+            <div className="flex items-center gap-2 sm:gap-3 pt-1 sm:pt-2">
               {/* Stepper (- 1 +) */}
-              <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden h-12 bg-white">
+              <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden h-9 sm:h-12 bg-white shrink-0">
                 <button
                   type="button"
                   onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
-                  className="px-3.5 h-full text-slate-600 hover:bg-slate-100 transition-colors"
+                  className="px-2.5 sm:px-3.5 h-full text-slate-600 hover:bg-slate-100 transition-colors"
                   aria-label="Decrease quantity"
                 >
-                  <Minus className="w-3.5 h-3.5" />
+                  <Minus className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                 </button>
-                <span className="w-10 text-center text-xs font-bold text-[#001244]">
+                <span className="w-7 sm:w-10 text-center text-xs font-bold text-[#001244]">
                   {quantity}
                 </span>
                 <button
                   type="button"
                   onClick={() => setQuantity((prev) => prev + 1)}
-                  className="px-3.5 h-full text-slate-600 hover:bg-slate-100 transition-colors"
+                  className="px-2.5 sm:px-3.5 h-full text-slate-600 hover:bg-slate-100 transition-colors"
                   aria-label="Increase quantity"
                 >
-                  <Plus className="w-3.5 h-3.5" />
+                  <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                 </button>
               </div>
 
@@ -674,35 +741,31 @@ export function ProductDetailPage() {
               <Button
                 onClick={handleAddToBag}
                 disabled={isOutOfStock}
-                className="flex-1 min-w-[130px] h-12 bg-[#231F20] hover:bg-[#000000] text-white text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm transition-all"
+                className="flex-1 min-w-0 h-9 sm:h-12 bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105 text-white text-[10px] sm:text-xs font-bold uppercase tracking-wider rounded-lg shadow-xs transition-all px-2 sm:px-4 flex items-center justify-center gap-1.5"
               >
-                {isOutOfStock ? 'Garment Out of Stock' : 'Add to Shopping Bag'}
+                <ShoppingBag className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                {isOutOfStock ? (
+                  'Out of Stock'
+                ) : (
+                  <>
+                    <span className="sm:hidden">Add to Bag</span>
+                    <span className="hidden sm:inline">Add to Shopping Bag</span>
+                  </>
+                )}
               </Button>
 
               {/* Buy Now Button */}
               <Button
                 onClick={handleBuyNow}
                 disabled={isOutOfStock}
-                className="flex-1 min-w-[130px] h-12 bg-[#C68B59] hover:bg-[#A87242] text-white text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm transition-all"
+                className="flex-1 min-w-0 h-9 sm:h-12 bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105 text-white text-[10px] sm:text-xs font-bold uppercase tracking-wider rounded-lg shadow-xs transition-all px-2 sm:px-4"
               >
                 Buy Now
               </Button>
-
-              {/* Wishlist Button */}
-              <button
-                type="button"
-                onClick={handleToggleWishlist}
-                className="w-12 h-12 rounded-lg border border-slate-300 hover:border-slate-400 flex items-center justify-center text-slate-600 hover:text-rose-600 transition-colors shrink-0"
-                aria-label="Add to Wishlist"
-              >
-                <Heart
-                  className={`w-5 h-5 ${isWishlisted ? 'fill-rose-600 text-rose-600' : ''}`}
-                />
-              </button>
             </div>
 
-            {/* Product Meta: SKU, Tags, Social Share (Matching Image 1) */}
-            <div className="pt-4 border-t border-slate-100 space-y-2 text-xs text-slate-600">
+            {/* Product Meta: SKU, Tags */}
+            <div className="pt-3 sm:pt-4 border-t border-slate-100 space-y-1 sm:space-y-2 text-[11px] sm:text-xs text-slate-600">
               <p>
                 <span className="font-bold text-[#001244]">SKU :</span>{' '}
                 <span className="font-mono text-slate-500">{activeVariant?.sku || 'GHFT9524SAAA'}</span>
@@ -711,37 +774,13 @@ export function ProductDetailPage() {
                 <span className="font-bold text-[#001244]">Tags :</span>{' '}
                 <span className="text-slate-500">Women, Coat, Fashion, Handloom Silk, Luxury</span>
               </p>
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <span className="font-bold text-[#001244]">Share :</span>
-                <button
-                  type="button"
-                  onClick={handleWhatsAppShare}
-                  className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-xs"
-                >
-                  <MessageCircle className="w-3.5 h-3.5" />
-                  <span>WhatsApp Client Share</span>
-                </button>
-                <div className="flex items-center gap-3 text-slate-500">
-                  <button
-                    type="button"
-                    onClick={handleShare}
-                    className="hover:text-[#001244] transition-colors"
-                    title="Share link"
-                  >
-                    <Share2 className="w-4 h-4" />
-                  </button>
-                  <span className="text-[11px] text-[#9A6700] font-medium cursor-pointer" onClick={handleShare}>
-                    {shareSuccess ? 'Link Copied!' : 'Facebook • Pinterest • LinkedIn • X'}
-                  </span>
-                </div>
-              </div>
             </div>
 
             {/* Indian Pincode Delivery Check */}
-            <div className="p-4 bg-[#FAF7F2] rounded-xl border border-[#EDE8DF]">
-              <div className="flex items-center space-x-2 mb-2">
-                <Truck className="w-4 h-4 text-[#9A6700]" />
-                <span className="text-xs font-bold uppercase tracking-wider text-[#001244]">
+            <div className="p-3 sm:p-4 bg-[#FAF7F2] rounded-xl border border-[#EDE8DF]">
+              <div className="flex items-center space-x-1.5 sm:space-x-2 mb-1.5 sm:mb-2">
+                <Truck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#9A6700]" />
+                <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#001244]">
                   Estimated Delivery & COD Check
                 </span>
               </div>
@@ -752,12 +791,12 @@ export function ProductDetailPage() {
                   placeholder="Enter 6-digit PIN Code"
                   value={pincode}
                   onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}
-                  className="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[#C68B59] bg-white"
+                  className="flex-1 px-2.5 py-1.5 sm:py-2 text-[11px] sm:text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-[#C68B59] bg-white"
                 />
                 <button
                   type="submit"
                   disabled={isCheckingPin}
-                  className="px-4 py-2 text-xs font-semibold bg-[#001244] text-[#FFE7A8] rounded-lg hover:bg-[#001A5E] disabled:opacity-50"
+                  className="px-3 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold bg-[#001244] text-[#FFE7A8] rounded-lg hover:bg-[#001A5E] disabled:opacity-50 shrink-0"
                 >
                   {isCheckingPin ? 'Checking...' : 'Check'}
                 </button>
@@ -765,9 +804,8 @@ export function ProductDetailPage() {
 
               {pincodeStatus && (
                 <p
-                  className={`mt-2 text-xs font-medium ${
-                    pincodeStatus.serviceable ? 'text-emerald-700' : 'text-[#C2273D]'
-                  }`}
+                  className={`mt-1.5 sm:mt-2 text-[10px] sm:text-xs font-medium ${pincodeStatus.serviceable ? 'text-emerald-700' : 'text-[#C2273D]'
+                    }`}
                 >
                   {pincodeStatus.message}
                 </p>
@@ -775,41 +813,34 @@ export function ProductDetailPage() {
             </div>
 
             {/* Call Us to Return / Exchange Concierge Block (§6.7 / §7.5) */}
-            <div className="p-3.5 bg-[#FAF7F2] rounded-xl border border-[#EDE8DF] flex items-center justify-between gap-3 text-xs">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-white border border-[#D4AF37]/40 flex items-center justify-center text-[#9A6700] shrink-0">
-                  <RotateCcw className="w-4 h-4" />
+            <div className="p-2.5 sm:p-3.5 bg-[#FAF7F2] rounded-xl border border-[#EDE8DF] flex items-center justify-between gap-2 sm:gap-3 text-xs">
+              <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white border border-[#D4AF37]/40 flex items-center justify-center text-[#9A6700] shrink-0">
+                  <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </div>
-                <div>
-                  <span className="font-serif font-bold text-[#001244] block">Easy Returns & Exchanges</span>
-                  <span className="text-[11px] text-slate-500">To return or exchange, call our concierge</span>
+                <div className="min-w-0">
+                  <span className="font-serif font-bold text-[11px] sm:text-xs text-[#001244] block truncate">Easy Returns & Exchanges</span>
+                  <span className="text-[10px] sm:text-[11px] text-slate-500 block truncate">To return or exchange, call concierge</span>
                 </div>
               </div>
               <a
                 href={`tel:${returnPhone.replace(/\s+/g, '')}`}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#001244] text-[#FFE7A8] hover:bg-[#001a5e] rounded-lg font-mono text-xs font-semibold shrink-0 transition-colors"
+                className="inline-flex items-center gap-1 px-2 sm:px-3 py-1 sm:py-1.5 bg-[#001244] text-[#FFE7A8] hover:bg-[#001a5e] rounded-lg font-mono text-[10px] sm:text-xs font-semibold shrink-0 transition-colors"
               >
                 <span>Call {returnPhone}</span>
               </a>
             </div>
 
-            {/* FIFO Batch Lineage Modal Trigger */}
-            <div className="p-3 bg-white border border-[#EDE8DF] rounded-xl flex items-center justify-between text-xs">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#9A6700]" />
-                <span className="font-semibold text-[#001244]">Authentic Artisan Lineage & Certified Silk</span>
-              </div>
-              <span className="text-[#9A6700] font-mono text-xs font-semibold">100% Genuine Certified</span>
-            </div>
+
           </div>
         </div>
       </section>
 
       {/* 3. Tabbed Bottom Section (Matching Reference Image 1) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 sm:mt-24">
-        {/* Tab Headers: Description | Additional Information | Review */}
+      <section id="product-tabs-section" className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 mt-8 sm:mt-16 lg:mt-24">
+        {/* Tab Headers: Description | Additional Information */}
         <div className="flex justify-center border-b border-slate-200">
-          <div className="flex space-x-8 sm:space-x-12">
+          <div className="flex space-x-6 sm:space-x-12">
             {[
               { id: 'description', label: 'Description' },
               { id: 'additional', label: 'Additional Information' },
@@ -819,11 +850,10 @@ export function ProductDetailPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`pb-4 text-base sm:text-lg font-serif font-bold transition-all relative ${
-                  activeTab === tab.id
+                className={`pb-2.5 sm:pb-4 text-xs sm:text-base lg:text-lg font-serif font-bold transition-all relative ${activeTab === tab.id
                     ? 'text-[#001244] border-b-2 border-[#001244]'
                     : 'text-slate-400 hover:text-slate-600'
-                }`}
+                  }`}
               >
                 {tab.label}
               </button>
@@ -832,17 +862,17 @@ export function ProductDetailPage() {
         </div>
 
         {/* Tab Content */}
-        <div className="pt-10">
+        <div className="pt-5 sm:pt-10">
           {activeTab === 'description' && (
-            <div className="max-w-3xl mx-auto space-y-4 text-xs sm:text-sm text-slate-600 leading-relaxed">
-              <h3 className="font-serif font-bold text-lg text-[#001244]">
+            <div className="max-w-3xl mx-auto space-y-2.5 sm:space-y-4 text-xs sm:text-sm text-slate-600 leading-relaxed">
+              <h3 className="font-serif font-bold text-base sm:text-lg text-[#001244]">
                 Atelier Craftsmanship & Weave Provenance
               </h3>
               <p>
                 {product.description ||
                   'Woven on traditional handlooms by master weavers in Varanasi. Featuring intricate genuine Zardozi needlework and authentic metallic zari threads.'}
               </p>
-              <ul className="list-disc pl-5 space-y-1.5 pt-2">
+              <ul className="list-disc pl-4 sm:pl-5 space-y-1 sm:space-y-1.5 pt-1 sm:pt-2">
                 <li>100% natural Mulberry & Chanderi Handloom Silk certified with Silk Mark.</li>
                 <li>Hand-embellished Dabka, Mukaish, and micro-pearl zardozi needlework.</li>
                 <li>Lined with breathable pure cotton mulmul for effortless all-day elegance.</li>
@@ -852,11 +882,11 @@ export function ProductDetailPage() {
           )}
 
           {activeTab === 'additional' && (
-            <div className="max-w-3xl mx-auto space-y-4 text-xs sm:text-sm text-slate-600">
-              <h3 className="font-serif font-bold text-lg text-[#001244]">
+            <div className="max-w-3xl mx-auto space-y-2.5 sm:space-y-4 text-xs sm:text-sm text-slate-600">
+              <h3 className="font-serif font-bold text-base sm:text-lg text-[#001244]">
                 Garment Specifications & Atelier Care
               </h3>
-              <div className="grid grid-cols-2 gap-4 border border-slate-200 rounded-xl p-6 bg-[#FAF7F2]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4 border border-slate-200 rounded-xl p-3.5 sm:p-6 bg-[#FAF7F2]">
                 <div>
                   <p className="font-bold text-[#001244]">Fabric:</p>
                   <p className="text-slate-600">{product.fabric || 'Pure Handloom Silk'}</p>
@@ -877,84 +907,145 @@ export function ProductDetailPage() {
             </div>
           )}
 
-          {activeTab === 'review' && (
-            <div className="space-y-12">
-              {/* Review Aggregate Header (Matching Image 1) */}
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center bg-[#FAF7F2] p-8 rounded-2xl border border-[#EDE8DF]">
-                {/* 4.8 out of 5 & Stars */}
-                <div className="md:col-span-4 text-center md:border-r md:border-slate-200 pr-4 space-y-1">
-                  <div className="flex items-baseline justify-center gap-1">
-                    <span className="font-serif font-extrabold text-4xl sm:text-5xl text-[#001244]">
-                      4.8
-                    </span>
-                    <span className="text-sm font-medium text-slate-500">out of 5</span>
-                  </div>
-                  <div className="flex justify-center text-amber-500 py-1">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Star key={i} className="w-5 h-5 fill-amber-400 text-amber-400" />
-                    ))}
-                  </div>
-                  <p className="text-xs text-slate-500">(107 Reviews)</p>
-                </div>
+          {activeTab === 'review' && (() => {
+            const totalReviews = reviewsList.length;
+            const avgRating = totalReviews > 0
+              ? (reviewsList.reduce((acc, r) => acc + (Number(r.rating) || 5), 0) / totalReviews).toFixed(1)
+              : '0.0';
 
-                {/* Star Distribution Progress Bars (Matching Image 1) */}
-                <div className="md:col-span-8 space-y-2 max-w-lg">
-                  {[
-                    { stars: '5 Star', pct: '80%' },
-                    { stars: '4 Star', pct: '15%' },
-                    { stars: '3 Star', pct: '3%' },
-                    { stars: '2 Star', pct: '1%' },
-                    { stars: '1 Star', pct: '1%' },
-                  ].map((row) => (
-                    <div key={row.stars} className="flex items-center gap-4 text-xs">
-                      <span className="w-12 text-slate-600 font-medium shrink-0">{row.stars}</span>
-                      <div className="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
-                        <div
-                          className="h-full bg-[#C68B59] rounded-full"
-                          style={{ width: row.pct }}
-                        />
-                      </div>
+            const starBreakdown = [5, 4, 3, 2, 1].map((s) => {
+              const count = reviewsList.filter((r) => Math.round(Number(r.rating) || 5) === s).length;
+              const pct = totalReviews > 0 ? Math.round((count / totalReviews) * 100) : 0;
+              return { stars: `${s} Star`, count, pct: `${pct}%`, rawPct: pct };
+            });
+
+            const sortedReviews = [...reviewsList].sort((a, b) => {
+              if (reviewSort === 'oldest') {
+                return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+              }
+              if (reviewSort === 'rating_high') {
+                return (Number(b.rating) || 0) - (Number(a.rating) || 0);
+              }
+              if (reviewSort === 'rating_low') {
+                return (Number(a.rating) || 0) - (Number(b.rating) || 0);
+              }
+              // Default: newest
+              return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+            });
+
+            if (totalReviews === 0) {
+              return (
+                <div className="text-center py-12 sm:py-16 px-4 bg-[#FAF7F2] rounded-2xl border border-[#EDE8DF] space-y-3">
+                  <div className="w-12 h-12 rounded-full bg-white border border-[#D4AF37]/30 flex items-center justify-center mx-auto text-[#9A6700] shadow-2xs">
+                    <Sparkles className="w-6 h-6" />
+                  </div>
+                  <h4 className="font-serif font-bold text-base sm:text-lg text-[#001244]">
+                    No Reviews Yet
+                  </h4>
+                  <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+                    There are currently no reviews for this garment. Be the first patron to share your thoughts!
+                  </p>
+                </div>
+              );
+            }
+
+            return (
+              <div className="space-y-8 sm:space-y-12">
+                {/* Dynamic Review Aggregate Header (Original Customer Ratings) */}
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-center bg-[#FAF7F2] p-4 sm:p-8 rounded-xl sm:rounded-2xl border border-[#EDE8DF]">
+                  {/* Dynamic Rating Score & Stars */}
+                  <div className="md:col-span-4 text-center md:border-r md:border-slate-200 pr-0 md:pr-4 space-y-1">
+                    <div className="flex items-baseline justify-center gap-1">
+                      <span className="font-serif font-extrabold text-3xl sm:text-5xl text-[#001244]">
+                        {avgRating}
+                      </span>
+                      <span className="text-xs sm:text-sm font-medium text-slate-500">out of 5</span>
                     </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Review List Header: "Showing 1-4 of 24 results" & Sort (Matching Image 1) */}
-              <div className="space-y-6">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                  <div>
-                    <h4 className="font-serif font-bold text-lg text-[#001244]">Review List</h4>
-                    <p className="text-xs text-slate-500">
-                      {reviewsList.length > 0
-                        ? `Showing 1-${reviewsList.length} of ${reviewsMeta?.total || reviewsList.length} verified reviews`
-                        : 'Showing 1-4 of 24 results'}
+                    <div className="flex justify-center text-amber-500 py-1">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <Star
+                          key={i}
+                          className={`w-4 h-4 sm:w-5 sm:h-5 ${
+                            i < Math.round(Number(avgRating))
+                              ? 'fill-amber-400 text-amber-400'
+                              : 'text-slate-200'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <p className="text-[11px] sm:text-xs text-slate-500">
+                      ({totalReviews} {totalReviews === 1 ? 'Review' : 'Reviews'})
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 text-xs text-slate-600">
-                    <span>Sort by :</span>
-                    <span className="font-bold text-[#001244] cursor-pointer">Newest ▾</span>
+
+                  {/* Dynamic Star Distribution Progress Bars */}
+                  <div className="md:col-span-8 space-y-1.5 sm:space-y-2 max-w-lg mx-auto md:mx-0 w-full">
+                    {starBreakdown.map((row) => (
+                      <div key={row.stars} className="flex items-center gap-3 sm:gap-4 text-[11px] sm:text-xs">
+                        <span className="w-10 sm:w-12 text-slate-600 font-medium shrink-0">{row.stars}</span>
+                        <div className="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
+                          <div
+                            className="h-full bg-[#C68B59] rounded-full transition-all duration-500"
+                            style={{ width: row.pct }}
+                          />
+                        </div>
+                        <span className="w-8 text-right text-[10px] text-slate-400 font-mono">
+                          {row.pct}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
-                {/* Dynamic Reviews from Backend */}
-                {reviewsList.length > 0 ? (
-                  reviewsList.map((rev, idx) => (
-                    <div key={rev._id || idx} className="border-b border-slate-100 pb-8 space-y-3">
+                {/* Review List Header */}
+                <div className="space-y-6">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-3 sm:pb-4">
+                    <div>
+                      <h4 className="font-serif font-bold text-base sm:text-lg text-[#001244]">Review List</h4>
+                      <p className="text-[11px] sm:text-xs text-slate-500">
+                        Showing 1-{reviewsList.length} of {reviewsMeta?.total || totalReviews} verified {(reviewsMeta?.total || totalReviews) === 1 ? 'review' : 'reviews'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-slate-600">
+                      <label htmlFor="review-sort-select" className="cursor-pointer select-none">
+                        Sort by :
+                      </label>
+                      <div className="relative inline-flex items-center">
+                        <select
+                          id="review-sort-select"
+                          value={reviewSort}
+                          onChange={(e) => setReviewSort(e.target.value)}
+                          aria-label="Sort reviews"
+                          className="appearance-none bg-transparent pr-4 pl-0.5 py-0.5 font-bold text-[#001244] cursor-pointer focus:outline-none text-[11px] sm:text-xs border-b border-transparent hover:border-[#001244] transition-colors"
+                        >
+                          <option value="newest" className="font-medium text-slate-800">Newest</option>
+                          <option value="oldest" className="font-medium text-slate-800">Oldest</option>
+                          <option value="rating_high" className="font-medium text-slate-800">Highest Rating</option>
+                          <option value="rating_low" className="font-medium text-slate-800">Lowest Rating</option>
+                        </select>
+                        <ChevronDown className="w-3 h-3 text-[#001244] pointer-events-none absolute right-0" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Original Dynamic Reviews */}
+                  {sortedReviews.map((rev, idx) => (
+                    <div key={rev._id || idx} className="border-b border-slate-100 pb-6 sm:pb-8 space-y-2.5 sm:space-y-3">
                       <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-[#001244] text-[#FFE7A8] flex items-center justify-center font-serif font-bold text-sm border border-[#D4AF37]/30 shadow-2xs shrink-0 select-none">
+                        <div className="flex items-center gap-2.5 sm:gap-3">
+                          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#001244] text-[#FFE7A8] flex items-center justify-center font-serif font-bold text-xs sm:text-sm border border-[#D4AF37]/30 shadow-2xs shrink-0 select-none">
                             {(rev.reviewerName || 'Patron').trim().charAt(0).toUpperCase()}
                           </div>
                           <div>
-                            <h5 className="text-xs font-bold text-[#001244]">
+                            <h5 className="text-[11px] sm:text-xs font-bold text-[#001244]">
                               {rev.reviewerName || 'Verified Patron'}
                             </h5>
                             {rev.isVerifiedPurchase && (
-                              <span className="text-[10px] text-emerald-600 font-medium">(Verified)</span>
+                              <span className="text-[9px] sm:text-[10px] text-emerald-600 font-medium">(Verified)</span>
                             )}
                           </div>
                         </div>
-                        <span className="text-xs text-slate-400">
+                        <span className="text-[10px] sm:text-xs text-slate-400">
                           {rev.createdAt
                             ? new Date(rev.createdAt).toLocaleDateString('en-US', {
                                 month: 'short',
@@ -967,9 +1058,9 @@ export function ProductDetailPage() {
 
                       <div>
                         {rev.title && (
-                          <h6 className="text-xs font-bold text-[#001244]">{rev.title}</h6>
+                          <h6 className="text-[11px] sm:text-xs font-bold text-[#001244]">{rev.title}</h6>
                         )}
-                        <p className="text-xs text-slate-600 leading-relaxed mt-1">
+                        <p className="text-[11px] sm:text-xs text-slate-600 leading-relaxed mt-1">
                           {rev.comment}
                         </p>
                       </div>
@@ -979,37 +1070,37 @@ export function ProductDetailPage() {
                         {Array.from({ length: 5 }).map((_, i) => (
                           <Star
                             key={i}
-                            className={`w-3.5 h-3.5 ${
+                            className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${
                               i < (rev.rating || 5)
                                 ? 'fill-amber-400 text-amber-400'
                                 : 'text-slate-200'
                             }`}
                           />
                         ))}
-                        <span className="text-slate-600 font-bold ml-1">
+                        <span className="text-slate-600 font-bold ml-1 text-[11px] sm:text-xs">
                           {Number(rev.rating || 5).toFixed(1)}
                         </span>
                       </div>
 
                       {/* Official Atelier Response */}
                       {rev.adminReply && (rev.adminReply.text || rev.adminReply.reply) && (
-                        <div className="mt-3 ml-4 sm:ml-8 p-3.5 rounded-sm bg-[#FAF7F2] border border-[#E2E6EE] border-l-2 border-l-[#D4AF37] space-y-2">
+                        <div className="mt-3 ml-2 sm:ml-8 p-3 rounded-sm bg-[#FAF7F2] border border-[#E2E6EE] border-l-2 border-l-[#D4AF37] space-y-2">
                           <div className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2.5">
-                              <div className="w-7 h-7 rounded-full bg-[#001244] text-[#FFE7A8] flex items-center justify-center font-serif font-bold text-xs border border-[#D4AF37]/40 shadow-2xs shrink-0 select-none">
+                            <div className="flex items-center gap-2">
+                              <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#001244] text-[#FFE7A8] flex items-center justify-center font-serif font-bold text-[10px] sm:text-xs border border-[#D4AF37]/40 shadow-2xs shrink-0 select-none">
                                 {(rev.adminReply.byName || rev.adminReply.by?.name || 'Younora Concierge').trim().charAt(0).toUpperCase()}
                               </div>
                               <div>
-                                <span className="text-xs font-bold text-[#001244] block">
+                                <span className="text-[11px] sm:text-xs font-bold text-[#001244] block">
                                   {rev.adminReply.byName || rev.adminReply.by?.name || 'Younora Concierge'}
                                 </span>
-                                <span className="text-[10px] text-[#B27D31] font-semibold tracking-wide uppercase">
+                                <span className="text-[9px] sm:text-[10px] text-[#B27D31] font-semibold tracking-wide uppercase">
                                   Official Atelier Response
                                 </span>
                               </div>
                             </div>
                             {rev.adminReply.at && (
-                              <span className="text-[10px] text-slate-400">
+                              <span className="text-[9px] sm:text-[10px] text-slate-400">
                                 {new Date(rev.adminReply.at).toLocaleDateString('en-US', {
                                   month: 'short',
                                   day: 'numeric',
@@ -1018,109 +1109,92 @@ export function ProductDetailPage() {
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-slate-700 leading-relaxed pl-9">
+                          <p className="text-[11px] sm:text-xs text-slate-700 leading-relaxed pl-8">
                             {rev.adminReply.text || rev.adminReply.reply}
                           </p>
                         </div>
                       )}
                     </div>
-                  ))
-                ) : (
-                  <>
-                    {/* Fallback Review Item 1 (Matching Image 1: Kristin Watson) */}
-                    <div className="border-b border-slate-100 pb-8 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-[#001244] text-[#FFE7A8] flex items-center justify-center font-serif font-bold text-sm border border-[#D4AF37]/30 shadow-2xs shrink-0 select-none">
-                            K
-                          </div>
-                          <div>
-                            <h5 className="text-xs font-bold text-[#001244]">Kristin Watson</h5>
-                            <span className="text-[10px] text-emerald-600 font-medium">(Verified)</span>
-                          </div>
-                        </div>
-                        <span className="text-xs text-slate-400">1 month ago</span>
-                      </div>
-
-                      <div>
-                        <h6 className="text-xs font-bold text-[#001244]">
-                          Love It: My Recent Clothing Purchase
-                        </h6>
-                        <p className="text-xs text-slate-600 leading-relaxed mt-1">
-                          I recently picked up some new clothes and I have to say, I'm loving them! From the fit to the fabric, everything about these pieces is just perfect. They're comfortable, stylish, and exactly what I was looking for.
-                        </p>
-                      </div>
-
-                      {/* Rating Stars */}
-                      <div className="flex items-center gap-1 text-amber-500 text-xs">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                          <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                        ))}
-                        <span className="text-slate-600 font-bold ml-1">5.0</span>
-                      </div>
-                    </div>
-
-                    {/* Fallback Review Item 2 (Matching Image 1: Bessie Cooper) */}
-                    <div className="border-b border-slate-100 pb-8 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-[#001244] text-[#FFE7A8] flex items-center justify-center font-serif font-bold text-sm border border-[#D4AF37]/30 shadow-2xs shrink-0 select-none">
-                            B
-                          </div>
-                          <div>
-                            <h5 className="text-xs font-bold text-[#001244]">Bessie Cooper</h5>
-                            <span className="text-[10px] text-emerald-600 font-medium">(Verified)</span>
-                          </div>
-                        </div>
-                        <span className="text-xs text-slate-400">2 months ago</span>
-                      </div>
-
-                      <div>
-                        <h6 className="text-xs font-bold text-[#001244]">Excellent Product, I like It!</h6>
-                        <p className="text-xs text-slate-600 leading-relaxed mt-1">
-                          I recently treated myself to some new clothes, and I couldn't be happier with my purchase! The fit is spot-on, and the fabric feels amazing against my skin. These pieces are not only comfortable but incredibly stylish as well.
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-1 text-amber-500 text-xs">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                          <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                        ))}
-                        <span className="text-slate-600 font-bold ml-1">5.0</span>
-                      </div>
-                    </div>
-                  </>
-                )}
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
       </section>
 
       {/* 4. Similar Silhouette Curations Carousel */}
       {similarProducts.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-20 pt-12 border-t border-slate-200">
-          <div className="flex items-center justify-between mb-8">
+        <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 mt-10 sm:mt-20 pt-6 sm:pt-12 border-t border-slate-200">
+          <div className="flex items-center justify-between mb-4 sm:mb-8">
             <div>
-              <span className="text-xs uppercase tracking-widest text-[#9A6700] font-semibold block">
+              <span className="text-[10px] sm:text-xs uppercase tracking-widest text-[#9A6700] font-semibold block">
                 Complementary Silhouettes
               </span>
-              <h3 className="font-serif text-2xl font-bold text-[#001244]">
+              <h3 className="font-serif text-lg sm:text-2xl font-bold text-[#001244]">
                 Patrons Also Admired
               </h3>
             </div>
-            <Link to="/products" className="text-xs font-semibold text-[#9A6700] hover:underline">
+            <Link to="/products" className="text-[11px] sm:text-xs font-semibold text-[#9A6700] hover:underline">
               View Complete Atelier &rarr;
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-6">
             {similarProducts.slice(0, 4).map((p) => (
               <ProductCard key={p._id || p.id} product={p} />
             ))}
           </div>
         </section>
       )}
+
+      {/* Sticky Bottom Action Bar (Only shows when mobile responsive) */}
+      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#EDE8DF] shadow-[0_-4px_20px_rgba(0,0,0,0.08)] py-2 px-3">
+        <div className="flex items-center justify-between gap-2 max-w-md mx-auto">
+          {/* Garment Summary: Thumbnail + Title + Price */}
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <img
+              src={primaryImage}
+              alt={productName}
+              className="w-9 h-9 rounded-md object-cover border border-[#EDE8DF] shrink-0"
+            />
+            <div className="min-w-0 flex flex-col justify-center">
+              <span className="font-serif font-bold text-[11px] text-[#001244] truncate block max-w-[110px] leading-tight">
+                {productName}
+              </span>
+              <div className="flex items-baseline gap-1">
+                <span className="font-serif font-bold text-xs text-[#001244]">
+                  {formatPaise(sellingPrice)}
+                </span>
+                {mrp > sellingPrice && (
+                  <span className="text-[10px] text-slate-400 line-through">
+                    {formatPaise(mrp)}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Action Buttons: ADD TO BAG & BUY NOW */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Button
+              onClick={handleAddToBag}
+              disabled={isOutOfStock}
+              className="h-8.5 px-2.5 bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105 text-white text-[10px] font-bold uppercase tracking-wider rounded-md shadow-xs transition-all flex items-center justify-center gap-1"
+            >
+              <ShoppingBag className="w-3 h-3 shrink-0" />
+              <span>{isOutOfStock ? 'Out of Stock' : 'Add to Bag'}</span>
+            </Button>
+            <Button
+              onClick={handleBuyNow}
+              disabled={isOutOfStock}
+              className="h-8.5 px-2.5 bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105 text-white text-[10px] font-bold uppercase tracking-wider rounded-md shadow-xs transition-all"
+            >
+              Buy Now
+            </Button>
+          </div>
+        </div>
+      </div>
 
       {/* Size Chart Modal */}
       <SizeChartModal isOpen={isSizeChartOpen} onClose={() => setIsSizeChartOpen(false)} />

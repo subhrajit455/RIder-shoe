@@ -262,7 +262,7 @@ function getDemoProductsData(audienceMap, categoryMap, subcategoryMap) {
           hex: '#005F73',
           images: [
             {
-              url: 'https://images.unsplash.com/photo-1610030469668-93530c17b58f?auto=format&fit=crop&w=800&q=80',
+              url: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80',
               publicId: 'younora/demo/saree-peacock-1',
               alt: 'Royal Peacock Saree',
               sortOrder: 0,
@@ -446,7 +446,7 @@ function getDemoProductsData(audienceMap, categoryMap, subcategoryMap) {
           hex: '#FFFFF0',
           images: [
             {
-              url: 'https://images.unsplash.com/photo-1503944570634-1117dd039d16?auto=format&fit=crop&w=800&q=80',
+              url: 'https://images.unsplash.com/photo-1596870230751-ebdfce98ec42?auto=format&fit=crop&w=800&q=80',
               publicId: 'younora/demo/kids-kurta-ivory-1',
               alt: 'Little Maharaja Ivory Kurta Set',
               sortOrder: 0,
