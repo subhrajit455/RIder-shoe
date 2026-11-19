@@ -73,15 +73,18 @@ async function createForwardShipmentHandler(payload, job = null) {
   if (totalWeightGrams <= 0) totalWeightGrams = 500;
 
   const settings = await Settings.getSettings();
-  if (settings.features?.autoShipping === false) {
-    logger.info({ orderNo: order.orderNo }, 'Auto-shipping is disabled (features.autoShipping=false), skipping automated provider booking');
-    return { skipped: true, reason: 'features.autoShipping is disabled' };
-  }
+  const autoShippingEnabled = Boolean(settings.features?.autoShipping);
 
   const effectivePickupLocation =
     pickupLocation ||
     settings.shipping?.pickupAddress?.name ||
+    (typeof settings.shipping?.pickupAddress === 'string' ? settings.shipping.pickupAddress : null) ||
     'Main Warehouse';
+
+  logger.info(
+    { orderNo: order.orderNo, pickupLocation: effectivePickupLocation, weightGrams: totalWeightGrams, autoShipping: autoShippingEnabled },
+    '📦 Initiating BigShip forward shipment sync for order'
+  );
 
   let shipment = existingShipment;
   if (!shipment) {
@@ -114,19 +117,19 @@ async function createForwardShipmentHandler(payload, job = null) {
     });
 
     shipment.bigshipOrderId = res.bigshipOrderId;
-    shipment.awb = res.awb;
-    shipment.courier = res.courier;
-    shipment.courierCompanyId = res.courierCompanyId;
-    shipment.labelUrl = res.labelUrl;
-    shipment.manifestUrl = res.manifestUrl;
-    shipment.trackingUrl = res.trackingUrl;
+    shipment.awb = res.awb || shipment.awb;
+    shipment.courier = res.courier || shipment.courier;
+    shipment.courierCompanyId = res.courierCompanyId || shipment.courierCompanyId;
+    shipment.labelUrl = res.labelUrl || shipment.labelUrl;
+    shipment.manifestUrl = res.manifestUrl || shipment.manifestUrl;
+    shipment.trackingUrl = res.trackingUrl || shipment.trackingUrl;
     shipment.charges = res.charges || shipment.charges;
     shipment.status = SHIPMENT_STATUS.CREATED;
     shipment.lastError = null;
 
     shipment.trackingEvents.push({
       status: SHIPMENT_STATUS.CREATED,
-      activity: `Shipment booked with ${res.courier} (AWB: ${res.awb})`,
+      activity: `Order draft synced with BigShip${res.bigshipOrderId ? ` (BigShip ID: ${res.bigshipOrderId})` : ''}`,
       location: effectivePickupLocation,
       timestamp: new Date(),
     });
@@ -136,24 +139,48 @@ async function createForwardShipmentHandler(payload, job = null) {
     // Attach shipment reference to Order
     order.shipment = shipment._id;
 
-    // Transition Order status to READY_TO_SHIP if currently CONFIRMED or PACKED
-    if ([ORDER_STATUS.CONFIRMED, ORDER_STATUS.PACKED].includes(order.status)) {
+    // Transition Order status to READY_TO_SHIP ONLY IF autoShipping is enabled
+    if (autoShippingEnabled && [ORDER_STATUS.CONFIRMED, ORDER_STATUS.PACKED].includes(order.status)) {
       order.status = ORDER_STATUS.READY_TO_SHIP;
       order.statusHistory.push({
         status: ORDER_STATUS.READY_TO_SHIP,
         at: new Date(),
         by: 'System',
-        note: `Shipment created via Bigship with AWB: ${res.awb}`,
+        note: `Shipment auto-booked via Bigship with AWB: ${res.awb || 'Pending'}`,
+      });
+    } else {
+      order.statusHistory.push({
+        status: order.status,
+        at: new Date(),
+        by: 'System',
+        note: `Order synced to BigShip dashboard (ID: ${res.bigshipOrderId || 'Pending'}). Awaiting manual courier assignment.`,
       });
     }
 
     await order.save();
 
-    logger.info({ orderNo: order.orderNo, awb: res.awb }, 'Forward shipment created and order transitioned to READY_TO_SHIP');
+    logger.info({ orderNo: order.orderNo, bigshipOrderId: res.bigshipOrderId, autoShipping: autoShippingEnabled }, 'Forward shipment synced with BigShip');
     return { success: true, shipment };
   } catch (err) {
     shipment.attempts += 1;
     shipment.lastError = err.message;
+
+    // If BigShip server is under maintenance or temporarily unavailable, do not fail background job permanently
+    const isMaintenanceOrNetwork =
+      err.statusCode === 503 ||
+      err.message?.toLowerCase().includes('maintenance') ||
+      err.code === 'ECONNREFUSED' ||
+      err.code === 'ENOTFOUND';
+
+    if (isMaintenanceOrNetwork && !autoShippingEnabled) {
+      logger.warn(
+        { orderNo: order.orderNo, err: err.message },
+        '⚠️ BigShip API is currently undergoing maintenance. Order saved for manual courier assignment in CRM.'
+      );
+      shipment.status = SHIPMENT_STATUS.CREATED;
+      await shipment.save();
+      return { success: false, reason: 'BigShip under maintenance', orderNo: order.orderNo };
+    }
 
     const isFinalAttempt = job && job.attempts >= job.maxAttempts;
     if (isFinalAttempt) {

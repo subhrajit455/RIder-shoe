@@ -375,7 +375,7 @@ class OrderService {
     }
 
     const allowedNextStatuses = ALLOWED_TRANSITIONS[currentStatus] || [];
-    if (!isSuperAdmin && !allowedNextStatuses.includes(targetStatus)) {
+    if (!allowedNextStatuses.includes(targetStatus)) {
       throw AppError.badRequest(
         `Invalid status transition from '${currentStatus}' to '${targetStatus}'. Allowed: ${allowedNextStatuses.join(', ') || 'none'}`
       );
@@ -400,8 +400,8 @@ class OrderService {
         order.shipping.trackingUrl = incomingTrackingUrl.trim();
       }
 
-      const effectiveCourier = order.shipping?.courier;
-      const effectiveAwb = order.shipping?.awb;
+      const effectiveCourier = order.shipping?.courier || order.shipment?.courier;
+      const effectiveAwb = order.shipping?.awb || order.shipment?.awb;
 
       if (!effectiveCourier || !effectiveAwb) {
         throw AppError.badRequest(
@@ -409,7 +409,65 @@ class OrderService {
         );
       }
 
+      order.shipping = order.shipping || {};
+      order.shipping.courier = effectiveCourier;
+      order.shipping.awb = effectiveAwb;
       order.shipping.shippedAt = order.shipping.shippedAt || new Date();
+
+      // Synchronize manual Shipment document when transitioning to SHIPPED
+      try {
+        const Shipment = require('../shipping/models/shipment.model');
+        const { SHIPMENT_STATUS, SHIPMENT_PROVIDER, SHIPMENT_TYPE } = require('@younora/shared-constants');
+        let shipment = await Shipment.findOne({ order: order._id, type: SHIPMENT_TYPE.FORWARD });
+        if (!shipment) {
+          shipment = new Shipment({
+            order: order._id,
+            orderNo: order.orderNo,
+            type: SHIPMENT_TYPE.FORWARD,
+            provider: SHIPMENT_PROVIDER.MANUAL,
+          });
+        }
+        shipment.provider = shipment.provider || SHIPMENT_PROVIDER.MANUAL;
+        shipment.courier = effectiveCourier;
+        shipment.awb = effectiveAwb;
+        if (order.shipping?.trackingUrl) {
+          shipment.trackingUrl = order.shipping.trackingUrl;
+        }
+        shipment.status = SHIPMENT_STATUS.IN_TRANSIT;
+        shipment.pickedUpAt = shipment.pickedUpAt || order.shipping.shippedAt;
+        shipment.trackingEvents.push({
+          status: SHIPMENT_STATUS.IN_TRANSIT,
+          activity: note || `Order dispatched via ${effectiveCourier} (AWB: ${effectiveAwb})`,
+          timestamp: new Date(),
+        });
+        await shipment.save();
+        order.shipment = shipment._id;
+      } catch (shipErr) {
+        logger.warn({ err: shipErr.message, orderNo }, 'Failed to sync shipment on SHIPPED transition');
+      }
+    }
+
+    // If transitioning to DELIVERED, also mark linked Shipment as DELIVERED
+    if (targetStatus === ORDER_STATUS.DELIVERED && order.shipment) {
+      try {
+        const Shipment = require('../shipping/models/shipment.model');
+        const { SHIPMENT_STATUS } = require('@younora/shared-constants');
+        await Shipment.findByIdAndUpdate(order.shipment, {
+          $set: {
+            status: SHIPMENT_STATUS.DELIVERED,
+            deliveredAt: new Date(),
+          },
+          $push: {
+            trackingEvents: {
+              status: SHIPMENT_STATUS.DELIVERED,
+              activity: note || 'Order marked as Delivered',
+              timestamp: new Date(),
+            },
+          },
+        });
+      } catch (shipErr) {
+        logger.warn({ err: shipErr.message, orderNo }, 'Failed to sync shipment on DELIVERED transition');
+      }
     }
 
     // Handle cancellation side effects (stock release + refund if applicable)
@@ -529,6 +587,39 @@ class OrderService {
       at: new Date(),
       by: actor?.name || actor?.fullName || 'Staff',
     });
+
+    // Also synchronize manual Shipment document so CRM Shipments list reflects manual dispatch
+    try {
+      const Shipment = require('../shipping/models/shipment.model');
+      const { SHIPMENT_STATUS, SHIPMENT_PROVIDER, SHIPMENT_TYPE } = require('@younora/shared-constants');
+      let shipment = await Shipment.findOne({ order: order._id, type: SHIPMENT_TYPE.FORWARD });
+      if (!shipment) {
+        shipment = new Shipment({
+          order: order._id,
+          orderNo: order.orderNo,
+          type: SHIPMENT_TYPE.FORWARD,
+          provider: SHIPMENT_PROVIDER.MANUAL,
+        });
+      }
+      shipment.provider = SHIPMENT_PROVIDER.MANUAL;
+      shipment.courier = courier.trim();
+      shipment.awb = awb.trim();
+      if (trackingUrl !== undefined) {
+        shipment.trackingUrl = trackingUrl ? trackingUrl.trim() : null;
+      }
+      if (!shipment.status) {
+        shipment.status = SHIPMENT_STATUS.CREATED;
+      }
+      shipment.trackingEvents.push({
+        status: shipment.status || SHIPMENT_STATUS.CREATED,
+        activity: `Manual courier updated: ${courier.trim()} (AWB: ${awb.trim()})`,
+        timestamp: new Date(),
+      });
+      await shipment.save();
+      order.shipment = shipment._id;
+    } catch (shipErr) {
+      logger.warn({ err: shipErr.message, orderNo }, 'Failed to sync manual shipment document');
+    }
 
     await order.save();
     logger.info({ orderNo, courier, awb }, 'Order shipping details updated and audited');

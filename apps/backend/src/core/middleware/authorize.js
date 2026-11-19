@@ -69,6 +69,7 @@ function requirePermission(permission) {
  * @param {...string} permissions
  */
 function requireAnyPermission(...permissions) {
+  const allowedPerms = permissions.flat();
   return (req, res, next) => {
     if (!req.user) {
       return next(
@@ -85,14 +86,14 @@ function requireAnyPermission(...permissions) {
     }
 
     const userPerms = Array.isArray(req.user.permissions) ? req.user.permissions : [];
-    const hasAny = permissions.some((p) => userPerms.includes(p));
+    const hasAny = allowedPerms.some((p) => userPerms.includes(p));
 
     if (!hasAny) {
       return next(
         new AppError(
           403,
           ERROR_CODES.FORBIDDEN,
-          `Access denied: requires one of [${permissions.join(', ')}] permissions`
+          `Access denied: requires one of [${allowedPerms.join(', ')}] permissions`
         )
       );
     }

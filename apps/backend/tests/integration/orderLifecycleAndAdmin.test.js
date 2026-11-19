@@ -270,7 +270,12 @@ describe('Slice 4: Order Lifecycle State Machine, Admin CRM Orders & Manual Orde
       const shippedRes = await request(app)
         .patch(`/api/v1/admin/orders/${order.orderNo}/status`)
         .set('Authorization', `Bearer ${superAdminToken}`)
-        .send({ status: ORDER_STATUS.SHIPPED, note: 'Dispatched via courier' });
+        .send({
+          status: ORDER_STATUS.SHIPPED,
+          note: 'Dispatched via courier',
+          courier: 'Blue Dart',
+          awb: 'BLUEDART12345',
+        });
 
       expect(shippedRes.status).toBe(200);
       expect(shippedRes.body.data.status).toBe(ORDER_STATUS.SHIPPED);

@@ -260,7 +260,9 @@ class CmsController {
 
   async reorderHomeSections(req, res, next) {
     try {
-      const result = await cmsService.reorderHomeSections(req.body.orders, req.user);
+      const orders =
+        req.body.orders || req.body.sections || (Array.isArray(req.body) ? req.body : []);
+      const result = await cmsService.reorderHomeSections(orders, req.user);
       return sendSuccess(res, {
         message: 'Home sections reordered successfully',
         data: result,

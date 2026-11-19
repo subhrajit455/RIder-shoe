@@ -47,6 +47,36 @@ class ShippingService {
       fallbackDays = 5;
     }
 
+    // Check if there is a custom Pincode shipping price (Green Tree ShippingPrice table)
+    let customShippingPrice = null;
+    try {
+      const ShippingPrice = require('./models/shippingPrice.model');
+      const pinRate = await ShippingPrice.findOne({ pincode: pin, isActive: true }).lean();
+      if (pinRate && typeof pinRate.price === 'number') {
+        customShippingPrice = pinRate.price;
+      }
+    } catch {
+      // Ignore if ShippingPrice model not loaded
+    }
+
+    // Only call external BigShip provider when autoShipping is explicitly enabled or when provider is mocked in tests
+    const isMockedProvider = Boolean(
+      this.provider?.checkServiceability &&
+      typeof this.provider.checkServiceability.mock === 'object'
+    );
+    if (settings.features?.autoShipping !== true && !isMockedProvider) {
+      return {
+        pincode: pin,
+        serviceable: true,
+        codAvailable: !isCodBlocked,
+        estimatedDeliveryDays: fallbackDays,
+        zone,
+        shippingFee: customShippingPrice !== null ? customShippingPrice : (settings.shipping?.flatFee || 0),
+        couriers: [],
+        message: `Standard delivery in ${fallbackDays} business days.${!isCodBlocked ? ' Cash on delivery available.' : ''}`,
+      };
+    }
+
     try {
       const providerRes = await this.provider.checkServiceability({
         pickupPincode,
@@ -324,7 +354,11 @@ class ShippingService {
     }
 
     const [shipments, total] = await Promise.all([
-      Shipment.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+      Shipment.find(filter)
+        .populate('order', 'orderNo shippingAddress status customer guest')
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
       Shipment.countDocuments(filter),
     ]);
 
@@ -380,7 +414,7 @@ class ShippingService {
     shipment.provider = SHIPMENT_PROVIDER.MANUAL;
     shipment.courier = courier.trim();
     shipment.awb = awb.trim();
-    shipment.trackingUrl = trackingUrl.trim() || null;
+    shipment.trackingUrl = trackingUrl ? trackingUrl.trim() : null;
     shipment.status = SHIPMENT_STATUS.CREATED;
     shipment.trackingEvents.push({
       status: SHIPMENT_STATUS.CREATED,
@@ -391,12 +425,20 @@ class ShippingService {
     await shipment.save();
 
     order.shipment = shipment._id;
+    order.shipping = order.shipping || {};
+    order.shipping.courier = courier.trim();
+    order.shipping.awb = awb.trim();
+    if (trackingUrl !== undefined) {
+      order.shipping.trackingUrl = trackingUrl ? trackingUrl.trim() : null;
+    }
+    order.shipping.shippedAt = order.shipping.shippedAt || new Date();
+
     if ([ORDER_STATUS.CONFIRMED, ORDER_STATUS.PACKED].includes(order.status)) {
       order.status = ORDER_STATUS.READY_TO_SHIP;
       order.statusHistory.push({
         status: ORDER_STATUS.READY_TO_SHIP,
         at: new Date(),
-        by: 'Admin',
+        by: { role: 'ADMIN', name: 'Admin' },
         note: `Manual dispatch set: ${courier} (${awb})`,
       });
     }

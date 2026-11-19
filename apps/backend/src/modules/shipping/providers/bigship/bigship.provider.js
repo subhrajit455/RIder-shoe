@@ -136,7 +136,16 @@ class BigshipProvider extends ShippingProviderInterface {
       collectable_amount: order.payment.method === 'COD' ? Math.round(codAmount / 100) : 0,
     };
 
-    const res = await this.client.post('/api/create-order', payload);
+    let res;
+    try {
+      res = await this.client.post('/api/order/add/single', payload);
+    } catch (err) {
+      if (err.statusCode === 404) {
+        res = await this.client.post('/api/create-order', payload);
+      } else {
+        throw err;
+      }
+    }
     const data = res.data || res;
 
     const freightPaise = Math.round(parseFloat(data.freight_charge || data.charges?.freight || 0) * 100);
