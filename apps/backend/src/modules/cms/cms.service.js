@@ -103,13 +103,27 @@ class CmsService {
       }
     }
 
+    const enrichedSections = homeSections.map((sec) => {
+      if (Array.isArray(sec.products) && sec.products.length > 0) return sec;
+      if (sec.type === 'NEW_ARRIVALS') {
+        return { ...sec, products: newArrivals.slice(0, 10) };
+      }
+      if (sec.type === 'BEST_SELLERS') {
+        return { ...sec, products: bestSellers.slice(0, 10) };
+      }
+      if (sec.type === 'FEATURED_COLLECTION' || sec.type === 'PRODUCT_CAROUSEL') {
+        return { ...sec, products: featured.slice(0, 10) };
+      }
+      return sec;
+    });
+
     return {
       banners,
       featured,
       newArrivals,
       bestSellers,
       categories,
-      homeSections,
+      homeSections: enrichedSections,
     };
   }
 
@@ -344,11 +358,18 @@ class CmsService {
       .sort({ sortOrder: 1, createdAt: -1 })
       .lean();
 
-    return sections;
+    return sections.map((sec) => ({
+      ...sec,
+      position: sec.sortOrder ?? 0,
+    }));
   }
 
   async createHomeSection(payload, adminUser) {
-    const section = await HomeSection.create(payload);
+    const data = {
+      ...payload,
+      sortOrder: payload.sortOrder ?? payload.position ?? 0,
+    };
+    const section = await HomeSection.create(data);
 
     await AuditService.record({
       actor: adminUser,
@@ -358,7 +379,10 @@ class CmsService {
       after: { title: section.title, type: section.type },
     });
 
-    return section;
+    return {
+      ...section.toObject(),
+      position: section.sortOrder ?? 0,
+    };
   }
 
   async getHomeSectionById(id) {
@@ -368,14 +392,24 @@ class CmsService {
       .populate('banners', 'title position link')
       .lean();
     if (!section) throw AppError.notFound(`Home section ${id} not found`);
-    return section;
+    return {
+      ...section,
+      position: section.sortOrder ?? 0,
+    };
   }
 
   async updateHomeSection(id, payload, adminUser) {
     const before = await HomeSection.findById(id).lean();
     if (!before) throw AppError.notFound(`Home section ${id} not found`);
 
-    const updated = await HomeSection.findByIdAndUpdate(id, payload, { new: true });
+    const updateData = {
+      ...payload,
+      ...(payload.sortOrder !== undefined || payload.position !== undefined
+        ? { sortOrder: payload.sortOrder ?? payload.position }
+        : {}),
+    };
+
+    const updated = await HomeSection.findByIdAndUpdate(id, updateData, { new: true });
 
     await AuditService.record({
       actor: adminUser,
@@ -386,7 +420,10 @@ class CmsService {
       after: { title: updated.title, type: updated.type },
     });
 
-    return updated;
+    return {
+      ...updated.toObject(),
+      position: updated.sortOrder ?? 0,
+    };
   }
 
   async deleteHomeSection(id, adminUser) {
@@ -408,7 +445,7 @@ class CmsService {
     const bulkOps = orders.map((item) => ({
       updateOne: {
         filter: { _id: item.id },
-        update: { $set: { sortOrder: item.sortOrder } },
+        update: { $set: { sortOrder: item.sortOrder ?? item.position ?? 0 } },
       },
     }));
 

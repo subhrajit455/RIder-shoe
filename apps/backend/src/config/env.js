@@ -45,7 +45,10 @@ const envSchema = z.object({
   EMAIL_FROM: z.string().default('Younora Luxury Fashion <noreply@younora.com>'),
   STOREFRONT_URL: z.string().default('http://localhost:3000'),
 
-  // Media & Cloudinary
+  // Media Storage (VaisBucket & Cloudinary)
+  VAIS_BUCKET_API_KEY: z.string().default(''),
+  VAIS_BUCKET_BASE_URL: z.string().default('https://apibucket.vais.co.in/api/v1/user'),
+  VAIS_PRODUCTS_FOLDER_ID: z.string().default(''),
   CLOUDINARY_CLOUD_NAME: z.string().default('younora-cloud'),
   CLOUDINARY_API_KEY: z.string().default('123456789012345'),
   CLOUDINARY_API_SECRET: z.string().default('younora-cloudinary-secret-key-12345'),
@@ -60,6 +63,7 @@ const envSchema = z.object({
   BIGSHIP_API_URL: z.string().default('https://api.bigship.in'),
   BIGSHIP_USER_NAME: z.string().default(''),
   BIGSHIP_PASSWORD: z.string().default(''),
+  BIGSHIP_ACCESS_KEY: z.string().default(''),
   BIGSHIP_WEBHOOK_SECRET: z.string().default('placeholder_bigship_webhook_secret'),
 });
 

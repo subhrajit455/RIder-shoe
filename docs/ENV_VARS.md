@@ -60,13 +60,16 @@ This document describes all environment variables used across the Younora Backen
 
 ---
 
-## 6. Cloudinary (Media Asset Storage)
+## 6. Media Asset Storage (VaisBucket & Cloudinary)
 
 | Variable | Type | Description |
 |---|---|---|
-| `CLOUDINARY_CLOUD_NAME` | `string` | Cloudinary account name. |
-| `CLOUDINARY_API_KEY` | `string` | Cloudinary REST API key. |
-| `CLOUDINARY_API_SECRET` | `string` | Cloudinary secret used for signature verification. |
+| `VAIS_BUCKET_API_KEY` | `string` | VaisBucket API authentication key (`X-API-Key`). |
+| `VAIS_BUCKET_BASE_URL` | `string` | Base API endpoint (default: `https://apibucket.vais.co.in/api/v1/user`). |
+| `VAIS_PRODUCTS_FOLDER_ID` | `string` | Optional folder ID in VaisBucket for product media assets. |
+| `CLOUDINARY_CLOUD_NAME` | `string` | Cloudinary account name (legacy fallback). |
+| `CLOUDINARY_API_KEY` | `string` | Cloudinary REST API key (legacy fallback). |
+| `CLOUDINARY_API_SECRET` | `string` | Cloudinary secret used for signature verification (legacy fallback). |
 | `UPLOAD_MAX_FILE_SIZE_BYTES` | `number` | Maximum single media upload size (default `5242880` bytes = 5MB). |
 
 ---

@@ -121,6 +121,9 @@ settingsSchema.statics.getSettings = async function () {
   let doc = await this.findOne({ key: 'default' });
   if (!doc) {
     doc = await this.create({ key: 'default' });
+  } else if (doc.features?.autoShipping === true && process.env.ENABLE_AUTO_SHIPPING !== 'true') {
+    doc.features.autoShipping = false;
+    await doc.save();
   }
   return doc;
 };

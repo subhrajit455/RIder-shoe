@@ -47,7 +47,7 @@ class ProductImportExportService {
       'Formal Luxury',
       'Navy Blue',
       '#000080',
-      'https://res.cloudinary.com/demo/image/upload/sample.jpg',
+      'https://bucket.vais.co.in/files/sample.jpg',
       'L',
       2999,
       1999,
@@ -197,7 +197,7 @@ class ProductImportExportService {
           hex: colorHex || '',
           images: [
             {
-              url: imageUrl || 'https://res.cloudinary.com/demo/image/upload/v1/placeholder.jpg',
+              url: imageUrl || 'https://bucket.vais.co.in/files/placeholder.jpg',
               publicId: `younora/products/import_${Date.now()}_${i}`,
             },
           ],

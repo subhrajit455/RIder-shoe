@@ -307,6 +307,41 @@ export function OrderListPage() {
     );
   };
 
+  const handleQuickStatusChange = async (order, nextStatus) => {
+    if (!order || !nextStatus || nextStatus === order.status) return;
+
+    // Green Tree flow: Selecting SHIPPED opens the Courier + AWB modal BEFORE updating status
+    if (nextStatus === ORDER_STATUS.SHIPPED && !order.shipping?.awb && !order.awbNumber) {
+      openShippingModal(order);
+      setAdvanceStatus(true);
+      addToast({
+        title: 'Enter Delivery Partner & AWB',
+        message: 'Please select the courier partner and enter AWB number to mark order as Shipped.',
+        type: 'info',
+      });
+      return;
+    }
+
+    try {
+      await orderService.updateOrderStatus(order.orderNo, {
+        status: nextStatus,
+        note: `Status updated to ${nextStatus} from Orders table`,
+      });
+      addToast({
+        title: 'Status Updated',
+        message: `Order ${order.orderNo} updated to ${nextStatus}.`,
+        type: 'success',
+      });
+      fetchOrders();
+    } catch (err) {
+      addToast({
+        title: 'Status Update Failed',
+        message: err.response?.data?.message || err.message,
+        type: 'error',
+      });
+    }
+  };
+
   const openShippingModal = (order) => {
     setShippingModalOrder(order);
     setShippingAwb(order.shipping?.awb || order.awbNumber || '');
@@ -785,14 +820,44 @@ export function OrderListPage() {
                           {renderPaymentBadge(order.payment?.method || order.paymentMethod, order.payment?.status || order.paymentStatus, duePaise)}
                         </td>
 
-                        {/* Order Status & Shipping Info */}
-                        <td className="py-3 px-4">
-                          <div className="space-y-1">
-                            {renderStatusBadge(order.status)}
+                        {/* Order Status & Shipping Info (Green Tree Status Dropdown + Edit Shipping) */}
+                        <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
+                          <div className="space-y-1.5">
+                            <div className="flex items-center gap-1.5">
+                              {renderStatusBadge(order.status)}
+                              {canWrite && order.status !== ORDER_STATUS.DELIVERED && order.status !== ORDER_STATUS.CANCELLED ? (
+                                <select
+                                  value={order.status}
+                                  onChange={(e) => handleQuickStatusChange(order, e.target.value)}
+                                  className="h-7 px-2 rounded-md border border-slate-200 bg-white text-[11px] font-semibold text-[#001244] focus:outline-none focus:border-[#D4AF37]"
+                                  title="Change Order Status"
+                                >
+                                  <option value={ORDER_STATUS.CONFIRMED}>Pending</option>
+                                  <option value={ORDER_STATUS.PACKED}>Packed</option>
+                                  <option value={ORDER_STATUS.READY_TO_SHIP}>Ready to Ship</option>
+                                  <option value={ORDER_STATUS.SHIPPED}>Shipped</option>
+                                  <option value={ORDER_STATUS.DELIVERED}>Delivered</option>
+                                  <option value={ORDER_STATUS.CANCELLED}>Cancelled</option>
+                                </select>
+                              ) : null}
+                            </div>
                             {order.shipping?.awb || order.awbNumber ? (
-                              <span className="font-mono text-[10px] text-slate-500 block">
-                                AWB: {order.shipping?.awb || order.awbNumber}
-                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-mono text-[10px] text-slate-600 font-semibold">
+                                  {order.shipping?.courier ? `${order.shipping.courier}: ` : 'AWB: '}
+                                  {order.shipping?.awb || order.awbNumber}
+                                </span>
+                                {canWrite ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => openShippingModal(order)}
+                                    className="text-[10px] text-indigo-600 hover:underline font-medium"
+                                    title="Edit Courier & AWB"
+                                  >
+                                    Edit
+                                  </button>
+                                ) : null}
+                              </div>
                             ) : null}
                           </div>
                         </td>
@@ -926,6 +991,7 @@ export function OrderListPage() {
               </label>
               <div className="flex flex-wrap gap-1.5 mb-2.5">
                 {[
+                  'Bigship',
                   'Blue Dart',
                   'Delhivery',
                   'Shadowfax',
@@ -982,23 +1048,54 @@ export function OrderListPage() {
               </label>
             ) : null}
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
               <Button
                 variant="outline"
                 size="sm"
                 type="button"
-                onClick={() => setShippingModalOrder(null)}
+                onClick={async () => {
+                  try {
+                    setIsUpdatingShipping(true);
+                    await orderService.retryShipment(shippingModalOrder.orderNo);
+                    addToast({
+                      title: 'BigShip Sync Dispatched',
+                      message: `Order ${shippingModalOrder.orderNo} sync triggered with BigShip.`,
+                      type: 'success',
+                    });
+                    fetchOrders();
+                  } catch (err) {
+                    addToast({
+                      title: 'BigShip Sync Failed',
+                      message: err.response?.data?.message || err.message,
+                      type: 'error',
+                    });
+                  } finally {
+                    setIsUpdatingShipping(false);
+                  }
+                }}
+                disabled={isUpdatingShipping}
+                className="text-xs text-indigo-700 border-indigo-200 hover:bg-indigo-50"
               >
-                Cancel
+                Sync with Bigship
               </Button>
-              <Button
-                size="sm"
-                type="submit"
-                disabled={isUpdatingShipping || !shippingAwb.trim()}
-                className="bg-[#001244] text-white hover:bg-[#001c66]"
-              >
-                {isUpdatingShipping ? 'Updating...' : 'Update Shipping'}
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  type="button"
+                  onClick={() => setShippingModalOrder(null)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  type="submit"
+                  disabled={isUpdatingShipping || !shippingAwb.trim()}
+                  className="bg-[#001244] text-white hover:bg-[#001c66]"
+                >
+                  {isUpdatingShipping ? 'Updating...' : 'Update Shipping'}
+                </Button>
+              </div>
             </div>
           </form>
         </Modal>

@@ -3,6 +3,8 @@ const app = require('./app');
 const { env } = require('./config/env');
 const { connectDB, disconnectDB } = require('./config/db');
 const { initSocketServer, closeSocketServer } = require('./core/socket/socketServer');
+const { registerJobHandlers } = require('./jobs');
+const jobRunner = require('./core/jobs');
 const logger = require('./core/logger');
 
 let server;
@@ -11,6 +13,10 @@ async function startServer() {
   try {
     // Connect to database
     await connectDB();
+
+    // Register and start background job worker (handles CREATE_FORWARD_SHIPMENT -> BigShip, etc.)
+    registerJobHandlers();
+    jobRunner.startPolling(3000);
 
     server = http.createServer(app);
     initSocketServer(server);
@@ -32,6 +38,7 @@ async function startServer() {
 // Graceful shutdown
 async function gracefulShutdown(signal) {
   logger.info({ signal, msg: 'Received shutdown signal. Closing server...' });
+  jobRunner.stopPolling();
 
   if (server) {
     await closeSocketServer();

@@ -284,17 +284,17 @@ export function ShipmentListPage() {
 
                     {/* Carrier */}
                     <td className="py-3 px-4 font-semibold text-slate-700">
-                      {s.carrier || s.courierName || s.courierPartner || 'Bigship Auto Courier'}
+                      {s.courier || s.carrier || s.courierName || s.courierPartner || 'Manual Courier'}
                     </td>
 
                     {/* Destination */}
                     <td className="py-3 px-4">
                       <div className="space-y-0.5">
                         <span className="text-slate-800 font-medium block">
-                          {s.destinationCity || s.shippingAddress?.city || 'India'}
+                          {s.destinationCity || s.shippingAddress?.city || s.order?.shippingAddress?.city || 'India'}
                         </span>
                         <span className="text-[10px] text-slate-400 font-mono block">
-                          PIN: {s.destinationPincode || s.shippingAddress?.postalCode || '—'}
+                          PIN: {s.destinationPincode || s.shippingAddress?.postalCode || s.order?.shippingAddress?.pincode || s.order?.shippingAddress?.postalCode || '—'}
                         </span>
                       </div>
                     </td>

@@ -171,7 +171,7 @@ export function DesignShowcase() {
                     [ Artisanal Pashmina Drape Image ]
                   </p>
                   <span className="text-[10px] text-slate-400 uppercase tracking-widest font-mono">
-                    Cloudinary CDN Optimised
+                    Vais Bucket CDN Optimised
                   </span>
                 </div>
 
