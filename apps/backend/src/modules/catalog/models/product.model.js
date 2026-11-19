@@ -169,8 +169,9 @@ const productSchema = new mongoose.Schema(
     },
     gstPercent: {
       type: Number,
-      enum: [0, 5, 12, 18, 28],
-      default: 12,
+      min: 0,
+      max: 100,
+      default: 0,
     },
     sizeChart: {
       type: mongoose.Schema.Types.ObjectId,

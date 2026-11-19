@@ -193,7 +193,7 @@ class CheckoutService {
         qty: item.qty,
         baseSellingPrice: variant.sellingPrice,
         mrp: variant.mrp,
-        gstPercent: product.gstPercent || 12,
+        gstPercent: product.gstPercent ?? 0,
         resellingEnabled: product.resellingEnabled !== false,
       });
     }
@@ -409,7 +409,7 @@ class CheckoutService {
         qty: item.qty,
         baseSellingPrice: variant.sellingPrice,
         mrp: variant.mrp,
-        gstPercent: product.gstPercent || 12,
+        gstPercent: product.gstPercent ?? 0,
         resellingEnabled: product.resellingEnabled !== false,
       });
     }
@@ -601,7 +601,7 @@ class CheckoutService {
           size: variant.size,
           image: itemImage,
           hsnCode: product.hsnCode || '',
-          gstPercent: product.gstPercent || 12,
+          gstPercent: product.gstPercent ?? 0,
           batchNo: alloc.batchNo,
           batch: alloc.batchId,
           mrp: variant.mrp,

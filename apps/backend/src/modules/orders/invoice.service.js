@@ -78,7 +78,7 @@ class InvoiceService {
           for (const item of order.items) {
             const unitPrice = item.resalePrice || item.sellingPrice;
             const lineTotal = unitPrice * item.qty;
-            const gstRate = item.gstPercent || 12;
+            const gstRate = item.gstPercent ?? 0;
             const lineTaxable = Math.round(lineTotal / (1 + gstRate / 100));
             const lineGst = lineTotal - lineTaxable;
 

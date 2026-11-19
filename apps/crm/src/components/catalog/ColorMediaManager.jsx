@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import { Button, Input, useToast } from '@younora/shared-ui';
 import { catalogService } from '../../services/catalog.service';
-import { Plus, Trash2, ImagePlus, Star, Loader2 } from 'lucide-react';
+import { Plus, Trash2, ImagePlus, Star, Loader2, Link2, ExternalLink, X } from 'lucide-react';
 
 export function ColorMediaManager({ colors = [], onChange, errors = {} }) {
   const [newColorName, setNewColorName] = useState('');
   const [newColorHex, setNewColorHex] = useState('#B8860B');
   const [newColorBatch, setNewColorBatch] = useState('');
   const [uploadingColorIdx, setUploadingColorIdx] = useState(null);
+  const [activeUrlInputColorIdx, setActiveUrlInputColorIdx] = useState(null);
+  const [imageUrlInput, setImageUrlInput] = useState('');
+  const [imageAltInput, setImageAltInput] = useState('');
   const { addToast } = useToast();
 
   const generateAutoBatch = () => {
@@ -21,7 +24,7 @@ export function ColorMediaManager({ colors = [], onChange, errors = {} }) {
       addToast({ type: 'warning', title: 'Color Name Required', message: 'Please enter a color name (e.g. Royal Ruby)' });
       return;
     }
-    const batchNumber = newColorBatch.trim() ? newColorBatch.trim().toUpperCase() : generateAutoBatch();
+    const batchNumber = newColorBatch.trim() ? newColorBatch.trim().toUpperCase() : '';
     const updated = [
       ...colors,
       {
@@ -35,6 +38,32 @@ export function ColorMediaManager({ colors = [], onChange, errors = {} }) {
     setNewColorName('');
     setNewColorHex('#B8860B');
     setNewColorBatch('');
+  };
+
+  const handleAddImageByUrl = (colorIndex) => {
+    const url = imageUrlInput.trim();
+    if (!url) {
+      addToast({ type: 'warning', title: 'Image URL Required', message: 'Please enter a valid image URL' });
+      return;
+    }
+
+    const newImage = {
+      url,
+      publicId: `img-ref-${Date.now()}`,
+      alt: imageAltInput.trim() || `${colors[colorIndex].name} reference image`,
+    };
+
+    const updated = [...colors];
+    updated[colorIndex].images = [...(updated[colorIndex].images || []), newImage];
+    onChange(updated);
+    setImageUrlInput('');
+    setImageAltInput('');
+    setActiveUrlInputColorIdx(null);
+    addToast({
+      type: 'success',
+      title: 'Image Reference Added',
+      message: `Image added to ${colors[colorIndex].name}`,
+    });
   };
 
   const handleUpdateColorBatch = (index, batchNo) => {
@@ -249,22 +278,31 @@ export function ColorMediaManager({ colors = [], onChange, errors = {} }) {
                     )}
 
                     {/* Hover Overlay Actions */}
-                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                    <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 p-1">
                       {imgIdx !== 0 && (
                         <button
                           type="button"
                           title="Set as primary thumbnail"
                           onClick={() => handleSetPrimaryImage(colorIdx, imgIdx)}
-                          className="p-1.5 bg-white rounded-full text-[#D4AF37] hover:scale-110 transition-transform"
+                          className="p-1.5 bg-white rounded-full text-[#D4AF37] hover:scale-110 transition-transform shadow-xs"
                         >
                           <Star className="w-3.5 h-3.5 fill-current" />
                         </button>
                       )}
+                      <a
+                        href={img.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        title="View Full Image"
+                        className="p-1.5 bg-white rounded-full text-slate-700 hover:scale-110 transition-transform shadow-xs"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
                       <button
                         type="button"
                         title="Delete image"
                         onClick={() => handleRemoveImage(colorIdx, imgIdx)}
-                        className="p-1.5 bg-white rounded-full text-rose-600 hover:scale-110 transition-transform"
+                        className="p-1.5 bg-white rounded-full text-rose-600 hover:scale-110 transition-transform shadow-xs"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -273,7 +311,7 @@ export function ColorMediaManager({ colors = [], onChange, errors = {} }) {
                 ))}
 
                 {/* Upload Button */}
-                <label className="w-28 h-36 rounded-lg border-2 border-dashed border-[#CBD5E1] hover:border-[#D4AF37] flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors bg-[#F8FAFC] hover:bg-white text-center p-2">
+                <label className="w-28 h-36 rounded-lg border-2 border-dashed border-[#CBD5E1] hover:border-[#D4AF37] flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors bg-[#F8FAFC] hover:bg-white text-center p-2 group">
                   <input
                     type="file"
                     multiple
@@ -289,12 +327,82 @@ export function ColorMediaManager({ colors = [], onChange, errors = {} }) {
                     </>
                   ) : (
                     <>
-                      <ImagePlus className="w-6 h-6 text-[#94A3B8]" />
-                      <span className="text-[11px] font-medium text-[#475569]">Upload Views</span>
+                      <ImagePlus className="w-6 h-6 text-[#94A3B8] group-hover:text-[#D4AF37] transition-colors" />
+                      <span className="text-[11px] font-medium text-[#475569]">Upload Files</span>
                     </>
                   )}
                 </label>
+
+                {/* Add Image by URL Button */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveUrlInputColorIdx(activeUrlInputColorIdx === colorIdx ? null : colorIdx);
+                    setImageUrlInput('');
+                    setImageAltInput('');
+                  }}
+                  className="w-28 h-36 rounded-lg border-2 border-dashed border-[#CBD5E1] hover:border-[#D4AF37] flex flex-col items-center justify-center gap-2 cursor-pointer transition-colors bg-[#F8FAFC] hover:bg-white text-center p-2 group"
+                >
+                  <Link2 className="w-6 h-6 text-[#94A3B8] group-hover:text-[#D4AF37] transition-colors" />
+                  <span className="text-[11px] font-medium text-[#475569]">Add Image URL</span>
+                </button>
               </div>
+
+              {/* Inline URL Input Form */}
+              {activeUrlInputColorIdx === colorIdx && (
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                      <Link2 className="w-3.5 h-3.5 text-[#D4AF37]" /> Add Image Reference by URL
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveUrlInputColorIdx(null)}
+                      className="text-slate-400 hover:text-slate-600"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                    <div className="md:col-span-2">
+                      <Input
+                        placeholder="https://bucket.vais.co.in/... or image URL"
+                        value={imageUrlInput}
+                        onChange={(e) => setImageUrlInput(e.target.value)}
+                        className="h-8 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <Input
+                        placeholder="Alt caption (optional)"
+                        value={imageAltInput}
+                        onChange={(e) => setImageAltInput(e.target.value)}
+                        className="h-8 text-xs"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setActiveUrlInputColorIdx(null)}
+                      className="h-7 text-xs"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => handleAddImageByUrl(colorIdx)}
+                      className="h-7 text-xs flex items-center gap-1"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Attach URL
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           ))}
         </div>
