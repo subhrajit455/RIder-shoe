@@ -51,14 +51,17 @@ export function ProductCard({ product, badge, onQuickAdd }) {
   const discountPercent = mrp > sellingPrice ? Math.round(((mrp - sellingPrice) / mrp) * 100) : 0;
 
   // Badge label: custom prop, or automatic based on product flags / discount
+  // Hierarchy: Manual badge > Best Seller > Discount % > Curated/Featured > New Arrival
   const displayBadge =
     badge ||
-    (discountPercent > 0
+    (product.isBestSeller
+      ? 'BEST SELLER'
+      : discountPercent > 0
       ? `${discountPercent}% OFF`
+      : product.isFeatured
+      ? 'CURATED'
       : product.isNewArrival
       ? 'NEW'
-      : product.isBestSeller
-      ? 'BEST SELLER'
       : null);
 
   const handleQuickAdd = (e) => {
@@ -117,9 +120,19 @@ export function ProductCard({ product, badge, onQuickAdd }) {
           }}
         />
 
-        {/* Top Badges (Matching Reference Image: small terracotta pill) */}
+        {/* Top Badges (Luxury styling based on badge type) */}
         {displayBadge && (
-          <span className="absolute top-2.5 left-2.5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-sm bg-[#C05638] text-white shadow-xs">
+          <span
+            className={`absolute top-2.5 left-2.5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-sm shadow-xs ${
+              displayBadge === 'BEST SELLER'
+                ? 'bg-[#001244] text-[#E5C05B] border border-[#D4AF37]/50'
+                : String(displayBadge).includes('% OFF')
+                ? 'bg-emerald-800 text-white'
+                : displayBadge === 'CURATED'
+                ? 'bg-[#9A6700] text-white'
+                : 'bg-[#C05638] text-white'
+            }`}
+          >
             {displayBadge}
           </span>
         )}

@@ -41,7 +41,18 @@ const storeProductQuerySchema = z.object({
   isNewArrival: booleanStringSchema,
   isBestSeller: booleanStringSchema,
   sort: z
-    .enum(['newest', 'oldest', 'price_asc', 'price_desc', 'rating', 'popular'])
+    .enum([
+      'newest',
+      'oldest',
+      'price_asc',
+      'price_desc',
+      'rating',
+      'popular',
+      'bestsellers',
+      'bestseller',
+      'best_sellers',
+      'featured',
+    ])
     .optional()
     .default('newest'),
 });

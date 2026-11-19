@@ -103,6 +103,26 @@ export function Footer() {
           </div>
         </div>
 
+        {/* Brand Authenticity & Trust Pillars */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 py-5 border-y border-stone-200/90 mb-10 text-center bg-stone-50/50 rounded-xl">
+          <div className="flex flex-col items-center justify-center p-2.5">
+            <span className="font-serif font-bold text-xs text-[#001244] uppercase tracking-wider">100% Certified Silks</span>
+            <span className="text-[11px] text-stone-500 mt-0.5">Silk Mark Certified Authentic Handloom</span>
+          </div>
+          <div className="flex flex-col items-center justify-center p-2.5">
+            <span className="font-serif font-bold text-xs text-[#001244] uppercase tracking-wider">FIFO Batch Lineage</span>
+            <span className="text-[11px] text-stone-500 mt-0.5">Verifiable QR Weave Traceability</span>
+          </div>
+          <div className="flex flex-col items-center justify-center p-2.5">
+            <span className="font-serif font-bold text-xs text-[#001244] uppercase tracking-wider">Insured Dispatch</span>
+            <span className="text-[11px] text-stone-500 mt-0.5">Pan-India Tamper-Evident Delivery</span>
+          </div>
+          <div className="flex flex-col items-center justify-center p-2.5">
+            <span className="font-serif font-bold text-xs text-[#001244] uppercase tracking-wider">Statutory Compliance</span>
+            <span className="text-[11px] text-stone-500 mt-0.5 font-mono">GSTIN: 07AAAAA0000A1Z5</span>
+          </div>
+        </div>
+
         {/* 4-Column Footer Grid matching reference */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-10 pb-12">
           {/* Column 1: Brand & Socials */}

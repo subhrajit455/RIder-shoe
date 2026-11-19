@@ -13,7 +13,7 @@ const { PRODUCT_STATUS } = require('@younora/shared-constants');
 describe('Slice 4: Storefront CMS, Home Aggregator, Banners, Pincode & Enquiry', () => {
   beforeAll(async () => {
     await startTestDb();
-  });
+  }, 60000);
 
   afterAll(async () => {
     await stopTestDb();
