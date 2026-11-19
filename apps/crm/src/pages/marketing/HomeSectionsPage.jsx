@@ -8,8 +8,10 @@ import {
   Modal,
   Skeleton,
   useToast,
+  formatPaise,
 } from '@younora/shared-ui';
 import { marketingService } from '../../services/marketing.service';
+import { productService } from '../../services/product.service';
 import {
   Layers,
   Plus,
@@ -20,6 +22,10 @@ import {
   Sparkles,
   LayoutGrid,
   Pencil,
+  Search,
+  Check,
+  X,
+  ShoppingBag,
 } from 'lucide-react';
 
 export function HomeSectionsPage() {
@@ -33,13 +39,26 @@ export function HomeSectionsPage() {
   const [type, setType] = useState('FEATURED_COLLECTION');
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
+  const [content, setContent] = useState('');
   const [position, setPosition] = useState(1);
   const [isActive, setIsActive] = useState(true);
+  const [contentMode, setContentMode] = useState('DYNAMIC'); // 'DYNAMIC' or 'CURATED'
+  const [selectedProductIds, setSelectedProductIds] = useState([]);
+  const [productSearch, setProductSearch] = useState('');
 
   const { data, isLoading, refetch, isRefetching } = useQuery({
     queryKey: ['adminHomeSections'],
     queryFn: () => marketingService.listHomeSections(),
   });
+
+  const { data: productsData } = useQuery({
+    queryKey: ['adminProductsForSections'],
+    queryFn: () => productService.listProducts({ limit: 100, status: 'ACTIVE' }),
+  });
+
+  const allProducts = Array.isArray(productsData?.data)
+    ? productsData.data
+    : productsData?.data?.products || [];
 
   const sections = (Array.isArray(data?.data) ? data.data : data?.data?.sections || [])
     .slice()
@@ -125,13 +144,26 @@ export function HomeSectionsPage() {
     },
   });
 
+  const isProductBasedType = [
+    'FEATURED_COLLECTION',
+    'BEST_SELLERS',
+    'NEW_ARRIVALS',
+    'PRODUCT_CAROUSEL',
+    'EDITORIAL_GRID',
+    'PRODUCT_GRID',
+  ].includes(type);
+
   const resetForm = () => {
     setEditingSection(null);
     setType('FEATURED_COLLECTION');
     setTitle('');
     setSubtitle('');
+    setContent('');
     setPosition(sections.length + 1);
     setIsActive(true);
+    setContentMode('DYNAMIC');
+    setSelectedProductIds([]);
+    setProductSearch('');
   };
 
   const handleOpenCreate = () => {
@@ -144,10 +176,31 @@ export function HomeSectionsPage() {
     setType(section.type || 'FEATURED_COLLECTION');
     setTitle(section.title || '');
     setSubtitle(section.subtitle || '');
+    setContent(section.content || '');
     setPosition(section.sortOrder ?? section.position ?? 1);
     setIsActive(section.isActive !== false);
+    const existingIds = Array.isArray(section.products)
+      ? section.products.map((p) => (typeof p === 'object' ? p._id : p))
+      : [];
+    setSelectedProductIds(existingIds);
+    setContentMode(existingIds.length > 0 ? 'CURATED' : 'DYNAMIC');
+    setProductSearch('');
     setIsModalOpen(true);
   };
+
+  const toggleProductSelection = (productId) => {
+    setSelectedProductIds((prev) =>
+      prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId]
+    );
+  };
+
+  const filteredProducts = allProducts.filter((p) => {
+    if (!productSearch.trim()) return true;
+    const term = productSearch.toLowerCase();
+    const name = (p.name || '').toLowerCase();
+    const cat = (p.category?.name || '').toLowerCase();
+    return name.includes(term) || cat.includes(term);
+  });
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -157,9 +210,11 @@ export function HomeSectionsPage() {
       type,
       title: title.trim(),
       subtitle: subtitle.trim() || undefined,
+      content: content.trim() || undefined,
       sortOrder: Number(position) || 1,
       position: Number(position) || 1,
       isActive,
+      products: isProductBasedType ? (contentMode === 'CURATED' ? selectedProductIds : []) : [],
     };
 
     if (editingSection) {
@@ -257,6 +312,15 @@ export function HomeSectionsPage() {
                       <Badge variant="outline" className="text-[10px] font-mono">
                         {section.type}
                       </Badge>
+                      {section.products?.length > 0 ? (
+                        <Badge variant="outline" className="text-[10px] bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20">
+                          {section.products.length} Curated Products
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="text-[10px] text-muted-foreground">
+                          Dynamic Feed
+                        </Badge>
+                      )}
                       {section.isActive ? (
                         <Badge variant="success" className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20">
                           Active
@@ -374,6 +438,215 @@ export function HomeSectionsPage() {
               onChange={(e) => setSubtitle(e.target.value)}
             />
           </div>
+
+          {/* Text Block Content Area */}
+          {type === 'TEXT_BLOCK' && (
+            <div className="pt-2 border-t border-border/40 space-y-1.5">
+              <label className="text-xs font-semibold text-foreground block">
+                Editorial Story / Artisan Manifesto Content *
+              </label>
+              <textarea
+                rows={4}
+                placeholder="e.g. Every weave is a conversation between ancient craftsmanship and contemporary royal silhouettes. Handcrafted by master generational weavers..."
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                className="w-full text-xs p-2.5 rounded-md border border-border bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
+                required
+              />
+              <p className="text-[11px] text-muted-foreground">
+                Renders as an elegant, centered heritage quotation and craftsmanship manifesto on the storefront home.
+              </p>
+            </div>
+          )}
+
+          {/* Featured Categories Info Banner */}
+          {type === 'FEATURED_CATEGORIES' && (
+            <div className="pt-2 border-t border-border/40 p-3 bg-muted/20 rounded-lg border border-border/60 space-y-1">
+              <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-ynr-gold-500" />
+                Visual Craft Categories Grid
+              </p>
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                This section renders an artisanal craft categories showcase (Banarasi Sarees, Bridal Lehengas, Royal Sherwanis, Anarkalis, Accessories) with high-definition photography and direct collection links.
+              </p>
+            </div>
+          )}
+
+          {/* Promotional Banner Grid Info Banner */}
+          {type === 'BANNER_GRID' && (
+            <div className="pt-2 border-t border-border/40 p-3 bg-muted/20 rounded-lg border border-border/60 space-y-1">
+              <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-ynr-gold-500" />
+                Promotional Dual / Triple Banners
+              </p>
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                This section renders high-impact panoramic campaign banners (e.g. Wedding Edit, Royal Zari Collection) with luxury dark gradient overlays, gold badges, and call-to-actions.
+              </p>
+            </div>
+          )}
+
+          {/* Hero Carousel Info Banner */}
+          {type === 'HERO_CAROUSEL' && (
+            <div className="pt-2 border-t border-border/40 p-3 bg-muted/20 rounded-lg border border-border/60 space-y-1">
+              <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-ynr-gold-500" />
+                Hero Sliding Banner Carousel
+              </p>
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                This section renders a full-width cinematic hero sliding carousel displaying campaign photography, prominent typography, slide indicator dots, and "Explore Collection" links.
+              </p>
+            </div>
+          )}
+
+          {/* Product Sourcing Mode (for Product-Based Sections) */}
+          {isProductBasedType && (
+            <div className="pt-2 border-t border-border/40">
+              <label className="text-xs font-semibold text-foreground block mb-2">
+                Product Source / Selection
+              </label>
+              <div className="grid grid-cols-2 gap-2 p-1 bg-muted/40 rounded-lg border border-border/60">
+                <button
+                  type="button"
+                  onClick={() => setContentMode('DYNAMIC')}
+                  className={`py-1.5 px-3 text-xs font-medium rounded-md transition-all ${
+                    contentMode === 'DYNAMIC'
+                      ? 'bg-background text-foreground shadow-xs border border-border/80 font-semibold'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Dynamic Algorithm
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setContentMode('CURATED')}
+                  className={`py-1.5 px-3 text-xs font-medium rounded-md transition-all ${
+                    contentMode === 'CURATED'
+                      ? 'bg-background text-foreground shadow-xs border border-border/80 font-semibold'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Handpicked Products ({selectedProductIds.length})
+                </button>
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-1.5">
+                {contentMode === 'DYNAMIC'
+                  ? type === 'BEST_SELLERS'
+                    ? 'Automatically populates with highest-rated luxury ethnic couture bestsellers.'
+                    : type === 'NEW_ARRIVALS'
+                    ? 'Automatically populates with newest seasonal silhouettes.'
+                    : type === 'PRODUCT_CAROUSEL'
+                    ? 'Renders a smooth horizontal scrolling reel with arrow controls.'
+                    : type === 'EDITORIAL_GRID'
+                    ? 'Renders a high-fashion magazine layout with a featured centerpiece and side gallery.'
+                    : 'Section automatically displays top items matching this collection.'
+                  : 'Handpick exact couture garments to showcase in this bespoke section.'}
+              </p>
+            </div>
+          )}
+
+          {/* Curated Products Picker */}
+          {isProductBasedType && contentMode === 'CURATED' && (
+            <div className="space-y-2.5 p-3 rounded-lg border border-border/60 bg-muted/20">
+              <div className="flex items-center justify-between gap-2">
+                <div className="relative flex-1">
+                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    placeholder="Search products by title or category..."
+                    value={productSearch}
+                    onChange={(e) => setProductSearch(e.target.value)}
+                    className="pl-8 text-xs h-8"
+                  />
+                </div>
+                {selectedProductIds.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSelectedProductIds([])}
+                    className="text-[11px] text-muted-foreground hover:text-destructive h-8 px-2"
+                  >
+                    Clear All ({selectedProductIds.length})
+                  </Button>
+                )}
+              </div>
+
+              {/* Selected Pills */}
+              {selectedProductIds.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-1.5 bg-background rounded-md border border-border/40">
+                  {selectedProductIds.map((pid) => {
+                    const prod = allProducts.find((p) => p._id === pid);
+                    return (
+                      <span
+                        key={pid}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-ynr-gold-500/10 text-foreground border border-ynr-gold-500/30"
+                      >
+                        <span className="truncate max-w-[120px]">{prod?.name || 'Product'}</span>
+                        <button
+                          type="button"
+                          onClick={() => toggleProductSelection(pid)}
+                          className="hover:text-destructive transition-colors"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Product Selection List */}
+              <div className="max-h-52 overflow-y-auto divide-y divide-border/40 border border-border/40 rounded-md bg-background">
+                {filteredProducts.length === 0 ? (
+                  <div className="p-4 text-center text-xs text-muted-foreground">
+                    No matching products found.
+                  </div>
+                ) : (
+                  filteredProducts.map((p) => {
+                    const isSelected = selectedProductIds.includes(p._id);
+                    const thumb =
+                      p.colors?.[0]?.images?.[0]?.url ||
+                      (typeof p.media?.images?.[0] === 'string' ? p.media.images[0] : p.media?.images?.[0]?.url) ||
+                      '/placeholder-garment.jpg';
+                    const price = p.pricing?.sellingPrice || p.priceRange?.minSelling || 0;
+
+                    return (
+                      <div
+                        key={p._id}
+                        onClick={() => toggleProductSelection(p._id)}
+                        className={`p-2 flex items-center justify-between gap-3 text-xs cursor-pointer hover:bg-muted/40 transition-colors ${
+                          isSelected ? 'bg-ynr-gold-500/5' : ''
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <img
+                            src={thumb}
+                            alt=""
+                            className="w-8 h-8 rounded object-cover bg-muted shrink-0 border border-border/50"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-medium text-foreground truncate">{p.name}</p>
+                            <p className="text-[10px] text-muted-foreground truncate">
+                              {p.category?.name || 'Couture'} {price > 0 ? `• ${formatPaise(price)}` : ''}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="shrink-0">
+                          {isSelected ? (
+                            <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
+                              <Check className="w-3 h-3" />
+                            </span>
+                          ) : (
+                            <span className="w-5 h-5 rounded-full border border-border flex items-center justify-center hover:border-foreground" />
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
 
           <div className="flex items-center gap-2 pt-1">
             <input

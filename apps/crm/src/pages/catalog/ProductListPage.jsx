@@ -561,9 +561,26 @@ export function ProductListPage() {
                             >
                               {product.name}
                             </Link>
-                            <span className="text-[10px] text-slate-400 font-mono block">
-                              /{product.slug}
-                            </span>
+                            <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                              <span className="text-[10px] text-slate-400 font-mono">
+                                /{product.slug}
+                              </span>
+                              {product.isFeatured && (
+                                <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 text-amber-800" title="Featured Collection">
+                                  ⭐ Featured
+                                </span>
+                              )}
+                              {product.isBestSeller && (
+                                <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-rose-100 text-rose-800" title="Best Seller">
+                                  🔥 Best Seller
+                                </span>
+                              )}
+                              {product.isNewArrival && (
+                                <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800" title="New Arrival">
+                                  ✨ New
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </td>

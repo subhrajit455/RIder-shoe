@@ -87,7 +87,7 @@ function calculatePriceBreakup({
     const baseSellingPrice = Math.max(0, Math.round(Number(item.baseSellingPrice) || 0));
     const mrp = Math.max(baseSellingPrice, Math.round(Number(item.mrp) || baseSellingPrice));
     const qty = Math.max(1, Math.round(Number(item.qty) || 1));
-    const gstPercent = Number(item.gstPercent) || 12;
+    const gstPercent = item.gstPercent !== undefined && !isNaN(Number(item.gstPercent)) ? Number(item.gstPercent) : 0;
 
     const lineBaseTotal = baseSellingPrice * qty;
     itemsBaseTotal += lineBaseTotal;

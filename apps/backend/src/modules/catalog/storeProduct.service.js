@@ -164,7 +164,11 @@ class StoreProductService {
       price_asc: { 'priceRange.minSelling': 1, _id: 1 },
       price_desc: { 'priceRange.maxSelling': -1, _id: -1 },
       rating: { 'rating.avg': -1, 'rating.count': -1, _id: -1 },
-      popular: { totalStock: -1, 'rating.count': -1, _id: -1 },
+      popular: { isBestSeller: -1, totalStock: -1, 'rating.count': -1, _id: -1 },
+      bestsellers: { isBestSeller: -1, isFeatured: -1, 'rating.avg': -1, createdAt: -1, _id: -1 },
+      bestseller: { isBestSeller: -1, isFeatured: -1, 'rating.avg': -1, createdAt: -1, _id: -1 },
+      best_sellers: { isBestSeller: -1, isFeatured: -1, 'rating.avg': -1, createdAt: -1, _id: -1 },
+      featured: { isFeatured: -1, isBestSeller: -1, 'rating.avg': -1, createdAt: -1, _id: -1 },
     };
     const sortOption = sortMap[query.sort] || sortMap.newest;
 

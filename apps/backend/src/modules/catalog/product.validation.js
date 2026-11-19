@@ -69,8 +69,8 @@ const createProductSchema = z
     gstPercent: z
       .union([z.number(), z.string()])
       .transform((v) => Number(v))
-      .refine((v) => [0, 5, 12, 18, 28].includes(v), { message: 'Invalid GST rate' })
-      .default(12),
+      .refine((v) => !isNaN(v) && v >= 0 && v <= 100, { message: 'GST rate must be between 0% and 100%' })
+      .default(0),
     sizeChart: objectIdSchema.nullable().optional(),
     tags: z.array(z.string().trim()).optional().default([]),
     seo: z
@@ -121,7 +121,7 @@ const updateProductSchema = z
     gstPercent: z
       .union([z.number(), z.string()])
       .transform((v) => Number(v))
-      .refine((v) => [0, 5, 12, 18, 28].includes(v), { message: 'Invalid GST rate' })
+      .refine((v) => !isNaN(v) && v >= 0 && v <= 100, { message: 'GST rate must be between 0% and 100%' })
       .optional(),
     sizeChart: objectIdSchema.nullable().optional(),
     tags: z.array(z.string().trim()).optional(),

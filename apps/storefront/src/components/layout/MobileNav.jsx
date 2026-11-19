@@ -56,9 +56,8 @@ export function MobileNav({ isOpen, onClose, menu = [] }) {
                 >
                   <span>{audience.name}</span>
                   <ChevronDown
-                    className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
-                      isExpanded ? 'rotate-180 text-[#D9A441]' : ''
-                    }`}
+                    className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${isExpanded ? 'rotate-180 text-[#D9A441]' : ''
+                      }`}
                   />
                 </button>
 

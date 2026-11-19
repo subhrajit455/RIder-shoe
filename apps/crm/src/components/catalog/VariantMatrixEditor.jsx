@@ -1,7 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button, Input, Badge } from '@younora/shared-ui';
 import { paiseToRupees, rupeesToPaise } from '@younora/shared-ui';
-import { Sparkles, AlertTriangle } from 'lucide-react';
+import { Sparkles, AlertTriangle, Plus, X } from 'lucide-react';
 
 const STANDARD_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'FREE_SIZE'];
 
@@ -15,6 +15,30 @@ export function VariantMatrixEditor({
 }) {
   // Derive active sizes present in the current variant list
   const activeSizes = Array.from(new Set(variants.map((v) => v.size).filter(Boolean)));
+  const [customSizes, setCustomSizes] = useState([]);
+  const [newSizeInput, setNewSizeInput] = useState('');
+
+  // Combined list of all available sizes (standard + custom + any already in variants)
+  const allAvailableSizes = Array.from(new Set([...STANDARD_SIZES, ...customSizes, ...activeSizes]));
+
+  const handleAddCustomSize = () => {
+    const trimmed = newSizeInput.trim().toUpperCase();
+    if (!trimmed) return;
+    if (!allAvailableSizes.includes(trimmed)) {
+      setCustomSizes((prev) => [...prev, trimmed]);
+    }
+    if (!activeSizes.includes(trimmed)) {
+      rebuildMatrix([...activeSizes, trimmed], colors);
+    }
+    setNewSizeInput('');
+  };
+
+  const handleRemoveCustomSize = (sizeToRemove) => {
+    setCustomSizes((prev) => prev.filter((s) => s !== sizeToRemove));
+    if (activeSizes.includes(sizeToRemove)) {
+      rebuildMatrix(activeSizes.filter((s) => s !== sizeToRemove), colors);
+    }
+  };
 
   const handleToggleSize = (size) => {
     let nextSizes;
@@ -126,11 +150,22 @@ export function VariantMatrixEditor({
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => rebuildMatrix(STANDARD_SIZES, colors)}
+              onClick={() => rebuildMatrix(allAvailableSizes, colors)}
               className="text-xs"
             >
               Select All Sizes
             </Button>
+            {activeSizes.length > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => rebuildMatrix([], colors)}
+                className="text-xs text-slate-500 hover:text-slate-800"
+              >
+                Clear
+              </Button>
+            )}
             <span className="text-xs text-[#64748B]">
               {activeSizes.length} size(s) active × {colors.length} color(s) ={' '}
               <span className="font-semibold text-[#0F172A]">
@@ -140,24 +175,65 @@ export function VariantMatrixEditor({
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {STANDARD_SIZES.map((size) => {
+        {/* Size Pills + Add Custom Size Input */}
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          {allAvailableSizes.map((size) => {
             const isSelected = activeSizes.includes(size);
+            const isCustom = customSizes.includes(size);
             return (
-              <button
-                key={size}
-                type="button"
-                onClick={() => handleToggleSize(size)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
-                  isSelected
-                    ? 'bg-[#0F172A] text-white border-[#0F172A] shadow-sm'
-                    : 'bg-white text-[#475569] border-[#CBD5E1] hover:border-[#94A3B8]'
-                }`}
-              >
-                {size}
-              </button>
+              <div key={size} className="relative inline-flex items-center">
+                <button
+                  type="button"
+                  onClick={() => handleToggleSize(size)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all flex items-center gap-1.5 ${
+                    isSelected
+                      ? 'bg-[#0F172A] text-white border-[#0F172A] shadow-sm'
+                      : 'bg-white text-[#475569] border-[#CBD5E1] hover:border-[#94A3B8]'
+                  }`}
+                >
+                  <span>{size}</span>
+                </button>
+                {isCustom && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleRemoveCustomSize(size);
+                    }}
+                    title={`Remove custom size ${size}`}
+                    className="ml-1 p-0.5 rounded-full text-slate-400 hover:text-rose-600 hover:bg-slate-100"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
             );
           })}
+
+          {/* Quick Add Custom Size Field */}
+          <div className="flex items-center gap-1.5 ml-2">
+            <Input
+              placeholder="e.g. 6XL, 38, Custom"
+              value={newSizeInput}
+              onChange={(e) => setNewSizeInput(e.target.value)}
+              className="h-7 text-xs w-36 px-2"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleAddCustomSize();
+                }
+              }}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleAddCustomSize}
+              className="h-7 px-2.5 text-xs flex items-center gap-1"
+            >
+              <Plus className="w-3 h-3" /> Add Size
+            </Button>
+          </div>
         </div>
       </div>
 

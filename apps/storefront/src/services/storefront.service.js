@@ -36,12 +36,18 @@ export const storefrontService = {
   // CMS, Banners & Homepage
   // ---------------------------------------------------------------------------
   async getHomePage() {
-    const res = await api.get('/store/home');
+    const res = await api.get('/store/home', {
+      params: { _t: Date.now() },
+      headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+    });
     return res.data || res;
   },
 
   async getBanners() {
-    const res = await api.get('/store/banners');
+    const res = await api.get('/store/banners', {
+      params: { _t: Date.now() },
+      headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+    });
     return res.data || res;
   },
 
