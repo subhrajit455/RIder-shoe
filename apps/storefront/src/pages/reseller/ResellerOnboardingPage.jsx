@@ -139,16 +139,16 @@ export function ResellerOnboardingPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4 sm:space-y-8">
       {/* Status Card */}
-      <div className="bg-white rounded-lg border border-[#E2E6EE] shadow-xs p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+      <div className="bg-white rounded-xl border border-[#E2E6EE] shadow-2xs p-4 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-slate-100">
           <div>
-            <h2 className="font-serif text-lg font-bold text-[#001244] flex items-center gap-2">
-              <Briefcase className="w-5 h-5 text-[#9A6700]" />
+            <h2 className="font-serif text-base sm:text-lg font-bold text-[#001244] flex items-center gap-2">
+              <Briefcase className="w-4 h-4 sm:w-5 sm:h-5 text-[#9A6700]" />
               <span>Reseller Verification & Payout Settings</span>
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
               Configure your store branding and banking credentials to receive commission payouts.
             </p>
           </div>

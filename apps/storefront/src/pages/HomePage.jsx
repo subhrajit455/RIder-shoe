@@ -528,42 +528,60 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 3. Shop by Categories (Exact Match to Reference Image, using Vais Bucket category photos) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="flex items-center justify-between">
-          <h2 className="font-sans font-bold text-xl sm:text-2xl text-slate-900">
-            Shop by Categories
-          </h2>
+      {/* 3. Shop by Categories (Haute Couture Atelier Curations - Matching New Arrivals Modern Font Style) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3 sm:space-y-5">
+        <div className="flex items-end justify-between gap-2 pb-2.5 sm:pb-3 border-b border-slate-100">
+          <div>
+            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-amber-700 mb-0.5">
+              <Sparkles className="w-3 h-3 text-amber-600" />
+              <span>Atelier Curations</span>
+            </div>
+            <h2 className="font-sans font-bold text-lg sm:text-2xl text-slate-900 tracking-tight">
+              Shop by Categories
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5 hidden sm:block">
+              Handcrafted heritage weaves, royal silhouettes, and timeless trousseau edits.
+            </p>
+          </div>
           <Link
             to="/products"
-            className="text-xs font-semibold text-slate-600 hover:text-[#E84E1B] flex items-center gap-1 transition-colors"
+            className="border border-slate-200 hover:border-slate-400 rounded-md px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs font-semibold text-slate-700 flex items-center gap-1 sm:gap-1.5 transition-colors shrink-0"
           >
-            <span>View All Categories</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <span>VIEW ALL</span>
+            <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-5">
-          {displayCategories.map((cat) => (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-4 lg:gap-5">
+          {displayCategories.map((cat, idx) => (
             <Link
-              key={cat._id}
+              key={cat._id || cat.slug || idx}
               to={`/products?category=${cat.slug || cat._id}`}
-              className="group bg-[#F7F7F7] hover:bg-white rounded-2xl p-2.5 border border-slate-100 hover:border-slate-200 hover:shadow-md transition-all flex flex-col justify-between"
+              className="group relative flex flex-col bg-white hover:bg-slate-50/80 rounded-2xl p-2 border border-slate-100 hover:border-slate-300 shadow-2xs hover:shadow-xs hover:-translate-y-0.5 transition-all duration-300 overflow-hidden cursor-pointer"
             >
-              <div className="aspect-[4/3] w-full rounded-xl overflow-hidden bg-slate-200 mb-3">
+              {/* Compact Image Container (aspect-[4/3] keeps cards compact and prevents giant vertical stretching) */}
+              <div className="aspect-[4/3] w-full rounded-xl overflow-hidden bg-[#F6F4F0] relative mb-1.5">
                 <img
                   src={cat.imageUrl}
                   alt={cat.name}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  loading="lazy"
+                  className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
+                  onError={(e) => {
+                    e.currentTarget.src =
+                      'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=600&q=80';
+                  }}
                 />
               </div>
-              <div className="px-1 pb-1">
-                <h3 className="font-sans font-bold text-sm text-slate-900 truncate">
+
+              {/* Compact Content Directly Below Image - No Empty Gap */}
+              <div className="px-1 pb-0.5">
+                <h3 className="font-sans font-semibold text-xs sm:text-sm text-slate-900 group-hover:text-[#B33924] transition-colors leading-tight line-clamp-1">
                   {cat.name}
                 </h3>
-                <div className="flex items-center justify-between text-[11px] text-slate-500 group-hover:text-[#E84E1B] mt-0.5 transition-colors">
-                  <span>Shop Now</span>
-                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+
+                <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-medium text-slate-500 group-hover:text-slate-800 mt-0.5 transition-colors">
+                  <span>Explore Edit</span>
+                  <ArrowRight className="w-3 h-3 transition-transform duration-200 group-hover:translate-x-0.5 text-slate-400 group-hover:text-slate-700" />
                 </div>
               </div>
             </Link>

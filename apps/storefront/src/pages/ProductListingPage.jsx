@@ -321,21 +321,21 @@ export function ProductListingPage() {
         </nav>
 
         {/* Page Title & Stats */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between pb-4 border-b border-[#E2E6EE] gap-4">
+        <div className="flex flex-col md:flex-row md:items-end justify-between pb-3 sm:pb-4 border-b border-[#E2E6EE] gap-2.5 sm:gap-4">
           <div>
-            <h1 className="font-serif text-2xl md:text-3xl font-bold text-[#001244] tracking-tight capitalize">
+            <h1 className="font-serif text-xl sm:text-2xl md:text-3xl font-bold text-[#001244] tracking-tight capitalize">
               {categorySlug ? categorySlug.replace(/-/g, ' ') : currentQuery ? `Results for "${currentQuery}"` : 'Haute Couture Collection'}
             </h1>
-            <p className="text-xs md:text-sm text-slate-600 mt-1">
+            <p className="text-[11px] sm:text-xs md:text-sm text-slate-600 mt-0.5 sm:mt-1">
               Showing <span className="font-semibold text-[#001244]">{total > 0 ? (page - 1) * currentLimit + 1 : 0}</span>–
               <span className="font-semibold text-[#001244]">{Math.min(page * currentLimit, total)}</span> of{' '}
               <span className="font-semibold text-[#001244]">{total}</span> authentic handcrafted creations
             </p>
           </div>
 
-          {/* Right Controls: Items Per Page & Sort */}
-          <div className="flex items-center space-x-3">
-            <div className="hidden sm:flex items-center space-x-1.5 text-xs text-slate-500 font-semibold bg-white border border-[#CBD5E1] rounded-sm px-2.5 py-1">
+          {/* Desktop Right Controls: Items Per Page & Sort */}
+          <div className="hidden md:flex items-center space-x-3">
+            <div className="flex items-center space-x-1.5 text-xs text-slate-500 font-semibold bg-white border border-[#CBD5E1] rounded-sm px-2.5 py-1">
               <span className="text-[11px] uppercase tracking-wider text-slate-400">Show:</span>
               {[12, 24, 48].map((limitVal) => (
                 <button
@@ -372,10 +372,45 @@ export function ProductListingPage() {
           </div>
         </div>
 
-        {/* Modern Top Refinement Toolbar (replaces static sidebar) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 py-3.5 border-b border-[#E2E6EE]">
-          {/* Left: Refine Drawer Trigger + Quick Curation Pills */}
-          <div className="flex flex-wrap items-center gap-2">
+        {/* Mobile Dual Action Bar: Filters on Left, Sort on Right (Visible only on mobile) */}
+        <div className="grid grid-cols-2 gap-2 mt-2.5 md:hidden">
+          {/* Filters & Refine Button */}
+          <button
+            type="button"
+            onClick={() => setIsFilterDrawerOpen(true)}
+            className="flex items-center justify-center space-x-1.5 py-2 px-3 bg-white border border-[#CBD5E1] rounded-lg text-xs font-semibold text-[#001244] active:bg-slate-50 shadow-2xs"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#9A6700]" />
+            <span>Filters & Refine</span>
+            {activeFilterCount > 0 && (
+              <span className="w-4 h-4 rounded-full bg-[#001244] text-[#FFE7A8] text-[10px] font-bold flex items-center justify-center">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+
+          {/* Sort Dropdown Button */}
+          <div className="relative flex items-center justify-center bg-white border border-[#CBD5E1] rounded-lg px-2.5 py-2 shadow-2xs focus-within:border-[#D4AF37]">
+            <ArrowUpDown className="w-3.5 h-3.5 text-[#9A6700] mr-1.5 shrink-0" />
+            <select
+              value={currentSort}
+              onChange={(e) => updateParam('sort', e.target.value)}
+              className="bg-transparent text-xs font-semibold text-[#001244] focus:outline-none cursor-pointer w-full truncate pr-2"
+            >
+              <option value="">Sort: Curated</option>
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Modern Top Refinement Toolbar: Horizontal Scrollable Chips on Mobile, Wrapped on Desktop */}
+        <div className="flex items-center justify-between gap-2 py-2.5 sm:py-3.5 border-b border-[#E2E6EE]">
+          {/* Desktop Filter Drawer Trigger (Desktop only) */}
+          <div className="hidden md:flex items-center gap-2">
             <button
               type="button"
               onClick={() => setIsFilterDrawerOpen(true)}
@@ -389,11 +424,29 @@ export function ProductListingPage() {
                 </span>
               )}
             </button>
+            <div className="h-4 w-px bg-slate-300 mx-1" />
+          </div>
 
+          {/* Scrollable Quick Filter Chips (Single row on mobile with -mx-4 px-4, wrapping on desktop) */}
+          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5 -mx-4 px-4 sm:mx-0 sm:px-0 flex-nowrap sm:flex-wrap flex-1">
+            {/* All Pieces */}
+            <button
+              type="button"
+              onClick={() => updateParam('sort', null)}
+              className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full whitespace-nowrap transition-all font-semibold text-[11px] sm:text-xs cursor-pointer shrink-0 ${
+                !currentSort
+                  ? 'bg-[#001244] text-[#FFE7A8] shadow-xs'
+                  : 'bg-white text-slate-700 border border-slate-200 hover:border-[#D4AF37]'
+              }`}
+            >
+              All Pieces ({total})
+            </button>
+
+            {/* In Stock */}
             <button
               type="button"
               onClick={() => updateParam('inStock', currentInStock ? null : true)}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+              className={`flex items-center space-x-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-semibold border transition-all cursor-pointer shrink-0 ${
                 currentInStock
                   ? 'bg-[#001244] text-[#FFE7A8] border-[#001244]'
                   : 'bg-white text-slate-700 border-slate-200 hover:border-[#D4AF37]'
@@ -403,45 +456,30 @@ export function ProductListingPage() {
               {currentInStock && <Check className="w-3 h-3 text-[#FFE7A8]" />}
             </button>
 
-            <div className="h-4 w-px bg-slate-300 mx-1 hidden sm:block" />
-
-            {/* Quick Curation Switchers */}
-            <button
-              type="button"
-              onClick={() => {
-                updateParam('sort', null);
-              }}
-              className={`px-3 py-1.5 rounded-full whitespace-nowrap transition-all font-semibold text-xs cursor-pointer ${
-                !currentSort
-                  ? 'bg-[#001244] text-[#FFE7A8] shadow-xs'
-                  : 'bg-white text-slate-700 border border-slate-200 hover:border-[#D4AF37]'
-              }`}
-            >
-              All Pieces ({total})
-            </button>
-
+            {/* Best Sellers */}
             <button
               type="button"
               onClick={() => updateParam('sort', 'bestsellers')}
-              className={`px-3 py-1.5 rounded-full whitespace-nowrap transition-all font-semibold text-xs flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full whitespace-nowrap transition-all font-semibold text-[11px] sm:text-xs flex items-center gap-1 cursor-pointer shrink-0 ${
                 currentSort === 'bestsellers' || currentSort === 'bestseller'
                   ? 'bg-[#001244] text-[#E5C05B] ring-1 ring-[#D4AF37] shadow-xs'
                   : 'bg-white text-slate-700 border border-slate-200 hover:border-[#D4AF37]'
               }`}
             >
-              <span className="text-amber-400">★</span> Best Sellers Atelier
+              <span className="text-amber-400">★</span> Best Sellers
             </button>
 
+            {/* Curated Haute Couture */}
             <button
               type="button"
               onClick={() => updateParam('sort', 'featured')}
-              className={`px-3 py-1.5 rounded-full whitespace-nowrap transition-all font-semibold text-xs flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full whitespace-nowrap transition-all font-semibold text-[11px] sm:text-xs flex items-center gap-1 cursor-pointer shrink-0 ${
                 currentSort === 'featured'
                   ? 'bg-[#001244] text-[#E5C05B] ring-1 ring-[#D4AF37] shadow-xs'
                   : 'bg-white text-slate-700 border border-slate-200 hover:border-[#D4AF37]'
               }`}
             >
-              <span className="text-amber-400">✦</span> Curated Haute Couture
+              <span className="text-amber-400">✦</span> Curated
             </button>
           </div>
 
@@ -449,9 +487,9 @@ export function ProductListingPage() {
             <button
               type="button"
               onClick={clearAllFilters}
-              className="text-xs text-[#9A6700] hover:underline font-semibold"
+              className="text-[11px] sm:text-xs text-[#9A6700] hover:underline font-semibold shrink-0"
             >
-              Reset All
+              Reset
             </button>
           )}
         </div>
@@ -543,9 +581,9 @@ export function ProductListingPage() {
         )}
 
         {/* Main Full-Width Products Grid */}
-        <div className="mt-6 w-full">
+        <div className="mt-4 sm:mt-6 w-full">
           {isLoading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-6">
               {Array.from({ length: 8 }).map((_, idx) => (
                 <div key={idx} className="bg-white p-3 rounded-sm border border-[#E2E6EE] space-y-3">
                   <Skeleton className="w-full aspect-3/4 rounded-xs" />
@@ -556,7 +594,7 @@ export function ProductListingPage() {
             </div>
           ) : products.length > 0 ? (
             <div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-6 lg:gap-8">
                 {products.map((prod) => (
                   <ProductCard key={prod._id || prod.id} product={prod} />
                 ))}
@@ -564,7 +602,7 @@ export function ProductListingPage() {
 
               {/* Enhanced Pagination Controls */}
               {totalPages > 1 && (
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-12 pt-6 border-t border-[#E2E6EE]">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-8 sm:mt-12 pt-6 border-t border-[#E2E6EE] pb-10 md:pb-0">
                   <p className="text-xs text-slate-500 font-medium">
                     Showing <span className="font-semibold text-[#001244]">{(page - 1) * currentLimit + 1}</span>–
                     <span className="font-semibold text-[#001244]">{Math.min(page * currentLimit, total)}</span> of{' '}
@@ -662,12 +700,12 @@ export function ProductListingPage() {
 
         {/* Sliding Panel */}
         <div
-          className={`relative ml-auto w-full max-w-md bg-white h-full shadow-2xl flex flex-col p-6 overflow-y-auto transition-transform duration-300 ease-in-out ${
+          className={`relative ml-auto w-full max-w-md bg-white h-full shadow-2xl flex flex-col transition-transform duration-300 ease-in-out ${
             isFilterDrawerOpen ? 'translate-x-0' : 'translate-x-full'
           }`}
         >
           {/* Drawer Header */}
-          <div className="flex items-center justify-between pb-4 border-b border-[#E2E6EE]">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-[#E2E6EE] shrink-0 bg-white">
             <div className="flex items-center space-x-2">
               <SlidersHorizontal className="w-4 h-4 text-[#9A6700]" />
               <h2 className="font-serif font-bold text-base text-[#001244]">Refine Trousseau</h2>
@@ -675,14 +713,14 @@ export function ProductListingPage() {
             <button
               type="button"
               onClick={() => setIsFilterDrawerOpen(false)}
-              className="p-1 rounded-full text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+              className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
           {/* Drawer Body Filters */}
-          <div className="py-4 space-y-6 flex-1">
+          <div className="px-5 py-4 space-y-6 flex-1 overflow-y-auto">
             {/* In-Stock Toggle */}
             <div>
               <label className="flex items-center justify-between cursor-pointer">
@@ -897,18 +935,18 @@ export function ProductListingPage() {
           </div>
 
           {/* Drawer Sticky Footer */}
-          <div className="pt-4 border-t border-[#E2E6EE] flex gap-3">
+          <div className="p-4 sm:p-5 border-t border-[#E2E6EE] flex gap-3 shrink-0 bg-white">
             <button
               type="button"
               onClick={clearAllFilters}
-              className="w-1/2 py-2.5 text-xs font-semibold border border-slate-300 rounded-xs text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              className="w-1/2 py-2.5 text-xs font-semibold border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
             >
               Reset All
             </button>
             <button
               type="button"
               onClick={() => setIsFilterDrawerOpen(false)}
-              className="w-1/2 py-2.5 text-xs font-semibold bg-[#001244] text-[#FFE7A8] hover:bg-[#001A5E] rounded-xs transition-colors cursor-pointer"
+              className="w-1/2 py-2.5 text-xs font-semibold bg-[#001244] text-[#FFE7A8] hover:bg-[#001A5E] rounded-lg transition-colors cursor-pointer shadow-xs"
             >
               Show {total} Creations
             </button>

@@ -155,7 +155,7 @@ export function CustomerOrderDetailPage() {
                 const p = s?.store?.returnPhone || s?.returns?.returnPhone || s?.store?.phone;
                 if (p) setReturnPhone(p);
               })
-              .catch(() => {});
+              .catch(() => { });
           }
         } catch {
           // Ignore settings fetch failure
@@ -333,26 +333,26 @@ export function CustomerOrderDetailPage() {
       )}
 
       {/* Top Header Card */}
-      <div className="bg-white rounded-lg border border-[#E2E6EE] shadow-xs p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+      <div className="bg-white rounded-xl sm:rounded-lg border border-[#E2E6EE] shadow-xs p-3.5 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-slate-100">
           <div>
             <Link
               to="/account/orders"
-              className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-[#001244] mb-2"
+              className="inline-flex items-center gap-1 text-[11px] sm:text-xs text-slate-500 hover:text-[#001244] mb-1.5"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
               <span>Back to All Orders</span>
             </Link>
-            <div className="flex items-center gap-3">
-              <h1 className="font-serif text-xl sm:text-2xl font-bold text-[#001244]">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <h1 className="font-serif text-base sm:text-2xl font-bold text-[#001244]">
                 Order {order.orderNo}
               </h1>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase bg-slate-100 text-slate-800">
+              <span className="px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-mono font-bold uppercase bg-slate-100 text-slate-800">
                 {order.orderStatus}
               </span>
             </div>
-            <p className="text-xs text-slate-500 mt-1 flex items-center gap-2">
-              <Calendar className="w-3.5 h-3.5 text-slate-400" />
+            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1 flex items-center gap-1.5">
+              <Calendar className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 shrink-0" />
               <span>
                 Placed on{' '}
                 {new Date(order.createdAt).toLocaleDateString('en-IN', {
@@ -366,18 +366,18 @@ export function CustomerOrderDetailPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {isPaymentPending ? (
               <button
                 type="button"
                 onClick={handleContinuePurchase}
                 disabled={isContinuingPurchase}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-gradient-to-r from-[#E5C05B] via-[#D4AF37] to-[#B27D31] text-[#001244] hover:brightness-105 text-xs font-bold shadow-xs transition-all"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded bg-gradient-to-r from-[#E5C05B] via-[#D4AF37] to-[#B27D31] text-[#001244] hover:brightness-105 text-[11px] sm:text-xs font-bold shadow-xs transition-all"
               >
                 {isContinuingPurchase ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#001244]" />
+                  <Loader2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 animate-spin text-[#001244]" />
                 ) : (
-                  <CreditCard className="w-3.5 h-3.5 text-[#001244]" />
+                  <CreditCard className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#001244]" />
                 )}
                 <span>Continue Purchase</span>
               </button>
@@ -386,12 +386,12 @@ export function CustomerOrderDetailPage() {
                 type="button"
                 onClick={() => handleDownloadInvoice('TAX')}
                 disabled={isDownloadingInvoice}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded border border-slate-200 text-slate-700 hover:bg-slate-50 text-[11px] sm:text-xs font-semibold transition-colors"
               >
                 {isDownloadingInvoice ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#001244]" />
+                  <Loader2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 animate-spin text-[#001244]" />
                 ) : (
-                  <Download className="w-3.5 h-3.5 text-[#9A6700]" />
+                  <Download className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#9A6700]" />
                 )}
                 <span>Tax Invoice</span>
               </button>
@@ -401,18 +401,18 @@ export function CustomerOrderDetailPage() {
               <button
                 type="button"
                 onClick={() => setShowCancelModal(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded border border-rose-200 text-rose-700 hover:bg-rose-50 text-[11px] sm:text-xs font-semibold transition-colors"
               >
-                <XCircle className="w-3.5 h-3.5" />
+                <XCircle className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                 <span>Cancel Order</span>
               </button>
             )}
 
             <Link
               to={`/returns?orderNo=${order.orderNo}`}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-[#D4AF37] text-[#9A6700] hover:bg-[#FFE7A8]/20 text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded border border-[#D4AF37] text-[#9A6700] hover:bg-[#FFE7A8]/20 text-[11px] sm:text-xs font-semibold transition-colors"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
               <span>Concierge Return</span>
             </Link>
           </div>
@@ -420,31 +420,42 @@ export function CustomerOrderDetailPage() {
 
         {/* Dispatch Timeline Tracker */}
         {order.orderStatus !== 'CANCELLED' && (
-          <div className="pt-6 pb-2">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold block mb-4">
+          <div className="pt-3.5 sm:pt-6 pb-1 sm:pb-2">
+            <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold block mb-2.5 sm:mb-4">
               Consignment Journey
             </span>
-            <div className="grid grid-cols-4 gap-2 relative">
+            <div className="grid grid-cols-4 gap-1 sm:gap-2 relative">
+              {/* Background Inactive Track Line */}
+              <div className="absolute top-[14px] sm:top-[18px] left-[12.5%] right-[12.5%] h-0.5 -translate-y-1/2 bg-slate-200 z-0" />
+
+              {/* Active Progress Line */}
+              {currentStageIndex > 0 && (
+                <div
+                  className="absolute top-[14px] sm:top-[18px] left-[12.5%] h-0.5 -translate-y-1/2 bg-gradient-to-r from-[#001244] to-[#D4AF37] z-0 transition-all duration-500"
+                  style={{
+                    width: `${(Math.max(0, currentStageIndex) / (stages.length - 1)) * 75}%`,
+                  }}
+                />
+              )}
+
               {stages.map((stage, idx) => {
                 const isPassed = idx <= currentStageIndex;
                 const isCurrent = idx === currentStageIndex;
                 const Icon = stage.icon;
 
                 return (
-                  <div key={stage.key} className="flex flex-col items-center text-center">
+                  <div key={stage.key} className="flex flex-col items-center text-center relative z-10">
                     <div
-                      className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors mb-2 ${
-                        isPassed
+                      className={`w-7 h-7 sm:w-9 sm:h-9 rounded-full flex items-center justify-center transition-colors mb-1 sm:mb-2 ${isPassed
                           ? 'bg-[#001244] text-[#D4AF37] shadow-xs'
-                          : 'bg-slate-100 text-slate-400'
-                      } ${isCurrent ? 'ring-2 ring-[#D4AF37] ring-offset-2' : ''}`}
+                          : 'bg-white border-2 border-slate-300 text-slate-400'
+                        } ${isCurrent ? 'ring-2 ring-[#D4AF37] ring-offset-2 ring-offset-white' : ''}`}
                     >
-                      <Icon className="w-4 h-4" />
+                      <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                     </div>
                     <span
-                      className={`text-[11px] font-semibold ${
-                        isPassed ? 'text-[#001244]' : 'text-slate-400'
-                      }`}
+                      className={`text-[9px] sm:text-[11px] font-semibold leading-tight ${isPassed ? 'text-[#001244]' : 'text-slate-400'
+                        }`}
                     >
                       {stage.label}
                     </span>
@@ -454,14 +465,14 @@ export function CustomerOrderDetailPage() {
             </div>
 
             {(order.shipping?.courier || order.shipping?.awb || order.awbNumber || tracking?.courier || tracking?.awb) && (
-              <div className="mt-4 p-3.5 bg-slate-50 rounded-lg border border-slate-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2 text-slate-700">
-                  <Truck className="w-4 h-4 text-[#9A6700] shrink-0" />
+              <div className="mt-3 sm:mt-4 p-2.5 sm:p-3.5 bg-slate-50 rounded-lg border border-slate-200 text-[11px] sm:text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-slate-700">
+                  <Truck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#9A6700] shrink-0" />
                   <span>
                     Courier: <strong>{order.shipping?.courier || tracking?.courier || order.shipment?.carrier || 'Express Logistics'}</strong>
                   </span>
                   {(order.shipping?.awb || order.awbNumber || tracking?.awb) && (
-                    <span className="font-mono text-slate-600 bg-white px-2 py-0.5 rounded border border-slate-200">
+                    <span className="font-mono text-slate-600 bg-white px-1.5 py-0.5 rounded border border-slate-200 text-[10px] sm:text-xs">
                       AWB: <strong>{order.shipping?.awb || order.awbNumber || tracking?.awb}</strong>
                     </span>
                   )}
@@ -471,10 +482,10 @@ export function CustomerOrderDetailPage() {
                     href={order.shipping?.trackingUrl || tracking?.trackingUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-semibold text-[#001244] hover:underline flex items-center gap-1 shrink-0"
+                    className="font-semibold text-[#001244] hover:underline flex items-center gap-1 shrink-0 text-[11px] sm:text-xs"
                   >
                     <span>Live Tracking</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
+                    <ExternalLink className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                   </a>
                 ) : null}
               </div>
@@ -484,31 +495,31 @@ export function CustomerOrderDetailPage() {
       </div>
 
       {/* Line Items Table Card */}
-      <div className="bg-white rounded-lg border border-[#E2E6EE] shadow-xs p-6">
-        <h2 className="font-serif text-base font-bold text-[#001244] mb-4 pb-2 border-b border-slate-100">
+      <div className="bg-white rounded-xl sm:rounded-lg border border-[#E2E6EE] shadow-xs p-3.5 sm:p-6">
+        <h2 className="font-serif text-xs sm:text-base font-bold text-[#001244] mb-3 pb-2 border-b border-slate-100">
           Garments & Silks in Order ({lineItems.length})
         </h2>
 
         <div className="divide-y divide-slate-100">
           {lineItems.map((item, idx) => (
-            <div key={idx} className="py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
+            <div key={idx} className="py-3 sm:py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
+              <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0">
                 {item.image || item.thumbnail ? (
                   <img
                     src={item.image || item.thumbnail}
                     alt={item.title || item.productName || 'Garment'}
-                    className="w-16 h-20 object-cover rounded bg-slate-100 border border-slate-200"
+                    className="w-14 h-16 sm:w-16 sm:h-20 object-cover rounded bg-slate-100 border border-slate-200 shrink-0"
                   />
                 ) : (
-                  <div className="w-16 h-20 bg-slate-100 rounded flex items-center justify-center text-slate-400 border border-slate-200">
-                    <Package className="w-6 h-6" />
+                  <div className="w-14 h-16 sm:w-16 sm:h-20 bg-slate-100 rounded flex items-center justify-center text-slate-400 border border-slate-200 shrink-0">
+                    <Package className="w-5 h-5 sm:w-6 sm:h-6" />
                   </div>
                 )}
-                <div>
-                  <h3 className="font-serif font-bold text-sm text-[#001244]">
+                <div className="min-w-0">
+                  <h3 className="font-serif font-bold text-xs sm:text-sm text-[#001244] leading-snug truncate">
                     {item.name || item.title || item.productName || 'Royal Handloom Silks'}
                   </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
                     Size: <span className="font-medium text-slate-700">{item.size || item.variant?.size || 'Free Size'}</span>
                     {item.color && (
                       <>
@@ -517,18 +528,18 @@ export function CustomerOrderDetailPage() {
                     )}
                   </p>
                   {item.batchNo && (
-                    <span className="inline-block mt-1 font-mono text-[10px] text-[#9A6700] bg-[#FFE7A8]/30 px-2 py-0.5 rounded border border-[#D4AF37]/30">
+                    <span className="inline-block mt-0.5 font-mono text-[9px] sm:text-[10px] text-[#9A6700] bg-[#FFE7A8]/30 px-1.5 py-0.5 rounded border border-[#D4AF37]/30">
                       Batch: {item.batchNo}
                     </span>
                   )}
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
                     Qty: {item.qty || item.quantity || 1} &times; {formatPaise(item.lineTotal ? Math.round(item.lineTotal / (item.qty || item.quantity || 1)) : (item.price || item.unitPrice || item.sellingPrice || 0))}
                   </p>
                 </div>
               </div>
 
-              <div className="flex flex-col sm:items-end gap-2 w-full sm:w-auto">
-                <span className="font-mono font-bold text-sm text-[#001244]">
+              <div className="flex items-center justify-between sm:flex-col sm:items-end gap-2 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-50">
+                <span className="font-mono font-bold text-xs sm:text-sm text-[#001244]">
                   {formatPaise(item.lineTotal || ((item.sellingPrice || item.price || item.unitPrice || 0) * (item.qty || item.quantity || 1)))}
                 </span>
 
@@ -544,9 +555,9 @@ export function CustomerOrderDetailPage() {
                       fitFeedback: 'TRUE_TO_SIZE',
                     });
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 text-[11px] sm:text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
                 >
-                  <Star className="w-3.5 h-3.5 text-[#D4AF37] fill-[#D4AF37]" />
+                  <Star className="w-3 h-3 text-[#D4AF37] fill-[#D4AF37]" />
                   <span>Write Review</span>
                 </button>
               </div>
@@ -556,18 +567,18 @@ export function CustomerOrderDetailPage() {
       </div>
 
       {/* Grid: Shipping Address & Order Summary */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-6">
         {/* Shipping Address */}
-        <div className="bg-white rounded-lg border border-[#E2E6EE] shadow-xs p-6">
-          <div className="flex items-center gap-2 mb-3 pb-2 border-b border-slate-100">
-            <MapPin className="w-4 h-4 text-[#9A6700]" />
-            <h3 className="font-serif text-sm font-bold text-[#001244]">
+        <div className="bg-white rounded-xl sm:rounded-lg border border-[#E2E6EE] shadow-xs p-3.5 sm:p-5">
+          <div className="flex items-center gap-2 mb-2.5 pb-2 border-b border-slate-100">
+            <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#9A6700]" />
+            <h3 className="font-serif text-xs sm:text-sm font-bold text-[#001244]">
               Delivery Destination
             </h3>
           </div>
           {order.shippingAddress ? (
-            <div className="text-xs text-slate-600 space-y-1">
-              <p className="font-semibold text-slate-800 text-sm">{order.shippingAddress.name}</p>
+            <div className="text-[11px] sm:text-xs text-slate-600 space-y-0.5 sm:space-y-1">
+              <p className="font-semibold text-slate-800 text-xs sm:text-sm">{order.shippingAddress.name}</p>
               <p>{order.shippingAddress.line1 || order.shippingAddress.addressLine1}</p>
               {(order.shippingAddress.line2 || order.shippingAddress.addressLine2) && (
                 <p>{order.shippingAddress.line2 || order.shippingAddress.addressLine2}</p>
@@ -576,32 +587,32 @@ export function CustomerOrderDetailPage() {
                 {order.shippingAddress.city}, {order.shippingAddress.state} —{' '}
                 <span className="font-mono font-semibold">{order.shippingAddress.pincode}</span>
               </p>
-              <p className="pt-2 text-slate-500">Mobile: +91 {order.shippingAddress.phone}</p>
+              <p className="pt-1 sm:pt-2 text-slate-500">Mobile: +91 {order.shippingAddress.phone}</p>
             </div>
           ) : (
-            <p className="text-xs text-slate-400">Address details unavailable</p>
+            <p className="text-[11px] sm:text-xs text-slate-400">Address details unavailable</p>
           )}
         </div>
 
         {/* Price Ledger Breakdown */}
-        <div className="bg-white rounded-lg border border-[#E2E6EE] shadow-xs p-6">
-          <div className="flex items-center gap-2 mb-3 pb-2 border-b border-slate-100">
-            <CreditCard className="w-4 h-4 text-[#9A6700]" />
-            <h3 className="font-serif text-sm font-bold text-[#001244]">
+        <div className="bg-white rounded-xl sm:rounded-lg border border-[#E2E6EE] shadow-xs p-3.5 sm:p-5">
+          <div className="flex items-center gap-2 mb-2.5 pb-2 border-b border-slate-100">
+            <CreditCard className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#9A6700]" />
+            <h3 className="font-serif text-xs sm:text-sm font-bold text-[#001244]">
               Financial Breakdown
             </h3>
           </div>
 
-          <div className="space-y-2 text-xs text-slate-600">
+          <div className="space-y-1.5 sm:space-y-2 text-[11px] sm:text-xs text-slate-600">
             <div className="flex justify-between">
               <span>Silks Subtotal</span>
               <span className="font-mono">
                 {formatPaise(
                   order.subtotal ||
-                    order.pricing?.itemsTotal ||
-                    (Array.isArray(order.items)
-                      ? order.items.reduce((sum, it) => sum + (it.lineTotal || (it.sellingPrice || it.price || 0) * (it.qty || it.quantity || 1)), 0)
-                      : 0)
+                  order.pricing?.itemsTotal ||
+                  (Array.isArray(order.items)
+                    ? order.items.reduce((sum, it) => sum + (it.lineTotal || (it.sellingPrice || it.price || 0) * (it.qty || it.quantity || 1)), 0)
+                    : 0)
                 )}
               </span>
             </div>
@@ -629,17 +640,17 @@ export function CustomerOrderDetailPage() {
                 </span>
               </div>
             )}
-            <div className="pt-2 border-t border-slate-100 flex justify-between font-bold text-sm text-[#001244]">
+            <div className="pt-2 border-t border-slate-100 flex justify-between font-bold text-xs sm:text-sm text-[#001244]">
               <span>Grand Total</span>
-              <span className="font-mono text-base">
+              <span className="font-mono text-sm sm:text-base">
                 {formatPaise(
                   order.grandTotal ||
-                    order.pricing?.grandTotal ||
-                    order.pricing?.finalPrice ||
-                    order.totalAmount ||
-                    (Array.isArray(order.items)
-                      ? order.items.reduce((sum, it) => sum + (it.lineTotal || (it.sellingPrice || it.price || 0) * (it.qty || it.quantity || 1)), 0)
-                      : 0)
+                  order.pricing?.grandTotal ||
+                  order.pricing?.finalPrice ||
+                  order.totalAmount ||
+                  (Array.isArray(order.items)
+                    ? order.items.reduce((sum, it) => sum + (it.lineTotal || (it.sellingPrice || it.price || 0) * (it.qty || it.quantity || 1)), 0)
+                    : 0)
                 )}
               </span>
             </div>
@@ -652,12 +663,12 @@ export function CustomerOrderDetailPage() {
               </div>
             )}
             {(order.dueAmount || 0) > 0 ? (
-              <div className="flex justify-between text-amber-800 font-semibold bg-amber-50/70 p-2 rounded">
+              <div className="flex justify-between text-amber-800 font-semibold bg-amber-50/70 p-1.5 sm:p-2 rounded text-[11px] sm:text-xs">
                 <span>Balance Due (Collect on Delivery)</span>
                 <span className="font-mono font-bold">{formatPaise(order.dueAmount)}</span>
               </div>
             ) : (
-              <div className="flex justify-between text-emerald-800 text-[11px] font-semibold pt-1">
+              <div className="flex justify-between text-emerald-800 text-[10px] sm:text-[11px] font-semibold pt-1">
                 <span>Payment Settlement</span>
                 <span>Fully Settled</span>
               </div>
@@ -667,30 +678,30 @@ export function CustomerOrderDetailPage() {
       </div>
 
       {/* Concierge Returns Support Card (§6.7 / §7.8) */}
-      <div className="bg-[#FAF7F2] rounded-lg border border-[#EDE8DF] shadow-xs p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-white border border-[#D4AF37]/50 flex items-center justify-center text-[#9A6700] shrink-0">
-            <RotateCcw className="w-5 h-5" />
+      <div className="bg-[#FAF7F2] rounded-xl sm:rounded-lg border border-[#EDE8DF] shadow-xs p-3.5 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white border border-[#D4AF37]/50 flex items-center justify-center text-[#9A6700] shrink-0">
+            <RotateCcw className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
           <div>
-            <h3 className="font-serif text-sm font-bold text-[#001244]">
+            <h3 className="font-serif text-xs sm:text-sm font-bold text-[#001244]">
               Concierge Returns & Exchanges
             </h3>
-            <p className="text-xs text-slate-600 mt-0.5">
+            <p className="text-[10px] sm:text-xs text-slate-600 mt-0.5">
               Every garment is backed by our 7-day inspection window. To initiate a return, call our concierge desk or request online.
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <a
             href={`tel:${returnPhone.replace(/\s+/g, '')}`}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#001244] text-[#FFE7A8] hover:bg-[#001a5e] text-xs font-semibold font-mono transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded bg-[#001244] text-[#FFE7A8] hover:bg-[#001a5e] text-[11px] sm:text-xs font-semibold font-mono transition-colors"
           >
             <span>Call {returnPhone}</span>
           </a>
           <Link
             to={`/returns?orderNo=${order.orderNo}`}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded border border-slate-300 text-slate-700 hover:bg-white text-xs font-medium transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded border border-slate-300 text-slate-700 hover:bg-white text-[11px] sm:text-xs font-medium transition-colors"
           >
             <span>Lodge Online</span>
           </Link>
@@ -739,11 +750,10 @@ export function CustomerOrderDetailPage() {
                       className="p-1 focus:outline-none"
                     >
                       <Star
-                        className={`w-6 h-6 transition-colors ${
-                          star <= reviewFormData.rating
+                        className={`w-6 h-6 transition-colors ${star <= reviewFormData.rating
                             ? 'text-[#D4AF37] fill-[#D4AF37]'
                             : 'text-slate-200'
-                        }`}
+                          }`}
                       />
                     </button>
                   ))}

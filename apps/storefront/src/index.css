@@ -56,3 +56,51 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--ynr-gold-700, #B07D2A);
 }
+
+/* Two easings make a curve (Parabolic Confetti Pop)
+ * X axis: linear horizontal translation (.6s)
+ * Y axis: ease-out vertical rise (.3s) with 2 alternate cycles (arcs up with ease-out, falls back down with ease-in)
+ */
+@keyframes confetti-x {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(var(--tx, 40px));
+  }
+}
+
+@keyframes confetti-y {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(var(--ty, -50px));
+  }
+}
+
+@keyframes confetti-spin-fade {
+  0% {
+    opacity: 1;
+    transform: scale(0.6) rotate(0deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.15) rotate(180deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.2) rotate(360deg);
+  }
+}
+
+.confetti-x {
+  position: absolute;
+  display: inline-block;
+  animation: confetti-x 0.6s linear forwards;
+}
+
+.confetti-y {
+  display: block;
+  animation: confetti-y 0.3s ease-out 2 alternate forwards, confetti-spin-fade 0.6s ease-out forwards;
+}

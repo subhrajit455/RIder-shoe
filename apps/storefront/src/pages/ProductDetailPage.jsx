@@ -17,12 +17,14 @@ import {
   Minus,
   Plus,
   ShoppingBag,
+  Loader2,
 } from 'lucide-react';
 import { storefrontService } from '../services/storefront.service';
 import { useCart, setPendingAction } from '../context/CartContext';
 import { useCustomerAuth } from '../context/CustomerAuthContext';
 import { ProductCard } from '../components/catalog/ProductCard';
 import { SizeChartModal } from '../components/catalog/SizeChartModal';
+import { ConfettiPop } from '../components/common/ConfettiPop';
 import { formatPaise, Button, Skeleton, useToast } from '@younora/shared-ui';
 import { Seo } from '../components/common/Seo';
 import { analytics } from '../services/analytics.service';
@@ -44,10 +46,11 @@ export function ProductDetailPage() {
   // Gallery & Variant Selection
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [selectedColor, setSelectedColor] = useState(null);
-  const [selectedSize, setSelectedSize] = useState('M');
+  const [selectedSize, setSelectedSize] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [isSizeChartOpen, setIsSizeChartOpen] = useState(false);
   const [isDescExpanded, setIsDescExpanded] = useState(false);
+  const [addToBagState, setAddToBagState] = useState('idle'); // 'idle' | 'loading' | 'added'
 
   // Tabs: 'description' | 'additional'
   const [activeTab, setActiveTab] = useState('description');
@@ -89,8 +92,7 @@ export function ProductDetailPage() {
           null;
         setSelectedColor(defaultColor);
 
-        const defaultSize = p.variants?.[0]?.size || p.sizes?.[0] || 'M';
-        setSelectedSize(defaultSize);
+        setSelectedSize(null);
 
         // Fetch dynamic reviews
         storefrontService
@@ -242,14 +244,18 @@ export function ProductDetailPage() {
 
   const discountPercent = mrp > sellingPrice ? Math.round(((mrp - sellingPrice) / mrp) * 100) : 0;
 
-  // Add to Bag handler
+  // Add to Bag handler with Confetti Pop Micro-Interaction
   function handleAddToBag() {
-    if (isOutOfStock) return;
+    if (isOutOfStock || addToBagState !== 'idle') return;
+    if (availableSizes.length > 0 && !selectedSize) {
+      toast.error('Please select a size first.');
+      return;
+    }
     const variantPayload = {
       ...activeVariant,
       image: primaryImage,
       color: typeof selectedColor === 'object' ? selectedColor?.name : selectedColor || activeVariant?.color,
-      size: selectedSize || activeVariant?.size || 'M',
+      size: selectedSize || activeVariant?.size || 'Standard',
       pricing: { sellingPrice, mrp },
       sellingPrice,
       mrp,
@@ -261,31 +267,47 @@ export function ProductDetailPage() {
         product,
         variant: variantPayload,
         qty: quantity,
-        redirectTo: '/cart',
+        redirectTo: location.pathname,
       });
       toast.info('Please sign in or register to add items to your cart.');
-      navigate(`/login?redirect=${encodeURIComponent('/cart')}`);
+      navigate(`/login?redirect=${encodeURIComponent(location.pathname)}`);
       return;
     }
 
-    addToCart(product, variantPayload, quantity);
-    analytics.addToCart({
-      productId: product._id || product.id,
-      name: productName,
-      pricePaise: sellingPrice,
-      qty: quantity,
-    });
-    navigate('/cart');
+    // 1. Shrink into spinner
+    setAddToBagState('loading');
+
+    setTimeout(() => {
+      // 2. Add to cart & burst as "Added!" with confetti
+      addToCart(product, variantPayload, quantity);
+      analytics.addToCart({
+        productId: product._id || product.id,
+        name: productName,
+        pricePaise: sellingPrice,
+        qty: quantity,
+      });
+      setAddToBagState('added');
+      toast.success(`${productName} added to your cart.`);
+
+      // 3. Reset to idle after 1800ms
+      setTimeout(() => {
+        setAddToBagState('idle');
+      }, 1800);
+    }, 450);
   }
 
   // Instant Buy Now handler
   function handleBuyNow() {
     if (isOutOfStock) return;
+    if (availableSizes.length > 0 && !selectedSize) {
+      toast.error('Please select a size first.');
+      return;
+    }
     const variantPayload = {
       ...activeVariant,
       image: primaryImage,
       color: typeof selectedColor === 'object' ? selectedColor?.name : selectedColor || activeVariant?.color,
-      size: selectedSize || activeVariant?.size || 'M',
+      size: selectedSize || activeVariant?.size || 'Standard',
       pricing: { sellingPrice, mrp },
       sellingPrice,
       mrp,
@@ -665,7 +687,7 @@ export function ProductDetailPage() {
             <div className="space-y-1.5 sm:space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#001244]">
-                  Size : <span className="font-semibold text-slate-600">{selectedSize}</span>
+                  Size : <span className="font-semibold text-slate-600">{selectedSize || 'Select Size'}</span>
                 </span>
                 <button
                   type="button"
@@ -696,16 +718,8 @@ export function ProductDetailPage() {
                 })}
               </div>
 
-              {/* Clear x & In Stock Badge */}
-              <div className="flex items-center gap-3 sm:gap-4 pt-0.5 sm:pt-1">
-                <button
-                  type="button"
-                  onClick={() => setSelectedSize('M')}
-                  className="text-[10px] sm:text-[11px] text-slate-400 hover:text-slate-600 underline"
-                >
-                  Clear ×
-                </button>
-
+              {/* In Stock Badge */}
+              <div className="flex items-center pt-0.5 sm:pt-1">
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                   <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3" /> In Stock
                 </span>
@@ -737,22 +751,39 @@ export function ProductDetailPage() {
                 </button>
               </div>
 
-              {/* Add To Cart Button */}
-              <Button
-                onClick={handleAddToBag}
-                disabled={isOutOfStock}
-                className="flex-1 min-w-0 h-9 sm:h-12 bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105 text-white text-[10px] sm:text-xs font-bold uppercase tracking-wider rounded-lg shadow-xs transition-all px-2 sm:px-4 flex items-center justify-center gap-1.5"
-              >
-                <ShoppingBag className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                {isOutOfStock ? (
-                  'Out of Stock'
-                ) : (
-                  <>
-                    <span className="sm:hidden">Add to Bag</span>
-                    <span className="hidden sm:inline">Add to Shopping Bag</span>
-                  </>
-                )}
-              </Button>
+              {/* Add To Cart Button with Confetti Pop */}
+              <div className="relative flex-1 min-w-0">
+                <Button
+                  onClick={handleAddToBag}
+                  disabled={isOutOfStock || addToBagState === 'loading'}
+                  className={`w-full h-9 sm:h-12 text-white text-[10px] sm:text-xs font-bold uppercase tracking-wider rounded-lg shadow-xs transition-all duration-300 px-2 sm:px-4 flex items-center justify-center gap-1.5 relative overflow-visible ${
+                    addToBagState === 'added'
+                      ? 'bg-emerald-700 hover:bg-emerald-800 scale-102 shadow-emerald-500/20'
+                      : addToBagState === 'loading'
+                      ? 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] scale-95 opacity-90'
+                      : 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105'
+                  }`}
+                >
+                  <ConfettiPop active={addToBagState === 'added'} />
+
+                  {addToBagState === 'loading' ? (
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0 text-white" />
+                  ) : addToBagState === 'added' ? (
+                    <>
+                      <Check className="w-4 h-4 shrink-0 text-white" />
+                      <span>Added!</span>
+                    </>
+                  ) : isOutOfStock ? (
+                    'Out of Stock'
+                  ) : (
+                    <>
+                      <ShoppingBag className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                      <span className="sm:hidden">Add to Bag</span>
+                      <span className="hidden sm:inline">Add to Shopping Bag</span>
+                    </>
+                  )}
+                </Button>
+              </div>
 
               {/* Buy Now Button */}
               <Button
@@ -1177,14 +1208,35 @@ export function ProductDetailPage() {
 
           {/* Action Buttons: ADD TO BAG & BUY NOW */}
           <div className="flex items-center gap-1.5 shrink-0">
-            <Button
-              onClick={handleAddToBag}
-              disabled={isOutOfStock}
-              className="h-8.5 px-2.5 bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105 text-white text-[10px] font-bold uppercase tracking-wider rounded-md shadow-xs transition-all flex items-center justify-center gap-1"
-            >
-              <ShoppingBag className="w-3 h-3 shrink-0" />
-              <span>{isOutOfStock ? 'Out of Stock' : 'Add to Bag'}</span>
-            </Button>
+            <div className="relative">
+              <Button
+                onClick={handleAddToBag}
+                disabled={isOutOfStock || addToBagState === 'loading'}
+                className={`h-8.5 px-2.5 text-white text-[10px] font-bold uppercase tracking-wider rounded-md shadow-xs transition-all duration-300 flex items-center justify-center gap-1 relative overflow-visible ${
+                  addToBagState === 'added'
+                    ? 'bg-emerald-700 hover:bg-emerald-800 scale-102'
+                    : addToBagState === 'loading'
+                    ? 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] scale-95 opacity-90'
+                    : 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105'
+                }`}
+              >
+                <ConfettiPop active={addToBagState === 'added'} />
+
+                {addToBagState === 'loading' ? (
+                  <Loader2 className="w-3 h-3 animate-spin shrink-0 text-white" />
+                ) : addToBagState === 'added' ? (
+                  <>
+                    <Check className="w-3 h-3 shrink-0 text-white" />
+                    <span>Added!</span>
+                  </>
+                ) : (
+                  <>
+                    <ShoppingBag className="w-3 h-3 shrink-0" />
+                    <span>{isOutOfStock ? 'Out of Stock' : 'Add to Bag'}</span>
+                  </>
+                )}
+              </Button>
+            </div>
             <Button
               onClick={handleBuyNow}
               disabled={isOutOfStock}

@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Heart, ShoppingBag } from 'lucide-react';
+import { Heart, ShoppingBag, Check, Loader2 } from 'lucide-react';
 import { formatPaise, useToast } from '@younora/shared-ui';
 import { useCart, setPendingAction } from '../../context/CartContext';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
+import { ConfettiPop } from '../common/ConfettiPop';
 
 export function ProductCard({ product, badge, onQuickAdd }) {
   const navigate = useNavigate();
@@ -11,6 +12,7 @@ export function ProductCard({ product, badge, onQuickAdd }) {
   const { isAuthenticated } = useCustomerAuth();
   const { toggleWishlist, isInWishlist, addToCart } = useCart();
   const [isHovered, setIsHovered] = useState(false);
+  const [quickAddState, setQuickAddState] = useState('idle'); // 'idle' | 'loading' | 'added'
 
   if (!product) return null;
 
@@ -55,7 +57,7 @@ export function ProductCard({ product, badge, onQuickAdd }) {
   const displayBadge =
     badge ||
     (product.isBestSeller
-      ? 'BEST SELLER'
+      ? 'BEST SELLER'         
       : discountPercent > 0
       ? `${discountPercent}% OFF`
       : product.isFeatured
@@ -80,23 +82,33 @@ export function ProductCard({ product, badge, onQuickAdd }) {
       mrp,
     };
 
+    if (quickAddState !== 'idle') return;
+
     if (!isAuthenticated) {
       setPendingAction({
         type: 'add_to_cart',
         product,
         variant: variantPayload,
         qty: 1,
-        redirectTo: '/cart',
+        redirectTo: window.location.pathname + window.location.search,
       });
       toast.info('Please sign in or register to add items to your cart.');
-      navigate('/login?redirect=/cart');
+      navigate(`/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`);
       return;
     }
+
     if (onQuickAdd) {
       onQuickAdd(product);
     } else {
-      addToCart(product, variantPayload, 1);
-      navigate('/cart');
+      setQuickAddState('loading');
+      setTimeout(() => {
+        addToCart(product, variantPayload, 1);
+        setQuickAddState('added');
+        toast.success(`${product.title || product.name || 'Garment'} added to your cart.`);
+        setTimeout(() => {
+          setQuickAddState('idle');
+        }, 1800);
+      }, 400);
     }
   };
 
@@ -172,16 +184,32 @@ export function ProductCard({ product, badge, onQuickAdd }) {
           />
         </button>
 
-        {/* Quick Add Floating Button on Image Hover */}
-        <button
-          type="button"
-          onClick={handleQuickAdd}
-          className="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 text-slate-700 hover:bg-[#C05638] hover:text-white shadow-sm flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 transform translate-y-1 group-hover:translate-y-0 focus:outline-none"
-          title="Add to Cart"
-          aria-label="Add to Cart"
-        >
-          <ShoppingBag className="w-3.5 h-3.5" />
-        </button>
+        {/* Quick Add Floating Button on Image Hover with Confetti Pop */}
+        <div className="absolute bottom-2.5 right-2.5 z-10">
+          <ConfettiPop active={quickAddState === 'added'} />
+          <button
+            type="button"
+            onClick={handleQuickAdd}
+            disabled={quickAddState === 'loading'}
+            className={`w-8 h-8 rounded-full shadow-sm flex items-center justify-center transition-all focus:outline-none ${
+              quickAddState === 'added'
+                ? 'bg-emerald-700 text-white opacity-100 scale-110'
+                : quickAddState === 'loading'
+                ? 'bg-[#001244] text-white opacity-100 scale-90'
+                : 'bg-white/95 text-slate-700 hover:bg-[#C05638] hover:text-white opacity-0 group-hover:opacity-100 transform translate-y-1 group-hover:translate-y-0'
+            }`}
+            title="Add to Cart"
+            aria-label="Add to Cart"
+          >
+            {quickAddState === 'loading' ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : quickAddState === 'added' ? (
+              <Check className="w-3.5 h-3.5" />
+            ) : (
+              <ShoppingBag className="w-3.5 h-3.5" />
+            )}
+          </button>
+        </div>
       </Link>
 
       {/* Content Below Image (Matching Reference Image: title + price) */}

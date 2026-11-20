@@ -102,56 +102,57 @@ export function ResellerLayout() {
   const isApproved = isReseller || resellerProfile?.status === 'APPROVED';
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] py-8 sm:py-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#FAF7F2] pt-4 pb-24 sm:py-10">
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
         {/* Reseller Header Banner */}
-        <div className="bg-[#001244] text-white rounded-lg p-6 sm:p-8 shadow-sm mb-8 relative overflow-hidden border border-[#D4AF37]/30">
+        <div className="bg-[#001244] text-white rounded-xl sm:rounded-2xl p-4 sm:p-8 shadow-sm mb-4 sm:mb-8 relative overflow-hidden border border-[#D4AF37]/30">
           <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-[#D4AF37]/10 to-transparent rounded-full blur-3xl pointer-events-none" />
 
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6 relative z-10">
             <div>
-              <div className="flex items-center gap-2 mb-2">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold tracking-wider uppercase bg-[#D4AF37]/20 text-[#FFE7A8] border border-[#D4AF37]/40">
-                  <Briefcase className="w-3 h-3 text-[#D4AF37]" />
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-2">
+                <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-mono font-bold tracking-wider uppercase bg-[#D4AF37]/20 text-[#FFE7A8] border border-[#D4AF37]/40">
+                  <Briefcase className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#D4AF37]" />
                   Reseller Atelier Partner
                 </span>
                 {isApproved ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                    <ShieldCheck className="w-3 h-3" />
+                  <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    <ShieldCheck className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                     ACTIVE PARTNER
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                    <Clock className="w-3 h-3" />
+                  <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    <Clock className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                     ACTIVATION REQUIRED
                   </span>
                 )}
               </div>
 
-              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#FAF7F2]">
+              <h1 className="font-serif text-xl sm:text-3xl font-bold text-[#FAF7F2] capitalize">
                 {businessName}
               </h1>
-              <p className="text-xs text-slate-300 mt-1 max-w-xl">
+              <p className="text-[11px] sm:text-xs text-slate-300 mt-1 max-w-xl leading-relaxed">
                 Set customer retail margins, forward white-labeled luxury invoices, and track your cleared commissions.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
               {resellerCode && (
-                <div className="bg-white/10 backdrop-blur-xs px-3.5 py-2 rounded border border-white/20 flex items-center gap-3">
+                <div className="flex-1 sm:flex-initial bg-white/10 backdrop-blur-xs px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg border border-white/20 flex items-center justify-between sm:justify-start gap-2.5 sm:gap-3">
                   <div>
-                    <span className="text-[10px] font-mono uppercase text-[#FFE7A8] block">
+                    <span className="text-[9px] sm:text-[10px] font-mono uppercase text-[#FFE7A8] block">
                       Reseller Code
                     </span>
-                    <span className="font-mono font-bold text-sm text-white tracking-widest">
+                    <span className="font-mono font-bold text-xs sm:text-sm text-white tracking-wider sm:tracking-widest">
                       {resellerCode}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => copyResellerCode(resellerCode)}
-                    className="p-1.5 rounded bg-white/10 hover:bg-white/20 text-white transition-colors"
+                    className="p-1 sm:p-1.5 rounded-md bg-white/10 hover:bg-white/20 text-white transition-colors"
                     title="Copy Code"
+                    aria-label="Copy reseller code"
                   >
                     {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                   </button>
@@ -161,7 +162,7 @@ export function ResellerLayout() {
               <button
                 type="button"
                 onClick={() => setShowFaqModal(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-colors"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-2.5 text-[11px] sm:text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-colors whitespace-nowrap"
               >
                 <HelpCircle className="w-3.5 h-3.5 text-[#D4AF37]" />
                 <span>Rules & Policies</span>
@@ -170,7 +171,7 @@ export function ResellerLayout() {
           </div>
 
           {/* Navigation Bar inside Header */}
-          <div className="mt-8 pt-6 border-t border-white/10 flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+          <div className="mt-4 sm:mt-8 pt-3.5 sm:pt-6 border-t border-white/10 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar scroll-smooth pb-0.5">
             {navLinks.map((tab) => {
               const Icon = tab.icon;
               return (
@@ -179,7 +180,7 @@ export function ResellerLayout() {
                   to={tab.path}
                   end={tab.end}
                   className={({ isActive }) =>
-                    `flex items-center gap-2 px-4 py-2 rounded text-xs font-semibold uppercase tracking-wider transition-all whitespace-nowrap ${
+                    `flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-semibold uppercase tracking-wider transition-all whitespace-nowrap shrink-0 ${
                       isActive
                         ? 'bg-[#D4AF37] text-[#001244] shadow-xs font-bold'
                         : 'text-slate-200 hover:bg-white/10'
@@ -196,7 +197,7 @@ export function ResellerLayout() {
 
         {/* Warning if not approved yet */}
         {!isApproved && location.pathname !== '/reseller/activate' && (
-          <div className="mb-8 p-4 rounded-lg bg-amber-50 border border-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="mb-4 sm:mb-8 p-3.5 sm:p-4 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
             <div className="flex items-center gap-3">
               <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
               <div>

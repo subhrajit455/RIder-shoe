@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Heart, ShoppingBag, Trash2, ArrowRight, Loader2 } from 'lucide-react';
 import { storefrontService } from '../../services/storefront.service';
 import {
@@ -91,7 +91,6 @@ function resolveProductPricing(prod) {
 }
 
 export function WishlistPage() {
-  const navigate = useNavigate();
   const location = useLocation();
   const isAccountSubpage = location.pathname.startsWith('/account');
 
@@ -140,7 +139,7 @@ export function WishlistPage() {
       if (typeof removeFromWishlist === 'function') {
         removeFromWishlist(idStr);
       } else if (isAuthenticated) {
-        await storefrontService.removeFromWishlist(idStr).catch(() => {});
+        await storefrontService.removeFromWishlist(idStr).catch(() => { });
       }
       setItems((prev) => prev.filter((i) => !matchesWishlistItem(i, idStr)));
       toast.info('Item removed from wishlist');
@@ -174,11 +173,10 @@ export function WishlistPage() {
       if (typeof removeFromWishlist === 'function') {
         removeFromWishlist(prodId);
       } else if (isAuthenticated) {
-        await storefrontService.removeFromWishlist(prodId).catch(() => {});
+        await storefrontService.removeFromWishlist(prodId).catch(() => { });
       }
       setItems((prev) => prev.filter((i) => !matchesWishlistItem(i, prodId)));
       toast.success('Moved to shopping cart');
-      navigate('/cart');
     } catch (err) {
       toast.error(err?.message || 'Could not move item to cart');
     }

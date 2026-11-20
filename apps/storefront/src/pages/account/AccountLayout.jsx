@@ -54,50 +54,50 @@ export function AccountLayout() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] py-8 sm:py-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#FAF7F2] py-4 sm:py-10">
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
         {/* User Atelier Header Banner */}
-        <div className="bg-white rounded-lg border border-[#E2E6EE] p-6 sm:p-8 shadow-xs mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative overflow-hidden">
+        <div className="bg-white rounded-xl sm:rounded-lg border border-[#E2E6EE] p-4 sm:p-6 lg:p-8 shadow-xs mb-4 sm:mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 relative overflow-hidden">
           <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#001244] via-[#D4AF37] to-[#001244]" />
 
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-full bg-[#001244] text-[#D4AF37] flex items-center justify-center font-serif text-xl font-bold border-2 border-[#D4AF37]/50 shadow-xs">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-[#001244] text-[#D4AF37] flex items-center justify-center font-serif text-lg sm:text-xl font-bold border-2 border-[#D4AF37]/50 shadow-xs shrink-0">
               {customer?.name ? customer.name.charAt(0).toUpperCase() : 'U'}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-serif text-xl sm:text-2xl font-bold text-[#001244]">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h1 className="font-serif text-lg sm:text-2xl font-bold text-[#001244] truncate">
                   {customer?.name || 'Valued Client'}
                 </h1>
                 {isReseller ? (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold tracking-wider uppercase bg-[#FFE7A8] text-[#9A6700] border border-[#D4AF37]/40">
-                    <Briefcase className="w-3 h-3" />
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-mono font-bold tracking-wider uppercase bg-[#FFE7A8] text-[#9A6700] border border-[#D4AF37]/40 shrink-0">
+                    <Briefcase className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                     Verified Reseller
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono uppercase bg-slate-100 text-slate-700">
-                    <ShieldCheck className="w-3 h-3 text-[#D4AF37]" />
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-mono uppercase bg-slate-100 text-slate-700 shrink-0">
+                    <ShieldCheck className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#D4AF37]" />
                     Atelier Member
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500 mt-1 flex items-center gap-2">
-                <span>{customer?.email}</span>
+              <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span className="truncate max-w-[190px] sm:max-w-none">{customer?.email}</span>
                 {customer?.phone && (
                   <>
-                    <span>&bull;</span>
-                    <span>+91 {customer.phone}</span>
+                    <span className="text-slate-300 hidden sm:inline">&bull;</span>
+                    <span className="shrink-0">+91 {customer.phone}</span>
                   </>
                 )}
-              </p>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 w-full sm:w-auto justify-end pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+          <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
             {isResellerProgrammeEnabled && (
               <NavLink
                 to={isReseller ? '/reseller' : '/reseller/activate'}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded border transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-2 text-[11px] sm:text-xs font-semibold rounded border transition-colors ${
                   isReseller
                     ? 'border-[#D4AF37] text-[#9A6700] bg-white hover:bg-[#FFE7A8]/20'
                     : 'border-[#D4AF37] text-[#001244] bg-[#FFE7A8] hover:bg-[#f6d78a]'
@@ -114,7 +114,50 @@ export function AccountLayout() {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded border border-slate-200 text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-2 text-[11px] sm:text-xs font-semibold rounded border border-slate-200 text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Horizontal Sub-Navigation Tabs (Visible only on mobile/tablet < lg) */}
+        <div className="lg:hidden mb-4 overflow-x-auto no-scrollbar -mx-3.5 px-3.5 sm:mx-0 sm:px-0">
+          <div className="flex items-center gap-1.5 min-w-max pb-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    `flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
+                      isActive
+                        ? 'bg-[#001244] text-[#FFE7A8] border-[#001244] shadow-xs'
+                        : 'bg-white text-slate-600 border-[#E2E6EE] hover:bg-slate-50'
+                    }`
+                  }
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{item.label}</span>
+                </NavLink>
+              );
+            })}
+            {isResellerProgrammeEnabled && (
+              <NavLink
+                to={isReseller ? '/reseller' : '/reseller/activate'}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border border-[#D4AF37]/50 bg-[#FFE7A8]/30 text-[#9A6700]"
+              >
+                <Briefcase className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <span>{isReseller ? 'Reseller Hub' : 'Apply Reseller'}</span>
+              </NavLink>
+            )}
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border border-slate-200 bg-white text-slate-600 hover:text-rose-600 hover:bg-rose-50"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Sign Out</span>
@@ -123,9 +166,9 @@ export function AccountLayout() {
         </div>
 
         {/* Account Master Layout Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-          {/* Left Side Navigation */}
-          <aside className="lg:col-span-1">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-8">
+          {/* Left Side Navigation (Desktop Only) */}
+          <aside className="hidden lg:block lg:col-span-1">
             <div className="bg-white rounded-lg border border-[#E2E6EE] shadow-xs overflow-hidden sticky top-24">
               <div className="p-4 bg-slate-50 border-b border-[#E2E6EE]">
                 <span className="text-[10px] font-mono uppercase tracking-widest text-slate-400 font-bold block">
@@ -171,6 +214,20 @@ export function AccountLayout() {
                     </NavLink>
                   </div>
                 )}
+
+                {/* Sidebar Sign Out / Logout Option */}
+                <div className="pt-2 my-1 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-md text-xs font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors group cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3">
+                      <LogOut className="w-4 h-4 text-slate-400 group-hover:text-rose-500 transition-colors" />
+                      <span>Sign Out</span>
+                    </div>
+                  </button>
+                </div>
               </nav>
 
               {!isReseller && isResellerProgrammeEnabled && (
@@ -194,7 +251,7 @@ export function AccountLayout() {
           </aside>
 
           {/* Right Main Page Outlet */}
-          <main className="lg:col-span-3">
+          <main className="col-span-1 lg:col-span-3">
             <Outlet />
           </main>
         </div>

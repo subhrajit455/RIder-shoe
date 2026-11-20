@@ -13,6 +13,7 @@ import {
   User,
   Bell,
   Briefcase,
+  X,
 } from 'lucide-react';
 import { useCart, getWishlistItemProductId } from '../../context/CartContext';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
@@ -46,16 +47,29 @@ export function Header() {
   const [searchQuery, setSearchQuery] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const searchRef = useRef(null);
+  const mobileSearchContainerRef = useRef(null);
+  const mobileSearchInputRef = useRef(null);
 
   // Smart Header Scroll State (Hide on scroll down, Show on scroll up)
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
   const [isScrolled, setIsScrolled] = useState(false);
   const lastScrollY = useRef(0);
 
-  // Always make header visible on route change
+  // Focus mobile search input when opened
+  useEffect(() => {
+    if (isMobileSearchOpen) {
+      setTimeout(() => {
+        mobileSearchInputRef.current?.focus();
+      }, 50);
+    }
+  }, [isMobileSearchOpen]);
+
+  // Close mobile search and ensure header is visible on route change
   useEffect(() => {
     setIsHeaderVisible(true);
+    setIsMobileSearchOpen(false);
   }, [location.pathname]);
 
   // Scroll listener for smart hide on scroll-down and show on scroll-up
@@ -90,6 +104,7 @@ export function Header() {
         setIsHeaderVisible(false);
         setActiveMegaMenu(null);
         setIsSearchOpen(false);
+        setIsMobileSearchOpen(false);
       } else {
         // Scrolling up (pulling down) -> show navbar
         setIsHeaderVisible(true);
@@ -221,7 +236,9 @@ export function Header() {
   // Click outside search
   useEffect(() => {
     function handleClickOutside(e) {
-      if (searchRef.current && !searchRef.current.contains(e.target)) {
+      const inDesktop = searchRef.current && searchRef.current.contains(e.target);
+      const inMobile = mobileSearchContainerRef.current && mobileSearchContainerRef.current.contains(e.target);
+      if (!inDesktop && !inMobile) {
         setIsSearchOpen(false);
       }
     }
@@ -229,10 +246,23 @@ export function Header() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const handleSelectSuggestion = (item) => {
+    const query = typeof item === 'string' ? item : item.title || item.name;
+    setSearchQuery(query);
+    setIsSearchOpen(false);
+    setIsMobileSearchOpen(false);
+    if (item.slug) {
+      navigate(`/products/${item.slug}`);
+    } else {
+      navigate(`/products?search=${encodeURIComponent(query)}`);
+    }
+  };
+
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
       setIsSearchOpen(false);
+      setIsMobileSearchOpen(false);
       navigate(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
@@ -240,7 +270,7 @@ export function Header() {
   return (
     <>
       <header
-        className={`sticky top-0 z-40 bg-white border-b border-slate-200/80 transition-transform duration-300 ease-in-out ${
+        className={`sticky top-0 z-40 relative bg-white border-b border-slate-200/80 transition-transform duration-300 ease-in-out ${
           isHeaderVisible
             ? `translate-y-0 ${isScrolled ? 'shadow-sm' : ''}`
             : '-translate-y-full shadow-none pointer-events-none'
@@ -399,8 +429,8 @@ export function Header() {
           {/* Right: Search, Wishlist, Account, Cart (Matching Reference Image) */}
           <div className="flex items-center gap-1 sm:gap-2 md:gap-3">
             {/* Search Input Box */}
-            <div className="relative" ref={searchRef}>
-              <form onSubmit={handleSearchSubmit} className="relative hidden md:block w-44 lg:w-56">
+            <div className="relative hidden md:block" ref={searchRef}>
+              <form onSubmit={handleSearchSubmit} className="relative w-44 lg:w-56">
                 <input
                   type="text"
                   placeholder="Search silhouettes, silks, zari..."
@@ -426,17 +456,9 @@ export function Header() {
                       <button
                         key={i}
                         type="button"
-                        onClick={() => {
-                          const query = typeof item === 'string' ? item : item.title || item.name;
-                          setSearchQuery(query);
-                          setIsSearchOpen(false);
-                          if (item.slug) {
-                            navigate(`/products/${item.slug}`);
-                          } else {
-                            navigate(`/products?search=${encodeURIComponent(query)}`);
-                          }
-                        }}
-                        className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-[#F8F1E4] hover:text-[#1A100B] flex items-center justify-between transition-colors gap-2"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => handleSelectSuggestion(item)}
+                        className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-[#F8F1E4] hover:text-[#1A100B] flex items-center justify-between transition-colors gap-2 cursor-pointer"
                       >
                         <div className="flex items-center gap-2.5 truncate">
                           {item.image && (
@@ -458,10 +480,21 @@ export function Header() {
               )}
             </div>
 
-            {/* Wishlist Button */}
+            {/* Mobile Search Toggle Button (Only on Mobile) */}
+            <button
+              type="button"
+              onClick={() => setIsMobileSearchOpen(!isMobileSearchOpen)}
+              className="md:hidden p-2 text-slate-700 hover:text-slate-900 rounded-full transition-colors focus:outline-none"
+              aria-label="Toggle search"
+              title="Search"
+            >
+              <Search className="w-5 h-5" />
+            </button>
+
+            {/* Wishlist Button (Hidden on Mobile, shown on Desktop) */}
             <Link
               to="/wishlist"
-              className="p-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-full transition-colors relative"
+              className="hidden md:flex p-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-full transition-colors relative"
               aria-label="Wishlist"
               title="Saved Wishlist"
             >
@@ -473,11 +506,11 @@ export function Header() {
               )}
             </Link>
 
-            {/* Notification Bell (Authenticated Customers) */}
+            {/* Notification Bell (Authenticated Customers - Hidden on Mobile, shown on Desktop) */}
             {isAuthenticated && (
               <Link
                 to="/account/notifications"
-                className="p-2 text-slate-600 hover:text-[#1A100B] hover:bg-[#F8F1E4] rounded-full transition-colors relative"
+                className="hidden md:flex p-2 text-slate-600 hover:text-[#1A100B] hover:bg-[#F8F1E4] rounded-full transition-colors relative"
                 aria-label="Notifications"
                 title="Atelier Notifications"
               >
@@ -490,10 +523,10 @@ export function Header() {
               </Link>
             )}
 
-            {/* Customer Account / Login Button */}
+            {/* Customer Account / Login Button (Hidden on Mobile, shown on Desktop) */}
             <Link
               to={isAuthenticated ? '/account' : '/login'}
-              className="p-2 text-slate-600 hover:text-[#1A100B] hover:bg-[#F8F1E4] rounded-full transition-colors relative"
+              className="hidden md:flex p-2 text-slate-600 hover:text-[#1A100B] hover:bg-[#F8F1E4] rounded-full transition-colors relative"
               aria-label="Atelier Account"
               title={isAuthenticated ? `Atelier Account (${customer?.name || 'Client'})` : 'Sign In to Atelier'}
             >
@@ -522,7 +555,92 @@ export function Header() {
             </Link>
           </div>
         </div>
+
+        {/* Mobile Floating Long Search Option (Floats above page without pushing content down) */}
+        {isMobileSearchOpen && (
+          <div
+            ref={mobileSearchContainerRef}
+            className="md:hidden absolute top-full inset-x-0 z-50 bg-[#FAF7F2] border-b border-[#EDE8DF] shadow-[0_16px_36px_rgba(0,0,0,0.14)] px-3.5 py-2.5 animate-in slide-in-from-top-1 duration-150"
+          >
+            <form onSubmit={handleSearchSubmit} className="relative flex items-center gap-2">
+              <div className="relative flex-1">
+                <input
+                  ref={mobileSearchInputRef}
+                  type="text"
+                  placeholder="Search silhouettes, silks, zari, lehengas..."
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setIsSearchOpen(true);
+                  }}
+                  className="w-full pl-9 pr-8 py-2 text-xs bg-white rounded-full border border-[#D4AF37]/50 shadow-xs focus:outline-none focus:border-[#001244] placeholder:text-slate-400 text-[#001244]"
+                />
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                    aria-label="Clear search"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsMobileSearchOpen(false)}
+                className="text-xs font-bold text-[#001244] hover:text-[#B27D31] px-2 py-1 shrink-0"
+              >
+                Cancel
+              </button>
+            </form>
+
+            {/* Mobile Autocomplete Suggestions Dropdown */}
+            {isSearchOpen && suggestions.length > 0 && (
+              <div className="mt-2 bg-white border border-[#EDE8DF] shadow-2xl rounded-xl overflow-hidden py-1.5 animate-in fade-in duration-150 max-h-72 overflow-y-auto">
+                <span className="px-3 py-1 text-[10px] font-mono uppercase tracking-wider text-slate-400 block border-b border-slate-100">
+                  Suggested Silhouettes
+                </span>
+                <div>
+                  {suggestions.map((item, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => handleSelectSuggestion(item)}
+                      className="w-full px-3 py-2 text-left text-xs text-slate-700 hover:bg-[#F8F1E4] hover:text-[#1A100B] flex items-center justify-between transition-colors gap-2 cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2.5 truncate">
+                        {item.image && (
+                          <img
+                            src={item.image}
+                            alt=""
+                            className="w-7 h-7 rounded-md object-cover shrink-0"
+                          />
+                        )}
+                        <span className="truncate">
+                          {typeof item === 'string' ? item : item.title || item.name}
+                        </span>
+                      </div>
+                      <ArrowRight className="w-3 h-3 text-slate-300 shrink-0" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </header>
+
+      {/* Mobile Floating Search Backdrop (dims background and closes search on tap) */}
+      {isMobileSearchOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-30 bg-black/25 backdrop-blur-2xs animate-in fade-in duration-150"
+          onClick={() => setIsMobileSearchOpen(false)}
+          aria-hidden="true"
+        />
+      )}
 
       {/* Mobile Drawer Navigation */}
       <MobileNav

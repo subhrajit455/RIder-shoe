@@ -12,6 +12,7 @@ import {
   Loader2,
   ShoppingBag,
   CreditCard,
+  ChevronDown,
 } from 'lucide-react';
 import { storefrontService, loadRazorpayScript } from '../../services/storefront.service';
 import { formatPaise, useToast } from '@younora/shared-ui';
@@ -201,20 +202,39 @@ export function CustomerOrdersPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="bg-white rounded-lg border border-[#E2E6EE] shadow-xs p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="bg-white rounded-xl sm:rounded-lg border border-[#E2E6EE] shadow-xs p-4 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6 pb-3 sm:pb-4 border-b border-slate-100">
           <div>
-            <h2 className="font-serif text-xl font-bold text-[#001244]">
+            <h2 className="font-serif text-lg sm:text-xl font-bold text-[#001244]">
               My Orders & Garment Dispatches
             </h2>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1">
               Review current consignments, batch lineage certifications, and official GST tax invoices.
             </p>
           </div>
 
-          {/* Status Tabs */}
-          <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
+          {/* Mobile Status Dropdown (Replaces overflowing tabs on small screens) */}
+          <div className="sm:hidden w-full">
+            <div className="relative">
+              <select
+                id="order-status-filter"
+                value={activeTab}
+                onChange={(e) => setActiveTab(e.target.value)}
+                className="w-full appearance-none bg-slate-50 border border-[#E2E6EE] text-[#001244] text-xs font-semibold uppercase tracking-wider py-2 pl-3 pr-8 rounded-lg focus:outline-none focus:border-[#001244] focus:ring-1 focus:ring-[#001244]"
+              >
+                <option value="ALL">ALL</option>
+                <option value="PROCESSING">PROCESSING</option>
+                <option value="SHIPPED">SHIPPED</option>
+                <option value="DELIVERED">DELIVERED</option>
+                <option value="CANCELLED">CANCELLED</option>
+              </select>
+              <ChevronDown className="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
+          </div>
+
+          {/* Desktop Status Tabs (Visible on tablet & desktop >= sm) */}
+          <div className="hidden sm:flex items-center gap-1">
             {['ALL', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'].map((tab) => (
               <button
                 key={tab}
@@ -296,33 +316,35 @@ export function CustomerOrdersPage() {
               return (
                 <div
                   key={orderNo}
-                  className="border border-[#E2E6EE] rounded-lg p-5 hover:border-[#D4AF37] transition-all bg-white shadow-xs"
+                  className="border border-[#E2E6EE] rounded-xl sm:rounded-lg p-3.5 sm:p-5 hover:border-[#D4AF37] transition-all bg-white shadow-xs"
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="font-mono font-bold text-sm text-[#001244]">
-                        {orderNo}
-                      </span>
-                      {getStatusBadge(order.status || order.orderStatus)}
-                      <span className="text-xs text-slate-500 flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                  <div className="flex items-start justify-between gap-3 pb-3 sm:pb-4 border-b border-slate-100">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono font-bold text-xs sm:text-sm text-[#001244]">
+                          {orderNo}
+                        </span>
+                        {getStatusBadge(order.status || order.orderStatus)}
+                      </div>
+                      <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                        <Calendar className="w-3 h-3 text-slate-400" />
                         {dateStr}
                       </span>
                     </div>
 
-                    <div className="text-right">
-                      <span className="text-[10px] uppercase font-mono text-slate-400 block">
+                    <div className="text-right shrink-0">
+                      <span className="text-[9px] sm:text-[10px] uppercase font-mono text-slate-400 block">
                         Grand Total
                       </span>
-                      <span className="font-mono font-bold text-base text-[#001244]">
+                      <span className="font-mono font-bold text-sm sm:text-base text-[#001244]">
                         {formatPaise(orderTotal)}
                       </span>
                       {dueVal > 0 ? (
-                        <span className="text-[11px] font-mono font-bold text-amber-700 block">
+                        <span className="text-[10px] sm:text-[11px] font-mono font-bold text-amber-700 block">
                           Due: {formatPaise(dueVal)}
                         </span>
                       ) : paidVal > 0 ? (
-                        <span className="text-[11px] font-mono font-medium text-emerald-700 block">
+                        <span className="text-[10px] sm:text-[11px] font-mono font-medium text-emerald-700 block">
                           Paid: {formatPaise(paidVal)}
                         </span>
                       ) : null}
@@ -373,15 +395,15 @@ export function CustomerOrdersPage() {
                   </div>
 
                   {/* Card Actions Footer */}
-                  <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
-                    <span className="text-slate-500">
+                  <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-[11px] sm:text-xs text-slate-500">
                       Payment:{' '}
                       <strong className="text-slate-700 uppercase">
                         {order.paymentMethod || order.payment?.method || 'Online'} ({order.paymentStatus || order.payment?.status || 'PENDING'})
                       </strong>
                     </span>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
                       {isPaymentPending ? (
                         <button
                           type="button"

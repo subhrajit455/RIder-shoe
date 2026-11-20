@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { X, ChevronDown, Heart, ShoppingBag, Phone, Sparkles } from 'lucide-react';
+import { X, ChevronDown, Phone, Sparkles, User, LogOut } from 'lucide-react';
+import { useCustomerAuth } from '../../context/CustomerAuthContext';
 
 export function MobileNav({ isOpen, onClose, menu = [] }) {
   const [expandedIndex, setExpandedIndex] = useState(null);
+  const { customer, isAuthenticated, logout } = useCustomerAuth();
 
   if (!isOpen) return null;
 
@@ -119,6 +121,41 @@ export function MobileNav({ isOpen, onClose, menu = [] }) {
             >
               Complimentary Shipping & Returns
             </Link>
+
+            <div className="pt-3 my-1 border-t border-slate-100">
+              {isAuthenticated ? (
+                <>
+                  <Link
+                    to="/account"
+                    onClick={onClose}
+                    className="flex items-center gap-2 py-2 text-[#001244] font-semibold hover:text-[#B07D2A]"
+                  >
+                    <User className="w-4 h-4 text-[#D4AF37]" />
+                    <span>My Account ({customer?.name || 'Client'})</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      logout();
+                      onClose();
+                    }}
+                    className="w-full flex items-center gap-2 py-2 text-xs font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>Sign Out</span>
+                  </button>
+                </>
+              ) : (
+                <Link
+                  to="/login"
+                  onClick={onClose}
+                  className="flex items-center gap-2 py-2 text-[#001244] font-semibold hover:text-[#B07D2A]"
+                >
+                  <User className="w-4 h-4 text-[#D4AF37]" />
+                  <span>Sign In / Register</span>
+                </Link>
+              )}
+            </div>
           </div>
         </div>
 

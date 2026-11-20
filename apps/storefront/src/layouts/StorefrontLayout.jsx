@@ -2,6 +2,7 @@ import React from 'react';
 import { Outlet } from 'react-router-dom';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
+import { MobileBottomNav } from '../components/layout/MobileBottomNav';
 import { BatchLookupModal } from '../components/batch/BatchLookupModal';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
 
@@ -31,6 +32,9 @@ export function StorefrontLayout() {
 
       {/* Global Batch Lineage Verification Modal */}
       <BatchLookupModal />
+
+      {/* Global Mobile Bottom Navigation Tray (Only shows when mobile responsive) */}
+      <MobileBottomNav />
     </div>
   );
 }

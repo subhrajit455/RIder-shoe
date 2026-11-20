@@ -215,9 +215,9 @@ export function AccountProfilePage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4 sm:space-y-8">
       {/* 1. Personal Information Card */}
-      <div className="bg-white rounded-lg border border-[#E2E6EE] shadow-xs p-6">
+      <div className="bg-white rounded-xl sm:rounded-lg border border-[#E2E6EE] shadow-xs p-4 sm:p-6">
         <div className="flex items-center gap-2 mb-6 pb-4 border-b border-slate-100">
           <User className="w-5 h-5 text-[#9A6700]" />
           <h2 className="font-serif text-lg font-bold text-[#001244]">
@@ -312,7 +312,7 @@ export function AccountProfilePage() {
       </div>
 
       {/* 2. Saved Addresses Card */}
-      <div className="bg-white rounded-lg border border-[#E2E6EE] shadow-xs p-6">
+      <div className="bg-white rounded-xl sm:rounded-lg border border-[#E2E6EE] shadow-xs p-4 sm:p-6">
         <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
           <div className="flex items-center gap-2">
             <MapPin className="w-5 h-5 text-[#9A6700]" />
@@ -406,7 +406,7 @@ export function AccountProfilePage() {
       </div>
 
       {/* 3. Change Password Card */}
-      <div className="bg-white rounded-lg border border-[#E2E6EE] shadow-xs p-6">
+      <div className="bg-white rounded-xl sm:rounded-lg border border-[#E2E6EE] shadow-xs p-4 sm:p-6">
         <div className="flex items-center gap-2 mb-6 pb-4 border-b border-slate-100">
           <Lock className="w-5 h-5 text-[#9A6700]" />
           <h2 className="font-serif text-lg font-bold text-[#001244]">
@@ -490,8 +490,8 @@ export function AccountProfilePage() {
 
       {/* Add Address Modal */}
       {showAddressModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-lg border border-[#E2E6EE] shadow-xl max-w-lg w-full p-6 relative animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs">
+          <div className="bg-white rounded-xl sm:rounded-lg border border-[#E2E6EE] shadow-xl max-w-lg w-full p-4 sm:p-6 relative animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
               <h3 className="font-serif text-base font-bold text-[#001244]">
                 Add New Shipping Address

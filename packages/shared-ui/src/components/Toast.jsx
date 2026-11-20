@@ -28,8 +28,8 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={{ addToast, removeToast }}>
       {children}
-      {/* Toast Render Container */}
-      <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none">
+      {/* Toast Render Container - Top-Right Side with Fixed Width */}
+      <div className="fixed top-4 sm:top-6 right-4 sm:right-6 z-[100] flex flex-col items-end gap-2.5 pointer-events-none">
         {toasts.map(toast => (
           <ToastItem key={toast.id} toast={toast} onClose={() => removeToast(toast.id)} />
         ))}
@@ -74,47 +74,49 @@ export function useToast() {
 
 function ToastItem({ toast, onClose }) {
   const icons = {
-    success: <CheckCircle2 className="h-5 w-5 text-[#1B5E20]" />,
-    error: <AlertCircle className="h-5 w-5 text-[#B3261E]" />,
-    warning: <AlertTriangle className="h-5 w-5 text-[#B78103]" />,
-    info: <Info className="h-5 w-5 text-[#D4AF37]" />,
+    success: <CheckCircle2 className="h-5 w-5 text-[#1B5E20] shrink-0" />,
+    error: <AlertCircle className="h-5 w-5 text-[#B3261E] shrink-0" />,
+    warning: <AlertTriangle className="h-5 w-5 text-[#B78103] shrink-0" />,
+    info: <Info className="h-5 w-5 text-[#D4AF37] shrink-0" />,
   };
 
   const borders = {
-    success: 'border-[#1B5E20]/30',
-    error: 'border-[#B3261E]/30',
-    warning: 'border-[#B78103]/30',
-    info: 'border-[#D4AF37]/40',
+    success: 'border-slate-200 shadow-lg',
+    error: 'border-rose-200 shadow-lg',
+    warning: 'border-amber-200 shadow-lg',
+    info: 'border-slate-200 shadow-lg',
   };
 
   return (
     <div
       role="alert"
       className={cn(
-        'pointer-events-auto flex items-start gap-3 rounded-sm border bg-white p-4 shadow-xl text-sm text-[#1E293B] animate-in fade-in slide-in-from-bottom-2 duration-200',
+        'pointer-events-auto flex items-center gap-3 rounded-lg border bg-white px-4 py-3 sm:py-3.5 w-[320px] sm:w-[350px] max-w-[calc(100vw-2rem)] shadow-lg animate-in fade-in slide-in-from-right-4 duration-300 transition-all text-slate-800',
         borders[toast.type] || borders.info
       )}
     >
-      <div className="shrink-0 mt-0.5">{icons[toast.type] || icons.info}</div>
+      <div className="shrink-0">{icons[toast.type] || icons.info}</div>
 
-      <div className="flex-1">
+      <div className="flex-1 min-w-0 pr-1">
         {toast.title ? (
-          <p className="font-semibold text-xs uppercase tracking-wider text-[#001244]">
+          <p className="font-semibold text-xs text-slate-900 leading-tight mb-0.5">
             {toast.title}
           </p>
         ) : null}
         {toast.message ? (
-          <p className="text-xs text-slate-500 mt-0.5">{toast.message}</p>
+          <p className="text-xs sm:text-sm font-medium text-slate-700 leading-snug line-clamp-2">
+            {toast.message}
+          </p>
         ) : null}
       </div>
 
       <button
         onClick={onClose}
         type="button"
-        className="shrink-0 text-slate-400 hover:text-[#001244] p-0.5 rounded transition-colors"
+        className="shrink-0 text-slate-400 hover:text-slate-700 hover:bg-slate-100 p-1 rounded-md transition-colors cursor-pointer"
+        aria-label="Close notification"
       >
         <X className="h-4 w-4" />
-        <span className="sr-only">Close alert</span>
       </button>
     </div>
   );

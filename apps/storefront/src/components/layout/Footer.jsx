@@ -55,21 +55,21 @@ export function Footer() {
   };
 
   return (
-    <footer className="bg-[#FAF7F2] text-[#2B231F] border-t border-stone-200/90 pt-8 sm:pt-10">
+    <footer className="bg-[#FAF7F2] text-[#2B231F] border-t border-stone-200/90 pt-6 sm:pt-10 pb-20 md:pb-0">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Top Newsletter Bar (Exact reference layout) */}
-        <div className="bg-[#121915] rounded-2xl md:rounded-full px-5 py-4 sm:px-7 sm:py-5 shadow-lg border border-stone-800/80 mb-10 sm:mb-12">
-          <div className="flex flex-col lg:flex-row items-center justify-between gap-4 lg:gap-6">
+        {/* Top Newsletter Bar (Compact on Mobile, Full on Desktop) */}
+        <div className="bg-[#121915] rounded-xl md:rounded-full px-3.5 py-3 sm:px-7 sm:py-5 shadow-md md:shadow-lg border border-stone-800/80 mb-6 sm:mb-12">
+          <div className="flex flex-col lg:flex-row items-center justify-between gap-3 sm:gap-4 lg:gap-6">
             {/* Left side: Orange Mail Icon + Offer Headings */}
-            <div className="flex items-center gap-3.5 sm:gap-4 text-center sm:text-left w-full lg:w-auto justify-center sm:justify-start">
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#E85D04] flex items-center justify-center shrink-0 text-white shadow-md">
-                <Mail className="w-6 h-6 stroke-[2]" />
+            <div className="flex items-center gap-2.5 sm:gap-4 text-center sm:text-left w-full lg:w-auto justify-center sm:justify-start">
+              <div className="w-8 h-8 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-[#E85D04] flex items-center justify-center shrink-0 text-white shadow-sm">
+                <Mail className="w-4 h-4 sm:w-6 sm:h-6 stroke-[2]" />
               </div>
-              <div>
-                <h3 className="text-white font-bold text-sm sm:text-base leading-snug">
+              <div className="text-left">
+                <h3 className="text-white font-bold text-xs sm:text-base leading-snug">
                   Get Exclusive Offers & Updates
                 </h3>
-                <p className="text-stone-300 text-xs sm:text-[13px] mt-0.5 font-normal">
+                <p className="text-stone-300 text-[10px] sm:text-[13px] mt-0.5 font-normal">
                   Sign up now and get <span className="text-[#FF9F43] font-semibold">10% OFF</span> on your first order!
                 </p>
               </div>
@@ -84,17 +84,17 @@ export function Footer() {
                   value={newsletterEmail}
                   onChange={(e) => setNewsletterEmail(e.target.value)}
                   required
-                  className="bg-white text-stone-800 placeholder:text-stone-400 text-xs sm:text-sm px-4 py-2.5 h-10 sm:h-11 rounded-l-md outline-none focus:ring-1 focus:ring-[#E85D04] w-full"
+                  className="bg-white text-stone-800 placeholder:text-stone-400 text-[11px] sm:text-sm px-3 sm:px-4 py-1.5 sm:py-2.5 h-8 sm:h-11 rounded-l-md outline-none focus:ring-1 focus:ring-[#E85D04] w-full"
                 />
                 <button
                   type="submit"
-                  className="bg-[#E85D04] hover:bg-[#D45302] active:bg-[#B84802] text-white font-bold text-xs sm:text-sm uppercase tracking-wider px-5 sm:px-7 h-10 sm:h-11 rounded-r-md transition-colors shrink-0 shadow-sm"
+                  className="bg-[#E85D04] hover:bg-[#D45302] active:bg-[#B84802] text-white font-bold text-[10px] sm:text-sm uppercase tracking-wider px-3.5 sm:px-7 h-8 sm:h-11 rounded-r-md transition-colors shrink-0 shadow-sm"
                 >
                   SUBSCRIBE
                 </button>
               </form>
               {isSubscribed && (
-                <div className="flex items-center gap-1.5 text-[11px] text-emerald-400 mt-1.5 justify-center sm:justify-start">
+                <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-emerald-400 mt-1 justify-center sm:justify-start">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Enrolled! Check your inbox for your 10% welcome coupon.</span>
                 </div>
@@ -103,100 +103,100 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Brand Authenticity & Trust Pillars */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 py-5 border-y border-stone-200/90 mb-10 text-center bg-stone-50/50 rounded-xl">
-          <div className="flex flex-col items-center justify-center p-2.5">
-            <span className="font-serif font-bold text-xs text-[#001244] uppercase tracking-wider">100% Certified Silks</span>
-            <span className="text-[11px] text-stone-500 mt-0.5">Silk Mark Certified Authentic Handloom</span>
+        {/* Brand Authenticity & Trust Pillars (Compact 2x2 on Mobile, 4 Cols on Desktop) */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4 py-2.5 sm:py-5 border-y border-stone-200/90 mb-6 sm:mb-10 text-center bg-stone-50/50 rounded-lg sm:rounded-xl">
+          <div className="flex flex-col items-center justify-center p-1.5 sm:p-2.5">
+            <span className="font-serif font-bold text-[10px] sm:text-xs text-[#001244] uppercase tracking-wider">100% Certified Silks</span>
+            <span className="text-[9px] sm:text-[11px] text-stone-500 mt-0.5 leading-tight">Silk Mark Certified Authentic Handloom</span>
           </div>
-          <div className="flex flex-col items-center justify-center p-2.5">
-            <span className="font-serif font-bold text-xs text-[#001244] uppercase tracking-wider">FIFO Batch Lineage</span>
-            <span className="text-[11px] text-stone-500 mt-0.5">Verifiable QR Weave Traceability</span>
+          <div className="flex flex-col items-center justify-center p-1.5 sm:p-2.5">
+            <span className="font-serif font-bold text-[10px] sm:text-xs text-[#001244] uppercase tracking-wider">FIFO Batch Lineage</span>
+            <span className="text-[9px] sm:text-[11px] text-stone-500 mt-0.5 leading-tight">Verifiable QR Weave Traceability</span>
           </div>
-          <div className="flex flex-col items-center justify-center p-2.5">
-            <span className="font-serif font-bold text-xs text-[#001244] uppercase tracking-wider">Insured Dispatch</span>
-            <span className="text-[11px] text-stone-500 mt-0.5">Pan-India Tamper-Evident Delivery</span>
+          <div className="flex flex-col items-center justify-center p-1.5 sm:p-2.5">
+            <span className="font-serif font-bold text-[10px] sm:text-xs text-[#001244] uppercase tracking-wider">Insured Dispatch</span>
+            <span className="text-[9px] sm:text-[11px] text-stone-500 mt-0.5 leading-tight">Pan-India Tamper-Evident Delivery</span>
           </div>
-          <div className="flex flex-col items-center justify-center p-2.5">
-            <span className="font-serif font-bold text-xs text-[#001244] uppercase tracking-wider">Statutory Compliance</span>
-            <span className="text-[11px] text-stone-500 mt-0.5 font-mono">GSTIN: 07AAAAA0000A1Z5</span>
+          <div className="flex flex-col items-center justify-center p-1.5 sm:p-2.5">
+            <span className="font-serif font-bold text-[10px] sm:text-xs text-[#001244] uppercase tracking-wider">Statutory Compliance</span>
+            <span className="text-[9px] sm:text-[11px] text-stone-500 mt-0.5 font-mono leading-tight">GSTIN: 07AAAAA0000A1Z5</span>
           </div>
         </div>
 
-        {/* 4-Column Footer Grid matching reference */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-10 pb-12">
-          {/* Column 1: Brand & Socials */}
-          <div className="space-y-4">
-            <Link to="/" className="inline-flex items-center gap-2.5 group">
+        {/* Responsive Footer Grid: 2 Cols on Mobile, 4 Cols on Desktop */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-8 gap-y-5 sm:gap-y-10 pb-8 sm:pb-12">
+          {/* Column 1: Brand & Socials (Full width on Mobile, 1 Col on Desktop) */}
+          <div className="col-span-2 lg:col-span-1 space-y-2.5 sm:space-y-4">
+            <Link to="/" className="inline-flex items-center gap-2 sm:gap-2.5 group">
               <img
                 src="/logo.png"
                 alt="Younora Logo"
-                className="h-9 w-9 object-contain rounded-full shadow-sm ring-1 ring-[#D9A441]/60"
+                className="h-7 w-7 sm:h-9 sm:w-9 object-contain rounded-full shadow-sm ring-1 ring-[#D9A441]/60"
                 onError={(e) => {
                   e.target.style.display = 'none';
                 }}
               />
               <div>
-                <span className="font-serif font-bold text-xl tracking-[0.18em] text-[#1A1816] block leading-none group-hover:text-[#C85A32] transition-colors">
+                <span className="font-serif font-bold text-base sm:text-xl tracking-[0.16em] sm:tracking-[0.18em] text-[#1A1816] block leading-none group-hover:text-[#C85A32] transition-colors">
                   YOUNORA
                 </span>
-                <span className="text-[9px] uppercase tracking-[0.22em] text-[#C85A32] font-semibold block mt-1">
+                <span className="text-[8px] sm:text-[9px] uppercase tracking-[0.2em] sm:tracking-[0.22em] text-[#C85A32] font-semibold block mt-0.5 sm:mt-1">
                   Haute Couture
                 </span>
               </div>
             </Link>
 
-            <p className="text-xs text-stone-600 leading-relaxed max-w-xs">
+            <p className="text-[11px] sm:text-xs text-stone-600 leading-relaxed max-w-sm sm:max-w-xs">
               Your one-stop destination for quality products at unbeatable prices. Handcrafted Indian silks and luxury contemporary couture.
             </p>
 
             {/* Social Icons matching reference */}
-            <div className="flex items-center gap-3 pt-1">
+            <div className="flex items-center gap-2 sm:gap-3 pt-0.5">
               <a
                 href="https://facebook.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-8 h-8 rounded-full bg-stone-200/70 hover:bg-[#1A1816] text-stone-700 hover:text-white flex items-center justify-center transition-colors"
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-stone-200/70 hover:bg-[#1A1816] text-stone-700 hover:text-white flex items-center justify-center transition-colors"
                 aria-label="Facebook"
               >
-                <FacebookIcon className="w-4 h-4" />
+                <FacebookIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </a>
               <a
                 href="https://instagram.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-8 h-8 rounded-full bg-stone-200/70 hover:bg-[#1A1816] text-stone-700 hover:text-white flex items-center justify-center transition-colors"
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-stone-200/70 hover:bg-[#1A1816] text-stone-700 hover:text-white flex items-center justify-center transition-colors"
                 aria-label="Instagram"
               >
-                <InstagramIcon className="w-4 h-4" />
+                <InstagramIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </a>
               <a
                 href="https://twitter.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-8 h-8 rounded-full bg-stone-200/70 hover:bg-[#1A1816] text-stone-700 hover:text-white flex items-center justify-center transition-colors"
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-stone-200/70 hover:bg-[#1A1816] text-stone-700 hover:text-white flex items-center justify-center transition-colors"
                 aria-label="Twitter"
               >
-                <TwitterIcon className="w-3.5 h-3.5" />
+                <TwitterIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
               </a>
               <a
                 href="https://pinterest.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-8 h-8 rounded-full bg-stone-200/70 hover:bg-[#1A1816] text-stone-700 hover:text-white flex items-center justify-center transition-colors"
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-stone-200/70 hover:bg-[#1A1816] text-stone-700 hover:text-white flex items-center justify-center transition-colors"
                 aria-label="Pinterest"
               >
-                <PinterestIcon className="w-3.5 h-3.5" />
+                <PinterestIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
               </a>
             </div>
           </div>
 
-          {/* Column 2: QUICK LINKS */}
-          <div className="space-y-3">
-            <h4 className="font-bold text-xs uppercase tracking-wider text-[#1A1816]">
+          {/* Column 2: QUICK LINKS (Col 1 on Mobile) */}
+          <div className="col-span-1 space-y-2 sm:space-y-3">
+            <h4 className="font-bold text-[11px] sm:text-xs uppercase tracking-wider text-[#1A1816]">
               QUICK LINKS
             </h4>
-            <ul className="space-y-2 text-xs text-stone-600">
+            <ul className="space-y-1.5 sm:space-y-2 text-[11px] sm:text-xs text-stone-600">
               <li>
                 <Link to="/products?sort=newest" className="hover:text-[#C85A32] transition-colors">
                   New In
@@ -225,12 +225,12 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Column 3: CUSTOMER CARE */}
-          <div className="space-y-3">
-            <h4 className="font-bold text-xs uppercase tracking-wider text-[#1A1816]">
+          {/* Column 3: CUSTOMER CARE (Col 2 on Mobile) */}
+          <div className="col-span-1 space-y-2 sm:space-y-3">
+            <h4 className="font-bold text-[11px] sm:text-xs uppercase tracking-wider text-[#1A1816]">
               CUSTOMER CARE
             </h4>
-            <ul className="space-y-2 text-xs text-stone-600">
+            <ul className="space-y-1.5 sm:space-y-2 text-[11px] sm:text-xs text-stone-600">
               <li>
                 <Link to="/pages/faq" className="hover:text-[#C85A32] transition-colors">
                   FAQs
@@ -259,14 +259,14 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Column 4: CONTACT US */}
-          <div className="space-y-3">
-            <h4 className="font-bold text-xs uppercase tracking-wider text-[#1A1816]">
+          {/* Column 4: CONTACT US (Full width on Mobile, 1 Col on Desktop) */}
+          <div className="col-span-2 lg:col-span-1 space-y-2 sm:space-y-3 pt-1 lg:pt-0">
+            <h4 className="font-bold text-[11px] sm:text-xs uppercase tracking-wider text-[#1A1816]">
               CONTACT US
             </h4>
-            <div className="space-y-3 text-xs text-stone-600">
-              <div className="flex items-start gap-2.5">
-                <Mail className="w-4 h-4 text-stone-700 shrink-0 mt-0.5" />
+            <div className="space-y-2 sm:space-y-3 text-[11px] sm:text-xs text-stone-600">
+              <div className="flex items-center sm:items-start gap-2 sm:gap-2.5">
+                <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-stone-700 shrink-0" />
                 <a
                   href="mailto:support@younora.com"
                   className="hover:text-[#C85A32] transition-colors break-all"
@@ -275,8 +275,8 @@ export function Footer() {
                 </a>
               </div>
 
-              <div className="flex items-start gap-2.5">
-                <Phone className="w-4 h-4 text-stone-700 shrink-0 mt-0.5" />
+              <div className="flex items-center sm:items-start gap-2 sm:gap-2.5">
+                <Phone className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-stone-700 shrink-0" />
                 <a
                   href="tel:+919123456789"
                   className="hover:text-[#C85A32] transition-colors"
@@ -285,9 +285,9 @@ export function Footer() {
                 </a>
               </div>
 
-              <div className="flex items-start gap-2.5">
-                <MapPin className="w-4 h-4 text-stone-700 shrink-0 mt-0.5" />
-                <span className="leading-relaxed">
+              <div className="flex items-start gap-2 sm:gap-2.5">
+                <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-stone-700 shrink-0 mt-0.5" />
+                <span className="leading-snug sm:leading-relaxed">
                   123 Commerce St, Mehrauli Couture District, New Delhi, 110030
                 </span>
               </div>
@@ -296,9 +296,9 @@ export function Footer() {
         </div>
 
         {/* Bottom Sub-bar */}
-        <div className="border-t border-stone-200 py-6 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-stone-500">
+        <div className="border-t border-stone-200 py-3.5 sm:py-6 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3 text-[10px] sm:text-[11px] text-stone-500">
           <p>© {new Date().getFullYear()} Younora Luxury Atelier Pvt. Ltd. All rights reserved.</p>
-          <div className="flex items-center gap-4 text-stone-400">
+          <div className="flex items-center gap-3 sm:gap-4 text-stone-400 text-[10px] sm:text-[11px]">
             <Link to="/pages/terms" className="hover:text-stone-700 transition-colors">Terms</Link>
             <span>•</span>
             <Link to="/pages/privacy-policy" className="hover:text-stone-700 transition-colors">Privacy</Link>
