@@ -217,6 +217,15 @@ const orderSchema = new mongoose.Schema(
       status: { type: String, enum: ['PENDING', 'CONFIRMED', 'CANCELLED'], default: 'CONFIRMED' },
       at: { type: Date, default: null },
     },
+    cancellation: {
+      reason: { type: String, trim: true, default: null },
+      cancelledAt: { type: Date, default: null },
+      cancelledBy: {
+        id: { type: mongoose.Schema.Types.ObjectId, default: null },
+        name: { type: String, default: null },
+        role: { type: String, default: null },
+      },
+    },
     packingProof: {
       type: [packingProofSchema],
       default: [],

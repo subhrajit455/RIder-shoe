@@ -397,10 +397,10 @@ export function ManualOrderPage() {
                 setNewCustAddress('');
                 setIsAddCustomerModalOpen(true);
               }}
-              className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs h-7 px-2.5"
+              className="bg-gradient-to-r from-[#E5C05B] via-[#D4AF37] to-[#B27D31] text-[#001244] font-semibold text-xs h-7 px-2.5 shadow-2xs hover:brightness-105"
             >
               <Plus className="h-3 w-3 mr-1" />
-              + Add Customer
+              Add Customer
             </Button>
           </div>
 

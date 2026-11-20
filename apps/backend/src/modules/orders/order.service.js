@@ -352,7 +352,7 @@ class OrderService {
   /**
    * Transitions an order's status strictly enforcing the state machine (§6.6 & Spec §2.3)
    */
-  async transitionOrderStatus({ orderNo, targetStatus, actor, note = '', shippingData = null }) {
+  async transitionOrderStatus({ orderNo, targetStatus, actor, note = '', reason = '', shippingData = null }) {
     const order = await Order.findOne({ orderNo: orderNo.trim().toUpperCase() });
     if (!order) {
       throw AppError.notFound(`Order ${orderNo} not found`);
@@ -472,7 +472,24 @@ class OrderService {
 
     // Handle cancellation side effects (stock release + refund if applicable)
     if (targetStatus === ORDER_STATUS.CANCELLED) {
-      await this._handleOrderCancellation(order, actor, note);
+      const cancelReason = (reason || note || '').trim() || 'Cancelled by staff';
+      await this._handleOrderCancellation(order, actor, cancelReason);
+      order.cancellation = {
+        reason: cancelReason,
+        cancelledAt: new Date(),
+        cancelledBy: {
+          id: actor?.id || actor?._id || null,
+          name: actor?.name || actor?.fullName || 'Staff',
+          role: actor?.role || 'ADMIN',
+        },
+      };
+      order.notes = order.notes || [];
+      order.notes.push({
+        text: `Order cancelled: ${cancelReason}`,
+        at: new Date(),
+        by: actor?.name || actor?.fullName || 'Staff',
+      });
+      note = cancelReason;
     }
 
     // If transitioning from PENDING_PAYMENT to active fulfillment, commit stock reservation to sale

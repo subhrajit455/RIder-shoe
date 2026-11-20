@@ -188,6 +188,11 @@ export function OrderListPage() {
   const [advanceStatus, setAdvanceStatus] = useState(true);
   const [isUpdatingShipping, setIsUpdatingShipping] = useState(false);
 
+  // Quick Cancel Confirmation Modal with Stored Audit Reason
+  const [cancelModalOrder, setCancelModalOrder] = useState(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [isSubmittingCancel, setIsSubmittingCancel] = useState(false);
+
   const fetchOrders = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -293,22 +298,26 @@ export function OrderListPage() {
     const isCOD = method === PAYMENT_METHOD.COD;
 
     return (
-      <div className="space-y-0.5">
-        <div className="flex items-center gap-1.5 font-mono text-xs font-semibold">
-          <span className={isCOD ? 'text-amber-700' : 'text-indigo-700'}>
-            {method || 'ONLINE'}
-          </span>
-          <span className="text-slate-300">&bull;</span>
-          <span className={isPaid ? 'text-emerald-700' : isPartial ? 'text-amber-600' : 'text-slate-500'}>
-            {isPaid ? 'Paid' : isPartial ? 'Partially Paid' : (status || 'Pending')}
-          </span>
-        </div>
+      <div className="font-mono text-[11px] space-y-0.5 leading-tight whitespace-nowrap">
+        <span className={`block font-bold text-xs ${isCOD ? 'text-amber-700' : 'text-indigo-700'}`}>
+          {method || 'ONLINE'}
+        </span>
+        <span className={`block text-[10px] font-semibold ${isPaid ? 'text-emerald-700' : isPartial ? 'text-amber-600' : 'text-slate-500'}`}>
+          {isPaid ? 'Paid' : isPartial ? 'Partially Paid' : (status || 'Pending')}
+        </span>
       </div>
     );
   };
 
   const handleQuickStatusChange = async (order, nextStatus) => {
     if (!order || !nextStatus || nextStatus === order.status) return;
+
+    // Green Tree flow: Selecting CANCELLED requires confirmation + mandatory reason stored in DB
+    if (nextStatus === ORDER_STATUS.CANCELLED) {
+      setCancelModalOrder(order);
+      setCancelReason('');
+      return;
+    }
 
     // Green Tree flow: Selecting SHIPPED opens the Courier + AWB modal BEFORE updating status
     if (nextStatus === ORDER_STATUS.SHIPPED && !order.shipping?.awb && !order.awbNumber) {
@@ -339,6 +348,45 @@ export function OrderListPage() {
         message: err.response?.data?.message || err.message,
         type: 'error',
       });
+    }
+  };
+
+  const handleConfirmCancel = async (e) => {
+    if (e) e.preventDefault();
+    if (!cancelModalOrder) return;
+    const finalReason = cancelReason.trim();
+    if (!finalReason) {
+      addToast({
+        title: 'Cancellation Reason Required',
+        message: 'Please provide or select a reason for cancelling this order.',
+        type: 'warning',
+      });
+      return;
+    }
+
+    try {
+      setIsSubmittingCancel(true);
+      await orderService.updateOrderStatus(cancelModalOrder.orderNo, {
+        status: ORDER_STATUS.CANCELLED,
+        reason: finalReason,
+        note: finalReason,
+      });
+      addToast({
+        title: 'Order Cancelled',
+        message: `Order ${cancelModalOrder.orderNo} has been cancelled and stock released.`,
+        type: 'success',
+      });
+      setCancelModalOrder(null);
+      setCancelReason('');
+      fetchOrders();
+    } catch (err) {
+      addToast({
+        title: 'Cancellation Failed',
+        message: err.response?.data?.message || err.message,
+        type: 'error',
+      });
+    } finally {
+      setIsSubmittingCancel(false);
     }
   };
 
@@ -591,13 +639,13 @@ export function OrderListPage() {
             <table className="w-full text-left text-xs text-slate-600">
               <thead className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider font-semibold text-[#001244]">
                 <tr>
-                  <th className="py-3 px-4">Customer Name</th>
-                  <th className="py-3 px-4">Phone Number</th>
-                  <th className="py-3 px-4 text-center">Orders Count</th>
-                  <th className="py-3 px-4 text-right">Total Spent (₹)</th>
-                  <th className="py-3 px-4 text-right">Total Due (₹)</th>
-                  <th className="py-3 px-4 text-center">Payment Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3 pl-4 pr-3 whitespace-nowrap">Customer Name</th>
+                  <th className="py-3 px-3 whitespace-nowrap">Phone Number</th>
+                  <th className="py-3 px-3 text-center whitespace-nowrap">Orders Count</th>
+                  <th className="py-3 px-3 text-right whitespace-nowrap">Total Spent (₹)</th>
+                  <th className="py-3 px-3 text-right whitespace-nowrap">Total Due (₹)</th>
+                  <th className="py-3 px-3 text-center whitespace-nowrap">Payment Status</th>
+                  <th className="py-3 pl-3 pr-4 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -609,26 +657,26 @@ export function OrderListPage() {
                   </tr>
                 ) : (
                   customerGroupedData.map((c) => (
-                    <tr key={c.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="py-3 px-4 font-semibold text-slate-800">{c.name}</td>
-                      <td className="py-3 px-4 font-mono">{c.phone}</td>
-                      <td className="py-3 px-4 text-center font-mono font-bold">{c.ordersCount}</td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-[#001244]">{formatPaise(c.totalSpent)}</td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-rose-600">
+                    <tr key={c.id} className="hover:bg-slate-50/70 transition-colors group">
+                      <td className="py-3 pl-4 pr-3 font-semibold text-slate-800 whitespace-nowrap">{c.name}</td>
+                      <td className="py-3 px-3 font-mono whitespace-nowrap">{c.phone}</td>
+                      <td className="py-3 px-3 text-center font-mono font-bold whitespace-nowrap">{c.ordersCount}</td>
+                      <td className="py-3 px-3 text-right font-mono font-bold text-[#001244] whitespace-nowrap">{formatPaise(c.totalSpent)}</td>
+                      <td className="py-3 px-3 text-right font-mono font-bold text-rose-600 whitespace-nowrap">
                         {c.totalDue > 0 ? formatPaise(c.totalDue) : '—'}
                       </td>
-                      <td className="py-3 px-4 text-center">
+                      <td className="py-3 px-3 text-center whitespace-nowrap">
                         {c.totalDue > 0 ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
                             Due: {formatPaise(c.totalDue)}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
                             Fully Paid
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-right">
+                      <td className="py-3 pl-3 pr-4 text-right whitespace-nowrap">
                         <Button
                           size="xs"
                           variant="outline"
@@ -654,16 +702,16 @@ export function OrderListPage() {
             <table className="w-full text-left text-xs text-slate-600">
               <thead className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider font-semibold text-[#001244]">
                 <tr>
-                  <th className="py-3 px-4">Order #</th>
-                  <th className="py-3 px-4">Customer</th>
-                  <th className="py-3 px-4">Source</th>
-                  <th className="py-3 px-4">Line Items</th>
-                  <th className="py-3 px-4">Total Amount (₹)</th>
-                  <th className="py-3 px-4">Paid / Due</th>
-                  <th className="py-3 px-4">Payment</th>
-                  <th className="py-3 px-4">Order Status</th>
-                  <th className="py-3 px-4">Placed On (IST)</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3 pl-4 pr-2 whitespace-nowrap">Order #</th>
+                  <th className="py-3 px-2 whitespace-nowrap">Customer</th>
+                  <th className="py-3 px-2 whitespace-nowrap">Source</th>
+                  <th className="py-3 px-2 text-center whitespace-nowrap">Qty</th>
+                  <th className="py-3 px-2 whitespace-nowrap">Total (₹)</th>
+                  <th className="py-3 px-2 whitespace-nowrap">Paid / Due</th>
+                  <th className="py-3 px-2 whitespace-nowrap">Payment</th>
+                  <th className="py-3 px-2 whitespace-nowrap">Order Status</th>
+                  <th className="py-3 px-2 whitespace-nowrap">Placed On (IST)</th>
+                  <th className="py-3 pl-2 pr-4 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
 
@@ -671,16 +719,16 @@ export function OrderListPage() {
                 {isLoading ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <tr key={i}>
-                      <td className="py-4 px-4"><Skeleton className="h-4 w-28" /></td>
-                      <td className="py-4 px-4"><Skeleton className="h-4 w-32" /></td>
-                      <td className="py-4 px-4"><Skeleton className="h-4 w-16" /></td>
-                      <td className="py-4 px-4"><Skeleton className="h-4 w-20" /></td>
-                      <td className="py-4 px-4"><Skeleton className="h-4 w-24" /></td>
-                      <td className="py-4 px-4"><Skeleton className="h-4 w-20" /></td>
-                      <td className="py-4 px-4"><Skeleton className="h-4 w-20" /></td>
-                      <td className="py-4 px-4"><Skeleton className="h-5 w-20 rounded-full" /></td>
-                      <td className="py-4 px-4"><Skeleton className="h-4 w-24" /></td>
-                      <td className="py-4 px-4 text-right"><Skeleton className="h-6 w-12 ml-auto" /></td>
+                      <td className="py-4 pl-4 pr-2"><Skeleton className="h-4 w-24" /></td>
+                      <td className="py-4 px-2"><Skeleton className="h-4 w-28" /></td>
+                      <td className="py-4 px-2"><Skeleton className="h-4 w-14" /></td>
+                      <td className="py-4 px-2 text-center"><Skeleton className="h-5 w-16 mx-auto rounded" /></td>
+                      <td className="py-4 px-2"><Skeleton className="h-4 w-20" /></td>
+                      <td className="py-4 px-2"><Skeleton className="h-4 w-20" /></td>
+                      <td className="py-4 px-2"><Skeleton className="h-4 w-20" /></td>
+                      <td className="py-4 px-2"><Skeleton className="h-7 w-24 rounded-md" /></td>
+                      <td className="py-4 px-2"><Skeleton className="h-4 w-20" /></td>
+                      <td className="py-4 pl-2 pr-4 text-right"><Skeleton className="h-6 w-16 ml-auto" /></td>
                     </tr>
                   ))
                 ) : orders.length === 0 ? (
@@ -720,17 +768,17 @@ export function OrderListPage() {
                         }}
                       >
                         {/* Order # */}
-                        <td className="py-3 px-4">
+                        <td className="py-3 pl-4 pr-2 whitespace-nowrap">
                           <div className="space-y-1">
                             <span
                               onClick={(e) => e.stopPropagation()}
-                              className="font-mono font-bold text-[#001244] block select-all cursor-text"
+                              className="font-mono font-bold text-[#001244] block select-all cursor-text whitespace-nowrap"
                               title="Select order number"
                             >
                               {order.orderNo}
                             </span>
                             {isReseller ? (
-                              <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200 whitespace-nowrap">
                                 Reseller Order
                               </span>
                             ) : null}
@@ -738,20 +786,20 @@ export function OrderListPage() {
                         </td>
 
                         {/* Customer */}
-                        <td className="py-3 px-4">
-                          <div className="space-y-0.5">
-                            <span className="font-medium text-slate-800 block">
+                        <td className="py-3 px-2">
+                          <div className="space-y-0.5 min-w-[120px] max-w-[160px]">
+                            <span className="font-medium text-slate-800 block truncate" title={order.customer?.name || order.customer?.fullName || order.guest?.name || order.shippingAddress?.fullName || 'Customer'}>
                               {order.customer?.name || order.customer?.fullName || order.guest?.name || order.shippingAddress?.fullName || 'Customer'}
                             </span>
-                            <span className="text-[11px] text-slate-400 font-mono block">
+                            <span className="text-[11px] text-slate-400 font-mono block whitespace-nowrap">
                               {order.customer?.phone || order.guest?.phone || order.shippingAddress?.phone || '—'}
                             </span>
                           </div>
                         </td>
 
                         {/* Source */}
-                        <td className="py-3 px-4">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border ${
+                        <td className="py-3 px-2 whitespace-nowrap">
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border whitespace-nowrap ${
                             order.source === 'ADMIN'
                               ? 'bg-amber-50 text-amber-800 border-amber-300'
                               : 'bg-slate-50 text-slate-700 border-slate-200'
@@ -760,55 +808,29 @@ export function OrderListPage() {
                           </span>
                         </td>
 
-                        {/* Line Items */}
-                        <td className="py-3 px-4">
-                          <div className="space-y-1.5 min-w-[180px] max-w-xs">
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-mono text-xs font-semibold text-[#001244] bg-slate-100 px-2 py-0.5 rounded">
-                                {itemCount} {itemCount === 1 ? 'garment' : 'garments'}
-                              </span>
-                            </div>
-                            {Array.isArray(order.items) && order.items.length > 0 ? (
-                              <div className="space-y-1 pt-0.5">
-                                {order.items.slice(0, 3).map((item, idx) => {
-                                  const name = item.name || item.title || 'Garment';
-                                  return (
-                                    <div
-                                      key={idx}
-                                      className="text-[11px] text-slate-700 flex items-center justify-between gap-2 border-b border-slate-100 pb-0.5 last:border-0"
-                                    >
-                                      <span className="font-medium truncate max-w-[210px]" title={name}>
-                                        {name}
-                                      </span>
-                                      <span className="text-slate-400 font-mono shrink-0">
-                                        ×{item.qty || 1}
-                                      </span>
-                                    </div>
-                                  );
-                                })}
-                                {order.items.length > 3 ? (
-                                  <span className="text-[10px] text-slate-400 italic block">
-                                    +{order.items.length - 3} more garment{order.items.length - 3 > 1 ? 's' : ''}
-                                  </span>
-                                ) : null}
-                              </div>
-                            ) : null}
-                          </div>
+                        {/* Quantity */}
+                        <td className="py-3 px-2 text-center whitespace-nowrap">
+                          <span
+                            className="inline-flex items-center justify-center font-mono text-xs font-semibold text-[#001244] bg-slate-100 hover:bg-slate-200 px-2 py-0.5 rounded-md transition-colors"
+                            title={`${itemCount} total ${itemCount === 1 ? 'garment' : 'garments'} in this order`}
+                          >
+                            {itemCount} {itemCount === 1 ? 'garment' : 'garments'}
+                          </span>
                         </td>
 
                         {/* Total Amount in ₹ (Rule 7) */}
-                        <td className="py-3 px-4 font-mono font-bold text-[#001244] text-sm">
+                        <td className="py-3 px-2 font-mono font-bold text-[#001244] text-xs whitespace-nowrap">
                           {formatPaise(totalPaise)}
                         </td>
 
                         {/* Paid / Due (Rule 7) */}
-                        <td className="py-3 px-4">
+                        <td className="py-3 px-2 whitespace-nowrap">
                           {duePaise <= 0 ? (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 font-mono whitespace-nowrap">
                               Fully Paid
                             </span>
                           ) : (
-                            <div className="font-mono text-xs space-y-0.5">
+                            <div className="font-mono text-xs space-y-0.5 whitespace-nowrap">
                               <span className="text-emerald-700 font-semibold block">Paid: {formatPaise(paidPaise)}</span>
                               <span className="text-rose-600 font-bold block">Due: {formatPaise(duePaise)}</span>
                             </div>
@@ -816,20 +838,19 @@ export function OrderListPage() {
                         </td>
 
                         {/* Payment */}
-                        <td className="py-3 px-4">
+                        <td className="py-3 px-2 whitespace-nowrap">
                           {renderPaymentBadge(order.payment?.method || order.paymentMethod, order.payment?.status || order.paymentStatus, duePaise)}
                         </td>
 
-                        {/* Order Status & Shipping Info (Green Tree Status Dropdown + Edit Shipping) */}
-                        <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
-                          <div className="space-y-1.5">
-                            <div className="flex items-center gap-1.5">
-                              {renderStatusBadge(order.status)}
-                              {canWrite && order.status !== ORDER_STATUS.DELIVERED && order.status !== ORDER_STATUS.CANCELLED ? (
+                        {/* Order Status: One at a time accordingly */}
+                        <td className="py-3 px-2 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                          <div className="space-y-1">
+                            {canWrite && order.status !== ORDER_STATUS.DELIVERED && order.status !== ORDER_STATUS.CANCELLED ? (
+                              <div className="inline-block relative">
                                 <select
                                   value={order.status}
                                   onChange={(e) => handleQuickStatusChange(order, e.target.value)}
-                                  className="h-7 px-2 rounded-md border border-slate-200 bg-white text-[11px] font-semibold text-[#001244] focus:outline-none focus:border-[#D4AF37]"
+                                  className="h-7 w-auto min-w-[110px] px-2.5 rounded-md border border-slate-200 bg-white text-[11px] font-semibold text-[#001244] hover:border-slate-300 focus:outline-none focus:border-[#D4AF37] cursor-pointer shadow-2xs"
                                   title="Change Order Status"
                                 >
                                   <option value={ORDER_STATUS.CONFIRMED}>Pending</option>
@@ -839,11 +860,24 @@ export function OrderListPage() {
                                   <option value={ORDER_STATUS.DELIVERED}>Delivered</option>
                                   <option value={ORDER_STATUS.CANCELLED}>Cancelled</option>
                                 </select>
-                              ) : null}
-                            </div>
+                                <span className="sr-only">{order.status}</span>
+                              </div>
+                            ) : (
+                              renderStatusBadge(order.status)
+                            )}
+
+                            {order.status === ORDER_STATUS.CANCELLED && (order.cancellation?.reason || order.notes?.length > 0) ? (
+                              <span
+                                className="text-[10px] text-rose-600 italic block truncate max-w-[130px]"
+                                title={order.cancellation?.reason || order.notes?.[order.notes.length - 1]?.text}
+                              >
+                                Reason: {order.cancellation?.reason || order.notes?.[order.notes.length - 1]?.text}
+                              </span>
+                            ) : null}
+
                             {order.shipping?.awb || order.awbNumber ? (
-                              <div className="flex items-center gap-1.5">
-                                <span className="font-mono text-[10px] text-slate-600 font-semibold">
+                              <div className="flex items-center gap-1 whitespace-nowrap text-[10px]">
+                                <span className="font-mono text-slate-600 font-semibold truncate max-w-[110px]" title={order.shipping?.awb || order.awbNumber}>
                                   {order.shipping?.courier ? `${order.shipping.courier}: ` : 'AWB: '}
                                   {order.shipping?.awb || order.awbNumber}
                                 </span>
@@ -851,7 +885,7 @@ export function OrderListPage() {
                                   <button
                                     type="button"
                                     onClick={() => openShippingModal(order)}
-                                    className="text-[10px] text-indigo-600 hover:underline font-medium"
+                                    className="text-indigo-600 hover:underline font-medium shrink-0"
                                     title="Edit Courier & AWB"
                                   >
                                     Edit
@@ -862,21 +896,35 @@ export function OrderListPage() {
                           </div>
                         </td>
 
-                        {/* Placed On (IST) */}
-                        <td className="py-3 px-4 font-mono text-slate-500 text-[11px]">
-                          {order.createdAt
-                            ? new Date(order.createdAt).toLocaleString('en-IN', {
-                                day: '2-digit',
-                                month: 'short',
-                                year: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })
-                            : '—'}
+                        {/* Placed On (IST) in two lines */}
+                        <td className="py-3 px-2 font-mono text-[11px] whitespace-nowrap">
+                          {order.createdAt ? (
+                            <div className="space-y-0.5">
+                              <span className="block font-medium text-slate-800">
+                                {new Date(order.createdAt).toLocaleDateString('en-IN', {
+                                  day: '2-digit',
+                                  month: 'short',
+                                  year: 'numeric',
+                                })}
+                              </span>
+                              <span className="block text-[10px] text-slate-400">
+                                {new Date(order.createdAt).toLocaleTimeString('en-IN', {
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                  hour12: true,
+                                })}
+                              </span>
+                            </div>
+                          ) : (
+                            '—'
+                          )}
                         </td>
 
                         {/* Actions */}
-                        <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
+                        <td
+                          className="py-3 pl-2 pr-4 text-right whitespace-nowrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <div className="flex items-center justify-end gap-1">
                             <Button
                               variant="ghost"
@@ -884,7 +932,7 @@ export function OrderListPage() {
                               title="Download Invoice PDF"
                               onClick={() => handleDownloadInvoice(order.orderNo, 'INTERNAL')}
                               disabled={downloadingOrderNo === order.orderNo}
-                              className="h-8 w-8 p-0 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50"
+                              className="h-8 w-8 p-0 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 shrink-0"
                             >
                               <FileText className="h-3.5 w-3.5" />
                             </Button>
@@ -894,7 +942,7 @@ export function OrderListPage() {
                                 size="sm"
                                 title="Update Shipping / AWB (Bigship)"
                                 onClick={() => openShippingModal(order)}
-                                className="h-8 w-8 p-0 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50"
+                                className="h-8 w-8 p-0 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 shrink-0"
                               >
                                 <Truck className="h-3.5 w-3.5" />
                               </Button>
@@ -904,7 +952,7 @@ export function OrderListPage() {
                               size="sm"
                               title="View Order Details"
                               onClick={() => navigate(`/orders/${order.orderNo}`)}
-                              className="h-8 w-8 p-0 text-slate-500 hover:text-[#001244] hover:bg-slate-100"
+                              className="h-8 w-8 p-0 text-slate-500 hover:text-[#001244] hover:bg-slate-100 shrink-0"
                             >
                               <Eye className="h-3.5 w-3.5" />
                             </Button>
@@ -1096,6 +1144,98 @@ export function OrderListPage() {
                   {isUpdatingShipping ? 'Updating...' : 'Update Shipping'}
                 </Button>
               </div>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {/* Cancellation Confirmation & Reason Modal (Stores Reason in Database) */}
+      {Boolean(cancelModalOrder) && (
+        <Modal
+          isOpen={Boolean(cancelModalOrder)}
+          onClose={() => {
+            if (!isSubmittingCancel) {
+              setCancelModalOrder(null);
+              setCancelReason('');
+            }
+          }}
+          title={`Cancel Order — ${cancelModalOrder.orderNo}`}
+          description="Are you sure you want to cancel this order? This will release reserved batch stock back to inventory."
+          size="md"
+        >
+          <form onSubmit={handleConfirmCancel} className="space-y-4">
+            <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800 space-y-1">
+              <div className="font-semibold flex items-center gap-1.5 text-rose-900">
+                <span>⚠️ Confirmation Required</span>
+              </div>
+              <p>
+                Cancelling order <span className="font-mono font-bold text-[#001244]">{cancelModalOrder.orderNo}</span> is irreversible.
+                Allocated FIFO units will be restocked to inventory batches and recorded in the audit trail.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#001244] uppercase mb-1.5">
+                Quick Reason Selection
+              </label>
+              <div className="flex flex-wrap gap-1.5 mb-2.5">
+                {[
+                  'Customer requested cancellation',
+                  'Item defective / Out of batch stock',
+                  'Delivery address unreachable / RTO risk',
+                  'Duplicate order placed',
+                  'Customer unreachable on phone',
+                  'Fraud / suspicious order',
+                ].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setCancelReason(preset)}
+                    className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
+                      cancelReason === preset
+                        ? 'bg-[#001244] text-white border-[#001244]'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+
+              <label className="block text-xs font-semibold text-[#001244] uppercase mb-1">
+                Reason for Cancellation (Stored in Database) *
+              </label>
+              <textarea
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                placeholder="Enter or select reason for cancellation..."
+                rows={3}
+                required
+                className="w-full text-xs p-2.5 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#D4AF37]"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                onClick={() => {
+                  setCancelModalOrder(null);
+                  setCancelReason('');
+                }}
+                disabled={isSubmittingCancel}
+              >
+                Keep Order
+              </Button>
+              <Button
+                size="sm"
+                type="submit"
+                disabled={isSubmittingCancel || !cancelReason.trim()}
+                className="bg-rose-600 hover:bg-rose-700 text-white font-semibold"
+              >
+                {isSubmittingCancel ? 'Cancelling...' : 'Confirm & Cancel Order'}
+              </Button>
             </div>
           </form>
         </Modal>
