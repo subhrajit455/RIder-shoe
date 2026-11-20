@@ -123,13 +123,15 @@ class OrderController {
 
   async updateOrderStatus(req, res, next) {
     try {
-      const { status, note, shipping, courier, awb, trackingUrl } = req.body;
+      const { status, note, reason, shipping, courier, awb, trackingUrl } = req.body;
+      const effectiveNote = (reason || note || '').trim();
       const shippingPayload = shipping || (courier || awb ? { courier, awb, trackingUrl } : null);
       const order = await orderService.transitionOrderStatus({
         orderNo: req.params.orderNo,
         targetStatus: status,
         actor: req.user,
-        note,
+        note: effectiveNote,
+        reason: effectiveNote,
         shippingData: shippingPayload,
       });
 
