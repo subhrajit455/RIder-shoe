@@ -22,6 +22,37 @@ import {
 
 const extractList = (res) => (Array.isArray(res) ? res : res?.data || []);
 
+const resolveWishlistPrice = (product) => {
+  if (!product) return { minPrice: 0, maxPrice: 0, displayPrice: '₹0' };
+
+  const pr = product.priceRange;
+  const minPrice =
+    pr?.minSelling ??
+    pr?.min ??
+    pr?.minMrp ??
+    product.sellingPrice ??
+    product.pricing?.sellingPrice ??
+    product.price ??
+    0;
+
+  const maxPrice =
+    pr?.maxSelling ??
+    pr?.max ??
+    pr?.maxMrp ??
+    product.sellingPrice ??
+    product.pricing?.sellingPrice ??
+    product.price ??
+    minPrice ??
+    0;
+
+  const displayPrice =
+    minPrice === maxPrice
+      ? formatPaise(minPrice)
+      : `${formatPaise(minPrice)} - ${formatPaise(maxPrice)}`;
+
+  return { minPrice, maxPrice, displayPrice };
+};
+
 export function WishlistListPage() {
   const { addToast } = useToast();
 
@@ -195,8 +226,7 @@ export function WishlistListPage() {
                     product?.colors?.[0]?.images?.[0]?.url ||
                     product?.media?.images?.[0]?.url ||
                     product?.images?.[0]?.url;
-                  const minPrice = product?.priceRange?.min || product?.price || 0;
-                  const maxPrice = product?.priceRange?.max || product?.price || 0;
+                  const { displayPrice } = resolveWishlistPrice(product);
 
                   return (
                     <tr key={entry._id} className="hover:bg-slate-50/70 transition-colors">
@@ -245,9 +275,7 @@ export function WishlistListPage() {
 
                       {/* Price Range (Rule 7) */}
                       <td className="py-3 px-4 text-right font-mono font-bold text-[#001244]">
-                        {minPrice === maxPrice
-                          ? formatPaise(minPrice)
-                          : `${formatPaise(minPrice)} - ${formatPaise(maxPrice)}`}
+                        {displayPrice}
                       </td>
 
                       {/* Date Added */}
@@ -387,7 +415,7 @@ export function WishlistListPage() {
                     {selectedWishlist.product?.fabric || 'Pure Silk'}
                   </p>
                   <p className="font-mono font-bold text-[#001244] text-sm pt-1">
-                    {formatPaise(selectedWishlist.product?.priceRange?.min || selectedWishlist.product?.price || 0)}
+                    {resolveWishlistPrice(selectedWishlist.product).displayPrice}
                   </p>
                 </div>
               </div>

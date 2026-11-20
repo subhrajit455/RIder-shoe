@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Wishlist = require('./models/wishlist.model');
 const Customer = require('../users/models/customer.model');
 const Product = require('../catalog/models/product.model');
+const Variant = require('../catalog/models/variant.model');
 const AppError = require('../../core/errors/appError');
 
 class WishlistService {
@@ -46,12 +47,18 @@ class WishlistService {
     // Format output and exclude items where product is deleted or inactive
     const validItems = items
       .filter((item) => item.product !== null)
-      .map((item) => ({
-        _id: item._id,
-        productId: item.product._id,
-        addedAt: item.addedAt,
-        product: item.product,
-      }));
+      .map((item) => {
+        if (item.product?.priceRange) {
+          item.product.priceRange.min = item.product.priceRange.min ?? item.product.priceRange.minSelling;
+          item.product.priceRange.max = item.product.priceRange.max ?? item.product.priceRange.maxSelling;
+        }
+        return {
+          _id: item._id,
+          productId: item.product._id,
+          addedAt: item.addedAt,
+          product: item.product,
+        };
+      });
 
     return {
       data: validItems,
@@ -256,13 +263,67 @@ class WishlistService {
       .limit(perPage)
       .lean();
 
+    // Self-heal & compute priceRange from Variant if priceRange is missing or minSelling is 0
+    const zeroPricePids = wishlists
+      .filter((w) => w.product && (!w.product.priceRange || !w.product.priceRange.minSelling))
+      .map((w) => w.product._id);
+
+    if (zeroPricePids.length > 0) {
+      const variants = await Variant.find({
+        product: { $in: zeroPricePids },
+        isDeleted: { $ne: true },
+      })
+        .select('product sellingPrice mrp')
+        .lean();
+
+      const priceMap = {};
+      for (const v of variants) {
+        const pid = v.product.toString();
+        const sp = Number(v.sellingPrice) || 0;
+        const mrp = Number(v.mrp) || sp;
+        if (!priceMap[pid]) {
+          priceMap[pid] = { minSelling: sp, maxSelling: sp, minMrp: mrp, maxMrp: mrp };
+        } else {
+          if (sp < priceMap[pid].minSelling) priceMap[pid].minSelling = sp;
+          if (sp > priceMap[pid].maxSelling) priceMap[pid].maxSelling = sp;
+          if (mrp < priceMap[pid].minMrp) priceMap[pid].minMrp = mrp;
+          if (mrp > priceMap[pid].maxMrp) priceMap[pid].maxMrp = mrp;
+        }
+      }
+
+      for (const w of wishlists) {
+        if (w.product && priceMap[w.product._id.toString()]) {
+          const pm = priceMap[w.product._id.toString()];
+          w.product.priceRange = {
+            ...(w.product.priceRange || {}),
+            minSelling: pm.minSelling,
+            maxSelling: pm.maxSelling,
+            minMrp: pm.minMrp,
+            maxMrp: pm.maxMrp,
+            min: pm.minSelling,
+            max: pm.maxSelling,
+          };
+          Product.updateOne(
+            { _id: w.product._id },
+            { $set: { priceRange: w.product.priceRange } }
+          ).catch(() => {});
+        }
+      }
+    }
+
     const formattedWishlists = wishlists
       .filter((item) => item.customer)
-      .map((item) => ({
-        ...item,
-        isGuest: false,
-        guestToken: null,
-      }));
+      .map((item) => {
+        if (item.product?.priceRange) {
+          item.product.priceRange.min = item.product.priceRange.min ?? item.product.priceRange.minSelling;
+          item.product.priceRange.max = item.product.priceRange.max ?? item.product.priceRange.maxSelling;
+        }
+        return {
+          ...item,
+          isGuest: false,
+          guestToken: null,
+        };
+      });
 
     return {
       data: formattedWishlists,
