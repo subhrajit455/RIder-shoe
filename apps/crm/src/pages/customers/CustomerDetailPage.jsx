@@ -31,6 +31,22 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 
+const AVATAR_STYLES = [
+  'bg-amber-100 text-amber-900 border-amber-300',
+  'bg-indigo-100 text-indigo-900 border-indigo-300',
+  'bg-emerald-100 text-emerald-900 border-emerald-300',
+  'bg-rose-100 text-rose-900 border-rose-300',
+  'bg-purple-100 text-purple-900 border-purple-300',
+  'bg-sky-100 text-sky-900 border-sky-300',
+  'bg-teal-100 text-teal-900 border-teal-300',
+  'bg-orange-100 text-orange-900 border-orange-300',
+];
+
+const getAvatarStyle = (name = '') => {
+  const code = (name || 'P').trim().toUpperCase().charCodeAt(0) || 65;
+  return AVATAR_STYLES[code % AVATAR_STYLES.length];
+};
+
 export function CustomerDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -184,7 +200,11 @@ export function CustomerDetailPage() {
     );
   }
 
-  const initial = (customer.name || customer.email || 'P').charAt(0).toUpperCase();
+  const initial = (customer.name || customer.fullName || customer.email || 'P')
+    .trim()
+    .charAt(0)
+    .toUpperCase();
+  const avatarColor = getAvatarStyle(customer.name || customer.fullName || customer.email);
   const aov = stats.totalOrders > 0 ? Math.round(stats.totalSpent / stats.totalOrders) : 0;
 
   return (
@@ -241,7 +261,7 @@ export function CustomerDetailPage() {
       <div className="bg-card border border-border/60 rounded-xl p-6 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-start sm:items-center gap-4">
-            <div className="w-16 h-16 rounded-full bg-ynr-navy-900 text-ynr-gold-400 font-serif font-bold text-2xl flex items-center justify-center shrink-0 border-2 border-ynr-gold-500/40 shadow-sm">
+            <div className={`w-16 h-16 rounded-full ${avatarColor} font-serif font-bold text-2xl flex items-center justify-center shrink-0 border-2 shadow-xs`}>
               {initial}
             </div>
             <div>
