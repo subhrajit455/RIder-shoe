@@ -603,7 +603,7 @@ class CartService {
       .populate('customer', 'name email phone')
       .populate({
         path: 'items.product',
-        select: 'name slug brand fabric colors priceRange status',
+        select: 'name slug brand fabric colors media images priceRange status',
       })
       .populate({
         path: 'items.variant',

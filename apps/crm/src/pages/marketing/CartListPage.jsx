@@ -18,9 +18,17 @@ import {
   RefreshCw,
   Tag,
   Clock,
+  Sparkles,
 } from 'lucide-react';
 
 const extractList = (res) => (Array.isArray(res) ? res : res?.data || []);
+
+const getItemImage = (item) =>
+  item?.product?.colors?.[0]?.images?.[0]?.url ||
+  item?.product?.media?.images?.[0]?.url ||
+  item?.product?.images?.[0]?.url ||
+  item?.variant?.image?.url ||
+  null;
 
 export function CartListPage() {
   const { addToast } = useToast();
@@ -157,7 +165,7 @@ export function CartListPage() {
             <thead className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider font-semibold text-[#001244]">
               <tr>
                 <th className="py-3 px-4">Customer</th>
-                <th className="py-3 px-4">Garments in Cart</th>
+                <th className="py-3 px-4">Cart Couture Garment</th>
                 <th className="py-3 px-4 text-center">Items & Units</th>
                 <th className="py-3 px-4 text-right">Est. Value (₹)</th>
                 <th className="py-3 px-4">Coupon</th>
@@ -209,23 +217,43 @@ export function CartListPage() {
                         </div>
                       </td>
 
-                      {/* Garments Preview */}
+                      {/* Cart Couture Garment */}
                       <td className="py-3 px-4">
                         {firstItem ? (
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium text-slate-800 truncate max-w-xs block">
-                              {firstItem.product?.name || 'Garment'}
-                            </span>
-                            {firstItem.variant ? (
-                              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px]">
-                                {firstItem.variant.size}
-                              </span>
-                            ) : null}
-                            {hasMore ? (
-                              <span className="text-[10px] text-slate-400 font-semibold">
-                                +{cart.items.length - 1} more
-                              </span>
-                            ) : null}
+                          <div className="flex items-center gap-3">
+                            {getItemImage(firstItem) ? (
+                              <img
+                                src={getItemImage(firstItem)}
+                                alt={firstItem.product?.name || 'Garment'}
+                                className="h-10 w-8 object-cover rounded border border-slate-200 shrink-0"
+                              />
+                            ) : (
+                              <div className="h-10 w-8 bg-slate-100 rounded border border-slate-200 flex items-center justify-center shrink-0">
+                                <Sparkles className="h-3.5 w-3.5 text-slate-400" />
+                              </div>
+                            )}
+                            <div className="space-y-0.5 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-serif font-bold text-slate-800 block truncate max-w-xs" title={firstItem.product?.name}>
+                                  {firstItem.product?.name || 'Couture Garment'}
+                                </span>
+                                {firstItem.variant?.size ? (
+                                  <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-mono text-[10px] border border-slate-200 shrink-0">
+                                    {firstItem.variant.size}
+                                  </span>
+                                ) : null}
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <span className="text-[10px] text-slate-400 font-mono block">
+                                  {firstItem.product?.slug || '—'}
+                                </span>
+                                {hasMore ? (
+                                  <span className="text-[10px] text-[#B27D31] font-semibold bg-[#D4AF37]/15 px-1.5 py-0.5 rounded">
+                                    +{cart.items.length - 1} more
+                                  </span>
+                                ) : null}
+                              </div>
+                            </div>
                           </div>
                         ) : (
                           <span className="text-slate-400 italic">Empty Cart</span>
@@ -405,11 +433,32 @@ export function CartListPage() {
                     {selectedCart.items?.map((item, idx) => {
                       const unitPrice = item.variant?.sellingPrice || 0;
                       const lineTotal = unitPrice * (item.qty || 1);
+                      const itemImg = getItemImage(item);
 
                       return (
                         <tr key={idx} className="hover:bg-slate-50/50">
-                          <td className="py-2.5 px-3 font-medium text-slate-800">
-                            {item.product?.name || 'Garment'}
+                          <td className="py-2.5 px-3">
+                            <div className="flex items-center gap-2.5">
+                              {itemImg ? (
+                                <img
+                                  src={itemImg}
+                                  alt={item.product?.name || 'Garment'}
+                                  className="h-9 w-7 object-cover rounded border border-slate-200 shrink-0"
+                                />
+                              ) : (
+                                <div className="h-9 w-7 bg-slate-100 rounded border border-slate-200 flex items-center justify-center shrink-0">
+                                  <Sparkles className="h-3 w-3 text-slate-400" />
+                                </div>
+                              )}
+                              <div>
+                                <span className="font-serif font-bold text-slate-800 block text-xs truncate max-w-[180px]">
+                                  {item.product?.name || 'Garment'}
+                                </span>
+                                <span className="text-[10px] text-slate-400 font-mono block">
+                                  {item.product?.slug || '—'}
+                                </span>
+                              </div>
+                            </div>
                           </td>
                           <td className="py-2.5 px-3 font-mono text-[11px] text-slate-600">
                             {item.variant?.sku || '—'}{' '}
