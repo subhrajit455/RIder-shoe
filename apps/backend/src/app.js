@@ -205,6 +205,7 @@ if (env.NODE_ENV !== 'test') {
 app.use(docsRoutes);
 
 // Routes
+app.use('/', healthRoutes);
 app.use(env.API_PREFIX, healthRoutes);
 app.use(`${env.API_PREFIX}/auth`, authLimiter, authRoutes);
 app.use(env.API_PREFIX, usersRoutes);

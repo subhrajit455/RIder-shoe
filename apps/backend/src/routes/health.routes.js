@@ -7,6 +7,32 @@ const ERROR_CODES = require('../core/errors/errorCodes');
 const router = Router();
 
 /**
+ * @route GET /
+ * @desc Root landing and liveness indicator for orchestrators (Render, AWS, GCP) and web visitors
+ */
+router.get('/', (req, res) => {
+  return sendSuccess(res, {
+    message: 'Younora Core API is running',
+    data: {
+      service: 'younora-backend',
+      status: 'healthy',
+      version: '1.0.0',
+      docs: '/api-docs',
+      uptime: process.uptime(),
+      timestamp: new Date().toISOString(),
+    },
+  });
+});
+
+/**
+ * @route HEAD /
+ * @desc Lightweight head probe for load balancers
+ */
+router.head('/', (req, res) => {
+  res.status(200).end();
+});
+
+/**
  * @route GET /health
  * @desc Liveness probe — checks if HTTP server is running
  */
@@ -19,6 +45,14 @@ router.get('/health', (req, res) => {
       service: 'younora-backend',
     },
   });
+});
+
+/**
+ * @route HEAD /health
+ * @desc Head probe for /health
+ */
+router.head('/health', (req, res) => {
+  res.status(200).end();
 });
 
 /**
