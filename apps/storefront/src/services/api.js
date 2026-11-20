@@ -2,8 +2,10 @@ import { createApiClient } from '@younora/shared-ui';
 
 let inMemoryCustomerToken = localStorage.getItem('ynr_cust_at') || null;
 
+const apiBase = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? 'https://younora.onrender.com' : '');
+
 export const api = createApiClient({
-  baseURL: '/api/v1',
+  baseURL: `${apiBase}/api/v1`,
   getAccessToken: () => inMemoryCustomerToken,
   setAccessToken: token => {
     inMemoryCustomerToken = token;

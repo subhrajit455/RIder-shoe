@@ -125,8 +125,10 @@ const allowedOrigins = env.CORS_ORIGIN.split(',').map(origin => origin.trim());
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (like mobile apps, curl, or same-origin)
-      if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+      // Allow requests with no origin (like mobile apps, curl, or same-origin), or Cloudflare Pages
+      const isCloudflarePages = typeof origin === 'string' && /\.pages\.dev(?::\d+)?$/i.test(origin);
+
+      if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*') || isCloudflarePages) {
         callback(null, true);
       } else {
         callback(new AppError(403, ERROR_CODES.FORBIDDEN, 'CORS not allowed for this origin'));

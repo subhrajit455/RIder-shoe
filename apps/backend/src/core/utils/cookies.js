@@ -10,10 +10,12 @@ const COOKIE_PATHS = Object.freeze({
   CUSTOMER: `${env.API_PREFIX}/auth/customer`,
 });
 
+const isProd = env.NODE_ENV === 'production' || env.NODE_ENV === 'staging';
+
 const DEFAULT_COOKIE_OPTIONS = Object.freeze({
   httpOnly: true,
-  secure: env.NODE_ENV === 'production' || env.NODE_ENV === 'staging',
-  sameSite: 'lax',
+  secure: isProd,
+  sameSite: isProd ? 'none' : 'lax',
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days in ms
 });
 
