@@ -4,7 +4,7 @@ const Subcategory = require('./models/subcategory.model');
 const Attribute = require('./models/attribute.model');
 const SizeChart = require('./models/sizeChart.model');
 const { generateSlug } = require('../../core/utils/slug');
-const AppError = require('../../core/errors/AppError');
+const AppError = require('../../core/errors/appError');
 
 class CatalogService {
   // ==========================================

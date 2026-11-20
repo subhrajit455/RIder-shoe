@@ -1,6 +1,6 @@
 const BigshipProvider = require('./providers/bigship/bigship.provider');
 const Settings = require('../settings/models/settings.model');
-const AppError = require('../../core/errors/AppError');
+const AppError = require('../../core/errors/appError');
 const logger = require('../../core/logger');
 
 class ShippingService {
