@@ -55,7 +55,7 @@ export function Modal({
         <div className="flex items-start justify-between p-4 sm:p-6 border-b border-slate-200 bg-[#F8FAFC] shrink-0">
           <div>
             {title ? (
-              <h3 className="text-base sm:text-lg font-serif font-semibold text-[#001244]">
+              <h3 className="text-base sm:text-lg   font-semibold text-[#001244]">
                 {title}
               </h3>
             ) : null}

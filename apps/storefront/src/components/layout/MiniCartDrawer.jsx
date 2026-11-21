@@ -40,7 +40,7 @@ export function MiniCartDrawer() {
           <div className="h-16 px-6 bg-[#1A100B] text-white flex items-center justify-between border-b border-[#D9A441]/30">
             <div className="flex items-center gap-2.5">
               <ShoppingBag className="w-5 h-5 text-[#D9A441]" />
-              <h2 className="font-serif font-bold text-base tracking-wide">
+              <h2 className="  font-bold text-base tracking-wide">
                 Your Atelier Bag ({totalCount})
               </h2>
             </div>
@@ -83,7 +83,7 @@ export function MiniCartDrawer() {
             {cart.length === 0 ? (
               <div className="py-20 text-center flex flex-col items-center justify-center">
                 <ShoppingBag className="w-12 h-12 text-slate-300 stroke-[1.2] mb-3" />
-                <h3 className="font-serif font-bold text-lg text-[#1A100B]">Your Bag is Empty</h3>
+                <h3 className="  font-bold text-lg text-[#1A100B]">Your Bag is Empty</h3>
                 <p className="text-xs text-slate-500 max-w-xs mt-1 leading-relaxed">
                   Explore our curated bridal edits and authentic handwoven silks to add to your luxury wardrobe.
                 </p>
@@ -113,7 +113,7 @@ export function MiniCartDrawer() {
                   {/* Details */}
                   <div className="flex-1 min-w-0 flex flex-col justify-between">
                     <div>
-                      <h4 className="font-serif font-semibold text-xs text-[#1A100B] line-clamp-1">
+                      <h4 className="  font-semibold text-xs text-[#1A100B] line-clamp-1">
                         {item.name}
                       </h4>
                       <p className="text-[11px] text-slate-500 mt-0.5">
@@ -123,7 +123,7 @@ export function MiniCartDrawer() {
                         )}
                       </p>
                       <div className="flex items-center gap-2 mt-1">
-                        <span className="font-serif font-bold text-xs text-[#1A100B]">
+                        <span className="  font-bold text-xs text-[#1A100B]">
                           {formatPaise(item.pricePaise)}
                         </span>
                         {item.mrpPaise && item.mrpPaise > item.pricePaise && (
@@ -179,7 +179,7 @@ export function MiniCartDrawer() {
               <div className="space-y-1.5 text-xs">
                 <div className="flex justify-between text-slate-600">
                   <span>Subtotal</span>
-                  <span className="font-serif font-bold text-[#1A100B]">{formattedSubtotal}</span>
+                  <span className="  font-bold text-[#1A100B]">{formattedSubtotal}</span>
                 </div>
                 <div className="flex justify-between text-slate-500 text-[11px]">
                   <span>Insured Shipping & Taxes</span>

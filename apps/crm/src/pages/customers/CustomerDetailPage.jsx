@@ -189,7 +189,7 @@ export function CustomerDetailPage() {
     return (
       <div className="p-12 text-center">
         <Users className="w-12 h-12 mx-auto text-muted-foreground/40 mb-3" />
-        <h2 className="text-xl font-bold font-serif text-foreground">Customer Not Found</h2>
+        <h2 className="text-xl font-bold   text-foreground">Customer Not Found</h2>
         <p className="text-sm text-muted-foreground mt-1 mb-4">
           The requested customer account does not exist or may have been removed.
         </p>
@@ -261,12 +261,12 @@ export function CustomerDetailPage() {
       <div className="bg-card border border-border/60 rounded-xl p-6 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-start sm:items-center gap-4">
-            <div className={`w-16 h-16 rounded-full ${avatarColor} font-serif font-bold text-2xl flex items-center justify-center shrink-0 border-2 shadow-xs`}>
+            <div className={`w-16 h-16 rounded-full ${avatarColor}   font-bold text-2xl flex items-center justify-center shrink-0 border-2 shadow-xs`}>
               {initial}
             </div>
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-2xl font-serif font-bold text-foreground">
+                <h1 className="text-2xl   font-bold text-foreground">
                   {customer.name || 'Valued Patron'}
                 </h1>
                 {customer.isBlocked ? (
@@ -331,7 +331,7 @@ export function CustomerDetailPage() {
             </span>
             <ShoppingBag className="w-4 h-4 text-primary" />
           </div>
-          <div className="text-2xl font-bold font-serif text-foreground mt-2">
+          <div className="text-2xl font-bold   text-foreground mt-2">
             {stats.totalOrders}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Completed & in-flight atelier orders</p>
@@ -344,7 +344,7 @@ export function CustomerDetailPage() {
             </span>
             <DollarSign className="w-4 h-4 text-ynr-gold-500" />
           </div>
-          <div className="text-2xl font-bold font-serif text-foreground mt-2">
+          <div className="text-2xl font-bold   text-foreground mt-2">
             {formatPaise(stats.totalSpent)}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Lifetime revenue from patron</p>
@@ -357,7 +357,7 @@ export function CustomerDetailPage() {
             </span>
             <DollarSign className="w-4 h-4 text-emerald-500" />
           </div>
-          <div className="text-2xl font-bold font-serif text-foreground mt-2">
+          <div className="text-2xl font-bold   text-foreground mt-2">
             {formatPaise(aov)}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Spend per checkout</p>
@@ -370,7 +370,7 @@ export function CustomerDetailPage() {
             </span>
             <CreditCard className="w-4 h-4 text-blue-500" />
           </div>
-          <div className="text-lg font-bold font-serif mt-2">
+          <div className="text-lg font-bold   mt-2">
             {customer.codRestricted ? (
               <span className="text-amber-600 dark:text-amber-400">Prepaid Only</span>
             ) : (
@@ -387,11 +387,10 @@ export function CustomerDetailPage() {
       <div className="flex border-b border-border/60 gap-4">
         <button
           onClick={() => setActiveTab('orders')}
-          className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-1.5 ${
-            activeTab === 'orders'
+          className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-1.5 ${activeTab === 'orders'
               ? 'border-primary text-primary font-semibold'
               : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
+            }`}
         >
           <ShoppingBag className="w-4 h-4" />
           Order History ({orders.length})
@@ -399,11 +398,10 @@ export function CustomerDetailPage() {
 
         <button
           onClick={() => setActiveTab('addresses')}
-          className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-1.5 ${
-            activeTab === 'addresses'
+          className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-1.5 ${activeTab === 'addresses'
               ? 'border-primary text-primary font-semibold'
               : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
+            }`}
         >
           <MapPin className="w-4 h-4" />
           Saved Addresses ({addresses.length})
@@ -411,11 +409,10 @@ export function CustomerDetailPage() {
 
         <button
           onClick={() => setActiveTab('notes')}
-          className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-1.5 ${
-            activeTab === 'notes'
+          className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-1.5 ${activeTab === 'notes'
               ? 'border-primary text-primary font-semibold'
               : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
+            }`}
         >
           <FileText className="w-4 h-4" />
           CRM Admin Notes ({adminNotes.length})
@@ -468,7 +465,7 @@ export function CustomerDetailPage() {
                         <td className="py-3.5 px-4 text-center text-xs">
                           {order.items?.length || 1} {order.items?.length === 1 ? 'item' : 'items'}
                         </td>
-                        <td className="py-3.5 px-4 text-right font-serif font-semibold text-foreground">
+                        <td className="py-3.5 px-4 text-right   font-semibold text-foreground">
                           {formatPaise(payable)}
                         </td>
                         <td className="py-3.5 px-4 text-xs">

@@ -178,21 +178,21 @@ export function ProductListingPage() {
         const items = Array.isArray(res?.data)
           ? res.data
           : Array.isArray(res)
-          ? res
-          : res?.products || res?.data?.products || res?.items || res?.data?.items || [];
+            ? res
+            : res?.products || res?.data?.products || res?.items || res?.data?.items || [];
 
         const meta = res?.meta || res?.data?.meta || {};
         const totalCount = typeof meta.total === 'number'
           ? meta.total
           : typeof res?.total === 'number'
-          ? res.total
-          : items.length;
+            ? res.total
+            : items.length;
 
         const pageNum = typeof meta.page === 'number'
           ? meta.page
           : typeof res?.page === 'number'
-          ? res.page
-          : currentPage;
+            ? res.page
+            : currentPage;
 
         const totalPagesCount = typeof meta.totalPages === 'number'
           ? meta.totalPages
@@ -323,7 +323,7 @@ export function ProductListingPage() {
         {/* Page Title & Stats */}
         <div className="flex flex-col md:flex-row md:items-end justify-between pb-3 sm:pb-4 border-b border-[#E2E6EE] gap-2.5 sm:gap-4">
           <div>
-            <h1 className="font-serif text-xl sm:text-2xl md:text-3xl font-bold text-[#001244] tracking-tight capitalize">
+            <h1 className="  text-xl sm:text-2xl md:text-3xl font-bold text-[#001244] tracking-tight capitalize">
               {categorySlug ? categorySlug.replace(/-/g, ' ') : currentQuery ? `Results for "${currentQuery}"` : 'Haute Couture Collection'}
             </h1>
             <p className="text-[11px] sm:text-xs md:text-sm text-slate-600 mt-0.5 sm:mt-1">
@@ -342,11 +342,10 @@ export function ProductListingPage() {
                   key={limitVal}
                   type="button"
                   onClick={() => updateParam('limit', limitVal === 12 ? null : limitVal)}
-                  className={`px-2 py-0.5 rounded-xs transition-colors ${
-                    currentLimit === limitVal
+                  className={`px-2 py-0.5 rounded-xs transition-colors ${currentLimit === limitVal
                       ? 'bg-[#001244] text-[#FFE7A8] font-bold'
                       : 'text-slate-600 hover:text-[#001244]'
-                  }`}
+                    }`}
                 >
                   {limitVal}
                 </button>
@@ -433,11 +432,10 @@ export function ProductListingPage() {
             <button
               type="button"
               onClick={() => updateParam('sort', null)}
-              className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full whitespace-nowrap transition-all font-semibold text-[11px] sm:text-xs cursor-pointer shrink-0 ${
-                !currentSort
+              className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full whitespace-nowrap transition-all font-semibold text-[11px] sm:text-xs cursor-pointer shrink-0 ${!currentSort
                   ? 'bg-[#001244] text-[#FFE7A8] shadow-xs'
                   : 'bg-white text-slate-700 border border-slate-200 hover:border-[#D4AF37]'
-              }`}
+                }`}
             >
               All Pieces ({total})
             </button>
@@ -446,11 +444,10 @@ export function ProductListingPage() {
             <button
               type="button"
               onClick={() => updateParam('inStock', currentInStock ? null : true)}
-              className={`flex items-center space-x-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-semibold border transition-all cursor-pointer shrink-0 ${
-                currentInStock
+              className={`flex items-center space-x-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-semibold border transition-all cursor-pointer shrink-0 ${currentInStock
                   ? 'bg-[#001244] text-[#FFE7A8] border-[#001244]'
                   : 'bg-white text-slate-700 border-slate-200 hover:border-[#D4AF37]'
-              }`}
+                }`}
             >
               <span>In Stock</span>
               {currentInStock && <Check className="w-3 h-3 text-[#FFE7A8]" />}
@@ -460,11 +457,10 @@ export function ProductListingPage() {
             <button
               type="button"
               onClick={() => updateParam('sort', 'bestsellers')}
-              className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full whitespace-nowrap transition-all font-semibold text-[11px] sm:text-xs flex items-center gap-1 cursor-pointer shrink-0 ${
-                currentSort === 'bestsellers' || currentSort === 'bestseller'
+              className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full whitespace-nowrap transition-all font-semibold text-[11px] sm:text-xs flex items-center gap-1 cursor-pointer shrink-0 ${currentSort === 'bestsellers' || currentSort === 'bestseller'
                   ? 'bg-[#001244] text-[#E5C05B] ring-1 ring-[#D4AF37] shadow-xs'
                   : 'bg-white text-slate-700 border border-slate-200 hover:border-[#D4AF37]'
-              }`}
+                }`}
             >
               <span className="text-amber-400">★</span> Best Sellers
             </button>
@@ -473,11 +469,10 @@ export function ProductListingPage() {
             <button
               type="button"
               onClick={() => updateParam('sort', 'featured')}
-              className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full whitespace-nowrap transition-all font-semibold text-[11px] sm:text-xs flex items-center gap-1 cursor-pointer shrink-0 ${
-                currentSort === 'featured'
+              className={`px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full whitespace-nowrap transition-all font-semibold text-[11px] sm:text-xs flex items-center gap-1 cursor-pointer shrink-0 ${currentSort === 'featured'
                   ? 'bg-[#001244] text-[#E5C05B] ring-1 ring-[#D4AF37] shadow-xs'
                   : 'bg-white text-slate-700 border border-slate-200 hover:border-[#D4AF37]'
-              }`}
+                }`}
             >
               <span className="text-amber-400">✦</span> Curated
             </button>
@@ -631,11 +626,10 @@ export function ProductListingPage() {
                             key={pNum}
                             type="button"
                             onClick={() => updateParam('page', pNum)}
-                            className={`w-8 h-8 text-xs font-semibold rounded-xs transition-all cursor-pointer ${
-                              pNum === page
+                            className={`w-8 h-8 text-xs font-semibold rounded-xs transition-all cursor-pointer ${pNum === page
                                 ? 'bg-[#001244] text-[#FFE7A8] shadow-xs'
                                 : 'bg-white text-slate-700 border border-slate-300 hover:border-[#D4AF37]'
-                            }`}
+                              }`}
                           >
                             {pNum}
                           </button>
@@ -669,7 +663,7 @@ export function ProductListingPage() {
               <div className="w-16 h-16 rounded-full bg-[#FAF7F2] border border-[#D4AF37]/40 flex items-center justify-center mx-auto mb-4">
                 <Filter className="w-8 h-8 text-[#9A6700]" />
               </div>
-              <h3 className="font-serif font-bold text-lg text-[#001244] mb-2">No Matching Garments Found</h3>
+              <h3 className="  font-bold text-lg text-[#001244] mb-2">No Matching Garments Found</h3>
               <p className="text-xs text-slate-500 mb-6">
                 We could not find any luxury creations matching your selected filters. Please refine your search or clear filters to view the complete atelier collection.
               </p>
@@ -687,9 +681,8 @@ export function ProductListingPage() {
 
       {/* Universal Slide-Over Refinement Drawer (Desktop & Mobile) */}
       <div
-        className={`fixed inset-0 z-50 transition-opacity duration-300 ${
-          isFilterDrawerOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-        }`}
+        className={`fixed inset-0 z-50 transition-opacity duration-300 ${isFilterDrawerOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+          }`}
         aria-hidden={!isFilterDrawerOpen}
       >
         {/* Backdrop */}
@@ -700,15 +693,14 @@ export function ProductListingPage() {
 
         {/* Sliding Panel */}
         <div
-          className={`relative ml-auto w-full max-w-md bg-white h-full shadow-2xl flex flex-col transition-transform duration-300 ease-in-out ${
-            isFilterDrawerOpen ? 'translate-x-0' : 'translate-x-full'
-          }`}
+          className={`relative ml-auto w-full max-w-md bg-white h-full shadow-2xl flex flex-col transition-transform duration-300 ease-in-out ${isFilterDrawerOpen ? 'translate-x-0' : 'translate-x-full'
+            }`}
         >
           {/* Drawer Header */}
           <div className="flex items-center justify-between px-5 py-4 border-b border-[#E2E6EE] shrink-0 bg-white">
             <div className="flex items-center space-x-2">
               <SlidersHorizontal className="w-4 h-4 text-[#9A6700]" />
-              <h2 className="font-serif font-bold text-base text-[#001244]">Refine Trousseau</h2>
+              <h2 className="  font-bold text-base text-[#001244]">Refine Trousseau</h2>
             </div>
             <button
               type="button"
@@ -745,11 +737,10 @@ export function ProductListingPage() {
                       key={sz}
                       type="button"
                       onClick={() => updateParam('size', isSelected ? null : sz)}
-                      className={`h-9 text-xs font-semibold rounded-xs border transition-all cursor-pointer ${
-                        isSelected
+                      className={`h-9 text-xs font-semibold rounded-xs border transition-all cursor-pointer ${isSelected
                           ? 'bg-[#001244] text-[#FFE7A8] border-[#001244]'
                           : 'bg-[#FAF7F2] text-slate-700 border-slate-200 hover:border-[#D4AF37]'
-                      }`}
+                        }`}
                     >
                       {sz}
                     </button>
@@ -795,20 +786,18 @@ export function ProductListingPage() {
                         onClick={() => updateParam('color', isSelected ? null : cName)}
                         title={cName}
                         aria-label={cName}
-                        className={`group relative flex items-center justify-center w-8 h-8 rounded-full transition-transform duration-150 hover:scale-110 focus:outline-none cursor-pointer ${
-                          isSelected
+                        className={`group relative flex items-center justify-center w-8 h-8 rounded-full transition-transform duration-150 hover:scale-110 focus:outline-none cursor-pointer ${isSelected
                             ? 'ring-2 ring-offset-2 ring-[#001244] scale-105'
                             : 'ring-1 ring-stone-300 hover:ring-[#D4AF37]'
-                        }`}
+                          }`}
                         style={{ backgroundColor: cHex }}
                       >
                         {isSelected && (
                           <Check
-                            className={`w-4 h-4 ${
-                              ['#FFFFFF', '#FDFBF7', '#F8F9FA', '#FFE5B4', '#FFF8EE', '#F5F5DC'].includes(cHex.toUpperCase())
+                            className={`w-4 h-4 ${['#FFFFFF', '#FDFBF7', '#F8F9FA', '#FFE5B4', '#FFF8EE', '#F5F5DC'].includes(cHex.toUpperCase())
                                 ? 'text-slate-900'
                                 : 'text-white'
-                            }`}
+                              }`}
                           />
                         )}
                       </button>

@@ -116,7 +116,7 @@ export function WishlistListPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide">
+            <h1 className="text-2xl   font-bold text-[#001244] tracking-wide">
               Customer Wishlists
             </h1>
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#D4AF37]/15 text-[#B27D31] border border-[#D4AF37]/30">
@@ -257,7 +257,7 @@ export function WishlistListPage() {
                             </div>
                           )}
                           <div>
-                            <span className="font-serif font-bold text-slate-800 block truncate max-w-xs">
+                            <span className="  font-bold text-slate-800 block truncate max-w-xs">
                               {product?.name || 'Couture Garment'}
                             </span>
                             <span className="text-[10px] text-slate-400 font-mono block">
@@ -394,8 +394,8 @@ export function WishlistListPage() {
               <span className="text-slate-400 text-[10px] uppercase font-semibold block">Saved Garment</span>
               <div className="flex items-start gap-3">
                 {selectedWishlist.product?.colors?.[0]?.images?.[0]?.url ||
-                selectedWishlist.product?.media?.images?.[0]?.url ||
-                selectedWishlist.product?.images?.[0]?.url ? (
+                  selectedWishlist.product?.media?.images?.[0]?.url ||
+                  selectedWishlist.product?.images?.[0]?.url ? (
                   <img
                     src={
                       selectedWishlist.product?.colors?.[0]?.images?.[0]?.url ||
@@ -407,7 +407,7 @@ export function WishlistListPage() {
                   />
                 ) : null}
                 <div className="space-y-1 text-xs">
-                  <h4 className="font-serif font-bold text-slate-800 text-base">
+                  <h4 className="  font-bold text-slate-800 text-base">
                     {selectedWishlist.product?.name || 'Garment'}
                   </h4>
                   <p className="text-slate-500">

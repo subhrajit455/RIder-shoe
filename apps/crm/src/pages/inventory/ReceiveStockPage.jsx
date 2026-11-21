@@ -219,7 +219,7 @@ export function ReceiveStockPage() {
           </Button>
 
           <div>
-            <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide">
+            <h1 className="text-2xl   font-bold text-[#001244] tracking-wide">
               Receive Stock into FIFO Batch
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -268,7 +268,7 @@ export function ReceiveStockPage() {
                 />
               ) : null}
               <div>
-                <h4 className="font-serif font-bold text-sm text-[#001244]">
+                <h4 className="  font-bold text-sm text-[#001244]">
                   {selectedProduct.name}
                 </h4>
                 <p className="text-[11px] text-slate-500 font-mono">

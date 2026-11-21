@@ -102,7 +102,7 @@ export function ResellerSettingsPage({ isEmbedded = false } = {}) {
       {!isEmbedded && (
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-5">
           <div>
-            <h1 className="text-2xl font-serif font-bold tracking-tight text-foreground flex items-center gap-2">
+            <h1 className="text-2xl   font-bold tracking-tight text-foreground flex items-center gap-2">
               <Settings className="w-6 h-6 text-ynr-gold-500" />
               Reselling Programme & Margin Configuration
             </h1>
@@ -128,7 +128,7 @@ export function ResellerSettingsPage({ isEmbedded = false } = {}) {
         <div className="bg-card border border-border/60 rounded-xl p-5 shadow-xs space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="font-serif font-bold text-base text-foreground">
+              <h3 className="  font-bold text-base text-foreground">
                 Reselling Ecosystem Status
               </h3>
               <p className="text-xs text-muted-foreground">
@@ -149,7 +149,7 @@ export function ResellerSettingsPage({ isEmbedded = false } = {}) {
 
         {/* Margin & Pricing Controls */}
         <div className="bg-card border border-border/60 rounded-xl p-5 shadow-xs space-y-4">
-          <h3 className="font-serif font-bold text-base text-foreground border-b border-border/40 pb-2">
+          <h3 className="  font-bold text-base text-foreground border-b border-border/40 pb-2">
             Margin Limits & Price Protections
           </h3>
 
@@ -223,7 +223,7 @@ export function ResellerSettingsPage({ isEmbedded = false } = {}) {
 
         {/* Payout & Settlement Rules */}
         <div className="bg-card border border-border/60 rounded-xl p-5 shadow-xs space-y-4">
-          <h3 className="font-serif font-bold text-base text-foreground border-b border-border/40 pb-2">
+          <h3 className="  font-bold text-base text-foreground border-b border-border/40 pb-2">
             Settlement Schedule & Withdrawal Thresholds
           </h3>
 

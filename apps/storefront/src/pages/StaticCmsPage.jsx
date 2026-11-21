@@ -185,7 +185,7 @@ export function StaticCmsPage() {
               <span className="text-xs uppercase tracking-widest text-[#9A6700] font-semibold block mb-2">
                 Atelier Client Care & Heritage
               </span>
-              <h1 className="font-serif text-2xl sm:text-4xl font-bold text-[#001244] tracking-tight">
+              <h1 className="  text-2xl sm:text-4xl font-bold text-[#001244] tracking-tight">
                 {page?.title || 'Heritage Atelier'}
               </h1>
               {page?.subtitle && (
@@ -197,7 +197,7 @@ export function StaticCmsPage() {
 
             {/* Editorial Content */}
             <div
-              className="prose prose-slate max-w-none prose-headings:font-serif prose-headings:text-[#001244] prose-h3:text-lg prose-h3:font-bold prose-h3:mt-6 prose-p:text-xs prose-p:sm:text-sm prose-p:text-slate-600 prose-p:leading-relaxed"
+              className="prose prose-slate max-w-none prose-headings:  prose-headings:text-[#001244] prose-h3:text-lg prose-h3:font-bold prose-h3:mt-6 prose-p:text-xs prose-p:sm:text-sm prose-p:text-slate-600 prose-p:leading-relaxed"
               dangerouslySetInnerHTML={{ __html: page?.content || '' }}
             />
 

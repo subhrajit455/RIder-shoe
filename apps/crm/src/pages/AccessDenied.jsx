@@ -15,7 +15,7 @@ export function AccessDenied({ requiredPermission }) {
           403 &bull; Access Denied
         </span>
 
-        <h2 className="text-2xl font-serif font-bold text-[#001244] mb-2">
+        <h2 className="text-2xl   font-bold text-[#001244] mb-2">
           Insufficient Permissions
         </h2>
 

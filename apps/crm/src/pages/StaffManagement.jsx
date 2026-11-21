@@ -269,7 +269,7 @@ export function StaffManagement() {
       accessor: 'name',
       render: (name, row) => (
         <div className="flex items-center gap-3">
-          <div className="h-9 w-9 rounded-full bg-[#001244] text-[#D4AF37] border border-[#D4AF37]/30 flex items-center justify-center text-xs font-bold font-serif shrink-0">
+          <div className="h-9 w-9 rounded-full bg-[#001244] text-[#D4AF37] border border-[#D4AF37]/30 flex items-center justify-center text-xs font-bold   shrink-0">
             {name ? name.charAt(0).toUpperCase() : 'S'}
           </div>
           <div>
@@ -372,7 +372,7 @@ export function StaffManagement() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide">
+            <h1 className="text-2xl   font-bold text-[#001244] tracking-wide">
               Staff & RBAC Administration
             </h1>
             <Badge variant="navy">Super Admin Only</Badge>

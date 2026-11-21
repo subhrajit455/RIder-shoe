@@ -125,7 +125,7 @@ export function StaticPagesPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-5">
         <div>
-          <h1 className="text-2xl font-serif font-bold tracking-tight text-foreground flex items-center gap-2">
+          <h1 className="text-2xl   font-bold tracking-tight text-foreground flex items-center gap-2">
             <FileText className="w-6 h-6 text-ynr-gold-500" />
             Static CMS Pages & Editorial Stories
           </h1>

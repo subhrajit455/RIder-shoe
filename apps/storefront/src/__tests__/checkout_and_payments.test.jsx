@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import { ToastProvider } from '@younora/shared-ui';
 import { CartProvider, useCart } from '../context/CartContext';
@@ -56,6 +56,7 @@ function renderWithAllProviders(ui) {
 
 describe('Phase F9: Cart, Checkout, Reselling Sheet & Payments', () => {
   beforeEach(() => {
+    cleanup();
     vi.clearAllMocks();
     window.localStorage.clear();
     window.scrollTo = vi.fn();
@@ -287,19 +288,21 @@ describe('Phase F9: Cart, Checkout, Reselling Sheet & Payments', () => {
     // Populate cart
     fireEvent.click(screen.getByRole('button', { name: /populate cart/i }));
 
-    expect(screen.getByText('Patron Contact Information')).toBeDefined();
     expect(screen.getByText('Delivery Coordinates & Address')).toBeDefined();
     expect(screen.getByText('Select Payment Method')).toBeDefined();
 
     // Check payment cards
     expect(screen.getByText('Pay Online')).toBeDefined();
-    expect(screen.getByText(/save ₹999\.95 \(prepaid perk\)/i)).toBeDefined();
     expect(screen.getByText('Cash on Delivery (COD)')).toBeDefined();
 
-    // Fill required delivery fields
-    fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: 'Vikram Mehta' } });
+    // Wait for address form to load
+    await waitFor(() => {
+      expect(screen.getByLabelText(/recipient full name/i)).toBeDefined();
+    });
+
+    // Fill required delivery fields in manual address form
+    fireEvent.change(screen.getByLabelText(/recipient full name/i), { target: { value: 'Vikram Mehta' } });
     fireEvent.change(screen.getByLabelText(/mobile contact/i), { target: { value: '9123456789' } });
-    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 'vikram@mehta.com' } });
     fireEvent.change(screen.getByLabelText(/house \/ flat no/i), { target: { value: '42 Marine Drive' } });
     fireEvent.change(screen.getByLabelText(/pin code/i), { target: { value: '400020' } });
     fireEvent.change(screen.getByLabelText(/city \/ district/i), { target: { value: 'Mumbai' } });
@@ -383,18 +386,22 @@ describe('Phase F9: Cart, Checkout, Reselling Sheet & Payments', () => {
 
     await waitFor(() => {
       expect(storefrontService.listAddresses).toHaveBeenCalled();
-      expect(screen.getByText('Select Saved Delivery Address')).toBeDefined();
+      expect(screen.getByText(/Flat 4B, Park Street Mansions/)).toBeDefined();
+      expect(screen.getByText('Change Address')).toBeDefined();
     });
 
-    // Verify default address was applied to form inputs
-    expect(screen.getByLabelText(/house \/ flat no/i).value).toBe('Flat 4B, Park Street Mansions');
-    expect(screen.getByLabelText(/pin code/i).value).toBe('700016');
-    expect(screen.getByLabelText(/city \/ district/i).value).toBe('Kolkata');
+    // Verify manual inputs are hidden when saved address is active
+    expect(screen.queryByLabelText(/house \/ flat no/i)).toBeNull();
+
+    // Click Change Address to open the selector modal
+    fireEvent.click(screen.getByText('Change Address'));
+    expect(screen.getByText('Select Delivery Address')).toBeDefined();
 
     // Click second address to switch
     fireEvent.click(screen.getByText('Sakirul Office'));
-    expect(screen.getByLabelText(/house \/ flat no/i).value).toBe('Salt Lake Sector V');
-    expect(screen.getByLabelText(/pin code/i).value).toBe('700091');
+
+    // Verify the single address card now displays the second address
+    expect(screen.getByText(/Salt Lake Sector V/)).toBeDefined();
   });
 
   // ---------------------------------------------------------------------------

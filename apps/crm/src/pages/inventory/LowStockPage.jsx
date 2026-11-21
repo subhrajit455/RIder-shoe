@@ -67,7 +67,7 @@ export function LowStockPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide">
+            <h1 className="text-2xl   font-bold text-[#001244] tracking-wide">
               Low Stock & Out-of-Stock Alerts
             </h1>
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
@@ -108,7 +108,7 @@ export function LowStockPage() {
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
               Low Stock Variants
             </span>
-            <span className="text-2xl font-serif font-bold text-amber-700 mt-1 block">
+            <span className="text-2xl   font-bold text-amber-700 mt-1 block">
               {total}
             </span>
           </div>
@@ -122,7 +122,7 @@ export function LowStockPage() {
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">
               Completely Out of Stock
             </span>
-            <span className="text-2xl font-serif font-bold text-rose-700 mt-1 block">
+            <span className="text-2xl   font-bold text-rose-700 mt-1 block">
               {oosCount}
             </span>
           </div>
@@ -155,11 +155,10 @@ export function LowStockPage() {
               setOutOfStockOnly(false);
               setPage(1);
             }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              !outOfStockOnly
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${!outOfStockOnly
                 ? 'bg-[#001244] text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
+              }`}
           >
             All Low Stock Alerts ({total})
           </button>
@@ -170,11 +169,10 @@ export function LowStockPage() {
               setOutOfStockOnly(true);
               setPage(1);
             }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              outOfStockOnly
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${outOfStockOnly
                 ? 'bg-rose-600 text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
+              }`}
           >
             Out of Stock Only (0 units)
           </button>

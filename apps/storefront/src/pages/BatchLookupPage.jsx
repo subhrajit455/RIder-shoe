@@ -49,7 +49,7 @@ export function BatchLookupPage() {
     } catch (err) {
       setError(
         err.message ||
-          'The entered batch number could not be authenticated. Please verify the code printed on your garment security label.'
+        'The entered batch number could not be authenticated. Please verify the code printed on your garment security label.'
       );
       setBatchData(null);
     } finally {
@@ -73,7 +73,7 @@ export function BatchLookupPage() {
               Provenance & FIFO Lineage Verification
             </span>
           </div>
-          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#001244] tracking-tight">
+          <h1 className="  text-3xl sm:text-4xl font-bold text-[#001244] tracking-tight">
             Verify Garment Authenticity
           </h1>
           <p className="mt-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -131,7 +131,7 @@ export function BatchLookupPage() {
         {!isLoading && error && (
           <div className="bg-rose-50 border border-rose-200 p-6 rounded-sm text-center">
             <AlertTriangle className="w-10 h-10 text-[#C2273D] mx-auto mb-2" />
-            <h3 className="font-serif font-bold text-base text-[#001244] mb-1">Authenticity Verification Failed</h3>
+            <h3 className="  font-bold text-base text-[#001244] mb-1">Authenticity Verification Failed</h3>
             <p className="text-xs text-rose-800 max-w-md mx-auto">{error}</p>
           </div>
         )}
@@ -144,7 +144,7 @@ export function BatchLookupPage() {
                 <CheckCircle className="w-4 h-4 text-emerald-400" />
                 <span>Certified Genuine Younora Haute Couture</span>
               </div>
-              <h2 className="font-serif text-2xl font-bold text-white tracking-wide">
+              <h2 className="  text-2xl font-bold text-white tracking-wide">
                 Provenance Certificate
               </h2>
               <p className="text-xs font-mono text-[#D4AF37] mt-1">
@@ -160,7 +160,7 @@ export function BatchLookupPage() {
                   <span className="text-[10px] uppercase tracking-widest text-[#9A6700] font-semibold block">
                     Garment Creation
                   </span>
-                  <h3 className="font-serif text-xl font-bold text-[#001244] mt-0.5">
+                  <h3 className="  text-xl font-bold text-[#001244] mt-0.5">
                     {batchData.product?.title || batchData.productName || 'Royal Chanderi Silk Anarkali'}
                   </h3>
                   <p className="text-xs text-slate-500 mt-1">
@@ -185,7 +185,7 @@ export function BatchLookupPage() {
                     <Calendar className="w-4 h-4 text-[#9A6700]" />
                     <span className="text-[11px] uppercase tracking-wider font-semibold">Weaving Date</span>
                   </div>
-                  <span className="font-serif font-bold text-sm text-[#001244]">
+                  <span className="  font-bold text-sm text-[#001244]">
                     {batchData.createdAt ? new Date(batchData.createdAt).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : 'November 2026'}
                   </span>
                 </div>
@@ -195,7 +195,7 @@ export function BatchLookupPage() {
                     <Layers className="w-4 h-4 text-[#9A6700]" />
                     <span className="text-[11px] uppercase tracking-wider font-semibold">Loom Lineage</span>
                   </div>
-                  <span className="font-serif font-bold text-sm text-[#001244]">
+                  <span className="  font-bold text-sm text-[#001244]">
                     {batchData.loomOrigin || 'Varanasi Master Handloom'}
                   </span>
                 </div>
@@ -205,7 +205,7 @@ export function BatchLookupPage() {
                     <Sparkles className="w-4 h-4 text-[#9A6700]" />
                     <span className="text-[11px] uppercase tracking-wider font-semibold">QC Certification</span>
                   </div>
-                  <span className="font-serif font-bold text-sm text-emerald-700">
+                  <span className="  font-bold text-sm text-emerald-700">
                     Passed (Zero Defect)
                   </span>
                 </div>
@@ -213,7 +213,7 @@ export function BatchLookupPage() {
 
               {/* Artisan Note */}
               <div className="p-4 bg-[#FAF3E0] rounded-xs border border-[#D4AF37]/40 text-xs text-slate-700 leading-relaxed">
-                <h4 className="font-serif font-bold text-[#001244] mb-1 flex items-center gap-1.5">
+                <h4 className="  font-bold text-[#001244] mb-1 flex items-center gap-1.5">
                   <FileText className="w-3.5 h-3.5 text-[#9A6700]" />
                   <span>Artisanal Atelier Heritage Note</span>
                 </h4>
@@ -230,17 +230,17 @@ export function BatchLookupPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">
             <div className="bg-white p-5 rounded-sm border border-[#E2E6EE] text-center">
               <QrCode className="w-8 h-8 text-[#9A6700] mx-auto mb-3" />
-              <h4 className="font-serif font-bold text-sm text-[#001244] mb-1">Direct Tag Scan</h4>
+              <h4 className="  font-bold text-sm text-[#001244] mb-1">Direct Tag Scan</h4>
               <p className="text-xs text-slate-500">Scan the QR code on your garment packaging tag to verify instantaneous lineage.</p>
             </div>
             <div className="bg-white p-5 rounded-sm border border-[#E2E6EE] text-center">
               <Layers className="w-8 h-8 text-[#9A6700] mx-auto mb-3" />
-              <h4 className="font-serif font-bold text-sm text-[#001244] mb-1">Atomic FIFO Allocation</h4>
+              <h4 className="  font-bold text-sm text-[#001244] mb-1">Atomic FIFO Allocation</h4>
               <p className="text-xs text-slate-500">Every garment is mapped to a dedicated production batch to prevent counterfeit dilution.</p>
             </div>
             <div className="bg-white p-5 rounded-sm border border-[#E2E6EE] text-center">
               <ShieldCheck className="w-8 h-8 text-[#9A6700] mx-auto mb-3" />
-              <h4 className="font-serif font-bold text-sm text-[#001244] mb-1">Official GST Traceability</h4>
+              <h4 className="  font-bold text-sm text-[#001244] mb-1">Official GST Traceability</h4>
               <p className="text-xs text-slate-500">Batch numbers correspond strictly to official tax invoices and handloom weaver credentials.</p>
             </div>
           </div>

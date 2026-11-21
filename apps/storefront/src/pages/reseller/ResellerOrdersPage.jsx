@@ -117,7 +117,7 @@ export function ResellerOrdersPage() {
       <div className="bg-white rounded-xl border border-[#E2E6EE] shadow-2xs p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 mb-4 sm:mb-6 border-b border-slate-100">
           <div>
-            <h1 className="font-serif text-lg sm:text-2xl font-bold text-[#001244] flex items-center gap-2">
+            <h1 className="  text-lg sm:text-2xl font-bold text-[#001244] flex items-center gap-2">
               <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 text-[#9A6700]" />
               <span>Reseller Consignments & Margins</span>
             </h1>
@@ -154,11 +154,10 @@ export function ResellerOrdersPage() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold uppercase tracking-wider transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === tab.id
+              className={`px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold uppercase tracking-wider transition-colors whitespace-nowrap shrink-0 ${activeTab === tab.id
                   ? 'bg-[#001244] text-white shadow-xs'
                   : 'text-slate-600 hover:bg-slate-100'
-              }`}
+                }`}
             >
               {tab.label}
             </button>
@@ -173,7 +172,7 @@ export function ResellerOrdersPage() {
         ) : filteredOrders.length === 0 ? (
           <div className="text-center py-12 sm:py-16 px-4 bg-[#FAF7F2]/50 rounded-xl border border-dashed border-[#E2E6EE]">
             <ShoppingBag className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-            <h2 className="font-serif text-base font-bold text-[#001244]">
+            <h2 className="  text-base font-bold text-[#001244]">
               No Reseller Orders Found
             </h2>
             <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-6">
@@ -198,10 +197,10 @@ export function ResellerOrdersPage() {
                 const status = ord.marginStatus || ord.resellerMarginStatus || 'EXPECTED';
                 const dateStr = ord.createdAt
                   ? new Date(ord.createdAt).toLocaleDateString('en-IN', {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    })
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })
                   : 'Recent';
 
                 return (
@@ -301,10 +300,10 @@ export function ResellerOrdersPage() {
                         <td className="py-3.5 px-4 text-slate-500">
                           {ord.createdAt
                             ? new Date(ord.createdAt).toLocaleDateString('en-IN', {
-                                day: 'numeric',
-                                month: 'short',
-                                year: 'numeric',
-                              })
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                            })
                             : 'Recent'}
                         </td>
                         <td className="py-3.5 px-4 text-slate-700 font-medium">

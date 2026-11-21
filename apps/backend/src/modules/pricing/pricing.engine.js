@@ -249,7 +249,7 @@ function calculatePriceBreakup({
   // ---------------------------------------------------------------------------
   const netGoodsTotal = Math.max(0, itemsTotal - couponDiscount);
   const freeShippingThreshold = Number(settings.shipping?.freeShippingAbove ?? 500000);
-  let baseShippingFee = Number(settings.shipping?.flatFee ?? 25000);
+  let baseShippingFee = Number(settings.shipping?.flatFee ?? 15000);
 
   if (typeof shippingFeeOverride === 'number' && shippingFeeOverride >= 0) {
     baseShippingFee = shippingFeeOverride;
@@ -268,7 +268,7 @@ function calculatePriceBreakup({
     const codEnabled = settings.payments?.codEnabled !== false;
     const codMin = Number(settings.payments?.codMinOrder ?? 100000);
     const codMax = Number(settings.payments?.codMaxOrder ?? 5000000);
-    const configuredCodFee = Number(settings.payments?.codFee ?? 15000);
+    const configuredCodFee = Number(settings.payments?.codFee ?? 0);
     const blockedPincodes = Array.isArray(settings.payments?.codBlockedPincodes)
       ? settings.payments.codBlockedPincodes
       : [];
@@ -351,6 +351,10 @@ function calculatePriceBreakup({
   // ---------------------------------------------------------------------------
   // Step 8: Meesho-Style Reseller Margin Derivation & Proportional Allocation
   // ---------------------------------------------------------------------------
+  // If store settings do not require COD advance deposit, enforce 0% advance (100% Cash on Delivery)
+  const isCodAdvanceRequired = settings.payments?.codAdvanceRequired !== false;
+  const effectiveCodAdvancePercent = isCodAdvanceRequired ? codAdvancePercent : null;
+
   let resellerMargin = 0;
   let resellerFinalPrice = null;
   let payableNow = orderTotal;
@@ -455,8 +459,8 @@ function calculatePriceBreakup({
     if (paymentMethod === PAYMENT_METHOD.ONLINE) {
       payableNow = orderTotal;
       codCollectAmount = 0;
-    } else if (codAdvancePercent && Number(codAdvancePercent) > 0) {
-      const pct = Math.min(100, Math.max(1, Number(codAdvancePercent)));
+    } else if (effectiveCodAdvancePercent && Number(effectiveCodAdvancePercent) > 0) {
+      const pct = Math.min(100, Math.max(1, Number(effectiveCodAdvancePercent)));
       payableNow = Math.round((orderTotal * pct) / 100);
       codCollectAmount = Math.max(0, resellerFinalPrice - payableNow);
     } else {
@@ -468,8 +472,8 @@ function calculatePriceBreakup({
     if (paymentMethod === PAYMENT_METHOD.ONLINE) {
       payableNow = orderTotal;
       codCollectAmount = 0;
-    } else if (codAdvancePercent && Number(codAdvancePercent) > 0) {
-      const pct = Math.min(100, Math.max(1, Number(codAdvancePercent)));
+    } else if (effectiveCodAdvancePercent && Number(effectiveCodAdvancePercent) > 0) {
+      const pct = Math.min(100, Math.max(1, Number(effectiveCodAdvancePercent)));
       payableNow = Math.round((orderTotal * pct) / 100);
       codCollectAmount = Math.max(0, orderTotal - payableNow);
     } else {
@@ -501,7 +505,7 @@ function calculatePriceBreakup({
     grandTotal: orderTotal,
     payableNow,
     codCollectAmount,
-    codAdvancePercent: codAdvancePercent ? Number(codAdvancePercent) : null,
+    codAdvancePercent: effectiveCodAdvancePercent ? Number(effectiveCodAdvancePercent) : null,
     margin: resellerMargin,
     finalPrice: resellerFinalPrice,
     reseller: isMeeshoResellerRequested

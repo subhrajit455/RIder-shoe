@@ -105,13 +105,13 @@ export function ResellerOnboardingPage() {
         accountHolder: formData.accountHolder.trim(),
         ...(formData.payoutMethod === 'BANK'
           ? {
-              bankName: formData.bankName.trim(),
-              accountNumber: formData.accountNumber.trim(),
-              ifsc: formData.ifsc.trim().toUpperCase(),
-            }
+            bankName: formData.bankName.trim(),
+            accountNumber: formData.accountNumber.trim(),
+            ifsc: formData.ifsc.trim().toUpperCase(),
+          }
           : {
-              upiId: formData.upiId.trim(),
-            }),
+            upiId: formData.upiId.trim(),
+          }),
       };
 
       await storefrontService.applyReseller({
@@ -144,7 +144,7 @@ export function ResellerOnboardingPage() {
       <div className="bg-white rounded-xl border border-[#E2E6EE] shadow-2xs p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 sm:pb-4 border-b border-slate-100">
           <div>
-            <h2 className="font-serif text-base sm:text-lg font-bold text-[#001244] flex items-center gap-2">
+            <h2 className="  text-base sm:text-lg font-bold text-[#001244] flex items-center gap-2">
               <Briefcase className="w-4 h-4 sm:w-5 sm:h-5 text-[#9A6700]" />
               <span>Reseller Verification & Payout Settings</span>
             </h2>

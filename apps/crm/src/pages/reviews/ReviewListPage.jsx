@@ -171,7 +171,7 @@ export function ReviewListPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide">
+          <h1 className="text-2xl   font-bold text-[#001244] tracking-wide">
             Product Reviews Moderation Desk
           </h1>
           <p className="text-xs text-slate-500 mt-1">
@@ -198,7 +198,7 @@ export function ReviewListPage() {
           <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
             Total Reviews
           </span>
-          <span className="text-xl font-serif font-bold text-[#001244] mt-1 block">
+          <span className="text-xl   font-bold text-[#001244] mt-1 block">
             {meta.total || reviews.length}
           </span>
         </div>
@@ -207,7 +207,7 @@ export function ReviewListPage() {
           <span className="text-[11px] font-semibold text-amber-600 uppercase tracking-wider block">
             Pending Moderation
           </span>
-          <span className="text-xl font-serif font-bold text-amber-600 mt-1 block">
+          <span className="text-xl   font-bold text-amber-600 mt-1 block">
             {pendingCount}
           </span>
         </div>
@@ -216,7 +216,7 @@ export function ReviewListPage() {
           <span className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider block">
             Visible & Live
           </span>
-          <span className="text-xl font-serif font-bold text-emerald-700 mt-1 block">
+          <span className="text-xl   font-bold text-emerald-700 mt-1 block">
             {visibleCount}
           </span>
         </div>
@@ -225,7 +225,7 @@ export function ReviewListPage() {
           <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
             Average Rating
           </span>
-          <span className="text-xl font-serif font-bold text-[#D4AF37] mt-1 flex items-center gap-1">
+          <span className="text-xl   font-bold text-[#D4AF37] mt-1 flex items-center gap-1">
             ★ {avgRating} <span className="text-xs font-normal text-slate-400">/ 5</span>
           </span>
         </div>
@@ -343,9 +343,8 @@ export function ReviewListPage() {
             return (
               <div
                 key={rev._id}
-                className={`bg-white rounded-xl border p-5 shadow-xs space-y-4 transition-colors ${
-                  isSelected ? 'border-amber-400 bg-amber-50/20' : 'border-slate-200 hover:border-slate-300'
-                }`}
+                className={`bg-white rounded-xl border p-5 shadow-xs space-y-4 transition-colors ${isSelected ? 'border-amber-400 bg-amber-50/20' : 'border-slate-200 hover:border-slate-300'
+                  }`}
               >
                 {/* Header row: Checkbox, Rating, Product info, Status */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
@@ -381,8 +380,8 @@ export function ReviewListPage() {
                         rev.status === 'VISIBLE' || rev.status === 'APPROVED'
                           ? 'success'
                           : rev.status === 'PENDING'
-                          ? 'warning'
-                          : 'secondary'
+                            ? 'warning'
+                            : 'secondary'
                       }
                       size="sm"
                     >
@@ -398,7 +397,7 @@ export function ReviewListPage() {
                 {/* Review Body */}
                 <div className="space-y-1.5 text-xs">
                   <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-full bg-[#001244] text-[#FFE7A8] flex items-center justify-center font-serif font-bold text-[11px] shrink-0 select-none border border-[#D4AF37]/30">
+                    <div className="w-6 h-6 rounded-full bg-[#001244] text-[#FFE7A8] flex items-center justify-center   font-bold text-[11px] shrink-0 select-none border border-[#D4AF37]/30">
                       {(rev.customer?.name || rev.userName || 'P').trim().charAt(0).toUpperCase()}
                     </div>
                     <span className="font-semibold text-slate-800">
@@ -421,7 +420,7 @@ export function ReviewListPage() {
                 {(rev.adminReply?.text || rev.adminReply?.reply) && (
                   <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1.5 ml-4 border-l-2 border-l-[#D4AF37]">
                     <div className="flex items-center gap-2">
-                      <div className="w-5 h-5 rounded-full bg-[#001244] text-[#FFE7A8] flex items-center justify-center font-serif font-bold text-[10px] shrink-0 select-none border border-[#D4AF37]/40">
+                      <div className="w-5 h-5 rounded-full bg-[#001244] text-[#FFE7A8] flex items-center justify-center   font-bold text-[10px] shrink-0 select-none border border-[#D4AF37]/40">
                         {(rev.adminReply.by?.name || rev.adminReply.byName || 'Younora Concierge').trim().charAt(0).toUpperCase()}
                       </div>
                       <span className="font-bold text-[#001244] flex items-center gap-1">

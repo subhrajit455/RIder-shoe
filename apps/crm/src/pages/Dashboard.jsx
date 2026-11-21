@@ -155,7 +155,7 @@ export function Dashboard() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#E7DCC8] pb-6">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#1A100B]">
+            <h1 className="text-2xl sm:text-3xl   font-bold text-[#1A100B]">
               Welcome back, {user?.name || 'Administrator'}
             </h1>
           </div>
@@ -189,46 +189,46 @@ export function Dashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         {isLoading
           ? Array.from({ length: 4 }).map((_, i) => (
-              <div
-                key={i}
-                className="bg-white p-5 rounded-sm border border-[#E7DCC8] shadow-xs space-y-3"
-              >
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-8 w-32" />
-                <Skeleton className="h-3 w-28" />
-              </div>
-            ))
+            <div
+              key={i}
+              className="bg-white p-5 rounded-sm border border-[#E7DCC8] shadow-xs space-y-3"
+            >
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-8 w-32" />
+              <Skeleton className="h-3 w-28" />
+            </div>
+          ))
           : primaryCards.map((card) => {
-              const Icon = card.icon;
-              return (
-                <div
-                  key={card.title}
-                  onClick={() => navigate(card.path)}
-                  className="group relative cursor-pointer bg-white p-5 rounded-sm border border-[#E7DCC8] shadow-xs hover:border-[#D9A441] hover:shadow-md transition-all duration-200"
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                      {card.title}
-                    </span>
-                    <div className="h-9 w-9 rounded-full bg-[#F8F1E4] border border-[#E7DCC8] flex items-center justify-center text-[#B07D2A] group-hover:bg-[#FFF4D6] transition-colors">
-                      <Icon className="h-4 w-4" />
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <p className="text-2xl sm:text-3xl font-serif font-bold text-[#1A100B] tabular-nums">
-                      {card.value}
-                    </p>
-                    <div className="flex items-center justify-between pt-1">
-                      <span className="text-xs text-slate-400 group-hover:text-slate-600 transition-colors">
-                        {card.subtitle}
-                      </span>
-                      <ArrowRight className="h-3.5 w-3.5 text-[#B07D2A] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
-                    </div>
+            const Icon = card.icon;
+            return (
+              <div
+                key={card.title}
+                onClick={() => navigate(card.path)}
+                className="group relative cursor-pointer bg-white p-5 rounded-sm border border-[#E7DCC8] shadow-xs hover:border-[#D9A441] hover:shadow-md transition-all duration-200"
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    {card.title}
+                  </span>
+                  <div className="h-9 w-9 rounded-full bg-[#F8F1E4] border border-[#E7DCC8] flex items-center justify-center text-[#B07D2A] group-hover:bg-[#FFF4D6] transition-colors">
+                    <Icon className="h-4 w-4" />
                   </div>
                 </div>
-              );
-            })}
+
+                <div className="space-y-1">
+                  <p className="text-2xl sm:text-3xl   font-bold text-[#1A100B] tabular-nums">
+                    {card.value}
+                  </p>
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-xs text-slate-400 group-hover:text-slate-600 transition-colors">
+                      {card.subtitle}
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5 text-[#B07D2A] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
       </div>
 
       {/* Main Content Grid: Recent Orders (Left) + Quick Panels (Right) */}
@@ -237,7 +237,7 @@ export function Dashboard() {
         <div className="lg:col-span-2 bg-white rounded-sm border border-[#E7DCC8] shadow-xs">
           <div className="flex items-center justify-between p-5 border-b border-[#E7DCC8]/60">
             <div>
-              <h2 className="font-serif text-lg font-bold text-[#1A100B]">
+              <h2 className="  text-lg font-bold text-[#1A100B]">
                 Recent Orders
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -295,7 +295,7 @@ export function Dashboard() {
                       <td className="py-3 px-4 text-slate-600">
                         {ord.items?.length || 1} pcs
                       </td>
-                      <td className="py-3 px-4 font-serif font-bold text-[#1A100B]">
+                      <td className="py-3 px-4   font-bold text-[#1A100B]">
                         {formatPaise(ord.pricing?.grandTotal ?? ord.pricing?.total ?? 0)}
                       </td>
                       <td className="py-3 px-4">
@@ -325,7 +325,7 @@ export function Dashboard() {
             <div className="flex items-center justify-between p-4 border-b border-[#E7DCC8]/60">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 text-[#D98E04]" />
-                <h3 className="font-serif text-sm font-bold text-[#1A100B]">
+                <h3 className="  text-sm font-bold text-[#1A100B]">
                   Low Stock Alerts
                 </h3>
               </div>
@@ -383,7 +383,7 @@ export function Dashboard() {
                 <Star className="h-4 w-4 text-[#D9A441]" />
                 <span className="text-[10px] font-bold uppercase text-slate-400">Reviews</span>
               </div>
-              <p className="text-xl font-serif font-bold text-[#1A100B]">
+              <p className="text-xl   font-bold text-[#1A100B]">
                 {pendingReviewsCount}
               </p>
               <p className="text-[11px] text-slate-500 mt-0.5">Pending moderation</p>
@@ -398,7 +398,7 @@ export function Dashboard() {
                 <RotateCcw className="h-4 w-4 text-[#E8731A]" />
                 <span className="text-[10px] font-bold uppercase text-slate-400">Returns</span>
               </div>
-              <p className="text-xl font-serif font-bold text-[#1A100B]">
+              <p className="text-xl   font-bold text-[#1A100B]">
                 {openReturnsCount}
               </p>
               <p className="text-[11px] text-slate-500 mt-0.5">Open returns</p>
@@ -413,7 +413,7 @@ export function Dashboard() {
                 <Wallet className="h-4 w-4 text-[#B07D2A]" />
                 <span className="text-[10px] font-bold uppercase text-slate-400">Resellers</span>
               </div>
-              <p className="text-xl font-serif font-bold text-[#1A100B]">
+              <p className="text-xl   font-bold text-[#1A100B]">
                 {summary?.reselling?.ordersCount ?? 0}
               </p>
               <p className="text-[11px] text-slate-500 mt-0.5">

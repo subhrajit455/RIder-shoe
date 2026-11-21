@@ -206,7 +206,7 @@ export function CustomerOrdersPage() {
       <div className="bg-white rounded-xl sm:rounded-lg border border-[#E2E6EE] shadow-xs p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6 pb-3 sm:pb-4 border-b border-slate-100">
           <div>
-            <h2 className="font-serif text-lg sm:text-xl font-bold text-[#001244]">
+            <h2 className=" text-lg sm:text-xl font-bold text-[#001244]">
               My Orders & Garment Dispatches
             </h2>
             <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1">
@@ -240,11 +240,10 @@ export function CustomerOrdersPage() {
                 key={tab}
                 type="button"
                 onClick={() => setActiveTab(tab)}
-                className={`px-3 py-1.5 rounded text-xs font-semibold uppercase tracking-wider transition-colors whitespace-nowrap ${
-                  activeTab === tab
-                    ? 'bg-[#001244] text-white'
-                    : 'text-slate-600 hover:bg-slate-100'
-                }`}
+                className={`px-3 py-1.5 rounded text-xs font-semibold uppercase tracking-wider transition-colors whitespace-nowrap ${activeTab === tab
+                  ? 'bg-[#001244] text-white'
+                  : 'text-slate-600 hover:bg-slate-100'
+                  }`}
               >
                 {tab}
               </button>
@@ -260,7 +259,7 @@ export function CustomerOrdersPage() {
         ) : filteredOrders.length === 0 ? (
           <div className="text-center py-16 bg-[#FAF7F2]/50 rounded border border-dashed border-[#E2E6EE]">
             <ShoppingBag className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-            <h3 className="font-serif text-base font-bold text-[#001244]">
+            <h3 className="  text-base font-bold text-[#001244]">
               No Orders in This View
             </h3>
             <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-6">
@@ -281,10 +280,10 @@ export function CustomerOrdersPage() {
               const lineItems = order.items || order.lineItems || [];
               const dateStr = order.createdAt
                 ? new Date(order.createdAt).toLocaleDateString('en-IN', {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                  })
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                })
                 : 'Recent';
 
               const calculatedItemsTotal = lineItems.reduce(

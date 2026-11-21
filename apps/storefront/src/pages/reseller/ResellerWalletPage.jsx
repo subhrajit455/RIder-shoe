@@ -216,7 +216,7 @@ export function ResellerWalletPage() {
       {/* Primary Action Card: Request Withdrawal */}
       <div className="bg-white rounded-xl border border-[#E2E6EE] p-4 sm:p-6 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
         <div>
-          <h2 className="font-serif text-sm sm:text-base font-bold text-[#001244] flex items-center gap-2">
+          <h2 className="  text-sm sm:text-base font-bold text-[#001244] flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#9A6700]" />
             <span>Withdraw Reseller Earnings</span>
           </h2>
@@ -244,22 +244,20 @@ export function ResellerWalletPage() {
             <button
               type="button"
               onClick={() => setActiveTab('LEDGER')}
-              className={`pb-3 px-1 sm:px-2 text-[11px] sm:text-xs font-semibold uppercase tracking-wider border-b-2 transition-all whitespace-nowrap ${
-                activeTab === 'LEDGER'
+              className={`pb-3 px-1 sm:px-2 text-[11px] sm:text-xs font-semibold uppercase tracking-wider border-b-2 transition-all whitespace-nowrap ${activeTab === 'LEDGER'
                   ? 'border-[#001244] text-[#001244] font-bold'
                   : 'border-transparent text-slate-400 hover:text-slate-700'
-              }`}
+                }`}
             >
               Wallet Ledger ({transactions.length})
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('PAYOUTS')}
-              className={`pb-3 px-1 sm:px-2 text-[11px] sm:text-xs font-semibold uppercase tracking-wider border-b-2 transition-all whitespace-nowrap ${
-                activeTab === 'PAYOUTS'
+              className={`pb-3 px-1 sm:px-2 text-[11px] sm:text-xs font-semibold uppercase tracking-wider border-b-2 transition-all whitespace-nowrap ${activeTab === 'PAYOUTS'
                   ? 'border-[#001244] text-[#001244] font-bold'
                   : 'border-transparent text-slate-400 hover:text-slate-700'
-              }`}
+                }`}
             >
               Payout Withdrawals ({payouts.length})
             </button>
@@ -285,21 +283,20 @@ export function ResellerWalletPage() {
                   const isCredit = tx.type === 'CREDIT' || tx.amount > 0;
                   const dateStr = tx.createdAt
                     ? new Date(tx.createdAt).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })
                     : 'Recent';
 
                   return (
                     <div key={idx} className="p-3.5 space-y-2 bg-white">
                       <div className="flex items-center justify-between gap-2">
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
-                            isCredit
+                          className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${isCredit
                               ? 'bg-emerald-100 text-emerald-800'
                               : 'bg-rose-100 text-rose-800'
-                          }`}
+                            }`}
                         >
                           {tx.type || (isCredit ? 'CREDIT' : 'DEBIT')}
                         </span>
@@ -316,9 +313,8 @@ export function ResellerWalletPage() {
                           )}
                         </div>
                         <div
-                          className={`font-mono font-bold text-sm shrink-0 ${
-                            isCredit ? 'text-emerald-700' : 'text-rose-700'
-                          }`}
+                          className={`font-mono font-bold text-sm shrink-0 ${isCredit ? 'text-emerald-700' : 'text-rose-700'
+                            }`}
                         >
                           {isCredit ? '+' : '-'}{formatPaise(Math.abs(tx.amount || 0))}
                         </div>
@@ -353,19 +349,18 @@ export function ResellerWalletPage() {
                           <td className="py-3 px-4 text-slate-500 font-mono">
                             {tx.createdAt
                               ? new Date(tx.createdAt).toLocaleDateString('en-IN', {
-                                  day: 'numeric',
-                                  month: 'short',
-                                  year: 'numeric',
-                                })
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                              })
                               : 'Recent'}
                           </td>
                           <td className="py-3 px-4">
                             <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
-                                isCredit
+                              className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${isCredit
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : 'bg-rose-100 text-rose-800'
-                              }`}
+                                }`}
                             >
                               {tx.type || (isCredit ? 'CREDIT' : 'DEBIT')}
                             </span>
@@ -377,9 +372,8 @@ export function ResellerWalletPage() {
                             {tx.referenceNo || tx.orderNo || '—'}
                           </td>
                           <td
-                            className={`py-3 px-4 font-mono font-bold text-right ${
-                              isCredit ? 'text-emerald-700' : 'text-rose-700'
-                            }`}
+                            className={`py-3 px-4 font-mono font-bold text-right ${isCredit ? 'text-emerald-700' : 'text-rose-700'
+                              }`}
                           >
                             {isCredit ? '+' : '-'}{formatPaise(Math.abs(tx.amount || 0))}
                           </td>
@@ -407,10 +401,10 @@ export function ResellerWalletPage() {
                 {payouts.map((po, idx) => {
                   const dateStr = po.createdAt
                     ? new Date(po.createdAt).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })
                     : '—';
 
                   return (
@@ -472,10 +466,10 @@ export function ResellerWalletPage() {
                         <td className="py-3 px-4 text-slate-500">
                           {po.createdAt
                             ? new Date(po.createdAt).toLocaleDateString('en-IN', {
-                                day: 'numeric',
-                                month: 'short',
-                                year: 'numeric',
-                              })
+                              day: 'numeric',
+                              month: 'short',
+                              year: 'numeric',
+                            })
                             : '—'}
                         </td>
                         <td className="py-3 px-4 font-mono font-bold text-slate-900">
@@ -485,9 +479,9 @@ export function ResellerWalletPage() {
                         <td className="py-3 px-4 text-slate-500">
                           {po.processedAt
                             ? new Date(po.processedAt).toLocaleDateString('en-IN', {
-                                day: 'numeric',
-                                month: 'short',
-                              })
+                              day: 'numeric',
+                              month: 'short',
+                            })
                             : '—'}
                         </td>
                         <td className="py-3 px-4 text-slate-500">{po.notes || '—'}</td>
@@ -506,7 +500,7 @@ export function ResellerWalletPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3.5 sm:p-4 bg-black/60 backdrop-blur-xs">
           <div className="bg-white rounded-xl border border-[#E2E6EE] shadow-xl max-w-md w-full p-4 sm:p-6 relative animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
-              <h3 className="font-serif text-base font-bold text-[#001244] flex items-center gap-2">
+              <h3 className="  text-base font-bold text-[#001244] flex items-center gap-2">
                 <Wallet className="w-4 h-4 text-[#9A6700]" />
                 Request Payout Withdrawal
               </h3>

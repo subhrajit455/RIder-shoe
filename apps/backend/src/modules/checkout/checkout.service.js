@@ -279,6 +279,9 @@ class CheckoutService {
       }
     }
 
+    const isCodAdvanceRequired = settings.payments?.codAdvanceRequired !== false;
+    const effectiveCodAdvancePercent = isCodAdvanceRequired ? body.codAdvancePercent : null;
+
     const pricing = calculatePriceBreakup({
       items: pricingEngineItems,
       reseller: resellerInput,
@@ -289,7 +292,7 @@ class CheckoutService {
         pincode: deliveryAddress.pincode,
       },
       paymentMethod,
-      codAdvancePercent: body.codAdvancePercent,
+      codAdvancePercent: effectiveCodAdvancePercent,
       shippingFeeOverride: customShippingRate,
       settings,
     });
@@ -508,6 +511,9 @@ class CheckoutService {
       }
     }
 
+    const isCodAdvanceRequired = settings.payments?.codAdvanceRequired !== false;
+    const effectiveCodAdvancePercent = isCodAdvanceRequired ? body.codAdvancePercent : null;
+
     const pricing = calculatePriceBreakup({
       items: pricingEngineItems,
       reseller: resellerInput,
@@ -518,7 +524,7 @@ class CheckoutService {
         pincode: shippingAddress.pincode,
       },
       paymentMethod,
-      codAdvancePercent: body.codAdvancePercent,
+      codAdvancePercent: effectiveCodAdvancePercent,
       shippingFeeOverride: customShippingRate,
       settings,
     });

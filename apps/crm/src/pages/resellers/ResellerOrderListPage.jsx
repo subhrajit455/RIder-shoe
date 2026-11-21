@@ -55,7 +55,7 @@ export function ResellerOrderListPage({ isEmbedded = false } = {}) {
       {!isEmbedded && (
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-5">
           <div>
-            <h1 className="text-2xl font-serif font-bold tracking-tight text-foreground flex items-center gap-2">
+            <h1 className="text-2xl   font-bold tracking-tight text-foreground flex items-center gap-2">
               <ShoppingBag className="w-6 h-6 text-ynr-gold-500" />
               Reselling Orders & Commission Ledger
             </h1>
@@ -87,7 +87,7 @@ export function ResellerOrderListPage({ isEmbedded = false } = {}) {
             </span>
             <ShoppingBag className="w-4 h-4 text-primary" />
           </div>
-          <div className="text-2xl font-bold font-serif text-foreground mt-2">
+          <div className="text-2xl font-bold   text-foreground mt-2">
             {meta.total}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Orders placed via affiliate share links</p>
@@ -100,7 +100,7 @@ export function ResellerOrderListPage({ isEmbedded = false } = {}) {
             </span>
             <DollarSign className="w-4 h-4 text-emerald-500" />
           </div>
-          <div className="text-2xl font-bold font-serif text-emerald-600 dark:text-emerald-400 mt-2">
+          <div className="text-2xl font-bold   text-emerald-600 dark:text-emerald-400 mt-2">
             {formatPaise(totalVolumeAll)}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Total revenue from reselling orders</p>
@@ -113,7 +113,7 @@ export function ResellerOrderListPage({ isEmbedded = false } = {}) {
             </span>
             <TrendingUp className="w-4 h-4 text-ynr-gold-500" />
           </div>
-          <div className="text-2xl font-bold font-serif text-ynr-gold-600 dark:text-ynr-gold-400 mt-2">
+          <div className="text-2xl font-bold   text-ynr-gold-600 dark:text-ynr-gold-400 mt-2">
             {formatPaise(totalMarginAll)}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Total affiliate margins accrued</p>
@@ -234,11 +234,11 @@ export function ResellerOrderListPage({ isEmbedded = false } = {}) {
                           : '—'}
                       </td>
 
-                      <td className="py-3.5 px-4 text-right font-serif font-semibold text-foreground">
+                      <td className="py-3.5 px-4 text-right   font-semibold text-foreground">
                         {formatPaise(total)}
                       </td>
 
-                      <td className="py-3.5 px-4 text-right font-serif font-bold text-ynr-gold-600 dark:text-ynr-gold-400">
+                      <td className="py-3.5 px-4 text-right   font-bold text-ynr-gold-600 dark:text-ynr-gold-400">
                         {formatPaise(marginAmount)}
                       </td>
 
@@ -254,8 +254,8 @@ export function ResellerOrderListPage({ isEmbedded = false } = {}) {
                             ord.marginStatus === 'AVAILABLE'
                               ? 'success'
                               : ord.marginStatus === 'REVERSED'
-                              ? 'destructive'
-                              : 'warning'
+                                ? 'destructive'
+                                : 'warning'
                           }
                           className="text-[11px]"
                         >

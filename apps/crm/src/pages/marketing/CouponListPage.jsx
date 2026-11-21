@@ -142,7 +142,7 @@ export function CouponListPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-5">
         <div>
-          <h1 className="text-2xl font-serif font-bold tracking-tight text-foreground flex items-center gap-2">
+          <h1 className="text-2xl   font-bold tracking-tight text-foreground flex items-center gap-2">
             <Tag className="w-6 h-6 text-ynr-gold-500" />
             Promotional Coupons & Voucher Vane
           </h1>
@@ -243,13 +243,13 @@ export function CouponListPage() {
                         : formatPaise(coupon.value ?? coupon.discountValue ?? 0)}
                     </td>
 
-                    <td className="py-3.5 px-4 text-right font-serif text-foreground">
+                    <td className="py-3.5 px-4 text-right   text-foreground">
                       {(coupon.minCartValue || coupon.minOrderValue)
                         ? formatPaise(coupon.minCartValue || coupon.minOrderValue)
                         : '₹0 (None)'}
                     </td>
 
-                    <td className="py-3.5 px-4 text-right font-serif text-foreground">
+                    <td className="py-3.5 px-4 text-right   text-foreground">
                       {coupon.maxDiscount ? formatPaise(coupon.maxDiscount) : 'Unlimited'}
                     </td>
 

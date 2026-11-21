@@ -64,7 +64,7 @@ export function ResellerLayout() {
       <div className="min-h-[60vh] bg-[#FAF7F2] py-16 flex items-center justify-center px-4">
         <div className="max-w-md w-full bg-white rounded-lg border border-[#E2E6EE] p-8 text-center shadow-xs">
           <Briefcase className="w-12 h-12 text-[#9A6700] mx-auto mb-4" />
-          <h2 className="font-serif text-xl font-bold text-[#001244] mb-2">
+          <h2 className="  text-xl font-bold text-[#001244] mb-2">
             Programme Inactive
           </h2>
           <p className="text-xs text-slate-500 mb-6 leading-relaxed">
@@ -128,7 +128,7 @@ export function ResellerLayout() {
                 )}
               </div>
 
-              <h1 className="font-serif text-xl sm:text-3xl font-bold text-[#FAF7F2] capitalize">
+              <h1 className="  text-xl sm:text-3xl font-bold text-[#FAF7F2] capitalize">
                 {businessName}
               </h1>
               <p className="text-[11px] sm:text-xs text-slate-300 mt-1 max-w-xl leading-relaxed">
@@ -180,10 +180,9 @@ export function ResellerLayout() {
                   to={tab.path}
                   end={tab.end}
                   className={({ isActive }) =>
-                    `flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-semibold uppercase tracking-wider transition-all whitespace-nowrap shrink-0 ${
-                      isActive
-                        ? 'bg-[#D4AF37] text-[#001244] shadow-xs font-bold'
-                        : 'text-slate-200 hover:bg-white/10'
+                    `flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-semibold uppercase tracking-wider transition-all whitespace-nowrap shrink-0 ${isActive
+                      ? 'bg-[#D4AF37] text-[#001244] shadow-xs font-bold'
+                      : 'text-slate-200 hover:bg-white/10'
                     }`
                   }
                 >
@@ -229,7 +228,7 @@ export function ResellerLayout() {
               <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <Briefcase className="w-5 h-5 text-[#9A6700]" />
-                  <h3 className="font-serif text-lg font-bold text-[#001244]">
+                  <h3 className="  text-lg font-bold text-[#001244]">
                     Younora Reseller Rules & FAQ
                   </h3>
                 </div>

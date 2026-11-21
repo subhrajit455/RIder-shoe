@@ -100,7 +100,7 @@ export function OrderListPage() {
         const s = res?.data || res || {};
         setIsCodEnabled(s.payments?.codEnabled !== false);
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       mounted = false;
     };
@@ -448,7 +448,7 @@ export function OrderListPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide">
+            <h1 className="text-2xl   font-bold text-[#001244] tracking-wide">
               Customer Orders & Pipeline
             </h1>
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#D4AF37]/15 text-[#B27D31] border border-[#D4AF37]/30">
@@ -471,16 +471,14 @@ export function OrderListPage() {
               type="button"
               disabled={isTogglingCod || !canWrite}
               onClick={handleToggleCod}
-              className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#001244] focus:ring-offset-1 ${
-                isCodEnabled ? 'bg-emerald-600' : 'bg-slate-300'
-              } ${isTogglingCod ? 'opacity-50 cursor-wait' : 'cursor-pointer'}`}
+              className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-[#001244] focus:ring-offset-1 ${isCodEnabled ? 'bg-emerald-600' : 'bg-slate-300'
+                } ${isTogglingCod ? 'opacity-50 cursor-wait' : 'cursor-pointer'}`}
               title={isCodEnabled ? 'Click to turn OFF Cash on Delivery' : 'Click to turn ON Cash on Delivery'}
             >
               <span className="sr-only">Toggle Cash on Delivery</span>
               <span
-                className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform shadow-xs ${
-                  isCodEnabled ? 'translate-x-4.5' : 'translate-x-1'
-                }`}
+                className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform shadow-xs ${isCodEnabled ? 'translate-x-4.5' : 'translate-x-1'
+                  }`}
               />
             </button>
             <span className={`text-[11px] font-bold uppercase tracking-wider ${isCodEnabled ? 'text-emerald-700' : 'text-slate-500'}`}>
@@ -506,22 +504,20 @@ export function OrderListPage() {
         <button
           type="button"
           onClick={() => setActiveTab('all')}
-          className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors ${
-            activeTab === 'all'
+          className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors ${activeTab === 'all'
               ? 'bg-[#001244] text-white shadow-xs'
               : 'text-slate-600 hover:bg-slate-100'
-          }`}
+            }`}
         >
           All Orders ({total})
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('customers')}
-          className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 ${
-            activeTab === 'customers'
+          className={`px-4 py-2 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 ${activeTab === 'customers'
               ? 'bg-[#001244] text-white shadow-xs'
               : 'text-slate-600 hover:bg-slate-100'
-          }`}
+            }`}
         >
           <User className="w-3.5 h-3.5" />
           By Customer ({customerGroupedData.length})
@@ -616,11 +612,10 @@ export function OrderListPage() {
                 setResellerOnly(!resellerOnly);
                 setPage(1);
               }}
-              className={`px-3 py-1 rounded-full text-xs font-semibold border transition-all ${
-                resellerOnly
+              className={`px-3 py-1 rounded-full text-xs font-semibold border transition-all ${resellerOnly
                   ? 'bg-purple-50 text-purple-800 border-purple-300 ring-1 ring-purple-200'
                   : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-              }`}
+                }`}
             >
               Affiliate Reseller Orders Only
             </button>
@@ -735,7 +730,7 @@ export function OrderListPage() {
                   <tr>
                     <td colSpan={10} className="py-16 text-center text-slate-500">
                       <ShoppingBag className="h-12 w-12 text-slate-300 mx-auto mb-3" />
-                      <p className="text-base font-serif font-bold text-[#001244]">No customer orders found</p>
+                      <p className="text-base   font-bold text-[#001244]">No customer orders found</p>
                       <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
                         Orders placed via Storefront or manual phone booking will appear here.
                       </p>
@@ -799,11 +794,10 @@ export function OrderListPage() {
 
                         {/* Source */}
                         <td className="py-3 px-2 whitespace-nowrap">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border whitespace-nowrap ${
-                            order.source === 'ADMIN'
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border whitespace-nowrap ${order.source === 'ADMIN'
                               ? 'bg-amber-50 text-amber-800 border-amber-300'
                               : 'bg-slate-50 text-slate-700 border-slate-200'
-                          }`}>
+                            }`}>
                             {order.source === 'ADMIN' ? 'Admin' : 'Website'}
                           </span>
                         </td>
@@ -1053,11 +1047,10 @@ export function OrderListPage() {
                     key={partner}
                     type="button"
                     onClick={() => setShippingCourier(partner)}
-                    className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
-                      shippingCourier === partner
+                    className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${shippingCourier === partner
                         ? 'bg-[#001244] text-white border-[#001244]'
                         : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                    }`}
+                      }`}
                   >
                     {partner}
                   </button>
@@ -1084,7 +1077,7 @@ export function OrderListPage() {
             </div>
 
             {shippingModalOrder.status !== ORDER_STATUS.SHIPPED &&
-            shippingModalOrder.status !== ORDER_STATUS.DELIVERED ? (
+              shippingModalOrder.status !== ORDER_STATUS.DELIVERED ? (
               <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700 pt-1">
                 <input
                   type="checkbox"
@@ -1191,11 +1184,10 @@ export function OrderListPage() {
                     key={preset}
                     type="button"
                     onClick={() => setCancelReason(preset)}
-                    className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
-                      cancelReason === preset
+                    className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${cancelReason === preset
                         ? 'bg-[#001244] text-white border-[#001244]'
                         : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                    }`}
+                      }`}
                   >
                     {preset}
                   </button>

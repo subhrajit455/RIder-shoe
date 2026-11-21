@@ -254,7 +254,7 @@ export function CustomerOrderDetailPage() {
     return (
       <div className="py-16 text-center bg-white rounded-lg border border-[#E2E6EE] shadow-xs p-6">
         <AlertTriangle className="w-10 h-10 text-amber-500 mx-auto mb-3" />
-        <h2 className="font-serif text-lg font-bold text-[#001244]">Order Not Found</h2>
+        <h2 className="  text-lg font-bold text-[#001244]">Order Not Found</h2>
         <p className="text-xs text-slate-500 mt-1 mb-6">
           {error || `Unable to locate order reference ${orderNo}`}
         </p>
@@ -344,7 +344,7 @@ export function CustomerOrderDetailPage() {
               <span>Back to All Orders</span>
             </Link>
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              <h1 className="font-serif text-base sm:text-2xl font-bold text-[#001244]">
+              <h1 className="  text-base sm:text-2xl font-bold text-[#001244]">
                 Order {order.orderNo}
               </h1>
               <span className="px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-mono font-bold uppercase bg-slate-100 text-slate-800">
@@ -447,8 +447,8 @@ export function CustomerOrderDetailPage() {
                   <div key={stage.key} className="flex flex-col items-center text-center relative z-10">
                     <div
                       className={`w-7 h-7 sm:w-9 sm:h-9 rounded-full flex items-center justify-center transition-colors mb-1 sm:mb-2 ${isPassed
-                          ? 'bg-[#001244] text-[#D4AF37] shadow-xs'
-                          : 'bg-white border-2 border-slate-300 text-slate-400'
+                        ? 'bg-[#001244] text-[#D4AF37] shadow-xs'
+                        : 'bg-white border-2 border-slate-300 text-slate-400'
                         } ${isCurrent ? 'ring-2 ring-[#D4AF37] ring-offset-2 ring-offset-white' : ''}`}
                     >
                       <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -496,7 +496,7 @@ export function CustomerOrderDetailPage() {
 
       {/* Line Items Table Card */}
       <div className="bg-white rounded-xl sm:rounded-lg border border-[#E2E6EE] shadow-xs p-3.5 sm:p-6">
-        <h2 className="font-serif text-xs sm:text-base font-bold text-[#001244] mb-3 pb-2 border-b border-slate-100">
+        <h2 className="  text-xs sm:text-base font-bold text-[#001244] mb-3 pb-2 border-b border-slate-100">
           Garments & Silks in Order ({lineItems.length})
         </h2>
 
@@ -516,7 +516,7 @@ export function CustomerOrderDetailPage() {
                   </div>
                 )}
                 <div className="min-w-0">
-                  <h3 className="font-serif font-bold text-xs sm:text-sm text-[#001244] leading-snug truncate">
+                  <h3 className="  font-bold text-xs sm:text-sm text-[#001244] leading-snug truncate">
                     {item.name || item.title || item.productName || 'Royal Handloom Silks'}
                   </h3>
                   <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
@@ -572,7 +572,7 @@ export function CustomerOrderDetailPage() {
         <div className="bg-white rounded-xl sm:rounded-lg border border-[#E2E6EE] shadow-xs p-3.5 sm:p-5">
           <div className="flex items-center gap-2 mb-2.5 pb-2 border-b border-slate-100">
             <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#9A6700]" />
-            <h3 className="font-serif text-xs sm:text-sm font-bold text-[#001244]">
+            <h3 className="  text-xs sm:text-sm font-bold text-[#001244]">
               Delivery Destination
             </h3>
           </div>
@@ -598,7 +598,7 @@ export function CustomerOrderDetailPage() {
         <div className="bg-white rounded-xl sm:rounded-lg border border-[#E2E6EE] shadow-xs p-3.5 sm:p-5">
           <div className="flex items-center gap-2 mb-2.5 pb-2 border-b border-slate-100">
             <CreditCard className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#9A6700]" />
-            <h3 className="font-serif text-xs sm:text-sm font-bold text-[#001244]">
+            <h3 className="  text-xs sm:text-sm font-bold text-[#001244]">
               Financial Breakdown
             </h3>
           </div>
@@ -684,7 +684,7 @@ export function CustomerOrderDetailPage() {
             <RotateCcw className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
           <div>
-            <h3 className="font-serif text-xs sm:text-sm font-bold text-[#001244]">
+            <h3 className="  text-xs sm:text-sm font-bold text-[#001244]">
               Concierge Returns & Exchanges
             </h3>
             <p className="text-[10px] sm:text-xs text-slate-600 mt-0.5">
@@ -715,7 +715,7 @@ export function CustomerOrderDetailPage() {
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <Star className="w-4 h-4 text-[#D4AF37] fill-[#D4AF37]" />
-                <h3 className="font-serif text-base font-bold text-[#001244]">
+                <h3 className="  text-base font-bold text-[#001244]">
                   Write Verified Product Review
                 </h3>
               </div>
@@ -751,8 +751,8 @@ export function CustomerOrderDetailPage() {
                     >
                       <Star
                         className={`w-6 h-6 transition-colors ${star <= reviewFormData.rating
-                            ? 'text-[#D4AF37] fill-[#D4AF37]'
-                            : 'text-slate-200'
+                          ? 'text-[#D4AF37] fill-[#D4AF37]'
+                          : 'text-slate-200'
                           }`}
                       />
                     </button>
@@ -852,7 +852,7 @@ export function CustomerOrderDetailPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <div className="bg-white rounded-lg border border-[#E2E6EE] shadow-xl max-w-md w-full p-6 relative animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
-              <h3 className="font-serif text-base font-bold text-rose-800 flex items-center gap-2">
+              <h3 className="  text-base font-bold text-rose-800 flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-rose-600" />
                 Cancel Order {order.orderNo}
               </h3>

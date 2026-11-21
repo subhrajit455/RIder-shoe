@@ -45,7 +45,7 @@ export function ForgotPasswordPage() {
           <span className="text-[10px] font-mono tracking-widest uppercase text-[#9A6700] font-bold block mb-1">
             Account Recovery
           </span>
-          <h1 className="font-serif text-2xl font-bold text-[#001244]">
+          <h1 className="  text-2xl font-bold text-[#001244]">
             Forgot Password
           </h1>
           <p className="text-xs text-slate-500 mt-2">

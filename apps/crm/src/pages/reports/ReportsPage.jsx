@@ -111,7 +111,7 @@ export function ReportsPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-5">
         <div>
-          <h1 className="text-2xl font-serif font-bold tracking-tight text-foreground flex items-center gap-2">
+          <h1 className="text-2xl   font-bold tracking-tight text-foreground flex items-center gap-2">
             <FileSpreadsheet className="w-6 h-6 text-ynr-gold-500" />
             Executive Reports & Export Desk
           </h1>
@@ -329,13 +329,13 @@ export function ReportsPage() {
                         <td className="py-3 px-4 text-xs text-muted-foreground">
                           {row.paymentMethod || 'ONLINE'}
                         </td>
-                        <td className="py-3 px-4 text-right font-serif">
+                        <td className="py-3 px-4 text-right  ">
                           {formatReportMoney(row.taxableAmountPaise, row.taxableAmount)}
                         </td>
-                        <td className="py-3 px-4 text-right font-serif">
+                        <td className="py-3 px-4 text-right  ">
                           {formatReportMoney(row.totalGstPaise, row.totalGst)}
                         </td>
-                        <td className="py-3 px-4 text-right font-serif font-bold text-foreground">
+                        <td className="py-3 px-4 text-right   font-bold text-foreground">
                           {formatReportMoney(row.grandTotalPaise, row.grandTotal)}
                         </td>
                       </>
@@ -358,13 +358,13 @@ export function ReportsPage() {
                         <td className="py-3 px-4 text-xs text-muted-foreground">
                           {row.placeOfSupply || (row.state ? (row.stateCode ? `${row.state} (${row.stateCode})` : row.state) : '—')}
                         </td>
-                        <td className="py-3 px-4 text-right font-serif">
+                        <td className="py-3 px-4 text-right  ">
                           {formatReportMoney(row.taxableValuePaise, row.taxableValue ?? row.taxableAmount)}
                         </td>
-                        <td className="py-3 px-4 text-right font-serif">
+                        <td className="py-3 px-4 text-right  ">
                           {formatReportMoney(row.totalTaxPaise, row.totalTax)}
                         </td>
-                        <td className="py-3 px-4 text-right font-serif font-bold text-foreground">
+                        <td className="py-3 px-4 text-right   font-bold text-foreground">
                           {formatReportMoney(row.totalAmountPaise, row.totalAmount ?? row.grandTotal)}
                         </td>
                       </>
@@ -417,7 +417,7 @@ export function ReportsPage() {
                             {row.condition}
                           </Badge>
                         </td>
-                        <td className="py-3 px-4 text-right font-serif font-bold text-foreground">
+                        <td className="py-3 px-4 text-right   font-bold text-foreground">
                           {formatReportMoney(row.refundAmountPaise, row.refundAmount)}
                         </td>
                         <td className="py-3 px-4 text-xs text-muted-foreground">
@@ -437,13 +437,13 @@ export function ReportsPage() {
                         <td className="py-3 px-4 text-center font-mono">
                           {row.totalOrders ?? row.ordersCount ?? 0}
                         </td>
-                        <td className="py-3 px-4 text-right font-serif font-medium text-foreground">
+                        <td className="py-3 px-4 text-right   font-medium text-foreground">
                           {formatReportMoney(row.grossSalesPaise, row.grossSales)}
                         </td>
-                        <td className="py-3 px-4 text-right font-serif font-bold text-ynr-gold-600 dark:text-ynr-gold-400">
+                        <td className="py-3 px-4 text-right   font-bold text-ynr-gold-600 dark:text-ynr-gold-400">
                           {formatReportMoney(row.marginEarnedPaise, row.marginEarned ?? row.lifetimeEarnings)}
                         </td>
-                        <td className="py-3 px-4 text-right font-serif text-amber-600">
+                        <td className="py-3 px-4 text-right   text-amber-600">
                           {formatReportMoney(row.pendingLiabilityPaise, row.pendingLiability ?? row.pendingBalance)}
                         </td>
                       </>
@@ -463,7 +463,7 @@ export function ReportsPage() {
                         <td className="py-3 px-4 text-center font-mono font-semibold">
                           {row.totalOrders ?? row.ordersCount ?? 0}
                         </td>
-                        <td className="py-3 px-4 text-right font-serif font-bold text-foreground">
+                        <td className="py-3 px-4 text-right   font-bold text-foreground">
                           {formatReportMoney(row.lifetimeSpendPaise, row.lifetimeSpend ?? row.totalSpend)}
                         </td>
                       </>

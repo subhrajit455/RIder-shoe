@@ -1077,9 +1077,8 @@ export function HomePage() {
                   );
                 })}
 
-
-          </div>
-          );
+    </div>
+  );
 }
 
-          export default HomePage;
+export default HomePage;

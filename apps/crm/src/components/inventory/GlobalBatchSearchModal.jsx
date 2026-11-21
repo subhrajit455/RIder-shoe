@@ -156,7 +156,7 @@ export function GlobalBatchSearchModal({ isOpen, onClose, initialQuery }) {
                     </div>
                   )}
                   <div>
-                    <h4 className="font-serif font-bold text-sm text-[#001244]">
+                    <h4 className="  font-bold text-sm text-[#001244]">
                       {result.product.name}
                     </h4>
                     <p className="text-[11px] text-slate-400 font-mono">
@@ -170,28 +170,28 @@ export function GlobalBatchSearchModal({ isOpen, onClose, initialQuery }) {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 text-center">
                 <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
                   <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-semibold">Received</span>
-                  <span className="text-lg font-serif font-bold text-[#001244]">
+                  <span className="text-lg   font-bold text-[#001244]">
                     {result.unitsReceived || result.totalQtyReceived || 0}
                   </span>
                 </div>
 
                 <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
                   <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-semibold">Available</span>
-                  <span className="text-lg font-serif font-bold text-emerald-700">
+                  <span className="text-lg   font-bold text-emerald-700">
                     {result.unitsAvailable ?? result.totalQtyAvailable ?? 0}
                   </span>
                 </div>
 
                 <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
                   <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-semibold">Allocated / Sold</span>
-                  <span className="text-lg font-serif font-bold text-indigo-700">
+                  <span className="text-lg   font-bold text-indigo-700">
                     {result.unitsAllocated ?? result.totalQtyAllocated ?? 0}
                   </span>
                 </div>
 
                 <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-100">
                   <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-semibold">Damaged / Adj.</span>
-                  <span className="text-lg font-serif font-bold text-amber-700">
+                  <span className="text-lg   font-bold text-amber-700">
                     {result.unitsDamaged ?? 0}
                   </span>
                 </div>

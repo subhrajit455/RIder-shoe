@@ -224,7 +224,7 @@ export function BannerListPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-5">
         <div>
-          <h1 className="text-2xl font-serif font-bold tracking-tight text-foreground flex items-center gap-2">
+          <h1 className="text-2xl   font-bold tracking-tight text-foreground flex items-center gap-2">
             <Image className="w-6 h-6 text-ynr-gold-500" />
             Storefront Banners & Carousels
           </h1>
@@ -329,7 +329,7 @@ export function BannerListPage() {
 
                 {/* Content */}
                 <div className="p-4 space-y-1.5">
-                  <h3 className="font-serif font-bold text-base text-foreground truncate">
+                  <h3 className="  font-bold text-base text-foreground truncate">
                     {banner.title}
                   </h3>
                   {banner.subtitle && (
@@ -631,7 +631,7 @@ export function BannerListPage() {
             </div>
             <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
               <div>
-                <p className="font-serif font-bold text-sm text-foreground">{previewBanner.title}</p>
+                <p className="  font-bold text-sm text-foreground">{previewBanner.title}</p>
                 {previewBanner.subtitle && (
                   <p className="text-muted-foreground mt-0.5">{previewBanner.subtitle}</p>
                 )}

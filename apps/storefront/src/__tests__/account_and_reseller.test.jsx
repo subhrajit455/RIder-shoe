@@ -12,6 +12,7 @@ import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage';
 import { VerifyEmailPage } from '../pages/auth/VerifyEmailPage';
 import { AccountLayout } from '../pages/account/AccountLayout';
 import { AccountProfilePage } from '../pages/account/AccountProfilePage';
+import { SavedAddressesPage } from '../pages/account/SavedAddressesPage';
 import { CustomerOrdersPage } from '../pages/account/CustomerOrdersPage';
 import { CustomerOrderDetailPage } from '../pages/account/CustomerOrderDetailPage';
 import { WishlistPage } from '../pages/account/WishlistPage';
@@ -252,30 +253,39 @@ describe('Phase F10: Customer Account, Reseller Portal, Reviews & Returns', () =
 
       expect(screen.getByText('Vikram Mehta')).toBeDefined();
       expect(screen.getByText('Verified Reseller')).toBeDefined();
-      expect(screen.getByText('Profile & Addresses')).toBeDefined();
-      expect(screen.getByText('My Orders & Tracking')).toBeDefined();
+      expect(screen.getAllByText('My Profile').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Saved Addresses').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('My Orders & Tracking').length).toBeGreaterThan(0);
     });
 
-    it('loads and manages shipping addresses in profile page', async () => {
+    it('renders customer profile details and password form in profile page', async () => {
+      renderWithProviders(<AccountProfilePage />);
+
+      expect(screen.getByText('Personal Profile Details')).toBeDefined();
+      expect(screen.getByText('Update Atelier Password')).toBeDefined();
+    });
+
+    it('loads and displays saved addresses in dedicated saved addresses page', async () => {
       storefrontService.listAddresses.mockResolvedValueOnce({
         data: [
           {
-            _id: 'addr-1',
-            name: 'Vikram Mehta',
-            phone: '9123456789',
-            addressLine1: '42 Marine Drive',
-            city: 'Mumbai',
-            state: 'Maharashtra',
-            pincode: '400020',
+            _id: 'addr-101',
+            name: 'Priya Sharma',
+            phone: '9876543210',
+            addressLine1: 'Villa 12, Palm Meadows',
+            city: 'Bengaluru',
+            state: 'Karnataka',
+            pincode: '560066',
             isDefault: true,
           },
         ],
       });
 
-      renderWithProviders(<AccountProfilePage />);
+      renderWithProviders(<SavedAddressesPage />);
 
       await waitFor(() => {
-        expect(screen.getByText(/42 Marine Drive/)).toBeDefined();
+        expect(screen.getByText('Priya Sharma')).toBeDefined();
+        expect(screen.getByText(/Villa 12, Palm Meadows/)).toBeDefined();
         expect(screen.getByText('DEFAULT')).toBeDefined();
       });
     });

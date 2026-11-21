@@ -120,7 +120,7 @@ export function RegisterPage() {
           <span className="text-[10px] font-mono tracking-widest uppercase text-[#9A6700] font-bold block mb-1">
             Bespoke Membership
           </span>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#001244]">
+          <h1 className="  text-2xl sm:text-3xl font-bold text-[#001244]">
             Create Atelier Account
           </h1>
           <p className="text-xs text-slate-500 mt-2">

@@ -30,8 +30,8 @@ export function VerifyEmailPage() {
           setStatus('error');
           setErrorMessage(
             err?.response?.data?.message ||
-              err?.message ||
-              'Verification link has expired or is invalid.'
+            err?.message ||
+            'Verification link has expired or is invalid.'
           );
         }
       }
@@ -56,7 +56,7 @@ export function VerifyEmailPage() {
         <span className="text-[10px] font-mono tracking-widest uppercase text-[#9A6700] font-bold block mb-1">
           Identity Verification
         </span>
-        <h1 className="font-serif text-2xl font-bold text-[#001244] mb-3">
+        <h1 className="  text-2xl font-bold text-[#001244] mb-3">
           Email Verification
         </h1>
 

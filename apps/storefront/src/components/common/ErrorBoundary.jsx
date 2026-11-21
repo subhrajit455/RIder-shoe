@@ -37,7 +37,7 @@ export class ErrorBoundary extends Component {
             <span className="text-[10px] font-mono tracking-widest uppercase text-[#9A6700] font-bold block mb-1">
               Atelier Notice
             </span>
-            <h1 className="font-serif text-2xl font-bold text-[#001244] mb-2">
+            <h1 className="  text-2xl font-bold text-[#001244] mb-2">
               Service Interruption
             </h1>
             <p className="text-xs text-slate-600 leading-relaxed mb-6">

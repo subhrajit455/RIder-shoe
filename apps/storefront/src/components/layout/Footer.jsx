@@ -106,19 +106,19 @@ export function Footer() {
         {/* Brand Authenticity & Trust Pillars (Compact 2x2 on Mobile, 4 Cols on Desktop) */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4 py-2.5 sm:py-5 border-y border-stone-200/90 mb-6 sm:mb-10 text-center bg-stone-50/50 rounded-lg sm:rounded-xl">
           <div className="flex flex-col items-center justify-center p-1.5 sm:p-2.5">
-            <span className="font-serif font-bold text-[10px] sm:text-xs text-[#001244] uppercase tracking-wider">100% Certified Silks</span>
+            <span className="  font-bold text-[10px] sm:text-xs text-[#001244] uppercase tracking-wider">100% Certified Silks</span>
             <span className="text-[9px] sm:text-[11px] text-stone-500 mt-0.5 leading-tight">Silk Mark Certified Authentic Handloom</span>
           </div>
           <div className="flex flex-col items-center justify-center p-1.5 sm:p-2.5">
-            <span className="font-serif font-bold text-[10px] sm:text-xs text-[#001244] uppercase tracking-wider">FIFO Batch Lineage</span>
+            <span className="  font-bold text-[10px] sm:text-xs text-[#001244] uppercase tracking-wider">FIFO Batch Lineage</span>
             <span className="text-[9px] sm:text-[11px] text-stone-500 mt-0.5 leading-tight">Verifiable QR Weave Traceability</span>
           </div>
           <div className="flex flex-col items-center justify-center p-1.5 sm:p-2.5">
-            <span className="font-serif font-bold text-[10px] sm:text-xs text-[#001244] uppercase tracking-wider">Insured Dispatch</span>
+            <span className="  font-bold text-[10px] sm:text-xs text-[#001244] uppercase tracking-wider">Insured Dispatch</span>
             <span className="text-[9px] sm:text-[11px] text-stone-500 mt-0.5 leading-tight">Pan-India Tamper-Evident Delivery</span>
           </div>
           <div className="flex flex-col items-center justify-center p-1.5 sm:p-2.5">
-            <span className="font-serif font-bold text-[10px] sm:text-xs text-[#001244] uppercase tracking-wider">Statutory Compliance</span>
+            <span className="  font-bold text-[10px] sm:text-xs text-[#001244] uppercase tracking-wider">Statutory Compliance</span>
             <span className="text-[9px] sm:text-[11px] text-stone-500 mt-0.5 font-mono leading-tight">GSTIN: 07AAAAA0000A1Z5</span>
           </div>
         </div>
@@ -137,7 +137,7 @@ export function Footer() {
                 }}
               />
               <div>
-                <span className="font-serif font-bold text-base sm:text-xl tracking-[0.16em] sm:tracking-[0.18em] text-[#1A1816] block leading-none group-hover:text-[#C85A32] transition-colors">
+                <span className="  font-bold text-base sm:text-xl tracking-[0.16em] sm:tracking-[0.18em] text-[#1A1816] block leading-none group-hover:text-[#C85A32] transition-colors">
                   YOUNORA
                 </span>
                 <span className="text-[8px] sm:text-[9px] uppercase tracking-[0.2em] sm:tracking-[0.22em] text-[#C85A32] font-semibold block mt-0.5 sm:mt-1">

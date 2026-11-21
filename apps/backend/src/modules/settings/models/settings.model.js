@@ -23,7 +23,7 @@ const settingsSchema = new mongoose.Schema(
       codEnabled: { type: Boolean, default: true },
       codMinOrder: { type: Number, default: 100000 }, // in integer paise (₹1,000)
       codMaxOrder: { type: Number, default: 5000000 }, // in integer paise (₹50,000)
-      codFee: { type: Number, default: 15000 }, // in integer paise (₹150)
+      codFee: { type: Number, default: 0 }, // in integer paise (₹0)
       codAdvanceOptions: { type: [Number], default: [20, 50, 80] },
       codAdvanceRequired: { type: Boolean, default: true },
       codBlockedPincodes: { type: [String], default: [] },
@@ -35,7 +35,7 @@ const settingsSchema = new mongoose.Schema(
     },
     shipping: {
       freeShippingAbove: { type: Number, default: 500000 }, // in integer paise (₹5,000)
-      flatFee: { type: Number, default: 25000 }, // in integer paise (₹250)
+      flatFee: { type: Number, default: 15000 }, // in integer paise (₹150)
       pickupAddress: { type: String, default: 'Warehouse Hub 1, Gurugram, Haryana' },
       defaultPackaging: { type: String, default: 'Luxury Younora Silk-Lined Hard Box' },
     },

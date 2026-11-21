@@ -62,7 +62,7 @@ export function BatchLookupModal() {
             <div className="flex items-center gap-2.5">
               <ShieldCheck className="w-5 h-5 text-[#D4AF37]" />
               <div>
-                <h3 className="font-serif font-bold text-base text-white tracking-wide">
+                <h3 className="  font-bold text-base text-white tracking-wide">
                   Atelier Batch Lineage & Authenticity
                 </h3>
                 <p className="text-[11px] text-[#FFE7A8]/80 font-mono">
@@ -145,7 +145,7 @@ export function BatchLookupModal() {
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   <div>
                     <span className="text-slate-500 block text-[11px]">Garment Model</span>
-                    <span className="font-serif font-semibold text-[#001244]">
+                    <span className="  font-semibold text-[#001244]">
                       {batchData.product?.name || batchData.productName || 'Royal Silk Haute Couture'}
                     </span>
                   </div>

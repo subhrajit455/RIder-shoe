@@ -86,7 +86,7 @@ export function CartPage() {
             <div className="w-20 h-20 rounded-full bg-[#FAF7F2] border border-[#F0E4D8] flex items-center justify-center mx-auto mb-6 shadow-xs">
               <ShoppingBag className="w-9 h-9 text-[#8C6D58]" />
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-slate-900">
+            <h1 className="  text-2xl sm:text-3xl font-bold text-slate-900">
               Your Atelier Bag is Empty
             </h1>
             <p className="mt-2 text-xs sm:text-sm text-slate-500 leading-relaxed">

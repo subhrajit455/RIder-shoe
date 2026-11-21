@@ -139,7 +139,7 @@ export function BatchListPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide">
+            <h1 className="text-2xl   font-bold text-[#001244] tracking-wide">
               FIFO Batch Lineage & Stock
             </h1>
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#D4AF37]/15 text-[#B27D31] border border-[#D4AF37]/30">
@@ -271,7 +271,7 @@ export function BatchListPage() {
                 <tr>
                   <td colSpan={canViewCost ? 8 : 7} className="py-16 px-4 text-center text-slate-500">
                     <Layers className="h-12 w-12 text-slate-300 mx-auto mb-3" />
-                    <p className="text-base font-serif font-bold text-[#001244]">No inventory batches found</p>
+                    <p className="text-base   font-bold text-[#001244]">No inventory batches found</p>
                     <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
                       Receive your first stock batch into inventory to enable FIFO order allocations.
                     </p>
@@ -320,7 +320,7 @@ export function BatchListPage() {
                       {/* Product */}
                       <td className="py-3 px-4">
                         <div className="space-y-0.5">
-                          <span className="font-serif font-bold text-slate-800 block truncate max-w-xs">
+                          <span className="  font-bold text-slate-800 block truncate max-w-xs">
                             {batch.product?.name || '—'}
                           </span>
                           <span className="text-[10px] text-slate-400 font-mono block">
@@ -347,10 +347,10 @@ export function BatchListPage() {
                       <td className="py-3 px-4 font-mono text-slate-600">
                         {batch.receivedOn
                           ? new Date(batch.receivedOn).toLocaleDateString('en-IN', {
-                              day: '2-digit',
-                              month: 'short',
-                              year: 'numeric',
-                            })
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                          })
                           : '—'}
                       </td>
 
@@ -368,13 +368,12 @@ export function BatchListPage() {
                           {/* Mini Progress Bar */}
                           <div className="h-1.5 w-24 bg-slate-100 rounded-full overflow-hidden">
                             <div
-                              className={`h-full ${
-                                available === 0
+                              className={`h-full ${available === 0
                                   ? 'bg-slate-300'
                                   : available < 5
-                                  ? 'bg-amber-500'
-                                  : 'bg-emerald-600'
-                              }`}
+                                    ? 'bg-amber-500'
+                                    : 'bg-emerald-600'
+                                }`}
                               style={{ width: `${Math.min(100, Math.max(0, percentAvailable))}%` }}
                             />
                           </div>

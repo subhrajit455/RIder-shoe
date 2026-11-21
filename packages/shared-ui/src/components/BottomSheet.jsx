@@ -70,7 +70,7 @@ export function BottomSheet({
         {/* Header */}
         {title ? (
           <div className="flex items-center justify-between px-5 py-3 border-b border-[#E7DCC8]/60">
-            <h3 className="font-serif text-lg font-bold text-[#1A100B]">{title}</h3>
+            <h3 className="  text-lg font-bold text-[#1A100B]">{title}</h3>
             <button
               type="button"
               onClick={onClose}

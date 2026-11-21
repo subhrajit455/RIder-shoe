@@ -106,13 +106,13 @@ export function CustomerListPage() {
     try {
       const addresses = newCustomerAddress.trim()
         ? [
-            {
-              line1: newCustomerAddress.trim(),
-              city: newCustomerCity.trim() || 'New Delhi',
-              state: newCustomerState.trim() || 'Delhi',
-              pincode: newCustomerPincode.trim() || '110030',
-            },
-          ]
+          {
+            line1: newCustomerAddress.trim(),
+            city: newCustomerCity.trim() || 'New Delhi',
+            state: newCustomerState.trim() || 'Delhi',
+            pincode: newCustomerPincode.trim() || '110030',
+          },
+        ]
         : [];
 
       const res = await customerService.createCustomer({
@@ -146,7 +146,7 @@ export function CustomerListPage() {
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-5">
         <div>
-          <h1 className="text-2xl font-serif font-bold tracking-tight text-foreground flex items-center gap-2">
+          <h1 className="text-2xl   font-bold tracking-tight text-foreground flex items-center gap-2">
             <Users className="w-6 h-6 text-ynr-gold-500" />
             Customer & Patron Registry
           </h1>
@@ -196,7 +196,7 @@ export function CustomerListPage() {
             </span>
             <Users className="w-4 h-4 text-primary" />
           </div>
-          <div className="text-2xl font-bold font-serif text-foreground mt-2">
+          <div className="text-2xl font-bold   text-foreground mt-2">
             {meta.total}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Active registered customer accounts</p>
@@ -209,7 +209,7 @@ export function CustomerListPage() {
             </span>
             <DollarSign className="w-4 h-4 text-ynr-gold-500" />
           </div>
-          <div className="text-2xl font-bold font-serif text-foreground mt-2">
+          <div className="text-2xl font-bold   text-foreground mt-2">
             {formatPaise(totalSpendAll)}
           </div>
           <p className="text-xs text-muted-foreground mt-1">From customers in current view</p>
@@ -222,7 +222,7 @@ export function CustomerListPage() {
             </span>
             <Clock className="w-4 h-4 text-amber-500" />
           </div>
-          <div className="text-2xl font-bold font-serif text-amber-600 dark:text-amber-400 mt-2">
+          <div className="text-2xl font-bold   text-amber-600 dark:text-amber-400 mt-2">
             {formatPaise(totalDueAll)}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Pending payments in current view</p>
@@ -235,7 +235,7 @@ export function CustomerListPage() {
             </span>
             <AlertTriangle className="w-4 h-4 text-amber-500" />
           </div>
-          <div className="text-2xl font-bold font-serif text-amber-600 dark:text-amber-400 mt-2">
+          <div className="text-2xl font-bold   text-amber-600 dark:text-amber-400 mt-2">
             {codRestrictedCount}
           </div>
           <p className="text-xs text-muted-foreground mt-1">High-RTO or fraud risk restricted</p>
@@ -248,7 +248,7 @@ export function CustomerListPage() {
             </span>
             <Ban className="w-4 h-4 text-destructive" />
           </div>
-          <div className="text-2xl font-bold font-serif text-destructive mt-2">
+          <div className="text-2xl font-bold   text-destructive mt-2">
             {blockedCount}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Suspended customer profiles</p>
@@ -358,7 +358,7 @@ export function CustomerListPage() {
                       {/* Patron Name & Avatar */}
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
-                          <div className={`w-9 h-9 rounded-full ${avatarColor} font-serif font-bold text-sm flex items-center justify-center shrink-0 border shadow-2xs`}>
+                          <div className={`w-9 h-9 rounded-full ${avatarColor}   font-bold text-sm flex items-center justify-center shrink-0 border shadow-2xs`}>
                             {initial}
                           </div>
                           <div>
@@ -398,7 +398,7 @@ export function CustomerListPage() {
                       </td>
 
                       {/* Lifetime Spend */}
-                      <td className="py-3.5 px-4 text-right font-serif font-semibold text-foreground">
+                      <td className="py-3.5 px-4 text-right   font-semibold text-foreground">
                         {formatPaise(customer.totalSpent || 0)}
                       </td>
 

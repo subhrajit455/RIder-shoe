@@ -90,7 +90,7 @@ Modern approach to customize Tailwind using CSS:
 ```css
 @theme {
   --font-sans: "Inter", system-ui, sans-serif;
-  --font-serif: "Merriweather", Georgia, serif;
+  -- : "Merriweather", Georgia, serif;
   --font-mono: "JetBrains Mono", Consolas, monospace;
   --font-display: "Playfair Display", serif;
 }

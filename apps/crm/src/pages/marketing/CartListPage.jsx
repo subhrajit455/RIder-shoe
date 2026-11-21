@@ -93,7 +93,7 @@ export function CartListPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide">
+            <h1 className="text-2xl   font-bold text-[#001244] tracking-wide">
               Customer Cart Items
             </h1>
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#D4AF37]/15 text-[#B27D31] border border-[#D4AF37]/30">
@@ -234,7 +234,7 @@ export function CartListPage() {
                             )}
                             <div className="space-y-0.5 min-w-0">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="font-serif font-bold text-slate-800 block truncate max-w-xs" title={firstItem.product?.name}>
+                                <span className="  font-bold text-slate-800 block truncate max-w-xs" title={firstItem.product?.name}>
                                   {firstItem.product?.name || 'Couture Garment'}
                                 </span>
                                 {firstItem.variant?.size ? (
@@ -451,7 +451,7 @@ export function CartListPage() {
                                 </div>
                               )}
                               <div>
-                                <span className="font-serif font-bold text-slate-800 block text-xs truncate max-w-[180px]">
+                                <span className="  font-bold text-slate-800 block text-xs truncate max-w-[180px]">
                                   {item.product?.name || 'Garment'}
                                 </span>
                                 <span className="text-[10px] text-slate-400 font-mono block">

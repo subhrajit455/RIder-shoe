@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { NavLink, Outlet, Navigate, useLocation } from 'react-router-dom';
 import {
   User,
+  MapPin,
   Package,
   Heart,
   Briefcase,
@@ -47,7 +48,8 @@ export function AccountLayout() {
   };
 
   const navItems = [
-    { label: 'Profile & Addresses', path: '/account', icon: User, end: true },
+    { label: 'My Profile', path: '/account', icon: User, end: true },
+    { label: 'Saved Addresses', path: '/account/addresses', icon: MapPin },
     { label: 'My Orders & Tracking', path: '/account/orders', icon: Package },
     { label: 'Saved Wishlist', path: '/account/wishlist', icon: Heart },
     { label: 'In-App Notifications', path: '/account/notifications', icon: Bell },
@@ -61,12 +63,12 @@ export function AccountLayout() {
           <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#001244] via-[#D4AF37] to-[#001244]" />
 
           <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-            <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-[#001244] text-[#D4AF37] flex items-center justify-center font-serif text-lg sm:text-xl font-bold border-2 border-[#D4AF37]/50 shadow-xs shrink-0">
+            <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-[#001244] text-[#D4AF37] flex items-center justify-center   text-lg sm:text-xl font-bold border-2 border-[#D4AF37]/50 shadow-xs shrink-0">
               {customer?.name ? customer.name.charAt(0).toUpperCase() : 'U'}
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <h1 className="font-serif text-lg sm:text-2xl font-bold text-[#001244] truncate">
+                <h1 className="  text-lg sm:text-2xl font-bold text-[#001244] truncate">
                   {customer?.name || 'Valued Client'}
                 </h1>
                 {isReseller ? (
@@ -97,11 +99,10 @@ export function AccountLayout() {
             {isResellerProgrammeEnabled && (
               <NavLink
                 to={isReseller ? '/reseller' : '/reseller/activate'}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-2 text-[11px] sm:text-xs font-semibold rounded border transition-colors ${
-                  isReseller
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-2 text-[11px] sm:text-xs font-semibold rounded border transition-colors ${isReseller
                     ? 'border-[#D4AF37] text-[#9A6700] bg-white hover:bg-[#FFE7A8]/20'
                     : 'border-[#D4AF37] text-[#001244] bg-[#FFE7A8] hover:bg-[#f6d78a]'
-                }`}
+                  }`}
               >
                 {isReseller ? (
                   <Briefcase className="w-3.5 h-3.5 text-[#9A6700]" />
@@ -133,10 +134,9 @@ export function AccountLayout() {
                   to={item.path}
                   end={item.end}
                   className={({ isActive }) =>
-                    `flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
-                      isActive
-                        ? 'bg-[#001244] text-[#FFE7A8] border-[#001244] shadow-xs'
-                        : 'bg-white text-slate-600 border-[#E2E6EE] hover:bg-slate-50'
+                    `flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${isActive
+                      ? 'bg-[#001244] text-[#FFE7A8] border-[#001244] shadow-xs'
+                      : 'bg-white text-slate-600 border-[#E2E6EE] hover:bg-slate-50'
                     }`
                   }
                 >
@@ -184,10 +184,9 @@ export function AccountLayout() {
                       to={item.path}
                       end={item.end}
                       className={({ isActive }) =>
-                        `flex items-center justify-between px-3.5 py-2.5 rounded-md text-xs font-medium transition-colors ${
-                          isActive
-                            ? 'bg-[#001244] text-white shadow-xs'
-                            : 'text-slate-600 hover:bg-slate-50 hover:text-[#001244]'
+                        `flex items-center justify-between px-3.5 py-2.5 rounded-md text-xs font-medium transition-colors ${isActive
+                          ? 'bg-[#001244] text-white shadow-xs'
+                          : 'text-slate-600 hover:bg-slate-50 hover:text-[#001244]'
                         }`
                       }
                     >

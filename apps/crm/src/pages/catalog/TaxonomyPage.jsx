@@ -262,9 +262,9 @@ export function TaxonomyPage() {
         audience: categoryForm.audience,
         image: cleanImgUrl
           ? {
-              url: cleanImgUrl,
-              publicId: categoryForm.imagePublicId || `cat-${Date.now()}`,
-            }
+            url: cleanImgUrl,
+            publicId: categoryForm.imagePublicId || `cat-${Date.now()}`,
+          }
           : null,
         maxResellerMarginPercent:
           categoryForm.maxResellerMarginPercent === ''
@@ -501,7 +501,7 @@ export function TaxonomyPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide">
+            <h1 className="text-2xl   font-bold text-[#001244] tracking-wide">
               Taxonomy & Size Specs
             </h1>
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#D4AF37]/15 text-[#B27D31] border border-[#D4AF37]/30">
@@ -581,18 +581,16 @@ export function TaxonomyPage() {
               onClick={() => {
                 setActiveTab(tab.id);
               }}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${
-                isActive
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-all whitespace-nowrap ${isActive
                   ? 'bg-white text-[#001244] shadow-xs font-semibold'
                   : 'text-slate-500 hover:text-slate-900 hover:bg-white/50'
-              }`}
+                }`}
             >
               <Icon className={`h-4 w-4 ${isActive ? 'text-[#D4AF37]' : 'text-slate-400'}`} />
               <span>{tab.label}</span>
               <span
-                className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
-                  isActive ? 'bg-[#D4AF37]/15 text-[#B27D31] font-bold' : 'bg-slate-200/70 text-slate-600'
-                }`}
+                className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${isActive ? 'bg-[#D4AF37]/15 text-[#B27D31] font-bold' : 'bg-slate-200/70 text-slate-600'
+                  }`}
               >
                 {tab.id === 'audiences' && audiences.length}
                 {tab.id === 'categories' && categories.length}
@@ -980,7 +978,7 @@ export function TaxonomyPage() {
             >
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-serif font-bold text-[#001244] text-base">{sc.name}</h3>
+                  <h3 className="  font-bold text-[#001244] text-base">{sc.name}</h3>
                   <div className="flex items-center gap-2 mt-1">
                     <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-[10px] font-semibold bg-[#D4AF37]/15 text-[#B27D31] border border-[#D4AF37]/30">
                       Unit: {sc.unit}

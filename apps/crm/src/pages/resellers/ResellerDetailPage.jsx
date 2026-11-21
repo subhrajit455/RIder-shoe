@@ -230,7 +230,7 @@ export function ResellerDetailPage() {
     return (
       <div className="p-12 text-center">
         <Users className="w-12 h-12 mx-auto text-muted-foreground/40 mb-3" />
-        <h2 className="text-xl font-bold font-serif text-foreground">Reseller Not Found</h2>
+        <h2 className="text-xl font-bold   text-foreground">Reseller Not Found</h2>
         <p className="text-sm text-muted-foreground mt-1 mb-4">
           The requested trade reseller profile does not exist or may have been deleted.
         </p>
@@ -313,12 +313,12 @@ export function ResellerDetailPage() {
       <div className="bg-card border border-border/60 rounded-xl p-6 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-start sm:items-center gap-4">
-            <div className="w-16 h-16 rounded-full bg-ynr-navy-900 text-ynr-gold-400 font-serif font-bold text-2xl flex items-center justify-center shrink-0 border-2 border-ynr-gold-500/40 shadow-sm">
+            <div className="w-16 h-16 rounded-full bg-ynr-navy-900 text-ynr-gold-400   font-bold text-2xl flex items-center justify-center shrink-0 border-2 border-ynr-gold-500/40 shadow-sm">
               {initial}
             </div>
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-2xl font-serif font-bold text-foreground">
+                <h1 className="text-2xl   font-bold text-foreground">
                   {reseller.businessName || reseller.name || 'Atelier Partner'}
                 </h1>
                 {reseller.resellerCode && (
@@ -380,7 +380,7 @@ export function ResellerDetailPage() {
             </span>
             <DollarSign className="w-4 h-4 text-emerald-500" />
           </div>
-          <div className="text-2xl font-bold font-serif text-emerald-600 dark:text-emerald-400 mt-2">
+          <div className="text-2xl font-bold   text-emerald-600 dark:text-emerald-400 mt-2">
             {formatPaise(wallet.withdrawableBalance || 0)}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Ready for settlement payout</p>
@@ -393,7 +393,7 @@ export function ResellerDetailPage() {
             </span>
             <Clock className="w-4 h-4 text-amber-500" />
           </div>
-          <div className="text-2xl font-bold font-serif text-amber-600 dark:text-amber-400 mt-2">
+          <div className="text-2xl font-bold   text-amber-600 dark:text-amber-400 mt-2">
             {formatPaise(wallet.pendingBalance || 0)}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Subject to 10-day return window</p>
@@ -406,7 +406,7 @@ export function ResellerDetailPage() {
             </span>
             <DollarSign className="w-4 h-4 text-ynr-gold-500" />
           </div>
-          <div className="text-2xl font-bold font-serif text-foreground mt-2">
+          <div className="text-2xl font-bold   text-foreground mt-2">
             {formatPaise(wallet.lifetimeEarnings || 0)}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Cumulative sales margin</p>
@@ -419,7 +419,7 @@ export function ResellerDetailPage() {
             </span>
             <CreditCard className="w-4 h-4 text-primary" />
           </div>
-          <div className="text-2xl font-bold font-serif text-foreground mt-2">
+          <div className="text-2xl font-bold   text-foreground mt-2">
             {formatPaise(wallet.totalPaidOut || 0)}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Dispatched to bank/UPI</p>
@@ -430,11 +430,10 @@ export function ResellerDetailPage() {
       <div className="flex border-b border-border/60 gap-4">
         <button
           onClick={() => setActiveTab('profile')}
-          className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-1.5 ${
-            activeTab === 'profile'
+          className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-1.5 ${activeTab === 'profile'
               ? 'border-primary text-primary font-semibold'
               : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
+            }`}
         >
           <Building className="w-4 h-4" />
           Profile & Payout Coordinates
@@ -442,11 +441,10 @@ export function ResellerDetailPage() {
 
         <button
           onClick={() => setActiveTab('ledger')}
-          className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-1.5 ${
-            activeTab === 'ledger'
+          className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-1.5 ${activeTab === 'ledger'
               ? 'border-primary text-primary font-semibold'
               : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
+            }`}
         >
           <DollarSign className="w-4 h-4" />
           Wallet Ledger ({ledger.length})
@@ -454,11 +452,10 @@ export function ResellerDetailPage() {
 
         <button
           onClick={() => setActiveTab('orders')}
-          className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-1.5 ${
-            activeTab === 'orders'
+          className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-1.5 ${activeTab === 'orders'
               ? 'border-primary text-primary font-semibold'
               : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
+            }`}
         >
           <ShoppingBag className="w-4 h-4" />
           Reselling Orders ({orders.length})
@@ -466,11 +463,10 @@ export function ResellerDetailPage() {
 
         <button
           onClick={() => setActiveTab('payouts')}
-          className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-1.5 ${
-            activeTab === 'payouts'
+          className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-1.5 ${activeTab === 'payouts'
               ? 'border-primary text-primary font-semibold'
               : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
+            }`}
         >
           <CreditCard className="w-4 h-4" />
           Payout History ({payouts.length})
@@ -483,7 +479,7 @@ export function ResellerDetailPage() {
           {/* Payout Destination Card */}
           <div className="bg-card border border-border/60 rounded-xl p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between border-b border-border/40 pb-3">
-              <h3 className="font-serif font-bold text-base text-foreground flex items-center gap-2">
+              <h3 className="  font-bold text-base text-foreground flex items-center gap-2">
                 <CreditCard className="w-4 h-4 text-ynr-gold-500" />
                 Banking & Payout Destination
               </h3>
@@ -533,7 +529,7 @@ export function ResellerDetailPage() {
           {/* KYC Review Card */}
           <div className="bg-card border border-border/60 rounded-xl p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between border-b border-border/40 pb-3">
-              <h3 className="font-serif font-bold text-base text-foreground flex items-center gap-2">
+              <h3 className="  font-bold text-base text-foreground flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-ynr-gold-500" />
                 Trade KYC Verification
               </h3>
@@ -542,8 +538,8 @@ export function ResellerDetailPage() {
                   reseller.kyc?.status === 'VERIFIED'
                     ? 'success'
                     : reseller.kyc?.status === 'REJECTED'
-                    ? 'destructive'
-                    : 'warning'
+                      ? 'destructive'
+                      : 'warning'
                 }
                 className="text-[10px] capitalize"
               >
@@ -602,7 +598,7 @@ export function ResellerDetailPage() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="font-serif font-bold text-base text-foreground">
+              <h3 className="  font-bold text-base text-foreground">
                 Immutable Reseller Wallet Ledger
               </h3>
               <p className="text-xs text-muted-foreground">
@@ -663,11 +659,10 @@ export function ResellerDetailPage() {
                           </td>
 
                           <td
-                            className={`py-3 px-4 text-right font-serif font-bold ${
-                              isCredit
+                            className={`py-3 px-4 text-right   font-bold ${isCredit
                                 ? 'text-emerald-600 dark:text-emerald-400'
                                 : 'text-rose-600 dark:text-rose-400'
-                            }`}
+                              }`}
                           >
                             {isCredit ? '+' : '-'}
                             {formatPaise(Math.abs(tx.amount || 0))}
@@ -679,8 +674,8 @@ export function ResellerDetailPage() {
                                 tx.status === 'AVAILABLE' || tx.status === 'PAID'
                                   ? 'success'
                                   : tx.status === 'PENDING'
-                                  ? 'warning'
-                                  : 'destructive'
+                                    ? 'warning'
+                                    : 'destructive'
                               }
                               className="text-[11px]"
                             >
@@ -747,10 +742,10 @@ export function ResellerDetailPage() {
                       <td className="py-3 px-4 text-xs text-foreground">
                         {ord.shippingAddress?.city || '—'}
                       </td>
-                      <td className="py-3 px-4 text-right font-serif font-semibold text-foreground">
+                      <td className="py-3 px-4 text-right   font-semibold text-foreground">
                         {formatPaise(ord.pricing?.grandTotal || ord.totalAmount || 0)}
                       </td>
-                      <td className="py-3 px-4 text-right font-serif font-bold text-ynr-gold-600 dark:text-ynr-gold-400">
+                      <td className="py-3 px-4 text-right   font-bold text-ynr-gold-600 dark:text-ynr-gold-400">
                         {formatPaise(ord.resellerMarginTotal || ord.marginPaise || 0)}
                       </td>
                       <td className="py-3 px-4 text-center">
@@ -808,7 +803,7 @@ export function ResellerDetailPage() {
                       <td className="py-3 px-4 text-xs text-muted-foreground">
                         {new Date(p.createdAt).toLocaleDateString('en-IN')}
                       </td>
-                      <td className="py-3 px-4 text-right font-serif font-bold text-foreground">
+                      <td className="py-3 px-4 text-right   font-bold text-foreground">
                         {formatPaise(p.amount || 0)}
                       </td>
                       <td className="py-3 px-4 text-center">
@@ -817,10 +812,10 @@ export function ResellerDetailPage() {
                             p.status === 'PAID'
                               ? 'success'
                               : p.status === 'APPROVED'
-                              ? 'info'
-                              : p.status === 'PENDING'
-                              ? 'warning'
-                              : 'destructive'
+                                ? 'info'
+                                : p.status === 'PENDING'
+                                  ? 'warning'
+                                  : 'destructive'
                           }
                           className="text-xs"
                         >
