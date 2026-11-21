@@ -114,10 +114,12 @@ class CmsService {
       if (hasProducts) return sec;
 
       if (sec.type === 'NEW_ARRIVALS') {
-        return { ...sec, products: newArrivals.slice(0, 10) };
+        const pool = newArrivals.length > 0 ? newArrivals : featured.length > 0 ? featured : allProducts;
+        return { ...sec, products: pool.slice(0, 10) };
       }
       if (sec.type === 'BEST_SELLERS') {
-        return { ...sec, products: bestSellers.slice(0, 10) };
+        const pool = bestSellers.length > 0 ? bestSellers : featured.length > 0 ? featured : allProducts;
+        return { ...sec, products: pool.slice(0, 10) };
       }
       if (
         sec.type === 'FEATURED_COLLECTION' ||
@@ -125,7 +127,8 @@ class CmsService {
         sec.type === 'EDITORIAL_GRID' ||
         sec.type === 'PRODUCT_GRID'
       ) {
-        return { ...sec, products: featured.slice(0, 10) };
+        const pool = featured.length > 0 ? featured : newArrivals.length > 0 ? newArrivals : allProducts;
+        return { ...sec, products: pool.slice(0, 10) };
       }
       if (sec.type === 'FEATURED_CATEGORIES' && (!sec.categories || sec.categories.length === 0)) {
         return { ...sec, categories: categories.slice(0, 6) };

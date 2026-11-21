@@ -18,6 +18,7 @@ import { ProductCard } from '../components/catalog/ProductCard';
 import { FeaturedCarousel } from '../components/catalog/FeaturedCarousel';
 import { Button, Skeleton, formatPaise } from '@younora/shared-ui';
 import { Seo } from '../components/common/Seo';
+import { resolveImageUrl } from '../utils/imageUrl';
 
 export function HomePage() {
   const [banners, setBanners] = useState([]);
@@ -162,6 +163,15 @@ export function HomePage() {
       const rawTitle = (b.title || '').trim();
       const words = rawTitle.split(/\s+/);
       const mid = Math.ceil(words.length / 2);
+      const fallbackSlide = defaultHeroSlides[i % defaultHeroSlides.length];
+      const rawImage =
+        (typeof b.image === 'string' ? b.image : null) ||
+        b.image?.desktop?.url ||
+        b.image?.url ||
+        b.imageUrl ||
+        b.image?.mobile?.url ||
+        fallbackSlide.image;
+
       return {
         id: String(i + 1).padStart(2, '0'),
         tag: b.position === 'HERO_MAIN' ? 'TRENDING NOW' : (b.position || 'TRENDING NOW').replace(/_/g, ' '),
@@ -170,10 +180,7 @@ export function HomePage() {
         subtitle:
           b.subtitle || 'Shop the latest trending products curated for modern lifestyles.',
         link: b.link || b.linkUrl || '/products',
-        image:
-          b.image?.desktop?.url ||
-          b.imageUrl ||
-          defaultHeroSlides[i % defaultHeroSlides.length].image,
+        image: resolveImageUrl(rawImage, fallbackSlide.image),
       };
     });
 
@@ -216,11 +223,12 @@ export function HomePage() {
           p.variants?.[0]?.sellingPrice ??
           p.priceRange?.minSelling ??
           1999900,
-        image:
+        image: resolveImageUrl(
           p.colors?.[0]?.images?.[0]?.url ||
           (typeof p.media?.images?.[0] === 'string' ? p.media.images[0] : p.media?.images?.[0]?.url) ||
-          p.primaryImage ||
-          'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=300&q=80',
+          p.primaryImage,
+          'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=300&q=80'
+        ),
       }));
     }
     return [
@@ -297,10 +305,12 @@ export function HomePage() {
         _id: c._id || c.slug || idx,
         name: c.name,
         slug: c.slug || c._id,
-        imageUrl:
+        imageUrl: resolveImageUrl(
           c.image?.url ||
           (typeof c.image === 'string' ? c.image : '') ||
           fallbackCategories[idx % fallbackCategories.length].image.url,
+          fallbackCategories[idx % fallbackCategories.length].image.url
+        ),
       }));
     }
 
@@ -373,6 +383,11 @@ export function HomePage() {
                 src={currentHero.image}
                 alt={currentHero.titleLine1}
                 className="relative z-10 w-36 xs:w-40 sm:w-80 lg:w-[430px] h-[210px] xs:h-[230px] sm:h-[380px] lg:h-[460px] object-cover object-top rounded-t-[70px] xs:rounded-t-[80px] sm:rounded-t-[120px] lg:rounded-t-[140px] transition-all duration-700 select-none"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src =
+                    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=80';
+                }}
               />
 
               {/* Floating Card 1: Top Left */}
@@ -669,42 +684,246 @@ export function HomePage() {
 
               {/* 7. Dynamic CMS Sections */}
               {sections.length > 0 &&
-                sections.map((section) => (
-                  <section key={section._id} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-                    <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-slate-100 pb-3">
-                      <div>
-                        <span className="text-[10px] uppercase tracking-[0.2em] font-mono font-bold text-[#9A6700]">
-                          Curated Collection
-                        </span>
-                        <h2 className="font-serif font-bold text-2xl text-slate-900 mt-1">
-                          {section.title}
-                        </h2>
-                        {section.subtitle && (
-                          <p className="text-xs text-slate-500 mt-0.5">{section.subtitle}</p>
+                sections.map((section, sIdx) => {
+                  const secType = section.type;
+
+                  // A. Promotional Dual / Triple Banners Grid
+                  if (secType === 'BANNER_GRID' || secType === 'GRID_BANNER') {
+                    const fallbackBanners = [
+                      {
+                        _id: `fb-1-${section._id || sIdx}`,
+                        title: section.title || 'Royal Wedding Atelier',
+                        subtitle: section.subtitle || 'Handcrafted Zardozi and heirloom Banarasi silks.',
+                        link: '/products?category=lehengas',
+                        image: {
+                          desktop: {
+                            url: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1000&q=80',
+                          },
+                        },
+                      },
+                      {
+                        _id: `fb-2-${section._id || sIdx}`,
+                        title: 'Heirloom Handwoven Sarees',
+                        subtitle: 'Pure Katan silk woven with real gold zari threads.',
+                        link: '/products?category=sarees',
+                        image: {
+                          desktop: {
+                            url: 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=1000&q=80',
+                          },
+                        },
+                      },
+                    ];
+
+                    const displayBanners =
+                      Array.isArray(section.banners) && section.banners.length > 0
+                        ? section.banners
+                        : banners.length >= 2
+                        ? banners.slice(0, 2)
+                        : fallbackBanners;
+
+                    return (
+                      <section key={section._id || sIdx} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+                        <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-slate-100 pb-3">
+                          <div>
+                            <span className="text-[10px] uppercase tracking-[0.2em] font-mono font-bold text-[#9A6700]">
+                              Promotional Campaign
+                            </span>
+                            <h2 className="font-serif font-bold text-2xl text-slate-900 mt-1">
+                              {section.title}
+                            </h2>
+                            {section.subtitle && (
+                              <p className="text-xs text-slate-500 mt-0.5">{section.subtitle}</p>
+                            )}
+                          </div>
+                          <Link
+                            to="/products"
+                            className="text-xs font-semibold text-slate-700 hover:text-[#B33924] flex items-center gap-1 mt-2 sm:mt-0"
+                          >
+                            <span>Explore Edit</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </Link>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                          {displayBanners.slice(0, 2).map((banner, bIdx) => {
+                            const bannerImg = resolveImageUrl(
+                              (typeof banner.image === 'string' ? banner.image : null) ||
+                              banner.image?.desktop?.url ||
+                              banner.image?.url ||
+                              banner.imageUrl,
+                              fallbackBanners[bIdx % fallbackBanners.length].image.desktop.url
+                            );
+
+                            return (
+                              <Link
+                                key={banner._id || bIdx}
+                                to={banner.link || banner.linkUrl || '/products'}
+                                className="group relative block h-[240px] sm:h-[300px] lg:h-[340px] rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all duration-300"
+                              >
+                                <img
+                                  src={bannerImg}
+                                  alt={banner.title || section.title}
+                                  className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
+                                  onError={(e) => {
+                                    e.currentTarget.onerror = null;
+                                    e.currentTarget.src =
+                                      fallbackBanners[bIdx % fallbackBanners.length].image.desktop.url;
+                                  }}
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10 group-hover:from-black/90 transition-all duration-300" />
+                                <div className="absolute inset-0 p-5 sm:p-7 flex flex-col justify-end text-white z-10">
+                                  <span className="text-[10px] sm:text-[11px] uppercase tracking-[0.2em] font-bold text-[#E5C05B] mb-1">
+                                    {bIdx === 0 ? 'EXCLUSIVE EDIT' : 'ROYAL ATELIER'}
+                                  </span>
+                                  <h3 className="font-serif font-bold text-lg sm:text-2xl text-white tracking-tight leading-snug">
+                                    {banner.title || section.title}
+                                  </h3>
+                                  {(banner.subtitle || section.subtitle) && (
+                                    <p className="text-xs sm:text-sm text-slate-200 mt-1 line-clamp-2 max-w-md font-light">
+                                      {banner.subtitle || section.subtitle}
+                                    </p>
+                                  )}
+                                  <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-white group-hover:text-[#E5C05B] transition-colors">
+                                    <span>Shop Collection</span>
+                                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+                                  </div>
+                                </div>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      </section>
+                    );
+                  }
+
+                  // B. Editorial Text Block / Artisan Manifesto
+                  if (secType === 'TEXT_BLOCK') {
+                    return (
+                      <section key={section._id || sIdx} className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="bg-[#FAF7F2] border border-[#EFE9DF] rounded-2xl p-6 sm:p-12 text-center shadow-2xs">
+                          <span className="text-[10px] uppercase tracking-[0.24em] font-mono font-bold text-[#9A6700] block mb-2">
+                            Artisan Manifesto
+                          </span>
+                          <h3 className="font-serif font-bold text-xl sm:text-3xl text-slate-900 mb-3">
+                            {section.title}
+                          </h3>
+                          <p className="font-serif italic text-sm sm:text-base text-slate-700 leading-relaxed max-w-2xl mx-auto">
+                            &ldquo;{section.content || section.subtitle || 'Every weave is a conversation between ancient craftsmanship and contemporary royal silhouettes. Handcrafted by master generational weavers.'}&rdquo;
+                          </p>
+                          <div className="mt-4 text-[11px] font-sans font-semibold tracking-wider uppercase text-slate-400">
+                            &mdash; Atelier Younora Couture
+                          </div>
+                        </div>
+                      </section>
+                    );
+                  }
+
+                  // C. Featured Categories Grid
+                  if (secType === 'FEATURED_CATEGORIES') {
+                    return (
+                      <section key={section._id || sIdx} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+                        <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-slate-100 pb-3">
+                          <div>
+                            <span className="text-[10px] uppercase tracking-[0.2em] font-mono font-bold text-[#9A6700]">
+                              Atelier Craft
+                            </span>
+                            <h2 className="font-serif font-bold text-2xl text-slate-900 mt-1">
+                              {section.title}
+                            </h2>
+                            {section.subtitle && (
+                              <p className="text-xs text-slate-500 mt-0.5">{section.subtitle}</p>
+                            )}
+                          </div>
+                          <Link
+                            to="/products"
+                            className="text-xs font-semibold text-slate-700 hover:text-[#B33924] flex items-center gap-1 mt-2 sm:mt-0"
+                          >
+                            <span>View All Categories</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </Link>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-4 lg:gap-5">
+                          {displayCategories.map((cat, idx) => (
+                            <Link
+                              key={cat._id || cat.slug || idx}
+                              to={`/products?category=${cat.slug || cat._id}`}
+                              className="group relative flex flex-col bg-white hover:bg-slate-50/80 rounded-2xl p-2 border border-slate-100 hover:border-slate-300 shadow-2xs hover:shadow-xs hover:-translate-y-0.5 transition-all duration-300 overflow-hidden cursor-pointer"
+                            >
+                              <div className="aspect-[4/3] w-full rounded-xl overflow-hidden bg-[#F6F4F0] relative mb-1.5">
+                                <img
+                                  src={cat.imageUrl}
+                                  alt={cat.name}
+                                  loading="lazy"
+                                  className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
+                                  onError={(e) => {
+                                    e.currentTarget.onerror = null;
+                                    e.currentTarget.src =
+                                      'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=600&q=80';
+                                  }}
+                                />
+                              </div>
+                              <div className="px-1 pb-0.5">
+                                <h3 className="font-sans font-semibold text-xs sm:text-sm text-slate-900 group-hover:text-[#B33924] transition-colors leading-tight line-clamp-1">
+                                  {cat.name}
+                                </h3>
+                                <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-medium text-slate-500 group-hover:text-slate-800 mt-0.5 transition-colors">
+                                  <span>Explore Edit</span>
+                                  <ArrowRight className="w-3 h-3 transition-transform duration-200 group-hover:translate-x-0.5 text-slate-400 group-hover:text-slate-700" />
+                                </div>
+                              </div>
+                            </Link>
+                          ))}
+                        </div>
+                      </section>
+                    );
+                  }
+
+                  // D. Product-Based Sections (FEATURED_COLLECTION, BEST_SELLERS, NEW_ARRIVALS, EDITORIAL_GRID, etc.)
+                  const displayProducts =
+                    Array.isArray(section.products) && section.products.length > 0
+                      ? section.products
+                      : featuredProducts.length > 0
+                      ? featuredProducts
+                      : newArrivals;
+
+                  return (
+                    <section key={section._id || sIdx} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+                      <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-slate-100 pb-3">
+                        <div>
+                          <span className="text-[10px] uppercase tracking-[0.2em] font-mono font-bold text-[#9A6700]">
+                            Curated Collection
+                          </span>
+                          <h2 className="font-serif font-bold text-2xl text-slate-900 mt-1">
+                            {section.title}
+                          </h2>
+                          {section.subtitle && (
+                            <p className="text-xs text-slate-500 mt-0.5">{section.subtitle}</p>
+                          )}
+                        </div>
+                        <Link
+                          to="/products"
+                          className="text-xs font-semibold text-slate-700 hover:text-[#B33924] flex items-center gap-1 mt-2 sm:mt-0"
+                        >
+                          <span>View All Silhouettes</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+                        {displayProducts.length > 0 ? (
+                          displayProducts.slice(0, 10).map((product) => (
+                            <ProductCard key={product._id || product.id} product={product} />
+                          ))
+                        ) : (
+                          <div className="col-span-full py-8 text-center text-xs text-slate-400">
+                            New seasonal silhouettes arriving shortly.
+                          </div>
                         )}
                       </div>
-                      <Link
-                        to="/products"
-                        className="text-xs font-semibold text-slate-700 hover:text-[#B33924] flex items-center gap-1 mt-2 sm:mt-0"
-                      >
-                        <span>View All Silhouettes</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
-                      {Array.isArray(section.products) && section.products.length > 0 ? (
-                        section.products.slice(0, 10).map((product) => (
-                          <ProductCard key={product._id || product.id} product={product} />
-                        ))
-                      ) : (
-                        <div className="col-span-full py-8 text-center text-xs text-slate-400">
-                          New seasonal silhouettes arriving shortly.
-                        </div>
-                      )}
-                    </div>
-                  </section>
-                ))}
+                    </section>
+                  );
+                })}
 
 
           </div>

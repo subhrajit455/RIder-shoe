@@ -38,7 +38,6 @@ export const storefrontService = {
   async getHomePage() {
     const res = await api.get('/store/home', {
       params: { _t: Date.now() },
-      headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
     });
     return res.data || res;
   },
@@ -46,7 +45,6 @@ export const storefrontService = {
   async getBanners() {
     const res = await api.get('/store/banners', {
       params: { _t: Date.now() },
-      headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
     });
     return res.data || res;
   },

@@ -5,6 +5,7 @@ import { formatPaise, useToast } from '@younora/shared-ui';
 import { useCart, setPendingAction } from '../../context/CartContext';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
 import { ConfettiPop } from '../common/ConfettiPop';
+import { resolveImageUrl } from '../../utils/imageUrl';
 
 export function ProductCard({ product, badge, onQuickAdd }) {
   const navigate = useNavigate();
@@ -35,8 +36,10 @@ export function ProductCard({ product, badge, onQuickAdd }) {
     : [];
 
   const images = [...rawImages, ...colorImages].filter(Boolean);
-  const primaryImage = images[0] || product.primaryImage || '/placeholder-garment.jpg';
-  const secondaryImage = images[1] || primaryImage;
+  const rawPrimary = images[0] || product.primaryImage || '/placeholder-garment.jpg';
+  const rawSecondary = images[1] || rawPrimary;
+  const primaryImage = resolveImageUrl(rawPrimary, '/placeholder-garment.jpg');
+  const secondaryImage = resolveImageUrl(rawSecondary, primaryImage);
 
   // Pricing (Rule 7 integer paise)
   const sellingPrice =
@@ -128,7 +131,9 @@ export function ProductCard({ product, badge, onQuickAdd }) {
           alt={product.title || product.name}
           className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
           onError={(e) => {
-            e.target.style.display = 'none';
+            e.currentTarget.onerror = null;
+            e.currentTarget.src =
+              'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=600&q=80';
           }}
         />
 

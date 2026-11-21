@@ -17,6 +17,7 @@ import {
 import { useCart, setPendingAction } from '../../context/CartContext';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
 import { formatPaise, useToast } from '@younora/shared-ui';
+import { resolveImageUrl } from '../../utils/imageUrl';
 
 /**
  * FeaturedCarousel — 3D Infinite Coverflow Carousel
@@ -392,11 +393,12 @@ export function FeaturedCarousel({ products = [] }) {
               }}
             >
               {products.map((product, index) => {
-                const pImg =
+                const rawImg =
                   product.colors?.[0]?.images?.[0]?.url ||
                   product.media?.images?.[0] ||
                   product.primaryImage ||
                   '/placeholder-garment.jpg';
+                const pImg = resolveImageUrl(rawImg, '/placeholder-garment.jpg');
 
                 const pPrice =
                   product.pricing?.sellingPrice ??
@@ -432,6 +434,11 @@ export function FeaturedCarousel({ products = [] }) {
                       alt={product.name || product.title}
                       draggable={false}
                       className="absolute inset-0 h-full w-full select-none object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src =
+                          'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=600&q=80';
+                      }}
                     />
 
                     {/* DARK GRADIENT OVERLAY */}
