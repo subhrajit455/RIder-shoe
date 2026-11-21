@@ -737,6 +737,58 @@ class ShippingService {
 
     return synced;
   }
+
+  /**
+   * Diagnostic inspection of Bigship connection, profile, and warehouses (for browser/CRM)
+   */
+  async getBigshipDiagnostics() {
+    const results = {
+      authenticated: false,
+      baseUrl: this.provider.client?.baseUrl,
+      userName: this.provider.client?.userName,
+      wallet: null,
+      profile: null,
+      warehouses: [],
+      riskTypes: [],
+      lastInteraction: null,
+      error: null,
+    };
+
+    try {
+      const token = await this.provider.client.getAuthToken();
+      results.authenticated = Boolean(token);
+      results.wallet = this.provider.client.walletInfo;
+
+      try {
+        const profileRes = await this.provider.client.get('api/outbound/profile');
+        results.profile = profileRes?.data || null;
+      } catch (profErr) {
+        logger.warn({ err: profErr.message }, 'Diagnostics: Failed to fetch BigShip profile');
+      }
+
+      try {
+        const whRes = await this.provider.getWarehouseList({ perPage: '10', page: '1' });
+        results.warehouses = whRes?.data?.warehouse || [];
+      } catch (whErr) {
+        logger.warn({ err: whErr.message }, 'Diagnostics: Failed to fetch BigShip warehouses');
+      }
+
+      try {
+        const riskRes = await this.provider.client.get('api/outbound/domestic/risk-types');
+        results.riskTypes = riskRes?.data || [];
+      } catch (riskErr) {
+        logger.warn({ err: riskErr.message }, 'Diagnostics: Failed to fetch BigShip risk types');
+      }
+
+      results.lastInteraction = this.provider.client.getLastInteraction();
+      return results;
+    } catch (err) {
+      results.error = err.message;
+      results.details = err.details || null;
+      results.lastInteraction = this.provider.client.getLastInteraction();
+      return results;
+    }
+  }
 }
 
 module.exports = new ShippingService();

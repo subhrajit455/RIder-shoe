@@ -84,8 +84,37 @@ class CmsService {
           .lean(),
       ]);
 
-    const sectionProducts = homeSections.flatMap((s) => s.products || []);
-    const allProducts = [...featured, ...newArrivals, ...bestSellers, ...sectionProducts];
+    // Reliable fallback for banners: if no HERO_MAIN banners found, fetch any active banners
+    let effectiveBanners = banners;
+    if (!effectiveBanners || effectiveBanners.length === 0) {
+      effectiveBanners = await this.getActiveBanners(null);
+    }
+
+    // Reliable fallback for products: if catalogue is active but items lack isFeatured/isNewArrival flags
+    let fallbackActiveProducts = [];
+    if (featured.length === 0 || newArrivals.length === 0 || bestSellers.length === 0) {
+      fallbackActiveProducts = await Product.find({ status: 'ACTIVE', isDeleted: false })
+        .select('_id name slug brand colors pricing priceRange rating isFeatured isNewArrival isBestSeller category audience')
+        .populate('category', 'name slug')
+        .populate('audience', 'name slug')
+        .sort({ createdAt: -1 })
+        .limit(16)
+        .lean();
+    }
+
+    const effectiveFeatured = featured.length > 0 ? featured : fallbackActiveProducts.slice(0, 12);
+    const effectiveNewArrivals = newArrivals.length > 0 ? newArrivals : fallbackActiveProducts.slice(0, 12);
+    const effectiveBestSellers = bestSellers.length > 0 ? bestSellers : fallbackActiveProducts.slice(0, 16);
+
+    const sectionProducts = homeSections.flatMap((s) => (s.products || []).filter(Boolean));
+    const allProducts = [
+      ...effectiveFeatured,
+      ...effectiveNewArrivals,
+      ...effectiveBestSellers,
+      ...sectionProducts,
+      ...fallbackActiveProducts,
+    ];
+
     if (allProducts.length > 0) {
       const productIds = allProducts.map((p) => p._id);
       const variants = await Variant.find({
@@ -110,15 +139,17 @@ class CmsService {
     }
 
     const enrichedSections = homeSections.map((sec) => {
-      const hasProducts = Array.isArray(sec.products) && sec.products.length > 0;
-      if (hasProducts) return sec;
+      const cleanProducts = Array.isArray(sec.products) ? sec.products.filter(Boolean) : [];
+      if (cleanProducts.length > 0) {
+        return { ...sec, products: cleanProducts };
+      }
 
       if (sec.type === 'NEW_ARRIVALS') {
-        const pool = newArrivals.length > 0 ? newArrivals : featured.length > 0 ? featured : allProducts;
+        const pool = effectiveNewArrivals.length > 0 ? effectiveNewArrivals : effectiveFeatured.length > 0 ? effectiveFeatured : allProducts;
         return { ...sec, products: pool.slice(0, 10) };
       }
       if (sec.type === 'BEST_SELLERS') {
-        const pool = bestSellers.length > 0 ? bestSellers : featured.length > 0 ? featured : allProducts;
+        const pool = effectiveBestSellers.length > 0 ? effectiveBestSellers : effectiveFeatured.length > 0 ? effectiveFeatured : allProducts;
         return { ...sec, products: pool.slice(0, 10) };
       }
       if (
@@ -127,7 +158,7 @@ class CmsService {
         sec.type === 'EDITORIAL_GRID' ||
         sec.type === 'PRODUCT_GRID'
       ) {
-        const pool = featured.length > 0 ? featured : newArrivals.length > 0 ? newArrivals : allProducts;
+        const pool = effectiveFeatured.length > 0 ? effectiveFeatured : effectiveNewArrivals.length > 0 ? effectiveNewArrivals : allProducts;
         return { ...sec, products: pool.slice(0, 10) };
       }
       if (sec.type === 'FEATURED_CATEGORIES' && (!sec.categories || sec.categories.length === 0)) {
@@ -137,16 +168,16 @@ class CmsService {
         (sec.type === 'BANNER_GRID' || sec.type === 'GRID_BANNER' || sec.type === 'HERO_CAROUSEL') &&
         (!sec.banners || sec.banners.length === 0)
       ) {
-        return { ...sec, banners: banners.slice(0, 3) };
+        return { ...sec, banners: effectiveBanners.slice(0, 3) };
       }
       return sec;
     });
 
     return {
-      banners,
-      featured,
-      newArrivals,
-      bestSellers,
+      banners: effectiveBanners,
+      featured: effectiveFeatured,
+      newArrivals: effectiveNewArrivals,
+      bestSellers: effectiveBestSellers,
       categories,
       homeSections: enrichedSections,
     };
@@ -378,8 +409,8 @@ class CmsService {
 
     const sections = await HomeSection.find(filter)
       .populate('products', 'name slug colors priceRange')
-      .populate('categories', 'name slug')
-      .populate('banners', 'title position link')
+      .populate('categories', 'name slug image')
+      .populate('banners', 'title subtitle position link image imageUrl')
       .sort({ sortOrder: 1, createdAt: -1 })
       .lean();
 

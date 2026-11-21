@@ -687,8 +687,8 @@ export function HomePage() {
                 sections.map((section, sIdx) => {
                   const secType = section.type;
 
-                  // A. Promotional Dual / Triple Banners Grid
-                  if (secType === 'BANNER_GRID' || secType === 'GRID_BANNER') {
+                  // A. Promotional Dual / Triple Banners Grid or Hero Carousel
+                  if (secType === 'BANNER_GRID' || secType === 'GRID_BANNER' || secType === 'HERO_CAROUSEL') {
                     const fallbackBanners = [
                       {
                         _id: `fb-1-${section._id || sIdx}`,
@@ -714,13 +714,91 @@ export function HomePage() {
                       },
                     ];
 
-                    const displayBanners =
-                      Array.isArray(section.banners) && section.banners.length > 0
-                        ? section.banners
-                        : banners.length >= 2
-                        ? banners.slice(0, 2)
-                        : fallbackBanners;
+                    const validBanners = Array.isArray(section.banners) ? section.banners.filter(Boolean) : [];
+                    let displayBanners = [];
+                    if (validBanners.length >= 2) {
+                      displayBanners = validBanners;
+                    } else if (validBanners.length === 1) {
+                      displayBanners = [validBanners[0], fallbackBanners[1]];
+                    } else if (banners.length >= 2) {
+                      displayBanners = banners.slice(0, 2);
+                    } else if (banners.length === 1) {
+                      displayBanners = [banners[0], fallbackBanners[1]];
+                    } else {
+                      displayBanners = fallbackBanners;
+                    }
 
+                    // A1. Single Full-Width Hero Showcase for HERO_CAROUSEL
+                    if (secType === 'HERO_CAROUSEL') {
+                      const heroBanner = displayBanners[0];
+                      const heroImg = resolveImageUrl(
+                        (typeof heroBanner.image === 'string' ? heroBanner.image : null) ||
+                        heroBanner.image?.desktop?.url ||
+                        heroBanner.image?.url ||
+                        heroBanner.imageUrl,
+                        fallbackBanners[0].image.desktop.url
+                      );
+
+                      return (
+                        <section key={section._id || sIdx} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+                          <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-slate-100 pb-3">
+                            <div>
+                              <span className="text-[10px] uppercase tracking-[0.2em] font-mono font-bold text-[#9A6700]">
+                                Featured Campaign
+                              </span>
+                              <h2 className="font-serif font-bold text-2xl text-slate-900 mt-1">
+                                {section.title}
+                              </h2>
+                              {section.subtitle && (
+                                <p className="text-xs text-slate-500 mt-0.5">{section.subtitle}</p>
+                              )}
+                            </div>
+                            <Link
+                              to={heroBanner.link || heroBanner.linkUrl || '/products'}
+                              className="text-xs font-semibold text-slate-700 hover:text-[#B33924] flex items-center gap-1 mt-2 sm:mt-0"
+                            >
+                              <span>Explore Edit</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </Link>
+                          </div>
+
+                          <Link
+                            to={heroBanner.link || heroBanner.linkUrl || '/products'}
+                            className="group relative block w-full h-[260px] sm:h-[360px] lg:h-[420px] rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition-all duration-300"
+                          >
+                            <img
+                              src={heroImg}
+                              alt={heroBanner.title || section.title}
+                              className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
+                              onError={(e) => {
+                                e.currentTarget.onerror = null;
+                                e.currentTarget.src = fallbackBanners[0].image.desktop.url;
+                              }}
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10 group-hover:from-black/90 transition-all duration-300" />
+                            <div className="absolute inset-0 p-6 sm:p-10 flex flex-col justify-end text-white z-10 max-w-2xl">
+                              <span className="text-[10px] sm:text-[11px] uppercase tracking-[0.24em] font-bold text-[#E5C05B] mb-2">
+                                ATELIER HERO EDIT
+                              </span>
+                              <h3 className="font-serif font-bold text-xl sm:text-3xl lg:text-4xl text-white tracking-tight leading-snug">
+                                {heroBanner.title || section.title}
+                              </h3>
+                              {(heroBanner.subtitle || section.subtitle) && (
+                                <p className="text-xs sm:text-base text-slate-200 mt-2 font-light line-clamp-2">
+                                  {heroBanner.subtitle || section.subtitle}
+                                </p>
+                              )}
+                              <div className="mt-4 inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-white group-hover:text-[#E5C05B] transition-colors">
+                                <span>Discover Haute Couture</span>
+                                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                              </div>
+                            </div>
+                          </Link>
+                        </section>
+                      );
+                    }
+
+                    // A2. Dual Promotional Banners Grid
                     return (
                       <section key={section._id || sIdx} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
                         <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-slate-100 pb-3">
@@ -844,7 +922,18 @@ export function HomePage() {
                         </div>
 
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-4 lg:gap-5">
-                          {displayCategories.map((cat, idx) => (
+                          {(Array.isArray(section.categories) && section.categories.filter(Boolean).length > 0
+                            ? section.categories.filter(Boolean).map((cat, idx) => ({
+                                _id: cat._id || `cat-${idx}`,
+                                name: cat.name || 'Category',
+                                slug: cat.slug || cat._id,
+                                imageUrl: resolveImageUrl(
+                                  cat.image?.url || cat.imageUrl || cat.image,
+                                  'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=600&q=80'
+                                ),
+                              }))
+                            : displayCategories
+                          ).map((cat, idx) => (
                             <Link
                               key={cat._id || cat.slug || idx}
                               to={`/products?category=${cat.slug || cat._id}`}
@@ -880,12 +969,75 @@ export function HomePage() {
                   }
 
                   // D. Product-Based Sections (FEATURED_COLLECTION, BEST_SELLERS, NEW_ARRIVALS, EDITORIAL_GRID, etc.)
+                  const curatedEditorialFallbackProducts = [
+                    {
+                      _id: `efb-1-${section._id || sIdx}`,
+                      name: 'Banarasi Katan Silk Saree',
+                      slug: 'banarasi-katan-silk-saree',
+                      brand: 'Younora Heritage',
+                      rating: 4.9,
+                      isFeatured: true,
+                      pricing: { sellingPrice: 1899900, mrp: 2499900 },
+                      primaryImage: 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=600&q=80',
+                      category: { name: 'Sarees', slug: 'sarees' },
+                    },
+                    {
+                      _id: `efb-2-${section._id || sIdx}`,
+                      name: 'Chanderi Zari Anarkali Suit',
+                      slug: 'chanderi-zari-anarkali-suit',
+                      brand: 'Younora Royal',
+                      rating: 4.8,
+                      isNewArrival: true,
+                      pricing: { sellingPrice: 1499900, mrp: 1999900 },
+                      primaryImage: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80',
+                      category: { name: 'Suits', slug: 'suits' },
+                    },
+                    {
+                      _id: `efb-3-${section._id || sIdx}`,
+                      name: 'Handcrafted Zardozi Bridal Lehenga',
+                      slug: 'handcrafted-zardozi-bridal-lehenga',
+                      brand: 'Younora Atelier',
+                      rating: 5.0,
+                      isBestSeller: true,
+                      pricing: { sellingPrice: 3499900, mrp: 4500000 },
+                      primaryImage: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=600&q=80',
+                      category: { name: 'Lehengas', slug: 'lehengas' },
+                    },
+                    {
+                      _id: `efb-4-${section._id || sIdx}`,
+                      name: 'Raw Silk Ceremonial Sherwani',
+                      slug: 'raw-silk-embroidered-sherwani',
+                      brand: 'Younora Bespoke',
+                      rating: 4.9,
+                      isFeatured: true,
+                      pricing: { sellingPrice: 2899900, mrp: 3800000 },
+                      primaryImage: 'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=600&q=80',
+                      category: { name: 'Sherwanis', slug: 'sherwanis' },
+                    },
+                    {
+                      _id: `efb-5-${section._id || sIdx}`,
+                      name: 'Pure Handloom Silk Kurta Ensemble',
+                      slug: 'rose-gold-handloom-kurta-set',
+                      brand: 'Younora Festive',
+                      rating: 4.7,
+                      isNewArrival: true,
+                      pricing: { sellingPrice: 1199900, mrp: 1599900 },
+                      primaryImage: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=600&q=80',
+                      category: { name: 'Kurtas', slug: 'kurtas' },
+                    },
+                  ];
+
+                  const validSecProducts = Array.isArray(section.products)
+                    ? section.products.filter(Boolean)
+                    : [];
                   const displayProducts =
-                    Array.isArray(section.products) && section.products.length > 0
-                      ? section.products
+                    validSecProducts.length > 0
+                      ? validSecProducts
                       : featuredProducts.length > 0
                       ? featuredProducts
-                      : newArrivals;
+                      : newArrivals.length > 0
+                      ? newArrivals
+                      : curatedEditorialFallbackProducts;
 
                   return (
                     <section key={section._id || sIdx} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">

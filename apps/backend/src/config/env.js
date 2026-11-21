@@ -60,11 +60,24 @@ const envSchema = z.object({
   RAZORPAY_WEBHOOK_SECRET: z.string().default('placeholder_webhook_secret'),
 
   // Shipping & Bigship
-  BIGSHIP_API_URL: z.string().default('https://api.bigship.in'),
+  BIGSHIP_API_URL: z.string().default('https://api.bigship.direct/'),
+  BIGSHIP_BASE_URL: z.string().default('https://api.bigship.direct/'),
   BIGSHIP_USER_NAME: z.string().default(''),
+  BIGSHIP_USERNAME: z.string().optional(),
   BIGSHIP_PASSWORD: z.string().default(''),
   BIGSHIP_ACCESS_KEY: z.string().default(''),
   BIGSHIP_WEBHOOK_SECRET: z.string().default('placeholder_bigship_webhook_secret'),
+  BIGSHIP_DEFAULT_WAREHOUSE_ID: z.coerce.number().optional().default(4074),
+  BIGSHIP_DEFAULT_WAREHOUSE_PINCODE: z.string().optional().default('110001'),
+  BIGSHIP_DEFAULT_RISK_TYPE_ID: z.coerce.number().optional().default(2),
+  BIGSHIP_TEST_PHONE: z.string().optional().default('9999999999'),
+  BIGSHIP_TEST_WAREHOUSE_STATE: z.string().optional().default('Delhi'),
+  BIGSHIP_TEST_WAREHOUSE_CITY: z.string().optional().default('Delhi'),
+  BIGSHIP_TEST_WAREHOUSE_PINCODE: z.string().optional().default('110001'),
+  BIGSHIP_TEST_DEST_CITY: z.string().optional().default('Mumbai'),
+  BIGSHIP_TEST_DEST_STATE: z.string().optional().default('Maharashtra'),
+  BIGSHIP_TEST_DEST_PINCODE: z.string().optional().default('400001'),
+  BIGSHIP_SANDBOX_STRICT_MODE: z.coerce.boolean().optional().default(true),
 });
 
 function parseEnv(envSource = process.env) {

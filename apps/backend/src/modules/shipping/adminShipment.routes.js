@@ -15,6 +15,18 @@ adminShipmentRouter.get(
 );
 
 adminShipmentRouter.get(
+  '/diagnostics/bigship',
+  requirePermission(PERMISSIONS.SHIPPING_MANAGE),
+  (req, res, next) => shippingController.getBigshipDiagnostics(req, res, next)
+);
+
+adminShipmentRouter.post(
+  '/retry/:orderNo',
+  requirePermission(PERMISSIONS.SHIPPING_MANAGE),
+  (req, res, next) => shippingController.retryShipmentCreation(req, res, next)
+);
+
+adminShipmentRouter.get(
   '/:id',
   requirePermission(PERMISSIONS.SHIPPING_MANAGE),
   (req, res, next) => shippingController.getShipmentDetails(req, res, next)

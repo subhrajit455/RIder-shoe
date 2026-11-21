@@ -92,6 +92,18 @@ class ShippingController {
     }
   }
 
+  async getBigshipDiagnostics(req, res, next) {
+    try {
+      const data = await shippingService.getBigshipDiagnostics();
+      return sendSuccess(res, {
+        message: 'BigShip diagnostics retrieved successfully',
+        data,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
   async retryShipmentCreation(req, res, next) {
     try {
       const data = await shippingService.retryShipmentCreation(req.params.orderNo);

@@ -12,6 +12,7 @@ import {
 } from '@younora/shared-ui';
 import { marketingService } from '../../services/marketing.service';
 import { productService } from '../../services/product.service';
+import { catalogService } from '../../services/catalog.service';
 import {
   Layers,
   Plus,
@@ -26,6 +27,8 @@ import {
   Check,
   X,
   ShoppingBag,
+  ImageIcon,
+  FolderTree,
 } from 'lucide-react';
 
 export function HomeSectionsPage() {
@@ -45,6 +48,10 @@ export function HomeSectionsPage() {
   const [contentMode, setContentMode] = useState('DYNAMIC'); // 'DYNAMIC' or 'CURATED'
   const [selectedProductIds, setSelectedProductIds] = useState([]);
   const [productSearch, setProductSearch] = useState('');
+  const [selectedBannerIds, setSelectedBannerIds] = useState([]);
+  const [bannerSearch, setBannerSearch] = useState('');
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState([]);
+  const [categorySearch, setCategorySearch] = useState('');
 
   const { data, isLoading, refetch, isRefetching } = useQuery({
     queryKey: ['adminHomeSections'],
@@ -56,9 +63,27 @@ export function HomeSectionsPage() {
     queryFn: () => productService.listProducts({ limit: 100, status: 'ACTIVE' }),
   });
 
+  const { data: bannersData } = useQuery({
+    queryKey: ['adminBannersForSections'],
+    queryFn: () => marketingService.listBanners({ limit: 100 }),
+  });
+
+  const { data: categoriesData } = useQuery({
+    queryKey: ['adminCategoriesForSections'],
+    queryFn: () => catalogService.listCategories({ limit: 100 }),
+  });
+
   const allProducts = Array.isArray(productsData?.data)
     ? productsData.data
     : productsData?.data?.products || [];
+
+  const allBanners = Array.isArray(bannersData?.data)
+    ? bannersData.data
+    : bannersData?.data?.banners || [];
+
+  const allCategories = Array.isArray(categoriesData?.data)
+    ? categoriesData.data
+    : categoriesData?.data?.categories || [];
 
   const sections = (Array.isArray(data?.data) ? data.data : data?.data?.sections || [])
     .slice()
@@ -164,6 +189,10 @@ export function HomeSectionsPage() {
     setContentMode('DYNAMIC');
     setSelectedProductIds([]);
     setProductSearch('');
+    setSelectedBannerIds([]);
+    setBannerSearch('');
+    setSelectedCategoryIds([]);
+    setCategorySearch('');
   };
 
   const handleOpenCreate = () => {
@@ -179,12 +208,26 @@ export function HomeSectionsPage() {
     setContent(section.content || '');
     setPosition(section.sortOrder ?? section.position ?? 1);
     setIsActive(section.isActive !== false);
-    const existingIds = Array.isArray(section.products)
+
+    const existingProductIds = Array.isArray(section.products)
       ? section.products.map((p) => (typeof p === 'object' ? p._id : p))
       : [];
-    setSelectedProductIds(existingIds);
-    setContentMode(existingIds.length > 0 ? 'CURATED' : 'DYNAMIC');
+    setSelectedProductIds(existingProductIds);
+    setContentMode(existingProductIds.length > 0 ? 'CURATED' : 'DYNAMIC');
     setProductSearch('');
+
+    const existingBannerIds = Array.isArray(section.banners)
+      ? section.banners.map((b) => (typeof b === 'object' ? b._id : b))
+      : [];
+    setSelectedBannerIds(existingBannerIds);
+    setBannerSearch('');
+
+    const existingCategoryIds = Array.isArray(section.categories)
+      ? section.categories.map((c) => (typeof c === 'object' ? c._id : c))
+      : [];
+    setSelectedCategoryIds(existingCategoryIds);
+    setCategorySearch('');
+
     setIsModalOpen(true);
   };
 
@@ -194,12 +237,40 @@ export function HomeSectionsPage() {
     );
   };
 
+  const toggleBannerSelection = (bannerId) => {
+    setSelectedBannerIds((prev) =>
+      prev.includes(bannerId) ? prev.filter((id) => id !== bannerId) : [...prev, bannerId]
+    );
+  };
+
+  const toggleCategorySelection = (categoryId) => {
+    setSelectedCategoryIds((prev) =>
+      prev.includes(categoryId) ? prev.filter((id) => id !== categoryId) : [...prev, categoryId]
+    );
+  };
+
   const filteredProducts = allProducts.filter((p) => {
     if (!productSearch.trim()) return true;
     const term = productSearch.toLowerCase();
     const name = (p.name || '').toLowerCase();
     const cat = (p.category?.name || '').toLowerCase();
     return name.includes(term) || cat.includes(term);
+  });
+
+  const filteredBanners = allBanners.filter((b) => {
+    if (!bannerSearch.trim()) return true;
+    const term = bannerSearch.toLowerCase();
+    const titleText = (b.title || '').toLowerCase();
+    const pos = (b.position || '').toLowerCase();
+    return titleText.includes(term) || pos.includes(term);
+  });
+
+  const filteredCategories = allCategories.filter((c) => {
+    if (!categorySearch.trim()) return true;
+    const term = categorySearch.toLowerCase();
+    const catName = (c.name || '').toLowerCase();
+    const slug = (c.slug || '').toLowerCase();
+    return catName.includes(term) || slug.includes(term);
   });
 
   const handleSubmit = (e) => {
@@ -215,6 +286,8 @@ export function HomeSectionsPage() {
       position: Number(position) || 1,
       isActive,
       products: isProductBasedType ? (contentMode === 'CURATED' ? selectedProductIds : []) : [],
+      banners: (type === 'BANNER_GRID' || type === 'HERO_CAROUSEL') ? selectedBannerIds : [],
+      categories: type === 'FEATURED_CATEGORIES' ? selectedCategoryIds : [],
     };
 
     if (editingSection) {
@@ -312,13 +385,37 @@ export function HomeSectionsPage() {
                       <Badge variant="outline" className="text-[10px] font-mono">
                         {section.type}
                       </Badge>
-                      {section.products?.length > 0 ? (
+                      {section.type === 'BANNER_GRID' || section.type === 'HERO_CAROUSEL' ? (
+                        section.banners?.length > 0 ? (
+                          <Badge variant="outline" className="text-[10px] bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20">
+                            {section.banners.length} Selected Banners
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="text-[10px] text-muted-foreground">
+                            Dynamic Banner Feed
+                          </Badge>
+                        )
+                      ) : section.type === 'FEATURED_CATEGORIES' ? (
+                        section.categories?.length > 0 ? (
+                          <Badge variant="outline" className="text-[10px] bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20">
+                            {section.categories.length} Categories Featured
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="text-[10px] text-muted-foreground">
+                            Dynamic Categories Feed
+                          </Badge>
+                        )
+                      ) : section.type === 'TEXT_BLOCK' ? (
+                        <Badge variant="outline" className="text-[10px] bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20">
+                          Artisan Manifesto
+                        </Badge>
+                      ) : section.products?.length > 0 ? (
                         <Badge variant="outline" className="text-[10px] bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20">
                           {section.products.length} Curated Products
                         </Badge>
                       ) : (
                         <Badge variant="outline" className="text-[10px] text-muted-foreground">
-                          Dynamic Feed
+                          Dynamic Algorithm Feed
                         </Badge>
                       )}
                       {section.isActive ? (
@@ -459,42 +556,183 @@ export function HomeSectionsPage() {
             </div>
           )}
 
-          {/* Featured Categories Info Banner */}
+          {/* Featured Categories Selector */}
           {type === 'FEATURED_CATEGORIES' && (
-            <div className="pt-2 border-t border-border/40 p-3 bg-muted/20 rounded-lg border border-border/60 space-y-1">
-              <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-ynr-gold-500" />
-                Visual Craft Categories Grid
-              </p>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
-                This section renders an artisanal craft categories showcase (Banarasi Sarees, Bridal Lehengas, Royal Sherwanis, Anarkalis, Accessories) with high-definition photography and direct collection links.
-              </p>
+            <div className="pt-2 border-t border-border/40 space-y-2.5">
+              <div className="p-3 bg-muted/20 rounded-lg border border-border/60 space-y-1">
+                <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-ynr-gold-500" />
+                  Visual Craft Categories Grid
+                </p>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  Select specific categories to showcase, or leave unselected to automatically display top active categories.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-foreground block">
+                  Select Categories ({selectedCategoryIds.length} selected)
+                </label>
+                {selectedCategoryIds.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSelectedCategoryIds([])}
+                    className="text-[11px] text-muted-foreground hover:text-destructive h-7 px-2"
+                  >
+                    Clear All
+                  </Button>
+                )}
+              </div>
+
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Filter categories by name..."
+                  value={categorySearch}
+                  onChange={(e) => setCategorySearch(e.target.value)}
+                  className="pl-8 text-xs h-8"
+                />
+              </div>
+
+              <div className="max-h-52 overflow-y-auto divide-y divide-border/40 border border-border/40 rounded-md bg-background">
+                {filteredCategories.length === 0 ? (
+                  <div className="p-4 text-center text-xs text-muted-foreground">
+                    No matching categories found.
+                  </div>
+                ) : (
+                  filteredCategories.map((c) => {
+                    const isSelected = selectedCategoryIds.includes(c._id);
+                    const thumb = c.image?.url || c.imageUrl || '/placeholder-garment.jpg';
+                    return (
+                      <div
+                        key={c._id}
+                        onClick={() => toggleCategorySelection(c._id)}
+                        className={`p-2 flex items-center justify-between gap-3 text-xs cursor-pointer hover:bg-muted/40 transition-colors ${
+                          isSelected ? 'bg-ynr-gold-500/5' : ''
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <img
+                            src={thumb}
+                            alt=""
+                            className="w-10 h-8 rounded object-cover bg-muted shrink-0 border border-border/50"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-medium text-foreground truncate">{c.name}</p>
+                            <p className="text-[10px] text-muted-foreground truncate">
+                              Slug: {c.slug} {c.audience?.name ? `• ${c.audience.name}` : ''}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="shrink-0">
+                          {isSelected ? (
+                            <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
+                              <Check className="w-3 h-3" />
+                            </span>
+                          ) : (
+                            <span className="w-5 h-5 rounded-full border border-border flex items-center justify-center hover:border-foreground" />
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
             </div>
           )}
 
-          {/* Promotional Banner Grid Info Banner */}
-          {type === 'BANNER_GRID' && (
-            <div className="pt-2 border-t border-border/40 p-3 bg-muted/20 rounded-lg border border-border/60 space-y-1">
-              <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-ynr-gold-500" />
-                Promotional Dual / Triple Banners
-              </p>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
-                This section renders high-impact panoramic campaign banners (e.g. Wedding Edit, Royal Zari Collection) with luxury dark gradient overlays, gold badges, and call-to-actions.
-              </p>
-            </div>
-          )}
+          {/* Promotional Banner Grid & Hero Carousel Selector */}
+          {(type === 'BANNER_GRID' || type === 'HERO_CAROUSEL') && (
+            <div className="pt-2 border-t border-border/40 space-y-2.5">
+              <div className="p-3 bg-muted/20 rounded-lg border border-border/60 space-y-1">
+                <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-ynr-gold-500" />
+                  {type === 'HERO_CAROUSEL' ? 'Hero Sliding Banner Carousel' : 'Promotional Dual Banners'}
+                </p>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  Select promotional banners created in "Hero Slides & Banners", or leave empty to dynamically showcase top active campaign banners.
+                </p>
+              </div>
 
-          {/* Hero Carousel Info Banner */}
-          {type === 'HERO_CAROUSEL' && (
-            <div className="pt-2 border-t border-border/40 p-3 bg-muted/20 rounded-lg border border-border/60 space-y-1">
-              <p className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-ynr-gold-500" />
-                Hero Sliding Banner Carousel
-              </p>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
-                This section renders a full-width cinematic hero sliding carousel displaying campaign photography, prominent typography, slide indicator dots, and "Explore Collection" links.
-              </p>
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-foreground block">
+                  Select Campaign Banners ({selectedBannerIds.length} selected)
+                </label>
+                {selectedBannerIds.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSelectedBannerIds([])}
+                    className="text-[11px] text-muted-foreground hover:text-destructive h-7 px-2"
+                  >
+                    Clear All
+                  </Button>
+                )}
+              </div>
+
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Filter banners by title or position..."
+                  value={bannerSearch}
+                  onChange={(e) => setBannerSearch(e.target.value)}
+                  className="pl-8 text-xs h-8"
+                />
+              </div>
+
+              <div className="max-h-52 overflow-y-auto divide-y divide-border/40 border border-border/40 rounded-md bg-background">
+                {filteredBanners.length === 0 ? (
+                  <div className="p-4 text-center text-xs text-muted-foreground">
+                    No promotional banners found. Add banners under the "Hero Slides & Banners" tab first.
+                  </div>
+                ) : (
+                  filteredBanners.map((b) => {
+                    const isSelected = selectedBannerIds.includes(b._id);
+                    const thumb =
+                      b.image?.desktop?.url ||
+                      b.image?.url ||
+                      b.imageUrl ||
+                      '/placeholder-garment.jpg';
+                    return (
+                      <div
+                        key={b._id}
+                        onClick={() => toggleBannerSelection(b._id)}
+                        className={`p-2 flex items-center justify-between gap-3 text-xs cursor-pointer hover:bg-muted/40 transition-colors ${
+                          isSelected ? 'bg-ynr-gold-500/5' : ''
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <img
+                            src={thumb}
+                            alt=""
+                            className="w-12 h-8 rounded object-cover bg-muted shrink-0 border border-border/50"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-medium text-foreground truncate">{b.title}</p>
+                            <p className="text-[10px] text-muted-foreground truncate">
+                              Position: {b.position || 'HERO_MAIN'} {b.subtitle ? `• ${b.subtitle}` : ''}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="shrink-0">
+                          {isSelected ? (
+                            <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center">
+                              <Check className="w-3 h-3" />
+                            </span>
+                          ) : (
+                            <span className="w-5 h-5 rounded-full border border-border flex items-center justify-center hover:border-foreground" />
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
             </div>
           )}
 

@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 const Order = require('../../orders/models/order.model');
 const Shipment = require('../models/shipment.model');
 const Variant = require('../../catalog/models/variant.model');
@@ -21,7 +22,7 @@ const logger = require('../../../core/logger');
  * @param {string} [payload.pickupLocation]
  * @param {Object} [job]
  */
-async function createForwardShipmentHandler(payload, job = null) {
+async function createForwardShipmentHandler(payload, _job = null) {
   const { orderId, orderNo, pickupLocation } = payload;
 
   const query = {};
@@ -41,13 +42,16 @@ async function createForwardShipmentHandler(payload, job = null) {
     status: { $ne: SHIPMENT_STATUS.CANCELLED },
   });
 
-  if (existingShipment && existingShipment.awb) {
-    logger.info({ orderNo: order.orderNo, awb: existingShipment.awb }, 'Order already has an active AWB, skipping duplicate shipment creation');
+  if (existingShipment && (existingShipment.awb || existingShipment.bigshipOrderId)) {
+    logger.info(
+      { orderNo: order.orderNo, bigshipOrderId: existingShipment.bigshipOrderId, awb: existingShipment.awb },
+      'Order already has an active BigShip shipment, skipping duplicate shipment creation'
+    );
     if (!order.shipment || String(order.shipment) !== String(existingShipment._id)) {
       order.shipment = existingShipment._id;
       await order.save();
     }
-    return { skipped: true, shipment: existingShipment };
+    return { skipped: true, shipment: existingShipment, bigshipOrderId: existingShipment.bigshipOrderId };
   }
 
   // Calculate package weight and dimensions from order variant items
@@ -80,6 +84,10 @@ async function createForwardShipmentHandler(payload, job = null) {
     settings.shipping?.pickupAddress?.name ||
     (typeof settings.shipping?.pickupAddress === 'string' ? settings.shipping.pickupAddress : null) ||
     'Main Warehouse';
+
+  if (process.env.NODE_ENV !== 'production') {
+    console.log(`\n📦 [FORWARD SHIPMENT] Syncing order ${order.orderNo} with BigShip (Pickup: ${effectivePickupLocation})...`);
+  }
 
   logger.info(
     { orderNo: order.orderNo, pickupLocation: effectivePickupLocation, weightGrams: totalWeightGrams, autoShipping: autoShippingEnabled },
@@ -126,6 +134,11 @@ async function createForwardShipmentHandler(payload, job = null) {
     shipment.charges = res.charges || shipment.charges;
     shipment.status = SHIPMENT_STATUS.CREATED;
     shipment.lastError = null;
+    shipment.metadata = {
+      ...(shipment.metadata || {}),
+      bigshipResponse: res.rawResponse,
+      lastInteraction: res.lastInteraction,
+    };
 
     shipment.trackingEvents.push({
       status: SHIPMENT_STATUS.CREATED,
@@ -160,12 +173,17 @@ async function createForwardShipmentHandler(payload, job = null) {
     await order.save();
 
     logger.info({ orderNo: order.orderNo, bigshipOrderId: res.bigshipOrderId, autoShipping: autoShippingEnabled }, 'Forward shipment synced with BigShip');
-    return { success: true, shipment };
+    return { success: true, shipment, bigshipOrderId: res.bigshipOrderId, interaction: res.lastInteraction };
   } catch (err) {
     shipment.attempts += 1;
     shipment.lastError = err.message;
+    shipment.status = SHIPMENT_STATUS.FAILED;
 
-    // If BigShip server is under maintenance or temporarily unavailable, do not fail background job permanently
+    // ===========================================================================
+    // GRACEFUL FALLBACK:
+    // In production, temporary maintenance or transient network errors do not
+    // fail the customer order or background job permanently.
+    // ===========================================================================
     const isMaintenanceOrNetwork =
       err.statusCode === 503 ||
       err.message?.toLowerCase().includes('maintenance') ||
@@ -182,16 +200,12 @@ async function createForwardShipmentHandler(payload, job = null) {
       return { success: false, reason: 'BigShip under maintenance', orderNo: order.orderNo };
     }
 
-    const isFinalAttempt = job && job.attempts >= job.maxAttempts;
-    if (isFinalAttempt) {
-      shipment.status = SHIPMENT_STATUS.FAILED;
-      safeEventBus.publish(EVENT_NAMES.SHIPMENT_FAILED, {
-        orderNo: order.orderNo,
-        shipmentId: shipment._id,
-        error: err.message,
-      });
-      logger.error({ orderNo: order.orderNo, err: err.message }, 'Shipment creation permanently failed after maximum retries');
-    }
+    safeEventBus.publish(EVENT_NAMES.SHIPMENT_FAILED, {
+      orderNo: order.orderNo,
+      shipmentId: shipment._id,
+      error: err.message,
+    });
+    logger.error({ orderNo: order.orderNo, err: err.message, details: err.details }, '❌ BigShip forward shipment creation failed');
 
     await shipment.save();
     throw err;

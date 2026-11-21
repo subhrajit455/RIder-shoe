@@ -8,6 +8,7 @@ const {
 const {
   mapBigshipStatus,
   mapShipmentToOrderStatus,
+  buildDomesticB2CCreateOrderPayload,
 } = require('../../src/modules/shipping/providers/bigship/mapper');
 const {
   BigshipClient,
@@ -57,6 +58,106 @@ describe('Slice 1: Shipping Provider, Mapper, Client & Models', () => {
       expect(mapShipmentToOrderStatus(SHIPMENT_STATUS.DELIVERED)).toBe(ORDER_STATUS.DELIVERED);
       expect(mapShipmentToOrderStatus(SHIPMENT_STATUS.RTO_INITIATED)).toBe(ORDER_STATUS.RTO);
       expect(mapShipmentToOrderStatus(SHIPMENT_STATUS.RTO_DELIVERED)).toBe(ORDER_STATUS.RTO);
+    });
+  });
+
+  describe('Bigship Payload Mapper (Unified Outbound Domestic B2C)', () => {
+    it('builds valid COD payload reconciling shipping charges so collectableAmount <= totalAmount', () => {
+      const order = {
+        orderNo: 'YNR-2611-00030',
+        payment: { method: 'COD' },
+        pricing: {
+          subtotal: 449900, // ₹4499
+          shippingFee: 40000, // ₹400
+          grandTotal: 489900, // ₹4899
+        },
+        shippingAddress: {
+          name: 'Priya Sharma',
+          phone: '9876543210',
+          line1: 'Flat 402, Lotus Tower',
+          city: 'Mumbai',
+          state: 'Maharashtra',
+          pincode: '400001',
+        },
+        items: [
+          {
+            name: 'Classic White Leather Sneakers',
+            qty: 1,
+            sellingPrice: 449900,
+            hsnCode: '6403',
+          },
+        ],
+      };
+
+      const payload = buildDomesticB2CCreateOrderPayload({
+        order,
+        shipment: { weight: 800 },
+        pickupLocationId: 215854,
+      });
+
+      expect(payload.MasterOrderPaymentMode).toBe(2); // COD
+      expect(payload.MasterOrderInvoiceAmount).toBe(4899);
+      expect(payload.boxes[0].products).toHaveLength(2); // Product + Shipping Charge
+
+      const [product, shippingLine] = payload.boxes[0].products;
+      expect(product.productName).toBe('Classic White Leather Sneakers');
+      expect(product.totalAmount).toBe(4499);
+      expect(product.collectableAmount).toBe(4499);
+      expect(product.collectableAmount).toBeLessThanOrEqual(product.totalAmount);
+
+      expect(shippingLine.productName).toBe('Shipping & Delivery Charge');
+      expect(shippingLine.totalAmount).toBe(400);
+      expect(shippingLine.collectableAmount).toBe(400);
+      expect(shippingLine.collectableAmount).toBeLessThanOrEqual(shippingLine.totalAmount);
+
+      // Sum of product total amounts must strictly equal MasterOrderInvoiceAmount
+      const sumTotal = payload.boxes[0].products.reduce((acc, p) => acc + p.totalAmount, 0);
+      expect(sumTotal).toBe(4899);
+
+      // Sum of collectable amounts must equal grandTotal for COD
+      const sumCollectable = payload.boxes[0].products.reduce((acc, p) => acc + p.collectableAmount, 0);
+      expect(sumCollectable).toBe(4899);
+    });
+
+    it('builds valid Prepaid/Online payload where collectableAmount is 0 for all items', () => {
+      const order = {
+        orderNo: 'YNR-2611-00031',
+        payment: { method: 'ONLINE' },
+        pricing: {
+          subtotal: 449900,
+          shippingFee: 0,
+          grandTotal: 449900,
+        },
+        shippingAddress: {
+          name: 'Priya Sharma',
+          phone: '9876543210',
+          line1: 'Flat 402, Lotus Tower',
+          city: 'Mumbai',
+          state: 'Maharashtra',
+          pincode: '400001',
+        },
+        items: [
+          {
+            name: 'Classic White Leather Sneakers',
+            qty: 1,
+            sellingPrice: 449900,
+            hsnCode: '6403',
+          },
+        ],
+      };
+
+      const payload = buildDomesticB2CCreateOrderPayload({
+        order,
+        shipment: { weight: 800 },
+        pickupLocationId: 215854,
+      });
+
+      expect(payload.MasterOrderPaymentMode).toBe(1); // Prepaid
+      expect(payload.MasterOrderInvoiceAmount).toBe(4499);
+      payload.boxes[0].products.forEach((p) => {
+        expect(p.collectableAmount).toBe(0);
+        expect(p.collectableAmount).toBeLessThanOrEqual(p.totalAmount);
+      });
     });
   });
 

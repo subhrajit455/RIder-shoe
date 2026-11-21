@@ -114,7 +114,10 @@ class PaymentService {
     const invoices = await invoiceService.generateInvoicesForOrder(order);
     order.invoices = invoices.map((inv) => inv._id);
 
-    // Enqueue forward shipment creation job
+    // ===========================================================================
+    // PRODUCTION ASYNC DISPATCH:
+    // In production, forward shipment creation is enqueued asynchronously.
+    // ===========================================================================
     await jobRunner
       .enqueue({
         type: 'CREATE_FORWARD_SHIPMENT',

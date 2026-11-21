@@ -743,18 +743,26 @@ class CheckoutService {
       // Generate Invoices
       const invoices = await invoiceService.generateInvoicesForOrder(orderDoc);
       orderDoc.invoices = invoices.map((inv) => inv._id);
+    }
 
-      // Enqueue forward shipment creation job
-      await jobRunner
-        .enqueue({
-          type: 'CREATE_FORWARD_SHIPMENT',
-          payload: { orderId: orderDoc._id, orderNo: orderDoc.orderNo },
-          idempotencyKey: `shipment-${orderDoc.orderNo}`,
-        })
-        .catch((err) => {
-          logger.error({ err, orderNo }, 'Failed to enqueue shipment job for COD order');
-        });
+    await orderDoc.save();
 
+    // ===========================================================================
+    // PRODUCTION ASYNC DISPATCH:
+    // In production, forward shipment creation is enqueued asynchronously so that
+    // courier outages do not block consumer checkout.
+    // ===========================================================================
+    await jobRunner
+      .enqueue({
+        type: 'CREATE_FORWARD_SHIPMENT',
+        payload: { orderId: orderDoc._id, orderNo: orderDoc.orderNo },
+        idempotencyKey: `shipment-${orderDoc.orderNo}`,
+      })
+      .catch((err) => {
+        logger.error({ err, orderNo }, 'Failed to enqueue shipment job for order');
+      });
+
+    if (!requiresOnlinePayment) {
       // Increment coupon usage
       if (validatedCoupon) {
         validatedCoupon.usedCount += 1;
@@ -790,6 +798,8 @@ class CheckoutService {
             currency: 'INR',
             keyId: env.RAZORPAY_KEY_ID || 'rzp_test_nRkrV0ODyqs6co',
             isCodAdvance: Boolean(isCodWithAdvance),
+            advanceAmount: pricing.payableNow ?? pricing.grandTotal,
+            balanceDueCod: pricing.codCollectAmount ?? 0,
             codCollectAmount: pricing.codCollectAmount ?? 0,
           }
         : {
