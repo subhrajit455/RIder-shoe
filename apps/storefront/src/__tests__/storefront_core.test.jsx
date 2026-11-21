@@ -242,7 +242,7 @@ describe('Phase F8: Storefront Core Architecture & Browsing', () => {
     expect(screen.getAllByText('Royal Chanderi Silk Anarkali').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Size Guide')).toBeDefined();
     expect(screen.getByText('Add to Shopping Bag')).toBeDefined();
-    expect(screen.getByText('WhatsApp Client Share')).toBeDefined();
+    expect(screen.getByRole('button', { name: /share product/i })).toBeDefined();
 
     // Check Pincode form
     const pinInput = screen.getByPlaceholderText(/enter 6-digit pin code/i);
@@ -252,6 +252,17 @@ describe('Phase F8: Storefront Core Architecture & Browsing', () => {
     await waitFor(() => {
       expect(storefrontService.checkPincode).toHaveBeenCalledWith('110001');
     });
+
+    // Clicking "Add to Shopping Bag" without selecting a size opens SizeSelectionModal
+    fireEvent.click(screen.getByText('Add to Shopping Bag'));
+    await waitFor(() => {
+      expect(screen.getAllByText('Select Size').length).toBeGreaterThanOrEqual(1);
+    });
+
+    // Selecting a size pill inside modal and confirming
+    const sizeButtons = screen.getAllByRole('button', { name: /^m$/i });
+    fireEvent.click(sizeButtons[sizeButtons.length - 1]);
+    fireEvent.click(screen.getByRole('button', { name: /confirm & add to bag/i }));
   });
 
   // ---------------------------------------------------------------------------

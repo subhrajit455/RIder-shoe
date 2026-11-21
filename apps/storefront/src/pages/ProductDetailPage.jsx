@@ -24,6 +24,7 @@ import { useCart, setPendingAction } from '../context/CartContext';
 import { useCustomerAuth } from '../context/CustomerAuthContext';
 import { ProductCard } from '../components/catalog/ProductCard';
 import { SizeChartModal } from '../components/catalog/SizeChartModal';
+import { SizeSelectionModal } from '../components/catalog/SizeSelectionModal';
 import { ConfettiPop } from '../components/common/ConfettiPop';
 import { formatPaise, Button, Skeleton, useToast } from '@younora/shared-ui';
 import { Seo } from '../components/common/Seo';
@@ -49,6 +50,9 @@ export function ProductDetailPage() {
   const [selectedSize, setSelectedSize] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [isSizeChartOpen, setIsSizeChartOpen] = useState(false);
+  const [isSizePopupOpen, setIsSizePopupOpen] = useState(false);
+  const [sizeActionIntent, setSizeActionIntent] = useState('add_to_bag'); // 'add_to_bag' | 'buy_now'
+  const [sizeErrorHighlight, setSizeErrorHighlight] = useState(false);
   const [isDescExpanded, setIsDescExpanded] = useState(false);
   const [addToBagState, setAddToBagState] = useState('idle'); // 'idle' | 'loading' | 'added'
 
@@ -209,6 +213,8 @@ export function ProductDetailPage() {
   const nextImage = () => setSelectedImageIdx((prev) => (prev + 1) % images.length);
   const prevImage = () => setSelectedImageIdx((prev) => (prev - 1 + images.length) % images.length);
 
+  const availableSizes = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
+
   // Variant matching
   const variants = Array.isArray(product.variants) ? product.variants : [];
   const activeVariant =
@@ -244,21 +250,53 @@ export function ProductDetailPage() {
 
   const discountPercent = mrp > sellingPrice ? Math.round(((mrp - sellingPrice) / mrp) * 100) : 0;
 
+  // Helper: Find variant matching selected color & size
+  function getVariantForSize(sizeName) {
+    if (!sizeName) return activeVariant;
+    const found = variants.find((v) => {
+      const vColor = typeof v.color === 'object' ? v.color?.name : v.color;
+      const matchColor =
+        !selectedColor ||
+        vColor === selectedColor ||
+        (typeof selectedColor === 'object' && selectedColor?.name === vColor);
+      return matchColor && v.size === sizeName;
+    });
+    return found || activeVariant;
+  }
+
   // Add to Bag handler with Confetti Pop Micro-Interaction
-  function handleAddToBag() {
+  function handleAddToBag(sizeOverride = null) {
     if (isOutOfStock || addToBagState !== 'idle') return;
-    if (availableSizes.length > 0 && !selectedSize) {
-      toast.error('Please select a size first.');
+    const finalSize = typeof sizeOverride === 'string' ? sizeOverride : selectedSize;
+    if (availableSizes.length > 0 && !finalSize) {
+      setSizeErrorHighlight(true);
+      setTimeout(() => setSizeErrorHighlight(false), 3000);
+      setSizeActionIntent('add_to_bag');
+      setIsSizePopupOpen(true);
       return;
     }
+    if (typeof sizeOverride === 'string' && sizeOverride !== selectedSize) {
+      setSelectedSize(sizeOverride);
+    }
+
+    const targetVariant = getVariantForSize(finalSize);
+    const targetSellingPrice =
+      targetVariant?.pricing?.sellingPrice ??
+      targetVariant?.sellingPrice ??
+      sellingPrice;
+    const targetMrp =
+      targetVariant?.pricing?.mrp ??
+      targetVariant?.mrp ??
+      mrp;
+
     const variantPayload = {
-      ...activeVariant,
+      ...targetVariant,
       image: primaryImage,
-      color: typeof selectedColor === 'object' ? selectedColor?.name : selectedColor || activeVariant?.color,
-      size: selectedSize || activeVariant?.size || 'Standard',
-      pricing: { sellingPrice, mrp },
-      sellingPrice,
-      mrp,
+      color: typeof selectedColor === 'object' ? selectedColor?.name : selectedColor || targetVariant?.color,
+      size: finalSize || targetVariant?.size || 'Standard',
+      pricing: { sellingPrice: targetSellingPrice, mrp: targetMrp },
+      sellingPrice: targetSellingPrice,
+      mrp: targetMrp,
     };
 
     if (!isAuthenticated) {
@@ -283,11 +321,11 @@ export function ProductDetailPage() {
       analytics.addToCart({
         productId: product._id || product.id,
         name: productName,
-        pricePaise: sellingPrice,
+        pricePaise: targetSellingPrice,
         qty: quantity,
       });
       setAddToBagState('added');
-      toast.success(`${productName} added to your cart.`);
+      toast.success(`${productName} (Size: ${finalSize || 'Standard'}) added to your cart.`);
 
       // 3. Reset to idle after 1800ms
       setTimeout(() => {
@@ -297,20 +335,38 @@ export function ProductDetailPage() {
   }
 
   // Instant Buy Now handler
-  function handleBuyNow() {
+  function handleBuyNow(sizeOverride = null) {
     if (isOutOfStock) return;
-    if (availableSizes.length > 0 && !selectedSize) {
-      toast.error('Please select a size first.');
+    const finalSize = typeof sizeOverride === 'string' ? sizeOverride : selectedSize;
+    if (availableSizes.length > 0 && !finalSize) {
+      setSizeErrorHighlight(true);
+      setTimeout(() => setSizeErrorHighlight(false), 3000);
+      setSizeActionIntent('buy_now');
+      setIsSizePopupOpen(true);
       return;
     }
+    if (typeof sizeOverride === 'string' && sizeOverride !== selectedSize) {
+      setSelectedSize(sizeOverride);
+    }
+
+    const targetVariant = getVariantForSize(finalSize);
+    const targetSellingPrice =
+      targetVariant?.pricing?.sellingPrice ??
+      targetVariant?.sellingPrice ??
+      sellingPrice;
+    const targetMrp =
+      targetVariant?.pricing?.mrp ??
+      targetVariant?.mrp ??
+      mrp;
+
     const variantPayload = {
-      ...activeVariant,
+      ...targetVariant,
       image: primaryImage,
-      color: typeof selectedColor === 'object' ? selectedColor?.name : selectedColor || activeVariant?.color,
-      size: selectedSize || activeVariant?.size || 'Standard',
-      pricing: { sellingPrice, mrp },
-      sellingPrice,
-      mrp,
+      color: typeof selectedColor === 'object' ? selectedColor?.name : selectedColor || targetVariant?.color,
+      size: finalSize || targetVariant?.size || 'Standard',
+      pricing: { sellingPrice: targetSellingPrice, mrp: targetMrp },
+      sellingPrice: targetSellingPrice,
+      mrp: targetMrp,
     };
 
     if (!isAuthenticated) {
@@ -330,10 +386,20 @@ export function ProductDetailPage() {
     analytics.addToCart({
       productId: product._id || product.id,
       name: productName,
-      pricePaise: sellingPrice,
+      pricePaise: targetSellingPrice,
       qty: quantity,
     });
     navigate('/checkout');
+  }
+
+  function handleConfirmSizeFromModal(chosenSize) {
+    setSelectedSize(chosenSize);
+    setIsSizePopupOpen(false);
+    if (sizeActionIntent === 'buy_now') {
+      handleBuyNow(chosenSize);
+    } else {
+      handleAddToBag(chosenSize);
+    }
   }
 
   function handleToggleWishlist() {
@@ -419,8 +485,6 @@ export function ProductDetailPage() {
       { name: 'Crimson', hex: '#9B111E' },
       { name: 'Navy', hex: '#001244' },
     ];
-
-  const availableSizes = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 
   return (
     <div className="bg-white min-h-screen pb-20 md:pb-12">
@@ -578,8 +642,8 @@ export function ProductDetailPage() {
                         <Star
                           key={i}
                           className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${i < Math.round(Number(avg))
-                              ? 'fill-amber-400 text-amber-400'
-                              : 'text-slate-200'
+                            ? 'fill-amber-400 text-amber-400'
+                            : 'text-slate-200'
                             }`}
                         />
                       ))}
@@ -682,10 +746,10 @@ export function ProductDetailPage() {
             </div>
 
             {/* Size Selector Pills (S, M, L, XL, XXL, XXXL) */}
-            <div className="space-y-1.5 sm:space-y-2">
+            <div className={`space-y-1.5 sm:space-y-2 p-2 -mx-2 rounded-lg transition-all ${sizeErrorHighlight ? 'bg-rose-50/80 ring-1 ring-rose-400' : ''}`}>
               <div className="flex items-center justify-between">
                 <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#001244]">
-                  Size : <span className="font-semibold text-slate-600">{selectedSize || 'Select Size'}</span>
+                  Size : <span className={`font-semibold ${sizeErrorHighlight ? 'text-rose-600 font-bold animate-pulse' : 'text-slate-600'}`}>{selectedSize || (sizeErrorHighlight ? 'Please Select Size' : 'Select Size')}</span>
                 </span>
                 <button
                   type="button"
@@ -704,10 +768,15 @@ export function ProductDetailPage() {
                     <button
                       key={sz}
                       type="button"
-                      onClick={() => setSelectedSize(sz)}
+                      onClick={() => {
+                        setSelectedSize(sz);
+                        setSizeErrorHighlight(false);
+                      }}
                       className={`min-w-[36px] sm:min-w-[44px] h-8 sm:h-10 px-2.5 sm:px-3.5 rounded-md sm:rounded-lg text-[11px] sm:text-xs font-bold transition-all border ${isSelected
                         ? 'bg-[#C68B59] text-white border-[#C68B59] shadow-xs'
-                        : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                        : sizeErrorHighlight
+                          ? 'bg-white text-slate-700 border-rose-300 hover:border-rose-500'
+                          : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
                         }`}
                     >
                       {sz}
@@ -752,13 +821,13 @@ export function ProductDetailPage() {
               {/* Add To Cart Button with Confetti Pop */}
               <div className="relative flex-1 min-w-0">
                 <Button
-                  onClick={handleAddToBag}
+                  onClick={() => handleAddToBag()}
                   disabled={isOutOfStock || addToBagState === 'loading'}
                   className={`w-full h-9 sm:h-12 text-white text-[10px] sm:text-xs font-bold uppercase tracking-wider rounded-lg shadow-xs transition-all duration-300 px-2 sm:px-4 flex items-center justify-center gap-1.5 relative overflow-visible ${addToBagState === 'added'
-                      ? 'bg-emerald-700 hover:bg-emerald-800 scale-102 shadow-emerald-500/20'
-                      : addToBagState === 'loading'
-                        ? 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] scale-95 opacity-90'
-                        : 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105'
+                    ? 'bg-emerald-700 hover:bg-emerald-800 scale-102 shadow-emerald-500/20'
+                    : addToBagState === 'loading'
+                      ? 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] scale-95 opacity-90'
+                      : 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105'
                     }`}
                 >
                   <ConfettiPop active={addToBagState === 'added'} />
@@ -784,7 +853,7 @@ export function ProductDetailPage() {
 
               {/* Buy Now Button */}
               <Button
-                onClick={handleBuyNow}
+                onClick={() => handleBuyNow()}
                 disabled={isOutOfStock}
                 className="flex-1 min-w-0 h-9 sm:h-12 bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105 text-white text-[10px] sm:text-xs font-bold uppercase tracking-wider rounded-lg shadow-xs transition-all px-2 sm:px-4"
               >
@@ -994,8 +1063,8 @@ export function ProductDetailPage() {
                         <Star
                           key={i}
                           className={`w-4 h-4 sm:w-5 sm:h-5 ${i < Math.round(Number(avgRating))
-                              ? 'fill-amber-400 text-amber-400'
-                              : 'text-slate-200'
+                            ? 'fill-amber-400 text-amber-400'
+                            : 'text-slate-200'
                             }`}
                         />
                       ))}
@@ -1098,8 +1167,8 @@ export function ProductDetailPage() {
                           <Star
                             key={i}
                             className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${i < (rev.rating || 5)
-                                ? 'fill-amber-400 text-amber-400'
-                                : 'text-slate-200'
+                              ? 'fill-amber-400 text-amber-400'
+                              : 'text-slate-200'
                               }`}
                           />
                         ))}
@@ -1205,13 +1274,13 @@ export function ProductDetailPage() {
           <div className="flex items-center gap-1.5 shrink-0">
             <div className="relative">
               <Button
-                onClick={handleAddToBag}
+                onClick={() => handleAddToBag()}
                 disabled={isOutOfStock || addToBagState === 'loading'}
                 className={`h-8.5 px-2.5 text-white text-[10px] font-bold uppercase tracking-wider rounded-md shadow-xs transition-all duration-300 flex items-center justify-center gap-1 relative overflow-visible ${addToBagState === 'added'
-                    ? 'bg-emerald-700 hover:bg-emerald-800 scale-102'
-                    : addToBagState === 'loading'
-                      ? 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] scale-95 opacity-90'
-                      : 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105'
+                  ? 'bg-emerald-700 hover:bg-emerald-800 scale-102'
+                  : addToBagState === 'loading'
+                    ? 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] scale-95 opacity-90'
+                    : 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105'
                   }`}
               >
                 <ConfettiPop active={addToBagState === 'added'} />
@@ -1232,7 +1301,7 @@ export function ProductDetailPage() {
               </Button>
             </div>
             <Button
-              onClick={handleBuyNow}
+              onClick={() => handleBuyNow()}
               disabled={isOutOfStock}
               className="h-8.5 px-2.5 bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105 text-white text-[10px] font-bold uppercase tracking-wider rounded-md shadow-xs transition-all"
             >
@@ -1241,6 +1310,23 @@ export function ProductDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Size Selection Popup (Bottom Sheet on Mobile, Luxury Modal on Desktop) */}
+      <SizeSelectionModal
+        isOpen={isSizePopupOpen}
+        onClose={() => setIsSizePopupOpen(false)}
+        sizes={availableSizes}
+        selectedSize={selectedSize}
+        onSelectSize={(sz) => setSelectedSize(sz)}
+        onConfirm={handleConfirmSizeFromModal}
+        actionIntent={sizeActionIntent}
+        productName={productName}
+        primaryImage={primaryImage}
+        sellingPrice={sellingPrice}
+        mrp={mrp}
+        selectedColor={selectedColor}
+        onOpenSizeGuide={() => setIsSizeChartOpen(true)}
+      />
 
       {/* Size Chart Modal */}
       <SizeChartModal isOpen={isSizeChartOpen} onClose={() => setIsSizeChartOpen(false)} />
