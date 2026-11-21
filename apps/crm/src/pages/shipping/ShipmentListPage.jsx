@@ -160,7 +160,7 @@ export function ShipmentListPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide">
+            <h1 className="text-2xl   font-bold text-[#001244] tracking-wide">
               Bigship Logistics & Shipments
             </h1>
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#D4AF37]/15 text-[#B27D31] border border-[#D4AF37]/30">

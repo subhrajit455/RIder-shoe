@@ -171,7 +171,7 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
       {!isEmbedded && (
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-5">
           <div>
-            <h1 className="text-2xl font-serif font-bold tracking-tight text-foreground flex items-center gap-2">
+            <h1 className="text-2xl   font-bold tracking-tight text-foreground flex items-center gap-2">
               <CreditCard className="w-6 h-6 text-ynr-gold-500" />
               Partner Payout Requests & Settlement Desk
             </h1>
@@ -235,7 +235,7 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
             </span>
             <Clock className="w-4 h-4 text-amber-500" />
           </div>
-          <div className="text-2xl font-bold font-serif text-amber-600 dark:text-amber-400 mt-2">
+          <div className="text-2xl font-bold   text-amber-600 dark:text-amber-400 mt-2">
             {pendingCount}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Awaiting staff authorization</p>
@@ -248,7 +248,7 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
             </span>
             <CheckCircle2 className="w-4 h-4 text-blue-500" />
           </div>
-          <div className="text-2xl font-bold font-serif text-blue-600 dark:text-blue-400 mt-2">
+          <div className="text-2xl font-bold   text-blue-600 dark:text-blue-400 mt-2">
             {approvedCount}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Ready for banking transfer dispatch</p>
@@ -261,7 +261,7 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
             </span>
             <DollarSign className="w-4 h-4 text-ynr-gold-500" />
           </div>
-          <div className="text-2xl font-bold font-serif text-foreground mt-2">
+          <div className="text-2xl font-bold   text-foreground mt-2">
             {formatPaise(totalPendingPaise)}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Pending + approved withdrawal queue</p>
@@ -274,7 +274,7 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
             </span>
             <DollarSign className="w-4 h-4 text-emerald-500" />
           </div>
-          <div className="text-2xl font-bold font-serif text-emerald-600 dark:text-emerald-400 mt-2">
+          <div className="text-2xl font-bold   text-emerald-600 dark:text-emerald-400 mt-2">
             {formatPaise(totalPaidOutPaise)}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Dispatched to bank/UPI accounts</p>
@@ -396,7 +396,7 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
                       </td>
 
                       {/* Amount */}
-                      <td className="py-3.5 px-4 text-right font-serif font-bold text-foreground">
+                      <td className="py-3.5 px-4 text-right   font-bold text-foreground">
                         {formatPaise(payout.amount || 0)}
                       </td>
 
@@ -430,10 +430,10 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
                             payout.status === 'PAID'
                               ? 'success'
                               : payout.status === 'APPROVED'
-                              ? 'info'
-                              : payout.status === 'PENDING'
-                              ? 'warning'
-                              : 'destructive'
+                                ? 'info'
+                                : payout.status === 'PENDING'
+                                  ? 'warning'
+                                  : 'destructive'
                           }
                           className="text-[11px]"
                         >
@@ -555,7 +555,7 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
           <div className="p-3 bg-muted rounded text-xs space-y-1">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Payout Amount:</span>
-              <span className="font-bold text-foreground font-serif">
+              <span className="font-bold text-foreground  ">
                 {formatPaise(selectedPayout?.amount || 0)}
               </span>
             </div>

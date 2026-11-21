@@ -206,7 +206,7 @@ export function ResellerDashboardPage() {
       {/* Action Quick Bar */}
       <div className="bg-white rounded-xl border border-[#E2E6EE] p-4 sm:p-6 shadow-2xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
         <div>
-          <h2 className="font-serif text-sm sm:text-base font-bold text-[#001244]">
+          <h2 className="  text-sm sm:text-base font-bold text-[#001244]">
             Sell Luxury Silks with Your Margin
           </h2>
           <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-relaxed">
@@ -235,7 +235,7 @@ export function ResellerDashboardPage() {
       <div className="bg-white rounded-xl border border-[#E2E6EE] shadow-2xs overflow-hidden">
         <div className="p-4 sm:p-6 border-b border-slate-100 flex items-center justify-between">
           <div>
-            <h3 className="font-serif text-sm sm:text-base font-bold text-[#001244] flex items-center gap-2">
+            <h3 className="  text-sm sm:text-base font-bold text-[#001244] flex items-center gap-2">
               <ShoppingBag className="w-4 h-4 text-[#9A6700]" />
               <span>Recent Reseller Consignments</span>
             </h3>
@@ -267,9 +267,9 @@ export function ResellerDashboardPage() {
                 const margin = ord.resellerMargin || (finalPrice > wholesale ? finalPrice - wholesale : 0);
                 const dateStr = ord.createdAt
                   ? new Date(ord.createdAt).toLocaleDateString('en-IN', {
-                      day: 'numeric',
-                      month: 'short',
-                    })
+                    day: 'numeric',
+                    month: 'short',
+                  })
                   : 'Recent';
 
                 return (
@@ -357,9 +357,9 @@ export function ResellerDashboardPage() {
                         <td className="py-3.5 px-4 text-slate-500">
                           {ord.createdAt
                             ? new Date(ord.createdAt).toLocaleDateString('en-IN', {
-                                day: 'numeric',
-                                month: 'short',
-                              })
+                              day: 'numeric',
+                              month: 'short',
+                            })
                             : 'Recent'}
                         </td>
                         <td className="py-3.5 px-4 font-mono text-slate-600">

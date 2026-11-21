@@ -128,7 +128,7 @@ export function BatchDetailPage() {
     return (
       <div className="py-16 text-center">
         <AlertTriangle className="h-12 w-12 text-amber-500 mx-auto mb-3" />
-        <h2 className="text-xl font-serif font-bold text-[#001244]">Batch Not Found</h2>
+        <h2 className="text-xl   font-bold text-[#001244]">Batch Not Found</h2>
         <p className="text-xs text-slate-500 mt-1">
           The requested inventory batch could not be found or was removed.
         </p>
@@ -164,7 +164,7 @@ export function BatchDetailPage() {
 
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide font-mono">
+              <h1 className="text-2xl   font-bold text-[#001244] tracking-wide font-mono">
                 {batch.batchNo}
               </h1>
               <button
@@ -240,7 +240,7 @@ export function BatchDetailPage() {
             )}
 
             <div className="space-y-1 overflow-hidden">
-              <h3 className="font-serif font-bold text-base text-[#001244] leading-snug">
+              <h3 className="  font-bold text-base text-[#001244] leading-snug">
                 {batch.product?.name || 'Garment'}
               </h3>
               <p className="text-xs text-slate-500 font-mono">
@@ -324,22 +324,22 @@ export function BatchDetailPage() {
           <div className="grid grid-cols-2 gap-3 text-center">
             <div className="p-3 rounded-lg bg-slate-50 border border-slate-100">
               <span className="text-[10px] text-slate-500 uppercase tracking-wider block font-semibold">Received</span>
-              <span className="text-2xl font-serif font-bold text-[#001244]">{totalReceived}</span>
+              <span className="text-2xl   font-bold text-[#001244]">{totalReceived}</span>
             </div>
 
             <div className="p-3 rounded-lg bg-emerald-50/60 border border-emerald-100">
               <span className="text-[10px] text-emerald-800 uppercase tracking-wider block font-semibold">Available</span>
-              <span className="text-2xl font-serif font-bold text-emerald-800">{totalAvailable}</span>
+              <span className="text-2xl   font-bold text-emerald-800">{totalAvailable}</span>
             </div>
 
             <div className="p-3 rounded-lg bg-indigo-50/60 border border-indigo-100">
               <span className="text-[10px] text-indigo-800 uppercase tracking-wider block font-semibold">Allocated</span>
-              <span className="text-2xl font-serif font-bold text-indigo-800">{totalAllocated}</span>
+              <span className="text-2xl   font-bold text-indigo-800">{totalAllocated}</span>
             </div>
 
             <div className="p-3 rounded-lg bg-amber-50/60 border border-amber-100">
               <span className="text-[10px] text-amber-800 uppercase tracking-wider block font-semibold">Damaged/Adj</span>
-              <span className="text-2xl font-serif font-bold text-amber-800">{totalDamaged}</span>
+              <span className="text-2xl   font-bold text-amber-800">{totalDamaged}</span>
             </div>
           </div>
         </div>
@@ -349,7 +349,7 @@ export function BatchDetailPage() {
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="p-4 border-b border-slate-200 flex items-center justify-between">
           <div>
-            <h2 className="font-serif font-bold text-base text-[#001244]">
+            <h2 className="  font-bold text-base text-[#001244]">
               Variant Breakdown & Units Lineage
             </h2>
             <p className="text-xs text-slate-500">

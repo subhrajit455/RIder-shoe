@@ -33,6 +33,6 @@
   --ynr-info: #2F6F8F;
 
   /* Typography Stacks */
-  --font-serif: "Cormorant Garamond", "Cinzel", "Playfair Display", Georgia, serif;
+  --: "Cormorant Garamond", "Cinzel", "Playfair Display", Georgia, serif;
   --font-sans: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }

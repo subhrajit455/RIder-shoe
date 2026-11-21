@@ -98,7 +98,7 @@ export function Topbar({ onToggleSidebar }) {
             onClick={() => setIsDropdownOpen(!isDropdownOpen)}
             className="flex items-center gap-2.5 p-1 rounded-sm hover:bg-slate-100 transition-colors focus:outline-none"
           >
-            <div className="h-8 w-8 rounded-full bg-ynr-espresso text-ynr-gold-500 border border-ynr-gold-500/50 flex items-center justify-center text-xs font-bold font-serif">
+            <div className="h-8 w-8 rounded-full bg-ynr-espresso text-ynr-gold-500 border border-ynr-gold-500/50 flex items-center justify-center text-xs font-bold  ">
               {user?.name ? user.name.charAt(0).toUpperCase() : 'A'}
             </div>
             <div className="hidden sm:block text-left">

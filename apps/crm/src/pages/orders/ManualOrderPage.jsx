@@ -232,13 +232,13 @@ export function ManualOrderPage() {
         email: newCustEmail.trim() || undefined,
         addresses: newCustAddress.trim()
           ? [
-              {
-                line1: newCustAddress.trim(),
-                city: newCustCity.trim() || 'New Delhi',
-                state: newCustState.trim() || 'Delhi',
-                pincode: newCustPincode.trim() || '110030',
-              },
-            ]
+            {
+              line1: newCustAddress.trim(),
+              city: newCustCity.trim() || 'New Delhi',
+              state: newCustState.trim() || 'Delhi',
+              pincode: newCustPincode.trim() || '110030',
+            },
+          ]
           : [],
       });
       const data = res?.data || res;
@@ -366,7 +366,7 @@ export function ManualOrderPage() {
           </Button>
 
           <div>
-            <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide">
+            <h1 className="text-2xl   font-bold text-[#001244] tracking-wide">
               Create Manual Phone Order
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -631,7 +631,7 @@ export function ManualOrderPage() {
                 <tbody className="divide-y divide-slate-100">
                   {orderItems.map((item, idx) => (
                     <tr key={idx} className="hover:bg-slate-50/60">
-                      <td className="py-2.5 px-3 font-serif font-bold text-slate-800">
+                      <td className="py-2.5 px-3   font-bold text-slate-800">
                         {item.productName}
                       </td>
                       <td className="py-2.5 px-3 font-mono">

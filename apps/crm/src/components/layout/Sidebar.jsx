@@ -50,9 +50,9 @@ export function Sidebar({ isOpen, onClose }) {
 
   const isResellerEnabled = Boolean(
     settingsData?.data?.features?.reseller ??
-      settingsData?.features?.reseller ??
-      settingsData?.data?.reselling?.enabled ??
-      settingsData?.reselling?.enabled
+    settingsData?.features?.reseller ??
+    settingsData?.data?.reselling?.enabled ??
+    settingsData?.reselling?.enabled
   );
 
   const handleLogout = async () => {
@@ -226,7 +226,7 @@ export function Sidebar({ isOpen, onClose }) {
               }}
             />
             <div>
-              <span className="text-base font-serif font-bold tracking-widest text-white block leading-none">
+              <span className="text-base   font-bold tracking-widest text-white block leading-none">
                 YOUNORA
               </span>
               <span className="text-[9px] uppercase tracking-[0.2em] text-ynr-gold-500 font-semibold block mt-1">

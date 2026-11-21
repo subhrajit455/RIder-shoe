@@ -155,7 +155,7 @@ export function DesignShowcase() {
               className="h-12 w-12 object-contain drop-shadow-sm"
             />
             <div>
-              <h1 className="text-xl font-serif font-bold text-[#001244] tracking-wide">
+              <h1 className="text-xl   font-bold text-[#001244] tracking-wide">
                 YOUNORA
               </h1>
               <p className="text-[11px] uppercase tracking-[0.15em] text-[#B27D31] font-semibold">
@@ -210,7 +210,7 @@ export function DesignShowcase() {
         {/* SECTION 1: COLOR PALETTE DERIVED FROM LOGO */}
         <section className="bg-white p-8 rounded-sm border border-slate-200 shadow-xs">
           <div className="mb-6">
-            <h2 className="text-lg font-serif font-bold text-[#001244] tracking-wide">
+            <h2 className="text-lg   font-bold text-[#001244] tracking-wide">
               1. Brand Color Palette (Derived Directly from Official Logo)
             </h2>
             <p className="text-xs text-slate-500 mt-1">
@@ -249,7 +249,7 @@ export function DesignShowcase() {
         {/* SECTION 2: LUXURY BUTTONS */}
         <section className="bg-white p-8 rounded-sm border border-slate-200 shadow-xs">
           <div className="mb-6">
-            <h2 className="text-lg font-serif font-bold text-[#001244] tracking-wide">
+            <h2 className="text-lg   font-bold text-[#001244] tracking-wide">
               2. Tailored Action Buttons (No AI Tropes)
             </h2>
             <p className="text-xs text-slate-500 mt-1">
@@ -282,7 +282,7 @@ export function DesignShowcase() {
         {/* SECTION 3: FORM CONTROLS & SELECTION */}
         <section className="bg-white p-8 rounded-sm border border-slate-200 shadow-xs">
           <div className="mb-6">
-            <h2 className="text-lg font-serif font-bold text-[#001244] tracking-wide">
+            <h2 className="text-lg   font-bold text-[#001244] tracking-wide">
               3. Professional Inputs, Controls & Form Primitives
             </h2>
             <p className="text-xs text-slate-500 mt-1">
@@ -364,7 +364,7 @@ export function DesignShowcase() {
         {/* SECTION 4: BADGES & STATUS PILLS */}
         <section className="bg-white p-8 rounded-sm border border-slate-200 shadow-xs">
           <div className="mb-6">
-            <h2 className="text-lg font-serif font-bold text-[#001244] tracking-wide">
+            <h2 className="text-lg   font-bold text-[#001244] tracking-wide">
               4. Executive Status Badges
             </h2>
             <p className="text-xs text-slate-500 mt-1">
@@ -386,7 +386,7 @@ export function DesignShowcase() {
         <section className="bg-white p-8 rounded-sm border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h2 className="text-lg font-serif font-bold text-[#001244] tracking-wide">
+              <h2 className="text-lg   font-bold text-[#001244] tracking-wide">
                 5. Inventory Ledger & Batch Parity (Rule 7 Integer Paise)
               </h2>
               <p className="text-xs text-slate-500 mt-1">
@@ -424,7 +424,7 @@ export function DesignShowcase() {
         {/* SECTION 6: TOAST & MODAL INTERACTIONS */}
         <section className="bg-white p-8 rounded-sm border border-slate-200 shadow-xs">
           <div className="mb-6">
-            <h2 className="text-lg font-serif font-bold text-[#001244] tracking-wide">
+            <h2 className="text-lg   font-bold text-[#001244] tracking-wide">
               6. Executive Dialogs & Feedback
             </h2>
             <p className="text-xs text-slate-500 mt-1">
@@ -469,7 +469,7 @@ export function DesignShowcase() {
         {/* SECTION 7: SKELETONS & EMPTY STATES */}
         <section className="bg-white p-8 rounded-sm border border-slate-200 shadow-xs">
           <div className="mb-6">
-            <h2 className="text-lg font-serif font-bold text-[#001244] tracking-wide">
+            <h2 className="text-lg   font-bold text-[#001244] tracking-wide">
               7. Loading Skeletons & Standardized Empty States
             </h2>
           </div>

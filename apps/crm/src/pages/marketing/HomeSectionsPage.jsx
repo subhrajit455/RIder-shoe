@@ -246,7 +246,7 @@ export function HomeSectionsPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-5">
         <div>
-          <h1 className="text-2xl font-serif font-bold tracking-tight text-foreground flex items-center gap-2">
+          <h1 className="text-2xl   font-bold tracking-tight text-foreground flex items-center gap-2">
             <LayoutGrid className="w-6 h-6 text-ynr-gold-500" />
             Storefront Homepage Layout & Sections
           </h1>
@@ -306,7 +306,7 @@ export function HomeSectionsPage() {
                   </div>
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-serif font-bold text-base text-foreground">
+                      <h3 className="  font-bold text-base text-foreground">
                         {section.title}
                       </h3>
                       <Badge variant="outline" className="text-[10px] font-mono">
@@ -508,22 +508,20 @@ export function HomeSectionsPage() {
                 <button
                   type="button"
                   onClick={() => setContentMode('DYNAMIC')}
-                  className={`py-1.5 px-3 text-xs font-medium rounded-md transition-all ${
-                    contentMode === 'DYNAMIC'
+                  className={`py-1.5 px-3 text-xs font-medium rounded-md transition-all ${contentMode === 'DYNAMIC'
                       ? 'bg-background text-foreground shadow-xs border border-border/80 font-semibold'
                       : 'text-muted-foreground hover:text-foreground'
-                  }`}
+                    }`}
                 >
                   Dynamic Algorithm
                 </button>
                 <button
                   type="button"
                   onClick={() => setContentMode('CURATED')}
-                  className={`py-1.5 px-3 text-xs font-medium rounded-md transition-all ${
-                    contentMode === 'CURATED'
+                  className={`py-1.5 px-3 text-xs font-medium rounded-md transition-all ${contentMode === 'CURATED'
                       ? 'bg-background text-foreground shadow-xs border border-border/80 font-semibold'
                       : 'text-muted-foreground hover:text-foreground'
-                  }`}
+                    }`}
                 >
                   Handpicked Products ({selectedProductIds.length})
                 </button>
@@ -533,12 +531,12 @@ export function HomeSectionsPage() {
                   ? type === 'BEST_SELLERS'
                     ? 'Automatically populates with highest-rated luxury ethnic couture bestsellers.'
                     : type === 'NEW_ARRIVALS'
-                    ? 'Automatically populates with newest seasonal silhouettes.'
-                    : type === 'PRODUCT_CAROUSEL'
-                    ? 'Renders a smooth horizontal scrolling reel with arrow controls.'
-                    : type === 'EDITORIAL_GRID'
-                    ? 'Renders a high-fashion magazine layout with a featured centerpiece and side gallery.'
-                    : 'Section automatically displays top items matching this collection.'
+                      ? 'Automatically populates with newest seasonal silhouettes.'
+                      : type === 'PRODUCT_CAROUSEL'
+                        ? 'Renders a smooth horizontal scrolling reel with arrow controls.'
+                        : type === 'EDITORIAL_GRID'
+                          ? 'Renders a high-fashion magazine layout with a featured centerpiece and side gallery.'
+                          : 'Section automatically displays top items matching this collection.'
                   : 'Handpick exact couture garments to showcase in this bespoke section.'}
               </p>
             </div>
@@ -613,9 +611,8 @@ export function HomeSectionsPage() {
                       <div
                         key={p._id}
                         onClick={() => toggleProductSelection(p._id)}
-                        className={`p-2 flex items-center justify-between gap-3 text-xs cursor-pointer hover:bg-muted/40 transition-colors ${
-                          isSelected ? 'bg-ynr-gold-500/5' : ''
-                        }`}
+                        className={`p-2 flex items-center justify-between gap-3 text-xs cursor-pointer hover:bg-muted/40 transition-colors ${isSelected ? 'bg-ynr-gold-500/5' : ''
+                          }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <img

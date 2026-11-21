@@ -82,18 +82,17 @@ export function ResellersHubPage() {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-5">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-serif font-bold tracking-tight text-foreground flex items-center gap-2">
+            <h1 className="text-2xl   font-bold tracking-tight text-foreground flex items-center gap-2">
               <Wallet className="w-6 h-6 text-ynr-gold-500" />
               Resellers Hub
             </h1>
             {!isSettingsLoading && (
               <Badge
                 variant={isEnabled ? 'success' : 'outline'}
-                className={`text-[10px] font-mono uppercase font-bold flex items-center gap-1 ${
-                  isEnabled
+                className={`text-[10px] font-mono uppercase font-bold flex items-center gap-1 ${isEnabled
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                     : 'bg-amber-50 text-amber-700 border-amber-200'
-                }`}
+                  }`}
               >
                 {isEnabled ? (
                   <>
@@ -120,11 +119,10 @@ export function ResellersHubPage() {
             size="sm"
             onClick={() => toggleMutation.mutate(!isEnabled)}
             disabled={toggleMutation.isPending || isSettingsLoading}
-            className={`flex items-center gap-1.5 text-xs font-semibold ${
-              isEnabled
+            className={`flex items-center gap-1.5 text-xs font-semibold ${isEnabled
                 ? 'hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200'
                 : 'bg-emerald-600 text-white hover:bg-emerald-700 border-emerald-600'
-            }`}
+              }`}
           >
             <Power className="w-3.5 h-3.5" />
             <span>{isEnabled ? 'Pause Programme' : 'Activate Programme'}</span>
@@ -177,11 +175,10 @@ export function ResellersHubPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => handleTabChange(tab.id)}
-                className={`flex items-center gap-2 py-3 px-3.5 border-b-2 font-medium text-xs sm:text-sm whitespace-nowrap transition-colors ${
-                  isActive
+                className={`flex items-center gap-2 py-3 px-3.5 border-b-2 font-medium text-xs sm:text-sm whitespace-nowrap transition-colors ${isActive
                     ? 'border-ynr-gold-500 text-foreground font-bold'
                     : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
-                }`}
+                  }`}
               >
                 <Icon className={`w-4 h-4 ${isActive ? 'text-ynr-gold-500' : 'text-muted-foreground'}`} />
                 <span>{tab.label}</span>

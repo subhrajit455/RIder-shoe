@@ -45,7 +45,7 @@ export function ContactPage() {
           <span className="text-[11px] font-bold tracking-[0.25em] uppercase text-[#D9A441] block mb-2">
             Client Concierge
           </span>
-          <h1 className="font-serif text-3xl md:text-4xl text-[#1A1816] font-normal mb-3">
+          <h1 className="  text-3xl md:text-4xl text-[#1A1816] font-normal mb-3">
             Contact Younora Atelier
           </h1>
           <p className="text-sm text-stone-600 leading-relaxed">
@@ -57,7 +57,7 @@ export function ContactPage() {
           {/* Contact Details Column */}
           <div className="lg:col-span-5 space-y-6">
             <div className="bg-white p-6 md:p-8 rounded-xl border border-stone-200/80 shadow-sm space-y-6">
-              <h2 className="font-serif text-lg font-semibold text-[#1A1816] pb-3 border-b border-stone-100">
+              <h2 className="  text-lg font-semibold text-[#1A1816] pb-3 border-b border-stone-100">
                 Atelier Headquarters
               </h2>
 
@@ -141,7 +141,7 @@ export function ContactPage() {
             <div className="bg-white p-6 md:p-8 rounded-xl border border-stone-200/80 shadow-sm">
               <div className="flex items-center gap-2 mb-6">
                 <MessageSquare className="w-5 h-5 text-[#C85A32]" />
-                <h2 className="font-serif text-lg font-semibold text-[#1A1816]">
+                <h2 className="  text-lg font-semibold text-[#1A1816]">
                   Send a Message to the Concierge
                 </h2>
               </div>
@@ -149,7 +149,7 @@ export function ContactPage() {
               {isSubmitted ? (
                 <div className="p-8 text-center bg-stone-50 rounded-lg border border-stone-200 space-y-3">
                   <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
-                  <h3 className="font-serif text-xl font-medium text-[#1A1816]">
+                  <h3 className="  text-xl font-medium text-[#1A1816]">
                     Thank you for reaching out
                   </h3>
                   <p className="text-sm text-stone-600 max-w-md mx-auto">

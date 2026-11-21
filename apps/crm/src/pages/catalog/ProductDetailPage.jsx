@@ -82,7 +82,7 @@ export function ProductDetailPage() {
         <div className="w-12 h-12 rounded-full bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto">
           <AlertTriangle className="h-6 w-6" />
         </div>
-        <h2 className="text-xl font-serif font-bold text-[#001244]">Garment Not Found</h2>
+        <h2 className="text-xl   font-bold text-[#001244]">Garment Not Found</h2>
         <p className="text-sm text-slate-500">
           The requested product record does not exist or may have been deleted.
         </p>
@@ -169,7 +169,7 @@ export function ProductDetailPage() {
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide">
+            <h1 className="text-2xl   font-bold text-[#001244] tracking-wide">
               {product.name}
             </h1>
             {getStatusBadge(product.status)}
@@ -287,11 +287,10 @@ export function ProductDetailPage() {
                     key={idx}
                     type="button"
                     onClick={() => setSelectedImage(idx)}
-                    className={`h-16 w-14 rounded-md overflow-hidden border-2 transition-all shrink-0 ${
-                      selectedImage === idx
+                    className={`h-16 w-14 rounded-md overflow-hidden border-2 transition-all shrink-0 ${selectedImage === idx
                         ? 'border-[#001244] ring-1 ring-[#001244]'
                         : 'border-slate-200 opacity-60 hover:opacity-100'
-                    }`}
+                      }`}
                   >
                     <img src={img} alt={`Thumb ${idx + 1}`} className="w-full h-full object-cover" />
                   </button>
@@ -302,7 +301,7 @@ export function ProductDetailPage() {
 
           {/* Taxonomy & Properties */}
           <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-5 space-y-3.5">
-            <h3 className="font-serif font-bold text-sm text-[#001244] border-b border-slate-100 pb-2">
+            <h3 className="  font-bold text-sm text-[#001244] border-b border-slate-100 pb-2">
               Taxonomy & Categorization
             </h3>
 
@@ -379,7 +378,7 @@ export function ProductDetailPage() {
         <div className="lg:col-span-7 space-y-6">
           {/* Description Card */}
           <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-5 space-y-3">
-            <h3 className="font-serif font-bold text-sm text-[#001244] border-b border-slate-100 pb-2">
+            <h3 className="  font-bold text-sm text-[#001244] border-b border-slate-100 pb-2">
               Garment Description & Craftsmanship
             </h3>
             <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
@@ -391,7 +390,7 @@ export function ProductDetailPage() {
           <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
             <div className="p-4 border-b border-slate-200 flex items-center justify-between">
               <div>
-                <h3 className="font-serif font-bold text-sm text-[#001244]">
+                <h3 className="  font-bold text-sm text-[#001244]">
                   Variants & Stock Matrix ({variants.length})
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -444,13 +443,12 @@ export function ProductDetailPage() {
                         {/* Stock */}
                         <td className="py-3 px-4 text-center font-mono">
                           <span
-                            className={`inline-block px-2 py-0.5 rounded text-xs font-bold ${
-                              (v.stock || 0) <= 0
+                            className={`inline-block px-2 py-0.5 rounded text-xs font-bold ${(v.stock || 0) <= 0
                                 ? 'bg-rose-50 text-rose-700 border border-rose-200'
                                 : (v.stock || 0) <= 5
                                   ? 'bg-amber-50 text-amber-700 border border-amber-200'
                                   : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            }`}
+                              }`}
                           >
                             {v.stock || 0}
                           </span>
@@ -484,7 +482,7 @@ export function ProductDetailPage() {
           <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
             <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h3 className="font-serif font-bold text-sm text-[#001244] flex items-center gap-2">
+                <h3 className="  font-bold text-sm text-[#001244] flex items-center gap-2">
                   <Layers className="h-4 w-4 text-[#D4AF37]" />
                   <span>Associated FIFO Batches ({batches.length})</span>
                 </h3>
@@ -547,10 +545,10 @@ export function ProductDetailPage() {
                           <td className="py-3 px-4 font-mono text-[11px] text-slate-500">
                             {b.receivedOn
                               ? new Date(b.receivedOn).toLocaleDateString('en-IN', {
-                                  day: '2-digit',
-                                  month: 'short',
-                                  year: 'numeric',
-                                })
+                                day: '2-digit',
+                                month: 'short',
+                                year: 'numeric',
+                              })
                               : '—'}
                           </td>
 

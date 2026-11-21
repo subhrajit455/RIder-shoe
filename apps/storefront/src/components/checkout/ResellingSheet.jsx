@@ -127,7 +127,7 @@ export function ResellingSheet({
             <div className="flex items-center gap-2.5">
               <Sparkles className="w-5 h-5 text-[#D4AF37]" />
               <div>
-                <h3 className="font-serif font-bold text-base text-white tracking-wide">
+                <h3 className="  font-bold text-base text-white tracking-wide">
                   Reselling This Order?
                 </h3>
                 <p className="text-[11px] text-[#FFE7A8]/80 font-mono">
@@ -155,11 +155,10 @@ export function ResellingSheet({
                 <button
                   type="button"
                   onClick={() => setIsReselling(false)}
-                  className={`py-3 px-4 rounded-xs border text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
-                    !isReselling
+                  className={`py-3 px-4 rounded-xs border text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${!isReselling
                       ? 'bg-[#001244] text-[#FFE7A8] border-[#001244] shadow-xs'
                       : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
-                  }`}
+                    }`}
                 >
                   {!isReselling && <Check className="w-4 h-4 text-[#D4AF37]" />}
                   <span>No (Personal Order)</span>
@@ -173,11 +172,10 @@ export function ResellingSheet({
                       setFinalPriceRupees(orderTotalRupees + 1000); // sensible default margin
                     }
                   }}
-                  className={`py-3 px-4 rounded-xs border text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
-                    isReselling
+                  className={`py-3 px-4 rounded-xs border text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${isReselling
                       ? 'bg-[#001244] text-[#FFE7A8] border-[#001244] shadow-xs'
                       : 'bg-white text-slate-700 border-slate-300 hover:border-[#D4AF37]'
-                  }`}
+                    }`}
                 >
                   {isReselling && <Check className="w-4 h-4 text-[#D4AF37]" />}
                   <span>Yes (Reseller Order)</span>

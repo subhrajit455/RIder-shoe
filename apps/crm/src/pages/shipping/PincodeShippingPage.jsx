@@ -170,7 +170,7 @@ export function PincodeShippingPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-serif font-bold tracking-tight text-foreground flex items-center gap-2">
+          <h1 className="text-2xl   font-bold tracking-tight text-foreground flex items-center gap-2">
             <Truck className="w-6 h-6 text-ynr-gold-500" />
             Pincode Shipping Rates
           </h1>

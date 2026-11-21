@@ -86,7 +86,7 @@ export function Profile() {
     <div className="space-y-8 max-w-4xl">
       {/* Page Header */}
       <div className="border-b border-slate-200 pb-4">
-        <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide">
+        <h1 className="text-2xl   font-bold text-[#001244] tracking-wide">
           Account Profile & Security
         </h1>
         <p className="text-xs text-slate-500 mt-1">
@@ -97,12 +97,12 @@ export function Profile() {
       {/* Admin Identity Card */}
       <div className="bg-white p-6 rounded-sm border border-slate-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
         <div className="flex items-center gap-4">
-          <div className="h-16 w-16 rounded-full bg-[#001244] text-[#D4AF37] border-2 border-[#D4AF37] flex items-center justify-center text-xl font-bold font-serif shadow-xs">
+          <div className="h-16 w-16 rounded-full bg-[#001244] text-[#D4AF37] border-2 border-[#D4AF37] flex items-center justify-center text-xl font-bold   shadow-xs">
             {user?.name ? user.name.charAt(0).toUpperCase() : 'A'}
           </div>
           <div>
             <div className="flex items-center gap-2.5">
-              <h2 className="text-lg font-serif font-bold text-[#001244]">
+              <h2 className="text-lg   font-bold text-[#001244]">
                 {user?.name}
               </h2>
               <Badge variant={user?.role === ROLES.SUPER_ADMIN ? 'navy' : 'neutral'}>
@@ -128,7 +128,7 @@ export function Profile() {
         <section className="bg-white p-6 rounded-sm border border-slate-200 shadow-xs space-y-4">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <User className="h-4 w-4 text-[#D4AF37]" />
-            <h3 className="text-sm font-serif font-bold text-[#001244]">
+            <h3 className="text-sm   font-bold text-[#001244]">
               Personal Information
             </h3>
           </div>
@@ -172,7 +172,7 @@ export function Profile() {
         <section id="security" className="bg-white p-6 rounded-sm border border-slate-200 shadow-xs space-y-4">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <KeyRound className="h-4 w-4 text-[#D4AF37]" />
-            <h3 className="text-sm font-serif font-bold text-[#001244]">
+            <h3 className="text-sm   font-bold text-[#001244]">
               Change Password
             </h3>
           </div>
@@ -230,7 +230,7 @@ export function Profile() {
       <section className="bg-white p-6 rounded-sm border border-slate-200 shadow-xs space-y-3">
         <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
           <ShieldCheck className="h-4 w-4 text-[#D4AF37]" />
-          <h3 className="text-sm font-serif font-bold text-[#001244]">
+          <h3 className="text-sm   font-bold text-[#001244]">
             Your Assigned Role & RBAC Capabilities
           </h3>
         </div>

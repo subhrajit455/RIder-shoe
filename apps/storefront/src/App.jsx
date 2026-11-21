@@ -29,6 +29,7 @@ import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
 // Customer Account Portal Pages (Phase F10)
 import { AccountLayout } from './pages/account/AccountLayout';
 import { AccountProfilePage } from './pages/account/AccountProfilePage';
+import { SavedAddressesPage } from './pages/account/SavedAddressesPage';
 import { CustomerOrdersPage } from './pages/account/CustomerOrdersPage';
 import { CustomerOrderDetailPage } from './pages/account/CustomerOrderDetailPage';
 import { WishlistPage } from './pages/account/WishlistPage';
@@ -100,6 +101,7 @@ export function App() {
                   <Route path="/account" element={<AccountLayout />}>
                     <Route index element={<AccountProfilePage />} />
                     <Route path="profile" element={<AccountProfilePage />} />
+                    <Route path="addresses" element={<SavedAddressesPage />} />
                     <Route path="orders" element={<CustomerOrdersPage />} />
                     <Route path="orders/:orderNo" element={<CustomerOrderDetailPage />} />
                     <Route path="wishlist" element={<WishlistPage />} />

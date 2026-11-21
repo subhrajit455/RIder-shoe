@@ -290,7 +290,7 @@ export function ProductListPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide">
+            <h1 className="text-2xl   font-bold text-[#001244] tracking-wide">
               Garment Catalog & Matrix
             </h1>
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#D4AF37]/15 text-[#B27D31] border border-[#D4AF37]/30">
@@ -511,7 +511,7 @@ export function ProductListPage() {
                     className="py-16 px-4 text-center text-slate-500"
                   >
                     <Shirt className="h-12 w-12 text-slate-300 mx-auto mb-3" />
-                    <p className="text-base font-serif font-bold text-[#001244]">No garments found</p>
+                    <p className="text-base   font-bold text-[#001244]">No garments found</p>
                     <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
                       Try adjusting your search criteria or create your first couture garment to build your collection.
                     </p>
@@ -628,8 +628,8 @@ export function ProductListPage() {
                               product.totalStock === 0
                                 ? 'text-rose-600 font-bold'
                                 : isLowStock
-                                ? 'text-amber-600 font-bold'
-                                : 'text-slate-700 font-medium'
+                                  ? 'text-amber-600 font-bold'
+                                  : 'text-slate-700 font-medium'
                             }
                           >
                             {product.totalStock || 0}

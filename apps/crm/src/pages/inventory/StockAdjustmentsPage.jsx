@@ -205,7 +205,7 @@ export function StockAdjustmentsPage() {
           </Button>
 
           <div>
-            <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide">
+            <h1 className="text-2xl   font-bold text-[#001244] tracking-wide">
               Stock Adjustments Desk
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -329,11 +329,10 @@ export function StockAdjustmentsPage() {
               <button
                 type="button"
                 onClick={() => setDirection('DEDUCT')}
-                className={`p-3 rounded-xl border flex items-center justify-center gap-2 text-xs font-bold transition-all ${
-                  direction === 'DEDUCT'
+                className={`p-3 rounded-xl border flex items-center justify-center gap-2 text-xs font-bold transition-all ${direction === 'DEDUCT'
                     ? 'bg-rose-50 border-rose-300 text-rose-700 shadow-xs ring-1 ring-rose-200'
                     : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-                }`}
+                  }`}
               >
                 <MinusCircle className="h-4 w-4 text-rose-600" />
                 Deduct Stock (Shrinkage / Damage / Theft)
@@ -342,11 +341,10 @@ export function StockAdjustmentsPage() {
               <button
                 type="button"
                 onClick={() => setDirection('ADD')}
-                className={`p-3 rounded-xl border flex items-center justify-center gap-2 text-xs font-bold transition-all ${
-                  direction === 'ADD'
+                className={`p-3 rounded-xl border flex items-center justify-center gap-2 text-xs font-bold transition-all ${direction === 'ADD'
                     ? 'bg-emerald-50 border-emerald-300 text-emerald-800 shadow-xs ring-1 ring-emerald-200'
                     : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-                }`}
+                  }`}
               >
                 <PlusCircle className="h-4 w-4 text-emerald-600" />
                 Add Stock (Found Inventory / Audit Surplus)
@@ -425,11 +423,10 @@ export function StockAdjustmentsPage() {
             type="submit"
             size="sm"
             disabled={isSubmitting || !selectedVariantId || !qty || !note.trim()}
-            className={`${
-              direction === 'DEDUCT'
+            className={`${direction === 'DEDUCT'
                 ? 'bg-rose-600 hover:bg-rose-700 text-white'
                 : 'bg-emerald-600 hover:bg-emerald-700 text-white'
-            } font-semibold`}
+              } font-semibold`}
           >
             {isSubmitting
               ? 'Recording Adjustment...'

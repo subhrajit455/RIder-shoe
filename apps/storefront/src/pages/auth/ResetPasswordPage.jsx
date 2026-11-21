@@ -61,7 +61,7 @@ export function ResetPasswordPage() {
           <span className="text-[10px] font-mono tracking-widest uppercase text-[#9A6700] font-bold block mb-1">
             Security Credentials
           </span>
-          <h1 className="font-serif text-2xl font-bold text-[#001244]">
+          <h1 className="  text-2xl font-bold text-[#001244]">
             Set New Password
           </h1>
           <p className="text-xs text-slate-500 mt-2">

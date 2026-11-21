@@ -339,7 +339,7 @@ export function FeaturedCarousel({ products = [] }) {
             Our Collection
           </p>
 
-          <h2 className="font-serif text-2xl xs:text-3xl font-medium leading-snug tracking-[-0.02em] text-[#2B231F] sm:text-[2.3rem] md:text-[2.7rem] lg:text-[3rem] sm:leading-none">
+          <h2 className="  text-2xl xs:text-3xl font-medium leading-snug tracking-[-0.02em] text-[#2B231F] sm:text-[2.3rem] md:text-[2.7rem] lg:text-[3rem] sm:leading-none">
             Featured Products
           </h2>
 
@@ -467,14 +467,14 @@ export function FeaturedCarousel({ products = [] }) {
                           toggleWishlist(product);
                         }}
                         className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center backdrop-blur-md transition-all duration-200 active:scale-90 ${isInWishlist(product._id || product.id)
-                            ? 'bg-red-50 text-[#C05638]'
-                            : 'bg-white/80 text-slate-600 hover:text-[#8C6D58] hover:bg-white'
+                          ? 'bg-red-50 text-[#C05638]'
+                          : 'bg-white/80 text-slate-600 hover:text-[#8C6D58] hover:bg-white'
                           }`}
                       >
                         <Heart
                           className={`w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2] ${isInWishlist(product._id || product.id)
-                              ? 'fill-[#C05638] text-[#C05638]'
-                              : ''
+                            ? 'fill-[#C05638] text-[#C05638]'
+                            : ''
                             }`}
                         />
                       </button>
@@ -485,7 +485,7 @@ export function FeaturedCarousel({ products = [] }) {
                       <div className="flex items-end justify-between gap-2 sm:gap-3">
                         {/* NAME & PRICE */}
                         <div className="min-w-0 flex-1">
-                          <h3 className="truncate font-serif text-sm font-semibold leading-tight text-white sm:text-lg md:text-xl">
+                          <h3 className="truncate   text-sm font-semibold leading-tight text-white sm:text-lg md:text-xl">
                             {product.name || product.title}
                           </h3>
 
@@ -576,7 +576,7 @@ export function FeaturedCarousel({ products = [] }) {
         ------------------------------------------ */}
         {activeProduct && (
           <div className="mt-3 text-center">
-            <p className="text-[11px] font-serif font-medium uppercase tracking-[0.2em] text-[#8C6D58] sm:text-xs">
+            <p className="text-[11px]   font-medium uppercase tracking-[0.2em] text-[#8C6D58] sm:text-xs">
               {activeProduct.name || activeProduct.title}
             </p>
           </div>
@@ -594,8 +594,8 @@ export function FeaturedCarousel({ products = [] }) {
               aria-current={index === selected}
               onClick={() => goTo(index)}
               className={`rounded-full transition-all duration-300 ${index === selected
-                  ? 'h-1.5 w-6 bg-[#8C6D58] sm:w-8'
-                  : 'h-1.5 w-1.5 bg-[#C8B5A2] hover:bg-[#8C6D58]'
+                ? 'h-1.5 w-6 bg-[#8C6D58] sm:w-8'
+                : 'h-1.5 w-1.5 bg-[#C8B5A2] hover:bg-[#8C6D58]'
                 }`}
             />
           ))}

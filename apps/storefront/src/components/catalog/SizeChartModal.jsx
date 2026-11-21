@@ -32,7 +32,7 @@ export function SizeChartModal({ isOpen, onClose, categoryName = 'Anarkali' }) {
             <div className="flex items-center gap-2.5">
               <Ruler className="w-5 h-5 text-[#D4AF37]" />
               <div>
-                <h3 className="font-serif font-bold text-base text-white tracking-wide">
+                <h3 className="  font-bold text-base text-white tracking-wide">
                   Atelier Size & Measurement Guide
                 </h3>
                 <p className="text-[11px] text-[#FFE7A8]/80 font-mono">
@@ -47,18 +47,16 @@ export function SizeChartModal({ isOpen, onClose, categoryName = 'Anarkali' }) {
                 <button
                   type="button"
                   onClick={() => setUnit('INCHES')}
-                  className={`px-2.5 py-0.5 rounded text-[10px] font-bold transition-colors ${
-                    unit === 'INCHES' ? 'bg-[#D4AF37] text-[#001244]' : 'text-slate-300 hover:text-white'
-                  }`}
+                  className={`px-2.5 py-0.5 rounded text-[10px] font-bold transition-colors ${unit === 'INCHES' ? 'bg-[#D4AF37] text-[#001244]' : 'text-slate-300 hover:text-white'
+                    }`}
                 >
                   INCHES
                 </button>
                 <button
                   type="button"
                   onClick={() => setUnit('CM')}
-                  className={`px-2.5 py-0.5 rounded text-[10px] font-bold transition-colors ${
-                    unit === 'CM' ? 'bg-[#D4AF37] text-[#001244]' : 'text-slate-300 hover:text-white'
-                  }`}
+                  className={`px-2.5 py-0.5 rounded text-[10px] font-bold transition-colors ${unit === 'CM' ? 'bg-[#D4AF37] text-[#001244]' : 'text-slate-300 hover:text-white'
+                    }`}
                 >
                   CM
                 </button>
@@ -78,7 +76,7 @@ export function SizeChartModal({ isOpen, onClose, categoryName = 'Anarkali' }) {
           <div className="p-6 space-y-5">
             <div className="border border-slate-200 rounded overflow-hidden">
               <table className="w-full text-xs text-left">
-                <thead className="bg-[#FAF7F2] border-b border-slate-200 text-[#001244] font-serif font-bold uppercase tracking-wider text-[11px]">
+                <thead className="bg-[#FAF7F2] border-b border-slate-200 text-[#001244]   font-bold uppercase tracking-wider text-[11px]">
                   <tr>
                     <th className="py-3 px-4">Size</th>
                     <th className="py-3 px-4">Bust ({unit === 'INCHES' ? 'in' : 'cm'})</th>
@@ -115,7 +113,7 @@ export function SizeChartModal({ isOpen, onClose, categoryName = 'Anarkali' }) {
 
             {/* How to Measure Note */}
             <div className="p-4 bg-[#FAF7F2] border border-[#E2E6EE] rounded-sm text-xs text-slate-600 space-y-2">
-              <div className="flex items-center gap-1.5 font-serif font-bold text-[#001244]">
+              <div className="flex items-center gap-1.5   font-bold text-[#001244]">
                 <Sparkles className="w-4 h-4 text-[#D4AF37]" />
                 <span>Atelier Tailoring Guidance</span>
               </div>

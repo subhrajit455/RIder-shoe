@@ -58,7 +58,7 @@ export function ReturnListPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide">
+          <h1 className="text-2xl   font-bold text-[#001244] tracking-wide">
             Manual Returns & Restocking Register
           </h1>
           <p className="text-xs text-slate-500 mt-1">
@@ -94,7 +94,7 @@ export function ReturnListPage() {
           <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
             Total Returns Logged
           </span>
-          <span className="text-xl font-serif font-bold text-[#001244] mt-1 block">
+          <span className="text-xl   font-bold text-[#001244] mt-1 block">
             {meta.total || returns.length}
           </span>
         </div>
@@ -103,7 +103,7 @@ export function ReturnListPage() {
           <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
             Restocked Units (FIFO)
           </span>
-          <span className="text-xl font-serif font-bold text-emerald-700 mt-1 block">
+          <span className="text-xl   font-bold text-emerald-700 mt-1 block">
             {restockedUnitsCount} Units
           </span>
         </div>
@@ -112,7 +112,7 @@ export function ReturnListPage() {
           <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
             Refunds Dispatched
           </span>
-          <span className="text-xl font-serif font-bold text-[#001244] mt-1 block">
+          <span className="text-xl   font-bold text-[#001244] mt-1 block">
             {formatPaise(totalRefundedPaise)}
           </span>
         </div>
@@ -244,8 +244,8 @@ export function ReturnListPage() {
                             ret.items?.[0]?.condition === 'NEW_UNOPENED'
                               ? 'success'
                               : ret.items?.[0]?.condition === 'LIKE_NEW'
-                              ? 'info'
-                              : 'danger'
+                                ? 'info'
+                                : 'danger'
                           }
                           size="sm"
                         >

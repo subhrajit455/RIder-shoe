@@ -26,7 +26,7 @@ export function PageHeader({
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#1A100B]">
+          <h1 className="  text-2xl sm:text-3xl font-bold tracking-tight text-[#1A100B]">
             {title}
           </h1>
           {subtitle ? (

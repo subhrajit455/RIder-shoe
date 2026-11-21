@@ -58,7 +58,7 @@ export function ResellerListPage({ isEmbedded = false } = {}) {
       {!isEmbedded && (
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-5">
           <div>
-            <h1 className="text-2xl font-serif font-bold tracking-tight text-foreground flex items-center gap-2">
+            <h1 className="text-2xl   font-bold tracking-tight text-foreground flex items-center gap-2">
               <Users className="w-6 h-6 text-ynr-gold-500" />
               Atelier Reseller Partners
             </h1>
@@ -90,7 +90,7 @@ export function ResellerListPage({ isEmbedded = false } = {}) {
             </span>
             <Users className="w-4 h-4 text-primary" />
           </div>
-          <div className="text-2xl font-bold font-serif text-foreground mt-2">
+          <div className="text-2xl font-bold   text-foreground mt-2">
             {meta.total}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Enrolled trade & affiliate resellers</p>
@@ -103,7 +103,7 @@ export function ResellerListPage({ isEmbedded = false } = {}) {
             </span>
             <Clock className="w-4 h-4 text-amber-500" />
           </div>
-          <div className="text-2xl font-bold font-serif text-amber-600 dark:text-amber-400 mt-2">
+          <div className="text-2xl font-bold   text-amber-600 dark:text-amber-400 mt-2">
             {pendingCount}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Awaiting staff verification & approval</p>
@@ -116,7 +116,7 @@ export function ResellerListPage({ isEmbedded = false } = {}) {
             </span>
             <CheckCircle2 className="w-4 h-4 text-emerald-500" />
           </div>
-          <div className="text-2xl font-bold font-serif text-emerald-600 dark:text-emerald-400 mt-2">
+          <div className="text-2xl font-bold   text-emerald-600 dark:text-emerald-400 mt-2">
             {activeCount}
           </div>
           <p className="text-xs text-muted-foreground mt-1">
@@ -131,7 +131,7 @@ export function ResellerListPage({ isEmbedded = false } = {}) {
             </span>
             <DollarSign className="w-4 h-4 text-ynr-gold-500" />
           </div>
-          <div className="text-2xl font-bold font-serif text-foreground mt-2">
+          <div className="text-2xl font-bold   text-foreground mt-2">
             {formatPaise(totalLifetimeEarnings)}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Accrued partner commissions</p>
@@ -227,7 +227,7 @@ export function ResellerListPage({ isEmbedded = false } = {}) {
                       {/* Identity */}
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-ynr-navy-900 text-ynr-gold-400 font-serif font-bold text-sm flex items-center justify-center shrink-0 border border-ynr-gold-500/30">
+                          <div className="w-9 h-9 rounded-full bg-ynr-navy-900 text-ynr-gold-400   font-bold text-sm flex items-center justify-center shrink-0 border border-ynr-gold-500/30">
                             {initial}
                           </div>
                           <div>
@@ -267,8 +267,8 @@ export function ResellerListPage({ isEmbedded = false } = {}) {
                             kycStatus === 'VERIFIED'
                               ? 'success'
                               : kycStatus === 'REJECTED'
-                              ? 'destructive'
-                              : 'warning'
+                                ? 'destructive'
+                                : 'warning'
                           }
                           className="text-[11px] capitalize"
                         >
@@ -298,12 +298,12 @@ export function ResellerListPage({ isEmbedded = false } = {}) {
                       </td>
 
                       {/* Lifetime Margin */}
-                      <td className="py-3.5 px-4 text-right font-serif font-semibold text-foreground">
+                      <td className="py-3.5 px-4 text-right   font-semibold text-foreground">
                         {formatPaise(lifetimeMargin)}
                       </td>
 
                       {/* Withdrawable Balance */}
-                      <td className="py-3.5 px-4 text-right font-serif font-semibold text-emerald-600 dark:text-emerald-400">
+                      <td className="py-3.5 px-4 text-right   font-semibold text-emerald-600 dark:text-emerald-400">
                         {formatPaise(withdrawable)}
                       </td>
 

@@ -18,7 +18,7 @@ export function OrderFailedPage() {
         <span className="text-[10px] font-mono font-bold uppercase tracking-[0.2em] text-[#C2273D] block mb-1">
           Payment Incomplete
         </span>
-        <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#001244]">
+        <h1 className="  text-2xl sm:text-3xl font-bold text-[#001244]">
           Unable to Complete Order
         </h1>
         <p className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">

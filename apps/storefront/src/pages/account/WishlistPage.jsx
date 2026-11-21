@@ -187,7 +187,7 @@ export function WishlistPage() {
     <div className="bg-white rounded-xl sm:rounded-2xl border border-[#E2E6EE] shadow-xs p-3.5 sm:p-8">
       <div className="text-center py-10 sm:py-20 bg-[#FAF7F2]/60 rounded-xl sm:rounded-2xl border border-dashed border-[#E2E6EE] px-4">
         <Heart className="w-8 h-8 sm:w-12 sm:h-12 text-[#C05638] mx-auto mb-2 sm:mb-3" />
-        <h2 className="font-serif text-sm sm:text-lg font-bold text-[#001244]">
+        <h2 className="  text-sm sm:text-lg font-bold text-[#001244]">
           Sign In to View Your Wishlist
         </h2>
         <p className="text-[11px] sm:text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-4 sm:mb-6">
@@ -217,7 +217,7 @@ export function WishlistPage() {
       {/* Header Bar */}
       <div className="flex items-center justify-between pb-3 sm:pb-5 mb-3 sm:mb-6 border-b border-slate-100 gap-2">
         <div>
-          <h1 className="font-serif text-sm sm:text-xl md:text-2xl font-bold text-[#001244] flex items-center gap-1.5 sm:gap-2">
+          <h1 className="  text-sm sm:text-xl md:text-2xl font-bold text-[#001244] flex items-center gap-1.5 sm:gap-2">
             <Heart className="w-4 h-4 sm:w-5 sm:h-5 text-rose-500 fill-rose-500 shrink-0" />
             <span>Saved Haute Couture Wishlist</span>
           </h1>
@@ -238,7 +238,7 @@ export function WishlistPage() {
       ) : items.length === 0 ? (
         <div className="text-center py-10 sm:py-20 bg-[#FAF7F2]/60 rounded-xl sm:rounded-2xl border border-dashed border-[#E2E6EE] px-4">
           <Heart className="w-8 h-8 sm:w-12 sm:h-12 text-slate-300 mx-auto mb-2 sm:mb-3" />
-          <h2 className="font-serif text-sm sm:text-lg font-bold text-[#001244]">
+          <h2 className="  text-sm sm:text-lg font-bold text-[#001244]">
             Your Wishlist is Empty
           </h2>
           <p className="text-[11px] sm:text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-4 sm:mb-6">
@@ -315,7 +315,7 @@ export function WishlistPage() {
                   <div className="p-2 sm:p-3 space-y-1">
                     <Link
                       to={product.slug ? `/products/${product.slug}` : '/products'}
-                      className="font-serif font-bold text-[11px] sm:text-xs text-[#001244] hover:text-[#9A6700] transition-colors line-clamp-1 leading-snug block"
+                      className="  font-bold text-[11px] sm:text-xs text-[#001244] hover:text-[#9A6700] transition-colors line-clamp-1 leading-snug block"
                     >
                       {title}
                     </Link>

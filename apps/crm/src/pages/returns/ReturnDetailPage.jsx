@@ -45,7 +45,7 @@ export function ReturnDetailPage() {
   if (!ret || !ret.returnNo) {
     return (
       <div className="py-16 text-center">
-        <h2 className="text-xl font-serif font-bold text-[#001244]">Return Record Not Found</h2>
+        <h2 className="text-xl   font-bold text-[#001244]">Return Record Not Found</h2>
         <Button onClick={() => navigate('/returns')} className="mt-4 bg-[#001244] text-white">
           Back to Returns Register
         </Button>
@@ -73,7 +73,7 @@ export function ReturnDetailPage() {
 
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide font-mono">
+              <h1 className="text-2xl   font-bold text-[#001244] tracking-wide font-mono">
                 {ret.returnNo}
               </h1>
               <Badge variant="success" size="sm">
@@ -186,7 +186,7 @@ export function ReturnDetailPage() {
       {/* Returned Garments Table */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="p-4 border-b border-slate-200">
-          <h2 className="font-serif font-bold text-base text-[#001244]">
+          <h2 className="  font-bold text-base text-[#001244]">
             Returned Garment Line Items
           </h2>
           <p className="text-xs text-slate-500">
@@ -231,8 +231,8 @@ export function ReturnDetailPage() {
                         item.condition === 'NEW_UNOPENED'
                           ? 'success'
                           : item.condition === 'LIKE_NEW'
-                          ? 'info'
-                          : 'danger'
+                            ? 'info'
+                            : 'danger'
                       }
                       size="sm"
                     >

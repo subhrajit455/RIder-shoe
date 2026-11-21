@@ -233,7 +233,7 @@ export function SettingsPage() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-5">
         <div>
-          <h1 className="text-2xl font-serif font-bold tracking-tight text-foreground flex items-center gap-2">
+          <h1 className="text-2xl   font-bold tracking-tight text-foreground flex items-center gap-2">
             <Settings className="w-6 h-6 text-ynr-gold-500" />
             Platform & Commerce Configuration
           </h1>
@@ -256,11 +256,10 @@ export function SettingsPage() {
       <div className="flex border-b border-border/60 gap-4 overflow-x-auto pb-px">
         <button
           onClick={() => setActiveTab('store')}
-          className={`pb-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap ${
-            activeTab === 'store'
+          className={`pb-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap ${activeTab === 'store'
               ? 'border-primary text-primary font-bold'
               : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
+            }`}
         >
           <Building className="w-4 h-4" />
           Store Profile & GST
@@ -268,11 +267,10 @@ export function SettingsPage() {
 
         <button
           onClick={() => setActiveTab('payments')}
-          className={`pb-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap ${
-            activeTab === 'payments'
+          className={`pb-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap ${activeTab === 'payments'
               ? 'border-primary text-primary font-bold'
               : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
+            }`}
         >
           <CreditCard className="w-4 h-4" />
           Payments & COD
@@ -280,11 +278,10 @@ export function SettingsPage() {
 
         <button
           onClick={() => setActiveTab('shipping')}
-          className={`pb-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap ${
-            activeTab === 'shipping'
+          className={`pb-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap ${activeTab === 'shipping'
               ? 'border-primary text-primary font-bold'
               : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
+            }`}
         >
           <Truck className="w-4 h-4" />
           Shipping Rates
@@ -292,11 +289,10 @@ export function SettingsPage() {
 
         <button
           onClick={() => setActiveTab('returns')}
-          className={`pb-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap ${
-            activeTab === 'returns'
+          className={`pb-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap ${activeTab === 'returns'
               ? 'border-primary text-primary font-bold'
               : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
+            }`}
         >
           <RotateCcw className="w-4 h-4" />
           Return Policy
@@ -304,11 +300,10 @@ export function SettingsPage() {
 
         <button
           onClick={() => setActiveTab('reviews')}
-          className={`pb-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap ${
-            activeTab === 'reviews'
+          className={`pb-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap ${activeTab === 'reviews'
               ? 'border-primary text-primary font-bold'
               : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
+            }`}
         >
           <Star className="w-4 h-4" />
           Reviews Moderation
@@ -316,11 +311,10 @@ export function SettingsPage() {
 
         <button
           onClick={() => setActiveTab('invoice')}
-          className={`pb-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap ${
-            activeTab === 'invoice'
+          className={`pb-3 text-xs font-semibold uppercase tracking-wider border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap ${activeTab === 'invoice'
               ? 'border-primary text-primary font-bold'
               : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
+            }`}
         >
           <FileText className="w-4 h-4" />
           Invoicing & Legal
@@ -330,7 +324,7 @@ export function SettingsPage() {
       {/* Tab 1: Store & GST */}
       {activeTab === 'store' && (
         <form onSubmit={handleSaveStore} className="bg-card border border-border/60 rounded-xl p-5 shadow-xs space-y-4">
-          <h3 className="font-serif font-bold text-base text-foreground border-b border-border/40 pb-2">
+          <h3 className="  font-bold text-base text-foreground border-b border-border/40 pb-2">
             Store Profile & Tax Identifiers
           </h3>
 
@@ -406,7 +400,7 @@ export function SettingsPage() {
         <form onSubmit={handleSavePayments} className="bg-card border border-border/60 rounded-xl p-5 shadow-xs space-y-6">
           <div className="border-b border-border/40 pb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
-              <h3 className="font-serif font-bold text-base text-foreground">
+              <h3 className="  font-bold text-base text-foreground">
                 Payment Gateways & Cash On Delivery Controls
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5">
@@ -428,7 +422,7 @@ export function SettingsPage() {
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <CreditCard className={`w-4 h-4 ${codEnabled ? 'text-emerald-700' : 'text-slate-500'}`} />
-                    <span className="text-xs font-bold font-serif text-foreground uppercase tracking-wide">
+                    <span className="text-xs font-bold   text-foreground uppercase tracking-wide">
                       Cash On Delivery (COD) Master Switch
                     </span>
                   </div>
@@ -458,7 +452,7 @@ export function SettingsPage() {
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <RotateCcw className={`w-4 h-4 ${codAdvanceRequired ? 'text-amber-700' : 'text-sky-700'}`} />
-                    <span className="text-xs font-bold font-serif text-foreground uppercase tracking-wide">
+                    <span className="text-xs font-bold   text-foreground uppercase tracking-wide">
                       COD Partial Advance Deposit (20/50/80%)
                     </span>
                   </div>
@@ -574,7 +568,7 @@ export function SettingsPage() {
       {/* Tab 3: Shipping Rates */}
       {activeTab === 'shipping' && (
         <form onSubmit={handleSaveShipping} className="bg-card border border-border/60 rounded-xl p-5 shadow-xs space-y-4">
-          <h3 className="font-serif font-bold text-base text-foreground border-b border-border/40 pb-2">
+          <h3 className="  font-bold text-base text-foreground border-b border-border/40 pb-2">
             Logistics & Freight Configuration
           </h3>
 
@@ -644,7 +638,7 @@ export function SettingsPage() {
       {/* Tab 4: Return Policy */}
       {activeTab === 'returns' && (
         <form onSubmit={handleSaveReturns} className="bg-card border border-border/60 rounded-xl p-5 shadow-xs space-y-4">
-          <h3 className="font-serif font-bold text-base text-foreground border-b border-border/40 pb-2">
+          <h3 className="  font-bold text-base text-foreground border-b border-border/40 pb-2">
             Returns, Exchanges & Restocking Policy
           </h3>
 
@@ -688,7 +682,7 @@ export function SettingsPage() {
       {/* Tab 5: Reviews */}
       {activeTab === 'reviews' && (
         <form onSubmit={handleSaveReviews} className="bg-card border border-border/60 rounded-xl p-5 shadow-xs space-y-4">
-          <h3 className="font-serif font-bold text-base text-foreground border-b border-border/40 pb-2">
+          <h3 className="  font-bold text-base text-foreground border-b border-border/40 pb-2">
             Product Reviews Moderation Mode
           </h3>
 
@@ -720,7 +714,7 @@ export function SettingsPage() {
       {/* Tab 6: Invoicing */}
       {activeTab === 'invoice' && (
         <form onSubmit={handleSaveInvoice} className="bg-card border border-border/60 rounded-xl p-5 shadow-xs space-y-4">
-          <h3 className="font-serif font-bold text-base text-foreground border-b border-border/40 pb-2">
+          <h3 className="  font-bold text-base text-foreground border-b border-border/40 pb-2">
             Official Tax Invoices & Legal Terms
           </h3>
 

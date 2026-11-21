@@ -91,6 +91,29 @@ describe('Phase S4 Parity & Money Unit Tests (Spec §2.1, §2.2, §2.4, §2.5)',
       expect(result80.payableNow + result80.codCollectAmount).toBe(result80.grandTotal);
     });
 
+    test('when codAdvanceRequired is false, 100% COD (0% advance) is enforced', async () => {
+      const zeroAdvanceSettings = {
+        ...defaultSettings,
+        payments: {
+          ...defaultSettings.payments,
+          codAdvanceRequired: false,
+        },
+      };
+
+      const result = await calculatePriceBreakup({
+        items: sampleItems,
+        deliveryPincode: '110001',
+        paymentMethod: PAYMENT_METHOD.COD,
+        codAdvancePercent: 20, // Client requested 20%, but store has advance disabled
+        settings: zeroAdvanceSettings,
+      });
+
+      expect(result.grandTotal).toBe(1015000);
+      expect(result.codAdvancePercent).toBeNull();
+      expect(result.payableNow).toBe(0);
+      expect(result.codCollectAmount).toBe(1015000);
+    });
+
     test('online payment method has 100% payableNow and 0 codCollectAmount', async () => {
       const resultOnline = await calculatePriceBreakup({
         items: sampleItems,

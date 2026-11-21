@@ -47,7 +47,7 @@ export function ReturnPolicyPage() {
               const p = s?.store?.returnPhone || s?.returns?.returnPhone || s?.store?.phone;
               if (p) setReturnPhone(p);
             })
-            .catch(() => {});
+            .catch(() => { });
         }
       } catch {
         // Ignore settings fetch failure
@@ -99,7 +99,7 @@ export function ReturnPolicyPage() {
           <span className="text-[10px] font-mono tracking-widest uppercase text-[#9A6700] font-bold block mb-1">
             Younora Quality Promise
           </span>
-          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-[#001244]">
+          <h1 className="  text-3xl sm:text-4xl font-bold text-[#001244]">
             Concierge Returns & Exchanges
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 mt-3 leading-relaxed">
@@ -113,7 +113,7 @@ export function ReturnPolicyPage() {
             <div className="w-10 h-10 rounded-full bg-[#FAF7F2] text-[#001244] flex items-center justify-center mb-3">
               <Clock className="w-5 h-5 text-[#9A6700]" />
             </div>
-            <h3 className="font-serif font-bold text-sm text-[#001244]">
+            <h3 className="  font-bold text-sm text-[#001244]">
               7-Day Inspection Window
             </h3>
             <p className="text-xs text-slate-500 mt-2 leading-relaxed">
@@ -125,7 +125,7 @@ export function ReturnPolicyPage() {
             <div className="w-10 h-10 rounded-full bg-[#FAF7F2] text-[#001244] flex items-center justify-center mb-3">
               <ShieldCheck className="w-5 h-5 text-[#9A6700]" />
             </div>
-            <h3 className="font-serif font-bold text-sm text-[#001244]">
+            <h3 className="  font-bold text-sm text-[#001244]">
               Security Tag & Condition
             </h3>
             <p className="text-xs text-slate-500 mt-2 leading-relaxed">
@@ -137,7 +137,7 @@ export function ReturnPolicyPage() {
             <div className="w-10 h-10 rounded-full bg-[#FAF7F2] text-[#001244] flex items-center justify-center mb-3">
               <PackageCheck className="w-5 h-5 text-[#9A6700]" />
             </div>
-            <h3 className="font-serif font-bold text-sm text-[#001244]">
+            <h3 className="  font-bold text-sm text-[#001244]">
               Complimentary Doorstep Pickup
             </h3>
             <p className="text-xs text-slate-500 mt-2 leading-relaxed">
@@ -153,7 +153,7 @@ export function ReturnPolicyPage() {
               <RotateCcw className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-serif text-base font-bold text-[#001244]">
+              <h3 className="  text-base font-bold text-[#001244]">
                 Call Us to Initiate Return / Exchange
               </h3>
               <p className="text-xs text-slate-600 mt-0.5">
@@ -179,7 +179,7 @@ export function ReturnPolicyPage() {
                 <Sparkles className="w-3.5 h-3.5" />
                 White-Glove Service
               </div>
-              <h2 className="font-serif text-2xl font-bold text-[#001244]">
+              <h2 className="  text-2xl font-bold text-[#001244]">
                 Contact Us to Return or Exchange
               </h2>
               <p className="text-xs text-slate-500 mt-1">
@@ -192,7 +192,7 @@ export function ReturnPolicyPage() {
                 <div className="w-12 h-12 mx-auto rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
                   <CheckCircle2 className="w-7 h-7" />
                 </div>
-                <h3 className="font-serif text-lg font-bold text-[#001244]">
+                <h3 className="  text-lg font-bold text-[#001244]">
                   Concierge Request Received
                 </h3>
                 <p className="text-xs text-slate-600 leading-relaxed max-w-md mx-auto">

@@ -86,7 +86,7 @@ export function LoginPage() {
           <span className="text-[10px] font-mono tracking-widest uppercase text-[#9A6700] font-bold block mb-1">
             Younora Client Privilege
           </span>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-[#001244]">
+          <h1 className="  text-2xl sm:text-3xl font-bold text-[#001244]">
             Sign In to Atelier
           </h1>
           <p className="text-xs text-slate-500 mt-2">

@@ -87,7 +87,7 @@ export function OrderSuccessPage() {
           <span className="text-[10px] font-mono font-bold uppercase tracking-[0.25em] text-[#FFE7A8] block mb-1">
             Confirmed & Sealed with Artisan Excellence
           </span>
-          <h1 className="font-serif text-2xl sm:text-4xl font-bold tracking-tight">
+          <h1 className="  text-2xl sm:text-4xl font-bold tracking-tight">
             Thank You For Your Patronage
           </h1>
           <p className="mt-2 text-xs sm:text-sm text-slate-300 max-w-lg mx-auto leading-relaxed">
@@ -105,7 +105,7 @@ export function OrderSuccessPage() {
             <div className="flex items-center gap-3">
               <Sparkles className="w-5 h-5 text-emerald-700" />
               <div>
-                <span className="font-serif font-bold text-sm text-emerald-950 block">
+                <span className="  font-bold text-sm text-emerald-950 block">
                   Reseller Margin Recorded
                 </span>
                 <span className="text-xs text-emerald-800">
@@ -123,7 +123,7 @@ export function OrderSuccessPage() {
         <div className="bg-white rounded-sm border border-[#E2E6EE] divide-y divide-[#E2E6EE] shadow-xs mb-8">
           {/* Section 1: Purchased Silhouettes */}
           <div className="p-6">
-            <h2 className="font-serif font-bold text-base text-[#001244] mb-4">
+            <h2 className="  font-bold text-base text-[#001244] mb-4">
               Garments in Atelier Order
             </h2>
             <div className="space-y-4">
@@ -131,7 +131,7 @@ export function OrderSuccessPage() {
                 order.items.map((item, idx) => (
                   <div key={idx} className="flex items-center justify-between text-xs">
                     <div>
-                      <span className="font-serif font-bold text-[#001244] block">
+                      <span className="  font-bold text-[#001244] block">
                         {item.name}
                       </span>
                       <span className="text-slate-500 font-mono text-[11px]">

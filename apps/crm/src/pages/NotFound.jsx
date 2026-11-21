@@ -15,7 +15,7 @@ export function NotFound() {
           404 &bull; Page Not Found
         </span>
 
-        <h2 className="text-2xl font-serif font-bold text-[#001244] mb-2">
+        <h2 className="text-2xl   font-bold text-[#001244] mb-2">
           Administrative View Not Located
         </h2>
 

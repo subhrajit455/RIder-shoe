@@ -6,15 +6,17 @@
 
 :root {
   --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-serif: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   color-scheme: light;
 }
 
 /* Luxury Royal Text Selection Highlight */
 ::selection {
-  background-color: #F8DE8A; /* warm soft champagne gold */
-  color: #001244;            /* deep luxury royal navy */
+  background-color: #F8DE8A;
+  /* warm soft champagne gold */
+  color: #001244;
+  /* deep luxury royal navy */
 }
 
 ::-moz-selection {

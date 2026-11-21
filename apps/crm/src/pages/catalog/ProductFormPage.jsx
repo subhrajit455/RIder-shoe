@@ -385,9 +385,9 @@ export function ProductFormPage() {
       countryOfOrigin: formData.countryOfOrigin?.trim() || 'India',
       highlights: formData.highlights
         ? formData.highlights
-            .split('\n')
-            .map((h) => h.trim())
-            .filter(Boolean)
+          .split('\n')
+          .map((h) => h.trim())
+          .filter(Boolean)
         : [],
       sizeChart: formData.sizeChart || null,
       description: formData.description.trim(),
@@ -438,7 +438,7 @@ export function ProductFormPage() {
           >
             <ArrowLeft className="w-4 h-4 mr-1" /> Back
           </Button>
-          <h1 className="text-2xl font-serif font-bold text-[#0F172A]">
+          <h1 className="text-2xl   font-bold text-[#0F172A]">
             {isEdit ? 'Edit Luxury Garment' : 'Create New Luxury Garment'}
           </h1>
         </div>
@@ -482,28 +482,26 @@ export function ProductFormPage() {
                   className="flex items-center gap-2.5 shrink-0 group focus:outline-none"
                 >
                   <div
-                    className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold transition-all relative ${
-                      hasError
+                    className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold transition-all relative ${hasError
                         ? 'bg-rose-600 text-white ring-2 ring-rose-300'
                         : isPassed
-                        ? 'bg-[#0F172A] text-white'
-                        : isCurrent
-                        ? 'bg-[#D4AF37] text-white shadow-md'
-                        : 'bg-[#F1F5F9] text-[#64748B]'
-                    }`}
+                          ? 'bg-[#0F172A] text-white'
+                          : isCurrent
+                            ? 'bg-[#D4AF37] text-white shadow-md'
+                            : 'bg-[#F1F5F9] text-[#64748B]'
+                      }`}
                   >
                     {isPassed && !hasError ? <Check className="w-3.5 h-3.5" /> : step.id}
                   </div>
                   <span
-                    className={`text-xs font-medium transition-colors flex items-center gap-1.5 ${
-                      hasError
+                    className={`text-xs font-medium transition-colors flex items-center gap-1.5 ${hasError
                         ? 'text-rose-600 font-bold'
                         : isCurrent
-                        ? 'text-[#0F172A] font-bold'
-                        : isPassed
-                        ? 'text-[#475569]'
-                        : 'text-[#94A3B8]'
-                    }`}
+                          ? 'text-[#0F172A] font-bold'
+                          : isPassed
+                            ? 'text-[#475569]'
+                            : 'text-[#94A3B8]'
+                      }`}
                   >
                     {step.title}
                     {hasError && <span className="w-1.5 h-1.5 rounded-full bg-rose-600 inline-block" />}
@@ -657,11 +655,10 @@ export function ProductFormPage() {
                         key={rate}
                         type="button"
                         onClick={() => setFormData({ ...formData, gstRate: rate })}
-                        className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors border ${
-                          Number(formData.gstRate) === rate
+                        className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors border ${Number(formData.gstRate) === rate
                             ? 'bg-[#001244] text-[#D4AF37] border-[#001244]'
                             : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
-                        }`}
+                          }`}
                       >
                         {rate === 0 ? '0% (Exempt)' : `${rate}%`}
                       </button>
@@ -682,11 +679,10 @@ export function ProductFormPage() {
                     setFormData({ ...formData, description: e.target.value });
                     if (errors.description) setErrors((prev) => ({ ...prev, description: null }));
                   }}
-                  className={`w-full text-xs p-3 rounded-sm border transition-colors outline-none ${
-                    errors.description
+                  className={`w-full text-xs p-3 rounded-sm border transition-colors outline-none ${errors.description
                       ? 'border-[#B3261E] focus:border-[#B3261E] focus:ring-1 focus:ring-[#B3261E] bg-rose-50/20'
                       : 'border-slate-300 focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37]'
-                  }`}
+                    }`}
                 />
                 {errors.description && (
                   <p className="text-xs font-medium text-[#B3261E] mt-1">{errors.description}</p>
@@ -879,11 +875,10 @@ export function ProductFormPage() {
                 {/* isFeatured */}
                 <div
                   onClick={() => setFormData({ ...formData, isFeatured: !formData.isFeatured })}
-                  className={`p-3.5 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${
-                    formData.isFeatured
+                  className={`p-3.5 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${formData.isFeatured
                       ? 'bg-amber-50/60 border-amber-300 ring-1 ring-amber-300'
                       : 'bg-[#F8FAFC] border-slate-200 hover:border-slate-300'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center justify-between mb-2">
                     <span className="p-1.5 rounded-lg bg-amber-100 text-amber-800">
@@ -905,11 +900,10 @@ export function ProductFormPage() {
                 {/* isBestSeller */}
                 <div
                   onClick={() => setFormData({ ...formData, isBestSeller: !formData.isBestSeller })}
-                  className={`p-3.5 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${
-                    formData.isBestSeller
+                  className={`p-3.5 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${formData.isBestSeller
                       ? 'bg-rose-50/60 border-rose-300 ring-1 ring-rose-300'
                       : 'bg-[#F8FAFC] border-slate-200 hover:border-slate-300'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center justify-between mb-2">
                     <span className="p-1.5 rounded-lg bg-rose-100 text-rose-800">
@@ -931,11 +925,10 @@ export function ProductFormPage() {
                 {/* isNewArrival */}
                 <div
                   onClick={() => setFormData({ ...formData, isNewArrival: !formData.isNewArrival })}
-                  className={`p-3.5 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${
-                    formData.isNewArrival
+                  className={`p-3.5 rounded-xl border cursor-pointer transition-all flex flex-col justify-between ${formData.isNewArrival
                       ? 'bg-emerald-50/60 border-emerald-300 ring-1 ring-emerald-300'
                       : 'bg-[#F8FAFC] border-slate-200 hover:border-slate-300'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center justify-between mb-2">
                     <span className="p-1.5 rounded-lg bg-emerald-100 text-emerald-800">

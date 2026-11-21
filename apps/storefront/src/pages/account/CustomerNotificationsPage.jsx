@@ -109,7 +109,7 @@ export function CustomerNotificationsPage() {
       <div className="bg-white rounded-lg border border-[#E2E6EE] shadow-xs p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-6 border-b border-slate-100">
           <div>
-            <h1 className="font-serif text-xl sm:text-2xl font-bold text-[#001244] flex items-center gap-2">
+            <h1 className="  text-xl sm:text-2xl font-bold text-[#001244] flex items-center gap-2">
               <Bell className="w-5 h-5 text-[#9A6700]" />
               <span>In-App Atelier Alerts</span>
             </h1>
@@ -146,7 +146,7 @@ export function CustomerNotificationsPage() {
         ) : notifications.length === 0 ? (
           <div className="text-center py-16 bg-[#FAF7F2]/50 rounded border border-dashed border-[#E2E6EE]">
             <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto mb-3" />
-            <h2 className="font-serif text-base font-bold text-[#001244]">
+            <h2 className="  text-base font-bold text-[#001244]">
               You're All Caught Up
             </h2>
             <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
@@ -159,11 +159,11 @@ export function CustomerNotificationsPage() {
               const id = item._id || item.id;
               const dateStr = item.createdAt
                 ? new Date(item.createdAt).toLocaleDateString('en-IN', {
-                    day: 'numeric',
-                    month: 'short',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })
+                  day: 'numeric',
+                  month: 'short',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
                 : 'Just now';
 
               return (
@@ -174,9 +174,8 @@ export function CustomerNotificationsPage() {
                       handleMarkOneRead(id);
                     }
                   }}
-                  className={`p-4 transition-colors flex items-start justify-between gap-4 cursor-pointer ${
-                    !item.isRead ? 'bg-[#FAF7F2]/60' : 'hover:bg-slate-50'
-                  }`}
+                  className={`p-4 transition-colors flex items-start justify-between gap-4 cursor-pointer ${!item.isRead ? 'bg-[#FAF7F2]/60' : 'hover:bg-slate-50'
+                    }`}
                 >
                   <div className="flex items-start gap-3.5">
                     <div className="p-2 rounded-full bg-white border border-[#E2E6EE] shadow-xs mt-0.5">

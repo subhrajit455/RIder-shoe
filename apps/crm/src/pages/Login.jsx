@@ -74,7 +74,7 @@ export function Login() {
             alt="Younora Logo"
             className="h-20 w-20 object-contain drop-shadow-md mb-3"
           />
-          <h1 className="text-2xl font-serif font-bold text-ynr-navy-900 tracking-wide">
+          <h1 className="text-2xl   font-bold text-ynr-navy-900 tracking-wide">
             YOUNORA
           </h1>
           <p className="text-[11px] uppercase tracking-[0.2em] font-semibold text-ynr-gold-600 mt-0.5">

@@ -26,7 +26,7 @@ export function MobileNav({ isOpen, onClose, menu = [] }) {
         {/* Header */}
         <div className="h-16 px-5 bg-[#1A100B] text-white flex items-center justify-between border-b border-[#D9A441]/30">
           <div>
-            <span className="font-serif font-bold text-base tracking-widest block leading-none">
+            <span className="  font-bold text-base tracking-widest block leading-none">
               YOUNORA
             </span>
             <span className="text-[9px] uppercase tracking-[0.2em] text-[#FFE7A8] font-semibold block mt-0.5">
@@ -54,7 +54,7 @@ export function MobileNav({ isOpen, onClose, menu = [] }) {
                 <button
                   type="button"
                   onClick={() => toggleExpand(idx)}
-                  className="w-full flex items-center justify-between py-2 text-sm font-serif font-bold text-[#1A100B] uppercase tracking-wide hover:text-[#B07D2A]"
+                  className="w-full flex items-center justify-between py-2 text-sm   font-bold text-[#1A100B] uppercase tracking-wide hover:text-[#B07D2A]"
                 >
                   <span>{audience.name}</span>
                   <ChevronDown
@@ -70,7 +70,7 @@ export function MobileNav({ isOpen, onClose, menu = [] }) {
                         <Link
                           to={`/products?category=${cat.slug || cat._id}`}
                           onClick={onClose}
-                          className="font-medium text-xs text-[#1A100B] hover:text-[#B07D2A] block py-1 font-serif"
+                          className="font-medium text-xs text-[#1A100B] hover:text-[#B07D2A] block py-1  "
                         >
                           {cat.name}
                         </Link>

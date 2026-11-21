@@ -409,7 +409,7 @@ export function OrderDetailPage() {
     return (
       <div className="py-16 text-center">
         <AlertTriangle className="h-12 w-12 text-amber-500 mx-auto mb-3" />
-        <h2 className="text-xl font-serif font-bold text-[#001244]">Order Not Found</h2>
+        <h2 className="text-xl   font-bold text-[#001244]">Order Not Found</h2>
         <p className="text-xs text-slate-500 mt-1">
           No order records match identifier "{orderNo}".
         </p>
@@ -478,7 +478,7 @@ export function OrderDetailPage() {
 
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-serif font-bold text-[#001244] tracking-wide font-mono select-all cursor-text" title="Order number (select text)">
+              <h1 className="text-2xl   font-bold text-[#001244] tracking-wide font-mono select-all cursor-text" title="Order number (select text)">
                 {order.orderNo}
               </h1>
               {renderStatusBadge(order.status)}
@@ -851,7 +851,7 @@ export function OrderDetailPage() {
       {/* Line Items Table with FIFO Batch Lineage */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="p-4 border-b border-slate-200">
-          <h2 className="font-serif font-bold text-base text-[#001244]">
+          <h2 className="  font-bold text-base text-[#001244]">
             Order Garments & FIFO Batch Allocations
           </h2>
           <p className="text-xs text-slate-500">
@@ -893,7 +893,7 @@ export function OrderDetailPage() {
                             <ShoppingBag className="h-4 w-4 text-slate-400" />
                           </div>
                         )}
-                        <span className="font-serif font-bold text-slate-800 block truncate max-w-xs" title={itemName}>
+                        <span className="  font-bold text-slate-800 block truncate max-w-xs" title={itemName}>
                           {itemName}
                         </span>
                       </div>
@@ -968,7 +968,7 @@ export function OrderDetailPage() {
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
           <div>
-            <h3 className="font-serif font-bold text-sm text-[#001244]">
+            <h3 className="  font-bold text-sm text-[#001244]">
               Quality Assurance & Packing Proof
             </h3>
             <p className="text-xs text-slate-500">
@@ -1145,11 +1145,10 @@ export function OrderDetailPage() {
                       setCourierName(partner);
                       if (partner !== 'Other') setCustomCourier('');
                     }}
-                    className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${
-                      courierName === partner
+                    className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${courierName === partner
                         ? 'bg-[#001244] text-white border-[#001244]'
                         : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                    }`}
+                      }`}
                   >
                     {partner}
                   </button>

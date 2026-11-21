@@ -637,78 +637,78 @@ export function HomePage() {
           </div>
         </div>
 
-                  {/* 5-Column Product Cards Grid (Matching Reference Image 2) */}
-                  {isLoading ? (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
-                      {Array.from({ length: 5 }).map((_, idx) => (
-                        <div key={idx} className="space-y-2.5">
-                          <Skeleton className="w-full aspect-[3/4] rounded-2xl" />
-                          <Skeleton className="h-4 w-3/4" />
-                          <Skeleton className="h-4 w-1/2" />
-                        </div>
-                      ))}
-                    </div>
-                  ) : filteredArrivals.length > 0 ? (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
-                      {filteredArrivals.slice(0, 10).map((prod) => (
-                        <ProductCard key={prod._id || prod.id} product={prod} />
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="py-12 text-center text-sm text-slate-400 bg-[#FAF7F2] rounded-2xl">
-                      No products found in this category. Explore all creations.
-                    </div>
-                  )}
-              </section>
-
-              {/* 5. Special Offer Promotional Banner (Exact Match to Reference Image 2) */}
-
-
-              {/* 6. Featured Products — Drag-to-Slide Luxury Carousel */}
-              <FeaturedCarousel products={featuredProducts} />
-
-              {/* 7. Dynamic CMS Sections */}
-              {sections.length > 0 &&
-                sections.map((section) => (
-                  <section key={section._id} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-                    <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-slate-100 pb-3">
-                      <div>
-                        <span className="text-[10px] uppercase tracking-[0.2em] font-mono font-bold text-[#9A6700]">
-                          Curated Collection
-                        </span>
-                        <h2 className="font-serif font-bold text-2xl text-slate-900 mt-1">
-                          {section.title}
-                        </h2>
-                        {section.subtitle && (
-                          <p className="text-xs text-slate-500 mt-0.5">{section.subtitle}</p>
-                        )}
-                      </div>
-                      <Link
-                        to="/products"
-                        className="text-xs font-semibold text-slate-700 hover:text-[#B33924] flex items-center gap-1 mt-2 sm:mt-0"
-                      >
-                        <span>View All Silhouettes</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
-                      {Array.isArray(section.products) && section.products.length > 0 ? (
-                        section.products.slice(0, 10).map((product) => (
-                          <ProductCard key={product._id || product.id} product={product} />
-                        ))
-                      ) : (
-                        <div className="col-span-full py-8 text-center text-xs text-slate-400">
-                          New seasonal silhouettes arriving shortly.
-                        </div>
-                      )}
-                    </div>
-                  </section>
-                ))}
-
-
+        {/* 5-Column Product Cards Grid (Matching Reference Image 2) */}
+        {isLoading ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+            {Array.from({ length: 5 }).map((_, idx) => (
+              <div key={idx} className="space-y-2.5">
+                <Skeleton className="w-full aspect-[3/4] rounded-2xl" />
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+              </div>
+            ))}
           </div>
-          );
+        ) : filteredArrivals.length > 0 ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+            {filteredArrivals.slice(0, 10).map((prod) => (
+              <ProductCard key={prod._id || prod.id} product={prod} />
+            ))}
+          </div>
+        ) : (
+          <div className="py-12 text-center text-sm text-slate-400 bg-[#FAF7F2] rounded-2xl">
+            No products found in this category. Explore all creations.
+          </div>
+        )}
+      </section>
+
+      {/* 5. Special Offer Promotional Banner (Exact Match to Reference Image 2) */}
+
+
+      {/* 6. Featured Products — Drag-to-Slide Luxury Carousel */}
+      <FeaturedCarousel products={featuredProducts} />
+
+      {/* 7. Dynamic CMS Sections */}
+      {sections.length > 0 &&
+        sections.map((section) => (
+          <section key={section._id} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-slate-100 pb-3">
+              <div>
+                <span className="text-[10px] uppercase tracking-[0.2em] font-mono font-bold text-[#9A6700]">
+                  Curated Collection
+                </span>
+                <h2 className="  font-bold text-2xl text-slate-900 mt-1">
+                  {section.title}
+                </h2>
+                {section.subtitle && (
+                  <p className="text-xs text-slate-500 mt-0.5">{section.subtitle}</p>
+                )}
+              </div>
+              <Link
+                to="/products"
+                className="text-xs font-semibold text-slate-700 hover:text-[#B33924] flex items-center gap-1 mt-2 sm:mt-0"
+              >
+                <span>View All Silhouettes</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+              {Array.isArray(section.products) && section.products.length > 0 ? (
+                section.products.slice(0, 10).map((product) => (
+                  <ProductCard key={product._id || product.id} product={product} />
+                ))
+              ) : (
+                <div className="col-span-full py-8 text-center text-xs text-slate-400">
+                  New seasonal silhouettes arriving shortly.
+                </div>
+              )}
+            </div>
+          </section>
+        ))}
+
+
+    </div>
+  );
 }
 
-          export default HomePage;
+export default HomePage;

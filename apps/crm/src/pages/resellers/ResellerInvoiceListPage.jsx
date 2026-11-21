@@ -65,7 +65,7 @@ export function ResellerInvoiceListPage({ isEmbedded = false } = {}) {
       {!isEmbedded && (
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border/40 pb-5">
           <div>
-            <h1 className="text-2xl font-serif font-bold tracking-tight text-foreground flex items-center gap-2">
+            <h1 className="text-2xl   font-bold tracking-tight text-foreground flex items-center gap-2">
               <FileText className="w-6 h-6 text-ynr-gold-500" />
               Reselling Invoices & Trade Billing Desk
             </h1>
@@ -180,7 +180,7 @@ export function ResellerInvoiceListPage({ isEmbedded = false } = {}) {
                         {buyerName}
                       </td>
 
-                      <td className="py-3.5 px-4 text-right font-serif font-bold text-foreground">
+                      <td className="py-3.5 px-4 text-right   font-bold text-foreground">
                         {formatPaise(amount)}
                       </td>
 

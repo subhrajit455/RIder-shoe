@@ -34,11 +34,13 @@ export function rupeesToPaise(rupees) {
  * @returns {string}
  */
 export function formatPaise(paise, { withSymbol = true, showDecimals = false } = {}) {
-  const safePaise = typeof paise === 'number' && !isNaN(paise) ? paise : 0;
+  const safePaise = Math.round(typeof paise === 'number' && !isNaN(paise) ? paise : 0);
   const rupees = safePaise / 100;
+  const hasFractions = safePaise % 100 !== 0;
+  const decimals = showDecimals || hasFractions ? 2 : 0;
 
   const formatted = new Intl.NumberFormat('en-IN', {
-    minimumFractionDigits: showDecimals ? 2 : 0,
+    minimumFractionDigits: decimals,
     maximumFractionDigits: 2,
   }).format(rupees);
 

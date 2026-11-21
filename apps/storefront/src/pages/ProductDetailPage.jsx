@@ -166,7 +166,7 @@ export function ProductDetailPage() {
       <div className="bg-[#FAF7F2] min-h-screen py-20">
         <div className="max-w-md mx-auto text-center bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
           <AlertCircle className="w-12 h-12 text-[#C2273D] mx-auto mb-4" />
-          <h2 className="font-serif text-xl font-bold text-[#001244] mb-2">Garment Unavailable</h2>
+          <h2 className="  text-xl font-bold text-[#001244] mb-2">Garment Unavailable</h2>
           <p className="text-xs text-slate-600 mb-6">
             {error || 'This luxury piece is currently unavailable or has been archived.'}
           </p>
@@ -540,8 +540,8 @@ export function ProductDetailPage() {
                     type="button"
                     onClick={() => setSelectedImageIdx(idx)}
                     className={`aspect-square rounded-lg sm:rounded-xl overflow-hidden bg-[#FAF7F2] border-2 transition-all ${selectedImageIdx === idx
-                        ? 'border-[#C68B59] shadow-md scale-102 ring-2 ring-[#C68B59]/20'
-                        : 'border-slate-200 opacity-70 hover:opacity-100 hover:border-slate-300'
+                      ? 'border-[#C68B59] shadow-md scale-102 ring-2 ring-[#C68B59]/20'
+                      : 'border-slate-200 opacity-70 hover:opacity-100 hover:border-slate-300'
                       }`}
                   >
                     <img
@@ -564,7 +564,7 @@ export function ProductDetailPage() {
               </span>
 
               {/* Title */}
-              <h2 className="font-serif text-xl sm:text-3xl lg:text-4xl font-bold text-[#001244] leading-snug sm:leading-tight">
+              <h2 className="  text-xl sm:text-3xl lg:text-4xl font-bold text-[#001244] leading-snug sm:leading-tight">
                 {productName}
               </h2>
 
@@ -577,11 +577,10 @@ export function ProductDetailPage() {
                       {Array.from({ length: 5 }).map((_, i) => (
                         <Star
                           key={i}
-                          className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${
-                            i < Math.round(Number(avg))
+                          className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${i < Math.round(Number(avg))
                               ? 'fill-amber-400 text-amber-400'
                               : 'text-slate-200'
-                          }`}
+                            }`}
                         />
                       ))}
                     </div>
@@ -604,7 +603,7 @@ export function ProductDetailPage() {
 
             {/* Price (e.g. $75.00 $150.00 / ₹9,999 ₹14,999) */}
             <div className="flex items-baseline gap-2.5 sm:gap-3">
-              <span className="font-serif font-bold text-xl sm:text-2xl lg:text-3xl text-[#001244]">
+              <span className="  font-bold text-xl sm:text-2xl lg:text-3xl text-[#001244]">
                 {formatPaise(sellingPrice)}
               </span>
               {mrp > sellingPrice && (
@@ -625,9 +624,8 @@ export function ProductDetailPage() {
               return (
                 <div className="space-y-1">
                   <p
-                    className={`text-[11px] sm:text-xs lg:text-sm text-slate-600 leading-relaxed font-light ${
-                      !isDescExpanded && isLong ? 'line-clamp-2' : ''
-                    }`}
+                    className={`text-[11px] sm:text-xs lg:text-sm text-slate-600 leading-relaxed font-light ${!isDescExpanded && isLong ? 'line-clamp-2' : ''
+                      }`}
                   >
                     {desc}
                   </p>
@@ -668,8 +666,8 @@ export function ProductDetailPage() {
                       type="button"
                       onClick={() => setSelectedColor(c)}
                       className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full p-0.5 transition-all ${isSelected
-                          ? 'ring-2 ring-offset-2 ring-[#001244] scale-110'
-                          : 'hover:scale-105 opacity-80'
+                        ? 'ring-2 ring-offset-2 ring-[#001244] scale-110'
+                        : 'hover:scale-105 opacity-80'
                         }`}
                       title={cName}
                     >
@@ -708,8 +706,8 @@ export function ProductDetailPage() {
                       type="button"
                       onClick={() => setSelectedSize(sz)}
                       className={`min-w-[36px] sm:min-w-[44px] h-8 sm:h-10 px-2.5 sm:px-3.5 rounded-md sm:rounded-lg text-[11px] sm:text-xs font-bold transition-all border ${isSelected
-                          ? 'bg-[#C68B59] text-white border-[#C68B59] shadow-xs'
-                          : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                        ? 'bg-[#C68B59] text-white border-[#C68B59] shadow-xs'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
                         }`}
                     >
                       {sz}
@@ -756,13 +754,12 @@ export function ProductDetailPage() {
                 <Button
                   onClick={handleAddToBag}
                   disabled={isOutOfStock || addToBagState === 'loading'}
-                  className={`w-full h-9 sm:h-12 text-white text-[10px] sm:text-xs font-bold uppercase tracking-wider rounded-lg shadow-xs transition-all duration-300 px-2 sm:px-4 flex items-center justify-center gap-1.5 relative overflow-visible ${
-                    addToBagState === 'added'
+                  className={`w-full h-9 sm:h-12 text-white text-[10px] sm:text-xs font-bold uppercase tracking-wider rounded-lg shadow-xs transition-all duration-300 px-2 sm:px-4 flex items-center justify-center gap-1.5 relative overflow-visible ${addToBagState === 'added'
                       ? 'bg-emerald-700 hover:bg-emerald-800 scale-102 shadow-emerald-500/20'
                       : addToBagState === 'loading'
-                      ? 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] scale-95 opacity-90'
-                      : 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105'
-                  }`}
+                        ? 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] scale-95 opacity-90'
+                        : 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105'
+                    }`}
                 >
                   <ConfettiPop active={addToBagState === 'added'} />
 
@@ -850,7 +847,7 @@ export function ProductDetailPage() {
                   <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </div>
                 <div className="min-w-0">
-                  <span className="font-serif font-bold text-[11px] sm:text-xs text-[#001244] block truncate">Easy Returns & Exchanges</span>
+                  <span className="  font-bold text-[11px] sm:text-xs text-[#001244] block truncate">Easy Returns & Exchanges</span>
                   <span className="text-[10px] sm:text-[11px] text-slate-500 block truncate">To return or exchange, call concierge</span>
                 </div>
               </div>
@@ -881,9 +878,9 @@ export function ProductDetailPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`pb-2.5 sm:pb-4 text-xs sm:text-base lg:text-lg font-serif font-bold transition-all relative ${activeTab === tab.id
-                    ? 'text-[#001244] border-b-2 border-[#001244]'
-                    : 'text-slate-400 hover:text-slate-600'
+                className={`pb-2.5 sm:pb-4 text-xs sm:text-base lg:text-lg   font-bold transition-all relative ${activeTab === tab.id
+                  ? 'text-[#001244] border-b-2 border-[#001244]'
+                  : 'text-slate-400 hover:text-slate-600'
                   }`}
               >
                 {tab.label}
@@ -896,7 +893,7 @@ export function ProductDetailPage() {
         <div className="pt-5 sm:pt-10">
           {activeTab === 'description' && (
             <div className="max-w-3xl mx-auto space-y-2.5 sm:space-y-4 text-xs sm:text-sm text-slate-600 leading-relaxed">
-              <h3 className="font-serif font-bold text-base sm:text-lg text-[#001244]">
+              <h3 className="  font-bold text-base sm:text-lg text-[#001244]">
                 Atelier Craftsmanship & Weave Provenance
               </h3>
               <p>
@@ -914,7 +911,7 @@ export function ProductDetailPage() {
 
           {activeTab === 'additional' && (
             <div className="max-w-3xl mx-auto space-y-2.5 sm:space-y-4 text-xs sm:text-sm text-slate-600">
-              <h3 className="font-serif font-bold text-base sm:text-lg text-[#001244]">
+              <h3 className="  font-bold text-base sm:text-lg text-[#001244]">
                 Garment Specifications & Atelier Care
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4 border border-slate-200 rounded-xl p-3.5 sm:p-6 bg-[#FAF7F2]">
@@ -970,7 +967,7 @@ export function ProductDetailPage() {
                   <div className="w-12 h-12 rounded-full bg-white border border-[#D4AF37]/30 flex items-center justify-center mx-auto text-[#9A6700] shadow-2xs">
                     <Sparkles className="w-6 h-6" />
                   </div>
-                  <h4 className="font-serif font-bold text-base sm:text-lg text-[#001244]">
+                  <h4 className="  font-bold text-base sm:text-lg text-[#001244]">
                     No Reviews Yet
                   </h4>
                   <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
@@ -987,7 +984,7 @@ export function ProductDetailPage() {
                   {/* Dynamic Rating Score & Stars */}
                   <div className="md:col-span-4 text-center md:border-r md:border-slate-200 pr-0 md:pr-4 space-y-1">
                     <div className="flex items-baseline justify-center gap-1">
-                      <span className="font-serif font-extrabold text-3xl sm:text-5xl text-[#001244]">
+                      <span className="  font-extrabold text-3xl sm:text-5xl text-[#001244]">
                         {avgRating}
                       </span>
                       <span className="text-xs sm:text-sm font-medium text-slate-500">out of 5</span>
@@ -996,11 +993,10 @@ export function ProductDetailPage() {
                       {Array.from({ length: 5 }).map((_, i) => (
                         <Star
                           key={i}
-                          className={`w-4 h-4 sm:w-5 sm:h-5 ${
-                            i < Math.round(Number(avgRating))
+                          className={`w-4 h-4 sm:w-5 sm:h-5 ${i < Math.round(Number(avgRating))
                               ? 'fill-amber-400 text-amber-400'
                               : 'text-slate-200'
-                          }`}
+                            }`}
                         />
                       ))}
                     </div>
@@ -1032,7 +1028,7 @@ export function ProductDetailPage() {
                 <div className="space-y-6">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-3 sm:pb-4">
                     <div>
-                      <h4 className="font-serif font-bold text-base sm:text-lg text-[#001244]">Review List</h4>
+                      <h4 className="  font-bold text-base sm:text-lg text-[#001244]">Review List</h4>
                       <p className="text-[11px] sm:text-xs text-slate-500">
                         Showing 1-{reviewsList.length} of {reviewsMeta?.total || totalReviews} verified {(reviewsMeta?.total || totalReviews) === 1 ? 'review' : 'reviews'}
                       </p>
@@ -1064,7 +1060,7 @@ export function ProductDetailPage() {
                     <div key={rev._id || idx} className="border-b border-slate-100 pb-6 sm:pb-8 space-y-2.5 sm:space-y-3">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2.5 sm:gap-3">
-                          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#001244] text-[#FFE7A8] flex items-center justify-center font-serif font-bold text-xs sm:text-sm border border-[#D4AF37]/30 shadow-2xs shrink-0 select-none">
+                          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#001244] text-[#FFE7A8] flex items-center justify-center   font-bold text-xs sm:text-sm border border-[#D4AF37]/30 shadow-2xs shrink-0 select-none">
                             {(rev.reviewerName || 'Patron').trim().charAt(0).toUpperCase()}
                           </div>
                           <div>
@@ -1079,10 +1075,10 @@ export function ProductDetailPage() {
                         <span className="text-[10px] sm:text-xs text-slate-400">
                           {rev.createdAt
                             ? new Date(rev.createdAt).toLocaleDateString('en-US', {
-                                month: 'short',
-                                day: 'numeric',
-                                year: 'numeric',
-                              })
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric',
+                            })
                             : 'Verified Purchase'}
                         </span>
                       </div>
@@ -1101,11 +1097,10 @@ export function ProductDetailPage() {
                         {Array.from({ length: 5 }).map((_, i) => (
                           <Star
                             key={i}
-                            className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${
-                              i < (rev.rating || 5)
+                            className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${i < (rev.rating || 5)
                                 ? 'fill-amber-400 text-amber-400'
                                 : 'text-slate-200'
-                            }`}
+                              }`}
                           />
                         ))}
                         <span className="text-slate-600 font-bold ml-1 text-[11px] sm:text-xs">
@@ -1118,7 +1113,7 @@ export function ProductDetailPage() {
                         <div className="mt-3 ml-2 sm:ml-8 p-3 rounded-sm bg-[#FAF7F2] border border-[#E2E6EE] border-l-2 border-l-[#D4AF37] space-y-2">
                           <div className="flex items-center justify-between gap-3">
                             <div className="flex items-center gap-2">
-                              <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#001244] text-[#FFE7A8] flex items-center justify-center font-serif font-bold text-[10px] sm:text-xs border border-[#D4AF37]/40 shadow-2xs shrink-0 select-none">
+                              <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#001244] text-[#FFE7A8] flex items-center justify-center   font-bold text-[10px] sm:text-xs border border-[#D4AF37]/40 shadow-2xs shrink-0 select-none">
                                 {(rev.adminReply.byName || rev.adminReply.by?.name || 'Younora Concierge').trim().charAt(0).toUpperCase()}
                               </div>
                               <div>
@@ -1162,7 +1157,7 @@ export function ProductDetailPage() {
               <span className="text-[10px] sm:text-xs uppercase tracking-widest text-[#9A6700] font-semibold block">
                 Complementary Silhouettes
               </span>
-              <h3 className="font-serif text-lg sm:text-2xl font-bold text-[#001244]">
+              <h3 className="  text-lg sm:text-2xl font-bold text-[#001244]">
                 Patrons Also Admired
               </h3>
             </div>
@@ -1190,11 +1185,11 @@ export function ProductDetailPage() {
               className="w-9 h-9 rounded-md object-cover border border-[#EDE8DF] shrink-0"
             />
             <div className="min-w-0 flex flex-col justify-center">
-              <span className="font-serif font-bold text-[11px] text-[#001244] truncate block max-w-[110px] leading-tight">
+              <span className="  font-bold text-[11px] text-[#001244] truncate block max-w-[110px] leading-tight">
                 {productName}
               </span>
               <div className="flex items-baseline gap-1">
-                <span className="font-serif font-bold text-xs text-[#001244]">
+                <span className="  font-bold text-xs text-[#001244]">
                   {formatPaise(sellingPrice)}
                 </span>
                 {mrp > sellingPrice && (
@@ -1212,13 +1207,12 @@ export function ProductDetailPage() {
               <Button
                 onClick={handleAddToBag}
                 disabled={isOutOfStock || addToBagState === 'loading'}
-                className={`h-8.5 px-2.5 text-white text-[10px] font-bold uppercase tracking-wider rounded-md shadow-xs transition-all duration-300 flex items-center justify-center gap-1 relative overflow-visible ${
-                  addToBagState === 'added'
+                className={`h-8.5 px-2.5 text-white text-[10px] font-bold uppercase tracking-wider rounded-md shadow-xs transition-all duration-300 flex items-center justify-center gap-1 relative overflow-visible ${addToBagState === 'added'
                     ? 'bg-emerald-700 hover:bg-emerald-800 scale-102'
                     : addToBagState === 'loading'
-                    ? 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] scale-95 opacity-90'
-                    : 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105'
-                }`}
+                      ? 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] scale-95 opacity-90'
+                      : 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105'
+                  }`}
               >
                 <ConfettiPop active={addToBagState === 'added'} />
 

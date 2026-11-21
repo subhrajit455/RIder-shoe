@@ -23,7 +23,7 @@ export function EmptyState({
         <Icon className="h-7 w-7 text-[#B07D2A]" />
       </div>
 
-      <h4 className="text-base font-serif font-bold text-[#1A100B]">
+      <h4 className="text-base   font-bold text-[#1A100B]">
         {title}
       </h4>
 
