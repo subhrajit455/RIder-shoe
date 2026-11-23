@@ -335,28 +335,47 @@ export function ProductDetailPage() {
   const nextImage = () => setSelectedImageIdx((prev) => (prev + 1) % images.length);
   const prevImage = () => setSelectedImageIdx((prev) => (prev - 1 + images.length) % images.length);
 
-  // Variant matching: cross-reference selected color and size
-  const activeVariant =
-    variants.find((v) => {
-      const matchColor = !selectedColor || isSameColor(v.color, selectedColor);
-      const matchSize =
-        !selectedSize ||
-        v.size === selectedSize ||
-        String(v.size).toUpperCase() === String(selectedSize).toUpperCase();
-      return matchColor && matchSize;
-    }) ||
-    (selectedSize
-      ? variants.find(
-        (v) =>
-          v.size === selectedSize ||
-          String(v.size).toUpperCase() === String(selectedSize).toUpperCase()
-      )
-      : null) ||
-    (selectedColor ? variants.find((v) => isSameColor(v.color, selectedColor)) : null) ||
-    variants[0];
+  // Variant matching: strictly isolate variants by selected color
+  const colorVariants = selectedColor
+    ? variants.filter((v) => isSameColor(v.color, selectedColor))
+    : variants;
 
-  const currentStock = activeVariant?.stockQuantity ?? activeVariant?.stock ?? product.stock ?? 15;
-  const isOutOfStock = currentStock <= 0;
+  // Active Variant matching selected size in this color
+  const matchingVariant = selectedSize
+    ? colorVariants.find(
+      (v) =>
+        v.size === selectedSize ||
+        String(v.size).toUpperCase() === String(selectedSize).toUpperCase()
+    ) || null
+    : null;
+
+  // Active variant MUST come from colorVariants if a color is selected.
+  // NEVER fall back to a variant of a different color!
+  const activeVariant =
+    matchingVariant ||
+    (colorVariants.length > 0
+      ? colorVariants.find((v) => (v.stockQuantity ?? v.stock ?? 0) > 0) || colorVariants[0]
+      : (!selectedColor && variants.length > 0 ? variants[0] : null));
+
+  // Color-specific stock calculation
+  const colorTotalStock = variants.length === 0
+    ? (product.stock ?? 15)
+    : colorVariants.reduce((sum, v) => sum + (v.stockQuantity ?? v.stock ?? 0), 0);
+
+  const currentStock = variants.length === 0
+    ? (product.stock ?? 15)
+    : colorVariants.length === 0
+      ? 0
+      : selectedSize
+        ? (matchingVariant ? (matchingVariant.stockQuantity ?? matchingVariant.stock ?? 0) : 0)
+        : colorTotalStock;
+
+  // Garment is out of stock if:
+  // 1) Product has variants but selected color has NO variants defined or defined with 0 stock
+  // 2) The currently evaluated stock is <= 0
+  const isOutOfStock = variants.length > 0
+    ? (colorVariants.length === 0 || currentStock <= 0)
+    : (product.stock !== undefined && product.stock <= 0);
 
   // Pricing (Rule 7 integer paise)
   const sellingPrice =
@@ -377,56 +396,73 @@ export function ProductDetailPage() {
 
   const discountPercent = mrp > sellingPrice ? Math.round(((mrp - sellingPrice) / mrp) * 100) : 0;
 
-  // Helper: Find variant matching selected color & size
+  // Helper: Find variant matching selected color & size. NEVER return a different color's variant!
   function getVariantForSize(sizeName) {
     if (!sizeName) return activeVariant;
-    const found = variants.find((v) => {
-      const matchColor = !selectedColor || isSameColor(v.color, selectedColor);
-      const matchSize =
-        v.size === sizeName || String(v.size).toUpperCase() === String(sizeName).toUpperCase();
-      return matchColor && matchSize;
+    const found = colorVariants.find((v) => {
+      return (
+        v.size === sizeName || String(v.size).toUpperCase() === String(sizeName).toUpperCase()
+      );
     });
-    return (
-      found ||
-      variants.find(
-        (v) =>
-          v.size === sizeName || String(v.size).toUpperCase() === String(sizeName).toUpperCase()
-      ) ||
-      activeVariant
-    );
+    // Strictly return the variant of the chosen color or null
+    return found || null;
   }
+
+  // Size-stock map for the selected color to pass down to modals and pills
+  const sizeStockMap = variants.length === 0
+    ? null
+    : availableSizes.reduce((map, sz) => {
+      const v = colorVariants.find(
+        (cv) => cv.size === sz || String(cv.size).toUpperCase() === String(sz).toUpperCase()
+      );
+      const stock = v ? (v.stockQuantity ?? v.stock ?? 0) : 0;
+      map[sz] = stock;
+      map[String(sz).toUpperCase()] = stock;
+      return map;
+    }, {});
 
   // Handle color selection: switch color, reset gallery, and check size validity
   const handleColorSelect = (colorItem) => {
     setSelectedColor(colorItem);
     setSelectedImageIdx(0);
 
-    if (selectedSize && variants.length > 0) {
-      const isOfferedInNewColor = variants.some((v) => {
-        const vCol = getColorName(v.color);
-        if (!vCol) return true;
-        return (
-          isSameColor(v.color, colorItem) &&
-          (v.size === selectedSize || String(v.size).toUpperCase() === String(selectedSize).toUpperCase())
-        );
-      });
+    if (variants.length > 0) {
+      const newColorVariants = variants.filter((v) => isSameColor(v.color, colorItem));
 
-      if (!isOfferedInNewColor) {
-        const firstInNewColor = availableSizes.find((sz) =>
-          variants.some(
-            (v) =>
-              isSameColor(v.color, colorItem) &&
-              (v.size === sz || String(v.size).toUpperCase() === String(sz).toUpperCase())
-          )
+      if (selectedSize) {
+        const isOfferedInNewColor = newColorVariants.some(
+          (v) =>
+            (v.size === selectedSize || String(v.size).toUpperCase() === String(selectedSize).toUpperCase()) &&
+            (v.stockQuantity ?? v.stock ?? 0) > 0
         );
-        setSelectedSize(firstInNewColor || null);
+
+        if (!isOfferedInNewColor) {
+          const firstInStockInNewColor = availableSizes.find((sz) =>
+            newColorVariants.some(
+              (v) =>
+                (v.size === sz || String(v.size).toUpperCase() === String(sz).toUpperCase()) &&
+                (v.stockQuantity ?? v.stock ?? 0) > 0
+            )
+          );
+          setSelectedSize(firstInStockInNewColor || null);
+        }
       }
     }
   };
 
   // Add to Bag handler with Confetti Pop Micro-Interaction
   function handleAddToBag(sizeOverride = null) {
-    if (isOutOfStock || addToBagState !== 'idle') return;
+    if (addToBagState !== 'idle') return;
+
+    if (isOutOfStock) {
+      toast.warning(
+        selectedSize
+          ? `Size ${selectedSize} is currently out of stock in ${getColorName(selectedColor) || 'this color'}.`
+          : `This garment is currently out of stock in ${getColorName(selectedColor) || 'this color'}.`
+      );
+      return;
+    }
+
     const finalSize = typeof sizeOverride === 'string' ? sizeOverride : selectedSize;
     if (availableSizes.length > 0 && !finalSize) {
       setSizeErrorHighlight(true);
@@ -440,6 +476,24 @@ export function ProductDetailPage() {
     }
 
     const targetVariant = getVariantForSize(finalSize);
+
+    // Guard: Variant must belong to the chosen color and have stock
+    if (variants.length > 0) {
+      if (!targetVariant) {
+        toast.warning(
+          `Size ${finalSize || 'selected'} is not available in ${getColorName(selectedColor) || 'this color'}.`
+        );
+        return;
+      }
+      const vStock = targetVariant.stockQuantity ?? targetVariant.stock ?? 0;
+      if (vStock <= 0) {
+        toast.warning(
+          `Size ${finalSize || 'selected'} is currently out of stock in ${getColorName(selectedColor) || 'this color'}.`
+        );
+        return;
+      }
+    }
+
     const targetSellingPrice =
       targetVariant?.pricing?.sellingPrice ??
       targetVariant?.sellingPrice ??
@@ -450,7 +504,7 @@ export function ProductDetailPage() {
       mrp;
 
     const variantPayload = {
-      ...targetVariant,
+      ...(targetVariant || {}),
       image: primaryImage,
       color: typeof selectedColor === 'object' ? selectedColor?.name : selectedColor || targetVariant?.color,
       size: finalSize || targetVariant?.size || 'Standard',
@@ -485,7 +539,7 @@ export function ProductDetailPage() {
         qty: quantity,
       });
       setAddToBagState('added');
-      toast.success(`${productName} (Size: ${finalSize || 'Standard'}) added to your cart.`);
+      toast.success(`${productName} (Color: ${getColorName(selectedColor) || 'Standard'}, Size: ${finalSize || 'Standard'}) added to your cart.`);
 
       // 3. Reset to idle after 1800ms
       setTimeout(() => {
@@ -496,7 +550,15 @@ export function ProductDetailPage() {
 
   // Instant Buy Now handler
   function handleBuyNow(sizeOverride = null) {
-    if (isOutOfStock) return;
+    if (isOutOfStock) {
+      toast.warning(
+        selectedSize
+          ? `Size ${selectedSize} is currently out of stock in ${getColorName(selectedColor) || 'this color'}.`
+          : `This garment is currently out of stock in ${getColorName(selectedColor) || 'this color'}.`
+      );
+      return;
+    }
+
     const finalSize = typeof sizeOverride === 'string' ? sizeOverride : selectedSize;
     if (availableSizes.length > 0 && !finalSize) {
       setSizeErrorHighlight(true);
@@ -510,6 +572,23 @@ export function ProductDetailPage() {
     }
 
     const targetVariant = getVariantForSize(finalSize);
+
+    if (variants.length > 0) {
+      if (!targetVariant) {
+        toast.warning(
+          `Size ${finalSize || 'selected'} is not available in ${getColorName(selectedColor) || 'this color'}.`
+        );
+        return;
+      }
+      const vStock = targetVariant.stockQuantity ?? targetVariant.stock ?? 0;
+      if (vStock <= 0) {
+        toast.warning(
+          `Size ${finalSize || 'selected'} is currently out of stock in ${getColorName(selectedColor) || 'this color'}.`
+        );
+        return;
+      }
+    }
+
     const targetSellingPrice =
       targetVariant?.pricing?.sellingPrice ??
       targetVariant?.sellingPrice ??
@@ -520,7 +599,7 @@ export function ProductDetailPage() {
       mrp;
 
     const variantPayload = {
-      ...targetVariant,
+      ...(targetVariant || {}),
       image: primaryImage,
       color: typeof selectedColor === 'object' ? selectedColor?.name : selectedColor || targetVariant?.color,
       size: finalSize || targetVariant?.size || 'Standard',
@@ -927,58 +1006,46 @@ export function ProductDetailPage() {
                   const isSelected = selectedSize === sz;
                   const displaySize = sz === 'FREE_SIZE' ? 'Free Size' : sz;
 
-                  // Check if this size is offered in the selected color
-                  const isOfferedInColor = variants.length === 0 || variants.some((v) => {
-                    const vColorName = getColorName(v.color);
-                    if (!vColorName) return v.size === sz || String(v.size).toUpperCase() === String(sz).toUpperCase();
-                    return (
-                      isSameColor(v.color, selectedColor) &&
-                      (v.size === sz || String(v.size).toUpperCase() === String(sz).toUpperCase())
-                    );
-                  });
+                  // Find variant for this specific size and color
+                  const variantForThis = colorVariants.find(
+                    (v) => v.size === sz || String(v.size).toUpperCase() === String(sz).toUpperCase()
+                  );
 
-                  // Check stock for this specific size and color
-                  const variantForThis = variants.find((v) => {
-                    const matchCol = !selectedColor || isSameColor(v.color, selectedColor);
-                    return (
-                      matchCol &&
-                      (v.size === sz || String(v.size).toUpperCase() === String(sz).toUpperCase())
-                    );
-                  });
+                  // Offered if variant exists in this color (or if product has 0 variants total)
+                  const isOfferedInColor = variants.length === 0 || Boolean(variantForThis);
                   const sizeStock = variantForThis
-                    ? (variantForThis.stockQuantity ?? variantForThis.stock ?? 15)
-                    : (product.stock ?? 15);
-                  const isSizeSoldOut = isOfferedInColor && sizeStock <= 0;
+                    ? (variantForThis.stockQuantity ?? variantForThis.stock ?? 0)
+                    : (variants.length === 0 ? (product.stock ?? 15) : 0);
+
+                  const isSizeSoldOut = isOfferedInColor && (variants.length > 0 ? sizeStock <= 0 : false);
 
                   return (
                     <button
                       key={sz}
                       type="button"
-                      disabled={!isOfferedInColor}
+                      disabled={!isOfferedInColor || isSizeSoldOut}
                       onClick={() => {
-                        if (!isOfferedInColor) return;
+                        if (!isOfferedInColor || isSizeSoldOut) return;
                         setSelectedSize(sz);
                         setSizeErrorHighlight(false);
                       }}
-                      className={`min-w-[36px] sm:min-w-[44px] h-8 sm:h-10 px-2.5 sm:px-3.5 rounded-md sm:rounded-lg text-[11px] sm:text-xs font-bold transition-all border relative ${!isOfferedInColor
+                      className={`min-w-[36px] sm:min-w-[44px] h-8 sm:h-10 px-2.5 sm:px-3.5 rounded-md sm:rounded-lg text-[11px] sm:text-xs font-bold transition-all border relative ${!isOfferedInColor || isSizeSoldOut
                         ? 'bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed line-through'
                         : isSelected
                           ? 'bg-[#C68B59] text-white border-[#C68B59] shadow-xs'
-                          : isSizeSoldOut
-                            ? 'bg-white text-slate-400 border-slate-200 hover:border-slate-300'
-                            : sizeErrorHighlight
-                              ? 'bg-white text-slate-700 border-rose-300 hover:border-rose-500'
-                              : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                          : sizeErrorHighlight
+                            ? 'bg-white text-slate-700 border-rose-300 hover:border-rose-500'
+                            : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
                         }`}
                       title={
                         !isOfferedInColor
                           ? `Not offered in ${getColorName(selectedColor) || 'selected color'}`
                           : isSizeSoldOut
-                            ? 'Out of Stock'
+                            ? `Out of stock in ${getColorName(selectedColor) || 'selected color'}`
                             : `Select Size ${displaySize}`
                       }
                     >
-                      <span className={isSizeSoldOut && isOfferedInColor ? 'line-through text-slate-400' : ''}>
+                      <span className={(!isOfferedInColor || isSizeSoldOut) ? 'line-through text-slate-300' : ''}>
                         {displaySize}
                       </span>
                     </button>
@@ -990,7 +1057,7 @@ export function ProductDetailPage() {
               <div className="flex items-center pt-0.5 sm:pt-1">
                 {isOutOfStock ? (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                    Out of Stock
+                    Out of Stock {selectedColor ? `in ${getColorName(selectedColor)}` : ''}
                   </span>
                 ) : currentStock <= 5 ? (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
@@ -1537,6 +1604,8 @@ export function ProductDetailPage() {
         mrp={mrp}
         selectedColor={selectedColor}
         onOpenSizeGuide={() => setIsSizeChartOpen(true)}
+        sizeStockMap={sizeStockMap}
+        isOutOfStock={isOutOfStock}
       />
 
       {/* Size Chart Modal */}

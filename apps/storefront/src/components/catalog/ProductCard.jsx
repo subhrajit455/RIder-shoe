@@ -89,10 +89,36 @@ export function ProductCard({ product, badge, onQuickAdd }) {
     e.stopPropagation();
     const currentColor = activeColor || product.colors?.[0];
     const colorName = typeof currentColor === 'object' ? currentColor?.name : currentColor || 'Pristine Ivory';
+
+    const variants = Array.isArray(product.variants) ? product.variants : [];
+    const colorVariants = currentColor
+      ? variants.filter((v) => {
+          const vCol = typeof v.color === 'object' ? v.color?.name : v.color;
+          return vCol && String(vCol).trim().toLowerCase() === String(colorName).trim().toLowerCase();
+        })
+      : variants;
+
+    if (variants.length > 0 && colorVariants.length === 0) {
+      toast.warning(`${product.title || product.name || 'Garment'} is currently unavailable in ${colorName}.`);
+      return;
+    }
+
+    const inStockVariant = colorVariants.find((v) => (v.stockQuantity ?? v.stock ?? 0) > 0);
+    if (variants.length > 0 && !inStockVariant) {
+      toast.warning(`${product.title || product.name || 'Garment'} is currently out of stock in ${colorName}.`);
+      return;
+    }
+
+    const chosenVariant = inStockVariant || colorVariants[0] || (variants.length === 0 ? {} : null);
+    if (!chosenVariant) {
+      toast.warning(`${product.title || product.name || 'Garment'} is currently unavailable in ${colorName}.`);
+      return;
+    }
+
     const variantPayload = {
-      ...(product.variants?.[0] || {}),
-      sku: product.variants?.[0]?.sku || `${product.sku || 'YNR'}-${product.sizes?.[0] || 'M'}`,
-      size: product.variants?.[0]?.size || product.sizes?.[0] || 'M',
+      ...chosenVariant,
+      sku: chosenVariant.sku || `${product.sku || 'YNR'}-${product.sizes?.[0] || 'M'}`,
+      size: chosenVariant.size || product.sizes?.[0] || 'M',
       color: colorName,
       image: primaryImage,
       pricing: { sellingPrice, mrp },

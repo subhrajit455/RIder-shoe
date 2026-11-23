@@ -21,6 +21,8 @@ export function SizeSelectionModal({
   mrp,
   selectedColor,
   onOpenSizeGuide,
+  sizeStockMap = null,
+  isOutOfStock = false,
 }) {
   const [activeSize, setActiveSize] = useState(selectedSize || null);
   const [validationError, setValidationError] = useState(false);
@@ -65,6 +67,14 @@ export function SizeSelectionModal({
       setValidationError(true);
       return;
     }
+    const currentStock = sizeStockMap
+      ? (sizeStockMap[activeSize] ?? sizeStockMap[String(activeSize).toUpperCase()] ?? 0)
+      : 1;
+    if (sizeStockMap !== null && currentStock <= 0) {
+      setValidationError(true);
+      return;
+    }
+    if (isOutOfStock) return;
     if (typeof onConfirm === 'function') {
       onConfirm(activeSize);
     }
@@ -174,17 +184,24 @@ export function SizeSelectionModal({
                 {sizes.map((sz) => {
                   const isSelected = activeSize === sz;
                   const displayLabel = sz === 'FREE_SIZE' ? 'Free Size' : sz;
+                  const stockForSz = sizeStockMap ? (sizeStockMap[sz] ?? sizeStockMap[String(sz).toUpperCase()] ?? 0) : null;
+                  const isSoldOut = sizeStockMap !== null && stockForSz <= 0;
+
                   return (
                     <button
                       key={sz}
                       type="button"
-                      onClick={() => handleSizeClick(sz)}
-                      className={`h-11 rounded-lg text-xs font-bold transition-all border flex flex-col items-center justify-center relative ${isSelected
+                      disabled={isSoldOut}
+                      onClick={() => !isSoldOut && handleSizeClick(sz)}
+                      className={`h-11 rounded-lg text-xs font-bold transition-all border flex flex-col items-center justify-center relative ${isSoldOut
+                        ? 'bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed line-through'
+                        : isSelected
                         ? 'bg-[#001244] text-[#FFE7A8] border-[#001244] shadow-sm ring-2 ring-[#001244]/20'
                         : 'bg-white text-slate-700 border-slate-200 hover:border-[#D4AF37] hover:bg-slate-50'
                         }`}
+                      title={isSoldOut ? `Sold Out in ${colorName || 'this color'}` : `Select ${displayLabel}`}
                     >
-                      <span>{displayLabel}</span>
+                      <span className={isSoldOut ? 'line-through text-slate-300' : ''}>{displayLabel}</span>
                       {isSelected && (
                         <Check className="w-3 h-3 text-[#FFE7A8] absolute top-1 right-1" />
                       )}
@@ -196,15 +213,21 @@ export function SizeSelectionModal({
               {/* Validation Warning */}
               {validationError && (
                 <p className="text-[11px] text-rose-600 font-medium animate-in fade-in">
-                  Please select one of the sizes above to continue.
+                  Please select one of the available sizes above to continue.
                 </p>
               )}
 
               {/* Stock Status indicator */}
               <div className="flex items-center pt-1">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <Check className="w-2.5 h-2.5" /> In Stock & Ready to Dispatch
-                </span>
+                {isOutOfStock || (sizeStockMap && activeSize && (sizeStockMap[activeSize] ?? 0) <= 0) ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                    Out of Stock {colorName ? `in ${colorName}` : ''}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <Check className="w-2.5 h-2.5" /> In Stock & Ready to Dispatch
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -214,6 +237,7 @@ export function SizeSelectionModal({
             <Button
               type="button"
               onClick={handleProceed}
+              disabled={isOutOfStock || (sizeStockMap !== null && activeSize && (sizeStockMap[activeSize] ?? 0) <= 0)}
               className={`w-full h-11 text-white text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm transition-all flex items-center justify-center gap-2 ${isBuyNow
                   ? 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105'
                   : 'bg-[#001244] hover:bg-[#001A5E] text-[#FFE7A8]'
