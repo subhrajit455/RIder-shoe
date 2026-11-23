@@ -407,7 +407,7 @@ export function HomeSectionsPage() {
                         )
                       ) : section.type === 'TEXT_BLOCK' ? (
                         <Badge variant="outline" className="text-[10px] bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20">
-                          Artisan Manifesto
+                          Text Block / Custom Story
                         </Badge>
                       ) : section.products?.length > 0 ? (
                         <Badge variant="outline" className="text-[10px] bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20">
@@ -430,6 +430,11 @@ export function HomeSectionsPage() {
                     </div>
                     {section.subtitle && (
                       <p className="text-xs text-muted-foreground mt-0.5">{section.subtitle}</p>
+                    )}
+                    {section.content && (
+                      <p className="text-xs italic text-muted-foreground/80 mt-1 line-clamp-2 max-w-xl">
+                        &ldquo;{section.content}&rdquo;
+                      </p>
                     )}
                   </div>
                 </div>
@@ -509,7 +514,7 @@ export function HomeSectionsPage() {
               <option value="HERO_CAROUSEL">Hero Carousel</option>
               <option value="FEATURED_CATEGORIES">Featured Categories Grid</option>
               <option value="PRODUCT_CAROUSEL">Product Carousel</option>
-              <option value="TEXT_BLOCK">Editorial Text Block</option>
+              <option value="TEXT_BLOCK">Editorial Text Block / Custom Text (Announcements, Stories)</option>
             </Select>
           </div>
 
@@ -540,18 +545,18 @@ export function HomeSectionsPage() {
           {type === 'TEXT_BLOCK' && (
             <div className="pt-2 border-t border-border/40 space-y-1.5">
               <label className="text-xs font-semibold text-foreground block">
-                Editorial Story / Artisan Manifesto Content *
+                Editorial Story / Custom Announcement Content *
               </label>
               <textarea
                 rows={4}
-                placeholder="e.g. Every weave is a conversation between ancient craftsmanship and contemporary royal silhouettes. Handcrafted by master generational weavers..."
+                placeholder="Enter any story, announcement, craftsmanship manifesto, or promotional notice..."
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 className="w-full text-xs p-2.5 rounded-md border border-border bg-background text-foreground focus:ring-1 focus:ring-primary focus:outline-none"
                 required
               />
               <p className="text-[11px] text-muted-foreground">
-                Renders as an elegant, centered heritage quotation and craftsmanship manifesto on the storefront home.
+                Renders as an elegant, centered text statement, heritage quotation, or announcement on the storefront home.
               </p>
             </div>
           )}

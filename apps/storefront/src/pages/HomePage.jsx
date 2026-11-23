@@ -26,6 +26,7 @@ export function HomePage() {
   const [categories, setCategories] = useState([]);
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [newArrivals, setNewArrivals] = useState([]);
+  const [storeSettings, setStoreSettings] = useState(null);
   const [activeTab, setActiveTab] = useState('All');
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
   const [isHeroPaused, setIsHeroPaused] = useState(false);
@@ -36,12 +37,15 @@ export function HomePage() {
     async function loadHomeData() {
       setIsLoading(true);
       try {
-        const [bannersRes, homeRes, productsRes, menuRes] = await Promise.all([
+        const [bannersRes, homeRes, productsRes, menuRes, settingsRes] = await Promise.all([
           storefrontService.getBanners().catch(() => null),
           storefrontService.getHomePage().catch(() => null),
           storefrontService.listProducts({ limit: 15 }).catch(() => null),
           typeof storefrontService.getStoreMenu === 'function'
             ? storefrontService.getStoreMenu().catch(() => null)
+            : Promise.resolve(null),
+          typeof storefrontService.getSettings === 'function'
+            ? storefrontService.getSettings().catch(() => null)
             : Promise.resolve(null),
         ]);
 
@@ -53,6 +57,9 @@ export function HomePage() {
 
         const rawSections = homeData.homeSections || homeData.sections || [];
         setSections(Array.isArray(rawSections) ? rawSections : []);
+
+        const settingsData = settingsRes?.data || settingsRes || {};
+        setStoreSettings(settingsData);
 
         const menuList = Array.isArray(menuRes) ? menuRes : menuRes?.data || [];
         const menuCats = menuList.flatMap((aud) => (Array.isArray(aud.categories) ? aud.categories : []));
@@ -78,10 +85,52 @@ export function HomePage() {
     loadHomeData();
   }, []);
 
+  // Dedicated CRM section detection
+  const categorySection = React.useMemo(
+    () => sections.find((s) => s.type === 'FEATURED_CATEGORIES'),
+    [sections]
+  );
+  const newArrivalsSection = React.useMemo(
+    () => sections.find((s) => s.type === 'NEW_ARRIVALS'),
+    [sections]
+  );
+  const featuredSection = React.useMemo(
+    () =>
+      sections.find(
+        (s) =>
+          s.type === 'FEATURED_COLLECTION' ||
+          s.type === 'PRODUCT_CAROUSEL' ||
+          s.type === 'BEST_SELLERS'
+      ),
+    [sections]
+  );
+
+  // Dynamic sections excluding ones placed in dedicated top slots
+  const remainingDynamicSections = React.useMemo(() => {
+    return sections.filter((s) => {
+      const sId = s._id || s.id;
+      if (categorySection && (categorySection._id || categorySection.id) === sId) return false;
+      if (newArrivalsSection && (newArrivalsSection._id || newArrivalsSection.id) === sId) return false;
+      if (featuredSection && (featuredSection._id || featuredSection.id) === sId) return false;
+      return true;
+    });
+  }, [sections, categorySection, newArrivalsSection, featuredSection]);
+
+  // Source list for new arrivals: prioritizes handpicked CRM products if configured
+  const effectiveArrivals = React.useMemo(() => {
+    if (
+      Array.isArray(newArrivalsSection?.products) &&
+      newArrivalsSection.products.filter(Boolean).length > 0
+    ) {
+      return newArrivalsSection.products.filter(Boolean);
+    }
+    return newArrivals;
+  }, [newArrivalsSection, newArrivals]);
+
   // Filter new arrivals by active category tab
   const filteredArrivals = React.useMemo(() => {
-    if (activeTab === 'All') return newArrivals;
-    return newArrivals.filter((p) => {
+    if (activeTab === 'All') return effectiveArrivals;
+    return effectiveArrivals.filter((p) => {
       const catName = (p.category?.name || p.audience?.name || '').toLowerCase();
       const tabLower = activeTab.toLowerCase();
       if (tabLower === 'women') return catName.includes('women') || catName.includes('dress') || catName.includes('top') || catName.includes('trouser') || catName.includes('anarkali') || catName.includes('saree') || catName.includes('suit');
@@ -89,7 +138,30 @@ export function HomePage() {
       if (tabLower === 'accessories') return catName.includes('access') || catName.includes('bag') || catName.includes('tote') || catName.includes('watch') || catName.includes('sneaker') || catName.includes('jutt');
       return true;
     });
-  }, [newArrivals, activeTab]);
+  }, [effectiveArrivals, activeTab]);
+
+  // Dynamic Trust Pillars configuration derived from store settings
+  const trustPillarsData = React.useMemo(() => {
+    const freeShippingAbove = storeSettings?.shipping?.freeShippingAbove;
+    const shippingThresholdText =
+      freeShippingAbove != null
+        ? freeShippingAbove === 0
+          ? 'On all orders'
+          : `Over ${formatPaise(freeShippingAbove)}`
+        : 'Over ₹5,000';
+
+    const returnsDays = storeSettings?.returns?.windowDays;
+    const returnsPolicyText = returnsDays ? `${returnsDays}-day policy` : '30-day policy';
+
+    const supportPhone = storeSettings?.store?.phone;
+    const supportText = supportPhone ? supportPhone : 'Here to help';
+
+    return {
+      shippingThresholdText,
+      returnsPolicyText,
+      supportText,
+    };
+  }, [storeSettings]);
 
   // Featured carousel is now handled by the FeaturedCarousel component
 
@@ -98,6 +170,7 @@ export function HomePage() {
     {
       id: '01',
       tag: 'TRENDING NOW',
+      title: 'Discover Products You’ll Love',
       titleLine1: 'Discover Products',
       titleLine2: 'You’ll Love',
       subtitle: 'Shop the latest trending products curated for modern lifestyles.',
@@ -108,6 +181,7 @@ export function HomePage() {
     {
       id: '02',
       tag: 'ROYAL HERITAGE',
+      title: 'Handwoven Silk & Zari Couture',
       titleLine1: 'Handwoven Silk',
       titleLine2: '& Zari Couture',
       subtitle: 'Master-woven Banarasi sarees and heirloom Chanderi ensembles.',
@@ -118,6 +192,7 @@ export function HomePage() {
     {
       id: '03',
       tag: 'BRIDAL ATELIER',
+      title: 'Bespoke Bridal Lehenga Edit',
       titleLine1: 'Bespoke Bridal',
       titleLine2: 'Lehenga Edit',
       subtitle: 'Handcrafted Zardozi embroidery tailored for timeless celebrations.',
@@ -128,6 +203,7 @@ export function HomePage() {
     {
       id: '04',
       tag: 'MODERN LUXURY',
+      title: 'Artisanal Pure Linen & Silk',
       titleLine1: 'Artisanal Pure',
       titleLine2: 'Linen & Silk',
       subtitle: 'Elevated tailoring and pure natural fibers crafted for everyday luxury.',
@@ -138,6 +214,7 @@ export function HomePage() {
     {
       id: '05',
       tag: 'MENSWEAR EDIT',
+      title: 'Contemporary Royal Sherwanis',
       titleLine1: 'Contemporary',
       titleLine2: 'Royal Sherwanis',
       subtitle: 'Regal silhouettes, raw silk kurtas, and bespoke ceremonial jackets.',
@@ -148,6 +225,7 @@ export function HomePage() {
     {
       id: '06',
       tag: 'SIGNATURE COLLECTION',
+      title: 'Understated Festive Glamour',
       titleLine1: 'Understated',
       titleLine2: 'Festive Glamour',
       subtitle: 'Curated luxury pieces with verified FIFO batch lineage.',
@@ -175,11 +253,14 @@ export function HomePage() {
       return {
         id: String(i + 1).padStart(2, '0'),
         tag: b.position === 'HERO_MAIN' ? 'TRENDING NOW' : (b.position || 'TRENDING NOW').replace(/_/g, ' '),
-        titleLine1: words.length > 2 ? words.slice(0, mid).join(' ') : rawTitle || 'Discover Products',
-        titleLine2: words.length > 2 ? words.slice(mid).join(' ') : 'You’ll Love',
+        title: rawTitle || fallbackSlide.title || `${fallbackSlide.titleLine1} ${fallbackSlide.titleLine2}`,
+        titleLine1: words.length > 2 ? words.slice(0, mid).join(' ') : rawTitle || fallbackSlide.titleLine1,
+        titleLine2: words.length > 2 ? words.slice(mid).join(' ') : fallbackSlide.titleLine2,
         subtitle:
           b.subtitle || 'Shop the latest trending products curated for modern lifestyles.',
         link: b.link || b.linkUrl || '/products',
+        ctaText: b.ctaText || 'Shop Now',
+        secondaryCtaText: b.secondaryCtaText || 'Explore Collection',
         image: resolveImageUrl(rawImage, fallbackSlide.image),
       };
     });
@@ -300,14 +381,20 @@ export function HomePage() {
       },
     ];
 
-    if (categories.length > 0) {
-      return categories.slice(0, 6).map((c, idx) => ({
+    const curatedCats = Array.isArray(categorySection?.categories)
+      ? categorySection.categories.filter(Boolean)
+      : [];
+    const sourceList = curatedCats.length > 0 ? curatedCats : categories;
+
+    if (sourceList.length > 0) {
+      return sourceList.slice(0, 6).map((c, idx) => ({
         _id: c._id || c.slug || idx,
         name: c.name,
         slug: c.slug || c._id,
         imageUrl: resolveImageUrl(
           c.image?.url ||
           (typeof c.image === 'string' ? c.image : '') ||
+          c.imageUrl ||
           fallbackCategories[idx % fallbackCategories.length].image.url,
           fallbackCategories[idx % fallbackCategories.length].image.url
         ),
@@ -339,14 +426,13 @@ export function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-10 pb-0">
           <div className="grid grid-cols-12 gap-3 sm:gap-6 lg:gap-8 items-center">
             {/* Left Column: Typography, Dual CTAs & Customer Social Proof */}
-            <div className="col-span-7 sm:col-span-6 lg:col-span-5 space-y-2.5 sm:space-y-4 lg:space-y-5 z-10 pb-6 sm:pb-8 lg:pb-12 pr-1 sm:pr-0">
+            <div className="col-span-7 sm:col-span-6 lg:col-span-6 xl:col-span-5 space-y-2.5 sm:space-y-4 lg:space-y-5 z-10 pb-6 sm:pb-8 lg:pb-12 pr-1 sm:pr-0">
               <span className="block text-[9px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.2em] font-bold text-[#E84E1B]">
                 {currentHero.tag}
               </span>
 
-              <h1 className="font-sans font-extrabold text-xl xs:text-2xl sm:text-3xl md:text-4xl lg:text-[52px] xl:text-[56px] text-slate-950 tracking-tight leading-[1.12] sm:leading-[1.1]">
-                {currentHero.titleLine1} <br />
-                {currentHero.titleLine2}
+              <h1 className="font-sans font-extrabold text-2xl xs:text-3xl sm:text-4xl md:text-5xl lg:text-[46px] xl:text-[52px] text-slate-950 tracking-tight leading-[1.24] sm:leading-[1.2] lg:leading-[1.18] max-w-xl whitespace-pre-line">
+                {currentHero.title || `${currentHero.titleLine1 || ''} ${currentHero.titleLine2 || ''}`.trim()}
               </h1>
 
               <p className="text-[11px] sm:text-xs md:text-sm lg:text-base text-slate-600 font-normal leading-snug sm:leading-relaxed max-w-md line-clamp-3 sm:line-clamp-none">
@@ -356,7 +442,7 @@ export function HomePage() {
               <div className="flex flex-wrap items-center gap-2 sm:gap-3.5 pt-1 sm:pt-2">
                 <Link to={currentHero.link || '/products'}>
                   <Button className="bg-[#E84E1B] hover:bg-[#D14112] text-white px-3.5 sm:px-5 lg:px-6 py-2 sm:py-2.5 lg:py-3 rounded-lg text-[10px] sm:text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-all">
-                    <span>Shop Now</span>
+                    <span>{currentHero.ctaText || 'Shop Now'}</span>
                     <ArrowRight className="w-3 h-3 sm:w-4 sm:h-4" />
                   </Button>
                 </Link>
@@ -365,7 +451,7 @@ export function HomePage() {
                     variant="outline"
                     className="bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 px-3 sm:px-4 lg:px-6 py-2 sm:py-2.5 lg:py-3 rounded-lg text-[10px] sm:text-xs font-semibold transition-all"
                   >
-                    Explore Collection
+                    {currentHero.secondaryCtaText || 'Explore Collection'}
                   </Button>
                 </Link>
               </div>
@@ -373,7 +459,7 @@ export function HomePage() {
             </div>
 
             {/* Right Column: Seamless Hero Photo & Floating Product Cards */}
-            <div className="col-span-5 sm:col-span-6 lg:col-span-7 relative flex items-end justify-center min-h-[220px] sm:min-h-[340px] md:min-h-[400px] lg:min-h-[480px]">
+            <div className="col-span-5 sm:col-span-6 lg:col-span-6 xl:col-span-7 relative flex items-end justify-center min-h-[220px] sm:min-h-[340px] md:min-h-[400px] lg:min-h-[480px]">
               {/* Organic Coral/Orange Studio Chair Shape Behind Hero Photo */}
               <div className="w-[140px] h-[120px] xs:w-[160px] xs:h-[135px] sm:w-[260px] sm:h-[190px] md:w-[320px] md:h-[230px] lg:w-[440px] lg:h-[300px] rounded-[60px] sm:rounded-[90px] lg:rounded-[120px] bg-gradient-to-br from-[#F05A36] via-[#E13D1D] to-[#B8280E] shadow-xl sm:shadow-2xl transform -rotate-12 translate-y-3 sm:translate-y-6 pointer-events-none absolute bottom-2 sm:bottom-4 z-0" />
 
@@ -508,7 +594,7 @@ export function HomePage() {
             </div>
             <div className="min-w-0">
               <h4 className="text-sm font-bold text-slate-900 truncate">Free Shipping</h4>
-              <p className="text-[11px] text-slate-500 truncate">Over ₹5,000</p>
+              <p className="text-[11px] text-slate-500 truncate">{trustPillarsData.shippingThresholdText}</p>
             </div>
           </div>
 
@@ -528,7 +614,7 @@ export function HomePage() {
             </div>
             <div className="min-w-0">
               <h4 className="text-sm font-bold text-slate-900 truncate">Easy Returns</h4>
-              <p className="text-[11px] text-slate-500 truncate">30-day policy</p>
+              <p className="text-[11px] text-slate-500 truncate">{trustPillarsData.returnsPolicyText}</p>
             </div>
           </div>
 
@@ -538,7 +624,7 @@ export function HomePage() {
             </div>
             <div className="min-w-0">
               <h4 className="text-sm font-bold text-slate-900 truncate">24/7 Support</h4>
-              <p className="text-[11px] text-slate-500 truncate">Here to help</p>
+              <p className="text-[11px] text-slate-500 truncate">{trustPillarsData.supportText}</p>
             </div>
           </div>
         </div>
@@ -558,7 +644,7 @@ export function HomePage() {
                 </div>
                 <div className="min-w-0">
                   <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">Free Shipping</h4>
-                  <p className="text-[10px] text-slate-500 whitespace-nowrap">Over ₹5,000</p>
+                  <p className="text-[10px] text-slate-500 whitespace-nowrap">{trustPillarsData.shippingThresholdText}</p>
                 </div>
               </div>
 
@@ -578,7 +664,7 @@ export function HomePage() {
                 </div>
                 <div className="min-w-0">
                   <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">Easy Returns</h4>
-                  <p className="text-[10px] text-slate-500 whitespace-nowrap">30-day policy</p>
+                  <p className="text-[10px] text-slate-500 whitespace-nowrap">{trustPillarsData.returnsPolicyText}</p>
                 </div>
               </div>
 
@@ -588,7 +674,7 @@ export function HomePage() {
                 </div>
                 <div className="min-w-0">
                   <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">24/7 Support</h4>
-                  <p className="text-[10px] text-slate-500 whitespace-nowrap">Here to help</p>
+                  <p className="text-[10px] text-slate-500 whitespace-nowrap">{trustPillarsData.supportText}</p>
                 </div>
               </div>
             </div>
@@ -601,7 +687,7 @@ export function HomePage() {
                 </div>
                 <div className="min-w-0">
                   <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">Free Shipping</h4>
-                  <p className="text-[10px] text-slate-500 whitespace-nowrap">Over ₹5,000</p>
+                  <p className="text-[10px] text-slate-500 whitespace-nowrap">{trustPillarsData.shippingThresholdText}</p>
                 </div>
               </div>
 
@@ -621,7 +707,7 @@ export function HomePage() {
                 </div>
                 <div className="min-w-0">
                   <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">Easy Returns</h4>
-                  <p className="text-[10px] text-slate-500 whitespace-nowrap">30-day policy</p>
+                  <p className="text-[10px] text-slate-500 whitespace-nowrap">{trustPillarsData.returnsPolicyText}</p>
                 </div>
               </div>
 
@@ -631,7 +717,7 @@ export function HomePage() {
                 </div>
                 <div className="min-w-0">
                   <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">24/7 Support</h4>
-                  <p className="text-[10px] text-slate-500 whitespace-nowrap">Here to help</p>
+                  <p className="text-[10px] text-slate-500 whitespace-nowrap">{trustPillarsData.supportText}</p>
                 </div>
               </div>
             </div>
@@ -662,13 +748,13 @@ export function HomePage() {
           <div>
             <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-amber-700 mb-0.5">
               <Sparkles className="w-3 h-3 text-amber-600" />
-              <span>Atelier Curations</span>
+              <span>{categorySection?.content || 'Atelier Curations'}</span>
             </div>
             <h2 className="font-sans font-bold text-lg sm:text-2xl text-slate-900 tracking-tight">
-              Shop by Categories
+              {categorySection?.title || 'Shop by Categories'}
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5 hidden sm:block">
-              Handcrafted heritage weaves, royal silhouettes, and timeless trousseau edits.
+              {categorySection?.subtitle || 'Handcrafted heritage weaves, royal silhouettes, and timeless trousseau edits.'}
             </p>
           </div>
           <Link
@@ -722,9 +808,16 @@ export function HomePage() {
         <div className="border-b border-slate-100 pb-3 space-y-2.5 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-6">
           {/* Top row on mobile / Left group on desktop: Title & View All */}
           <div className="flex items-center justify-between sm:justify-start sm:gap-8">
-            <h2 className="font-sans font-bold text-lg sm:text-2xl text-slate-900 tracking-tight">
-              New Arrivals
-            </h2>
+            <div>
+              <h2 className="font-sans font-bold text-lg sm:text-2xl text-slate-900 tracking-tight">
+                {newArrivalsSection?.title || 'New Arrivals'}
+              </h2>
+              {newArrivalsSection?.subtitle && (
+                <p className="text-xs text-slate-500 mt-0.5 hidden sm:block">
+                  {newArrivalsSection.subtitle}
+                </p>
+              )}
+            </div>
 
             <Link
               to="/products"
@@ -793,11 +886,23 @@ export function HomePage() {
 
 
               {/* 6. Featured Products — Drag-to-Slide Luxury Carousel */}
-              <FeaturedCarousel products={featuredProducts} />
+              <FeaturedCarousel
+                products={
+                  Array.isArray(featuredSection?.products) && featuredSection.products.filter(Boolean).length > 0
+                    ? featuredSection.products.filter(Boolean)
+                    : featuredProducts
+                }
+                tag={
+                  featuredSection?.content ||
+                  (featuredSection?.type === 'BEST_SELLERS' ? 'BEST SELLERS' : 'OUR COLLECTION')
+                }
+                title={featuredSection?.title || 'Featured Products'}
+                subtitle={featuredSection?.subtitle || 'Explore our most popular creations loved by customers.'}
+              />
 
               {/* 7. Dynamic CMS Sections */}
-              {sections.length > 0 &&
-                sections.map((section, sIdx) => {
+              {remainingDynamicSections.length > 0 &&
+                remainingDynamicSections.map((section, sIdx) => {
                   const secType = section.type;
 
                   // A. Promotional Dual / Triple Banners Grid or Hero Carousel
@@ -987,19 +1092,21 @@ export function HomePage() {
                     );
                   }
 
-                  // B. Editorial Text Block / Artisan Manifesto
+                  // B. Editorial Text Block / Artisan Manifesto / Custom Story
                   if (secType === 'TEXT_BLOCK') {
                     return (
                       <section key={section._id || sIdx} className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
                         <div className="bg-[#FAF7F2] border border-[#EFE9DF] rounded-2xl p-6 sm:p-12 text-center shadow-2xs">
-                          <span className="text-[10px] uppercase tracking-[0.24em] font-mono font-bold text-[#9A6700] block mb-2">
-                            Artisan Manifesto
-                          </span>
+                          {section.subtitle && (
+                            <span className="text-[10px] uppercase tracking-[0.24em] font-mono font-bold text-[#9A6700] block mb-2">
+                              {section.subtitle}
+                            </span>
+                          )}
                           <h3 className="font-serif font-bold text-xl sm:text-3xl text-slate-900 mb-3">
                             {section.title}
                           </h3>
-                          <p className="font-serif italic text-sm sm:text-base text-slate-700 leading-relaxed max-w-2xl mx-auto">
-                            &ldquo;{section.content || section.subtitle || 'Every weave is a conversation between ancient craftsmanship and contemporary royal silhouettes. Handcrafted by master generational weavers.'}&rdquo;
+                          <p className="font-serif italic text-sm sm:text-base text-slate-700 leading-relaxed max-w-2xl mx-auto whitespace-pre-line">
+                            &ldquo;{section.content || 'Every weave is a conversation between ancient craftsmanship and contemporary royal silhouettes. Handcrafted by master generational weavers.'}&rdquo;
                           </p>
                           <div className="mt-4 text-[11px] font-sans font-semibold tracking-wider uppercase text-slate-400">
                             &mdash; Atelier Younora Couture

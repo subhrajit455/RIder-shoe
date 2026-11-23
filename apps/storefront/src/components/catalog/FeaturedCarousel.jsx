@@ -24,7 +24,12 @@ import { resolveImageUrl } from '../../utils/imageUrl';
  * Built using hardware-accelerated 3D transforms (translateX, translateZ, rotateY)
  * with real pointer capture, inertia drag, tap detection, and luxury styling.
  */
-export function FeaturedCarousel({ products = [] }) {
+export function FeaturedCarousel({
+  products = [],
+  tag = 'Our Collection',
+  title = 'Featured Products',
+  subtitle = 'Explore our most popular creations loved by customers.',
+}) {
   const navigate = useNavigate();
   const toast = useToast();
   const { isAuthenticated } = useCustomerAuth();
@@ -337,16 +342,18 @@ export function FeaturedCarousel({ products = [] }) {
         {/* Section Header */}
         <div className="mb-4 text-center sm:mb-8">
           <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.25em] text-[#8C6D58] sm:text-xs">
-            Our Collection
+            {tag}
           </p>
 
           <h2 className="  text-2xl xs:text-3xl font-medium leading-snug tracking-[-0.02em] text-[#2B231F] sm:text-[2.3rem] md:text-[2.7rem] lg:text-[3rem] sm:leading-none">
-            Featured Products
+            {title}
           </h2>
 
-          <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-[#7D746D] sm:mt-3 sm:text-sm md:text-base">
-            Explore our most popular creations loved by customers.
-          </p>
+          {subtitle && (
+            <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-[#7D746D] sm:mt-3 sm:text-sm md:text-base">
+              {subtitle}
+            </p>
+          )}
         </div>
 
         {/* -----------------------------------------
