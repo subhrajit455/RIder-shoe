@@ -337,25 +337,25 @@ export function HomePage() {
         onMouseLeave={() => setIsHeroPaused(false)}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-10 pb-0">
-          <div className="grid grid-cols-12 gap-3 sm:gap-6 lg:gap-4 items-center">
+          <div className="grid grid-cols-12 gap-3 sm:gap-6 lg:gap-8 items-center">
             {/* Left Column: Typography, Dual CTAs & Customer Social Proof */}
-            <div className="col-span-7 sm:col-span-7 lg:col-span-5 space-y-2.5 sm:space-y-5 z-10 pb-6 sm:pb-8 lg:pb-12 pr-1 sm:pr-0">
+            <div className="col-span-7 sm:col-span-6 lg:col-span-5 space-y-2.5 sm:space-y-4 lg:space-y-5 z-10 pb-6 sm:pb-8 lg:pb-12 pr-1 sm:pr-0">
               <span className="block text-[9px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.2em] font-bold text-[#E84E1B]">
                 {currentHero.tag}
               </span>
 
-              <h1 className="font-sans font-extrabold text-xl xs:text-2xl sm:text-4xl lg:text-[54px] text-slate-950 tracking-tight leading-[1.12] sm:leading-[1.08]">
+              <h1 className="font-sans font-extrabold text-xl xs:text-2xl sm:text-3xl md:text-4xl lg:text-[52px] xl:text-[56px] text-slate-950 tracking-tight leading-[1.12] sm:leading-[1.1]">
                 {currentHero.titleLine1} <br />
                 {currentHero.titleLine2}
               </h1>
 
-              <p className="text-[11px] sm:text-sm lg:text-base text-slate-600 font-normal leading-snug sm:leading-relaxed max-w-md line-clamp-3 sm:line-clamp-none">
+              <p className="text-[11px] sm:text-xs md:text-sm lg:text-base text-slate-600 font-normal leading-snug sm:leading-relaxed max-w-md line-clamp-3 sm:line-clamp-none">
                 {currentHero.subtitle}
               </p>
 
               <div className="flex flex-wrap items-center gap-2 sm:gap-3.5 pt-1 sm:pt-2">
                 <Link to={currentHero.link || '/products'}>
-                  <Button className="bg-[#E84E1B] hover:bg-[#D14112] text-white px-3.5 sm:px-6 py-2 sm:py-3 rounded-lg text-[10px] sm:text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-all">
+                  <Button className="bg-[#E84E1B] hover:bg-[#D14112] text-white px-3.5 sm:px-5 lg:px-6 py-2 sm:py-2.5 lg:py-3 rounded-lg text-[10px] sm:text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-all">
                     <span>Shop Now</span>
                     <ArrowRight className="w-3 h-3 sm:w-4 sm:h-4" />
                   </Button>
@@ -363,7 +363,7 @@ export function HomePage() {
                 <Link to="/products">
                   <Button
                     variant="outline"
-                    className="bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 px-3 sm:px-6 py-2 sm:py-3 rounded-lg text-[10px] sm:text-xs font-semibold transition-all"
+                    className="bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 px-3 sm:px-4 lg:px-6 py-2 sm:py-2.5 lg:py-3 rounded-lg text-[10px] sm:text-xs font-semibold transition-all"
                   >
                     Explore Collection
                   </Button>
@@ -372,17 +372,17 @@ export function HomePage() {
 
             </div>
 
-            {/* Right Column: Seamless Hero Photo & Floating Product Cards (Side-by-side on mobile, small and refined) */}
-            <div className="col-span-5 sm:col-span-5 lg:col-span-7 relative flex items-end justify-center min-h-[220px] sm:min-h-[380px] lg:min-h-[480px]">
+            {/* Right Column: Seamless Hero Photo & Floating Product Cards */}
+            <div className="col-span-5 sm:col-span-6 lg:col-span-7 relative flex items-end justify-center min-h-[220px] sm:min-h-[340px] md:min-h-[400px] lg:min-h-[480px]">
               {/* Organic Coral/Orange Studio Chair Shape Behind Hero Photo */}
-              <div className="w-[140px] h-[120px] sm:w-[320px] sm:h-[230px] lg:w-[460px] lg:h-[310px] rounded-[60px] sm:rounded-[100px] lg:rounded-[120px] bg-gradient-to-br from-[#F05A36] via-[#E13D1D] to-[#B8280E] shadow-xl sm:shadow-2xl transform -rotate-12 translate-y-3 sm:translate-y-6 pointer-events-none absolute bottom-2 sm:bottom-4 z-0" />
+              <div className="w-[140px] h-[120px] xs:w-[160px] xs:h-[135px] sm:w-[260px] sm:h-[190px] md:w-[320px] md:h-[230px] lg:w-[440px] lg:h-[300px] rounded-[60px] sm:rounded-[90px] lg:rounded-[120px] bg-gradient-to-br from-[#F05A36] via-[#E13D1D] to-[#B8280E] shadow-xl sm:shadow-2xl transform -rotate-12 translate-y-3 sm:translate-y-6 pointer-events-none absolute bottom-2 sm:bottom-4 z-0" />
 
-              {/* Main Hero Image (Small and sleek on mobile, right side) */}
+              {/* Main Hero Image */}
               <img
                 key={currentHero.image}
                 src={currentHero.image}
                 alt={currentHero.titleLine1}
-                className="relative z-10 w-36 xs:w-40 sm:w-80 lg:w-[430px] h-[210px] xs:h-[230px] sm:h-[380px] lg:h-[460px] object-cover object-top rounded-t-[70px] xs:rounded-t-[80px] sm:rounded-t-[120px] lg:rounded-t-[140px] transition-all duration-700 select-none"
+                className="relative z-10 w-36 xs:w-44 sm:w-64 md:w-72 lg:w-[380px] xl:w-[430px] h-[210px] xs:h-[240px] sm:h-[320px] md:h-[380px] lg:h-[440px] xl:h-[460px] object-cover object-top rounded-t-[70px] xs:rounded-t-[80px] sm:rounded-t-[100px] lg:rounded-t-[140px] transition-all duration-700 select-none"
                 onError={(e) => {
                   e.currentTarget.onerror = null;
                   e.currentTarget.src =
@@ -390,11 +390,11 @@ export function HomePage() {
                 }}
               />
 
-              {/* Floating Card 1: Top Left */}
+              {/* Floating Card 1: Top Left (Only on xl: 1280px+ where ample margin exists around model) */}
               {heroFloatingProducts[0] && (
                 <Link
                   to={heroFloatingProducts[0].slug ? `/products/${heroFloatingProducts[0].slug}` : '/products'}
-                  className="hidden sm:flex flex-col bg-white rounded-2xl p-3.5 shadow-[0_14px_34px_rgba(0,0,0,0.08)] w-[142px] absolute top-6 left-2 lg:left-6 z-20 hover:-translate-y-1 transition-transform"
+                  className="hidden xl:flex flex-col bg-white rounded-2xl p-3.5 shadow-[0_14px_34px_rgba(0,0,0,0.08)] w-[142px] absolute top-6 left-6 z-20 hover:-translate-y-1 transition-transform"
                 >
                   <div className="h-20 w-full flex items-center justify-center mb-2 overflow-hidden">
                     <img
@@ -416,7 +416,7 @@ export function HomePage() {
               {heroFloatingProducts[1] && (
                 <Link
                   to={heroFloatingProducts[1].slug ? `/products/${heroFloatingProducts[1].slug}` : '/products'}
-                  className="hidden sm:flex flex-col bg-white rounded-2xl p-3.5 shadow-[0_14px_34px_rgba(0,0,0,0.08)] w-[142px] absolute bottom-16 left-0 lg:left-2 z-20 hover:-translate-y-1 transition-transform"
+                  className="hidden xl:flex flex-col bg-white rounded-2xl p-3.5 shadow-[0_14px_34px_rgba(0,0,0,0.08)] w-[142px] absolute bottom-16 left-2 z-20 hover:-translate-y-1 transition-transform"
                 >
                   <div className="h-20 w-full flex items-center justify-center mb-2 overflow-hidden">
                     <img
@@ -438,7 +438,7 @@ export function HomePage() {
               {heroFloatingProducts[2] && (
                 <Link
                   to={heroFloatingProducts[2].slug ? `/products/${heroFloatingProducts[2].slug}` : '/products'}
-                  className="hidden sm:flex flex-col bg-white rounded-2xl p-3.5 shadow-[0_14px_34px_rgba(0,0,0,0.08)] w-[142px] absolute top-10 right-2 lg:right-6 z-20 hover:-translate-y-1 transition-transform"
+                  className="hidden xl:flex flex-col bg-white rounded-2xl p-3.5 shadow-[0_14px_34px_rgba(0,0,0,0.08)] w-[142px] absolute top-10 right-6 z-20 hover:-translate-y-1 transition-transform"
                 >
                   <div className="h-20 w-full flex items-center justify-center mb-2 overflow-hidden">
                     <img
@@ -460,7 +460,7 @@ export function HomePage() {
               {heroFloatingProducts[3] && (
                 <Link
                   to={heroFloatingProducts[3].slug ? `/products/${heroFloatingProducts[3].slug}` : '/products'}
-                  className="hidden sm:flex flex-col bg-white rounded-2xl p-3.5 shadow-[0_14px_34px_rgba(0,0,0,0.08)] w-[142px] absolute bottom-6 right-2 lg:right-6 z-20 hover:-translate-y-1 transition-transform"
+                  className="hidden xl:flex flex-col bg-white rounded-2xl p-3.5 shadow-[0_14px_34px_rgba(0,0,0,0.08)] w-[142px] absolute bottom-6 right-6 z-20 hover:-translate-y-1 transition-transform"
                 >
                   <div className="h-20 w-full flex items-center justify-center mb-2 overflow-hidden">
                     <img
@@ -498,49 +498,162 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 2. Trust Pillars Stripe (Exact Match to Reference Image) */}
-      <section className="w-full border-b border-slate-100 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
-          <div className="flex items-center gap-2.5 sm:gap-3.5">
-            <div className="relative flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-50 text-slate-900 shrink-0">
-              <Truck className="w-4 h-4 sm:w-5 sm:h-5 stroke-[1.75]" />
+      {/* 2. Trust Pillars Stripe (Desktop: 4-Column Grid, Mobile & Tablet: Infinite Single-Line Marquee) */}
+      <section className="w-full border-b border-slate-100 bg-white overflow-hidden">
+        {/* Desktop View: Static 4-Column Grid (lg: 1024px+ where columns have ample 220px+ width) */}
+        <div className="hidden lg:grid lg:grid-cols-4 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 lg:py-6 gap-6">
+          <div className="flex items-center gap-3.5">
+            <div className="relative flex items-center justify-center w-10 h-10 rounded-full bg-slate-50 text-slate-900 shrink-0">
+              <Truck className="w-5 h-5 stroke-[1.75]" />
             </div>
             <div className="min-w-0">
-              <h4 className="text-xs sm:text-sm font-bold text-slate-900 truncate">Free Shipping</h4>
-              <p className="text-[10px] sm:text-[11px] text-slate-500 truncate">Over ₹5,000</p>
+              <h4 className="text-sm font-bold text-slate-900 truncate">Free Shipping</h4>
+              <p className="text-[11px] text-slate-500 truncate">Over ₹5,000</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3.5">
-            <div className="relative flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-50 text-slate-900 shrink-0">
-              <Shield className="w-4 h-4 sm:w-5 sm:h-5 stroke-[1.75]" />
+          <div className="flex items-center gap-3.5">
+            <div className="relative flex items-center justify-center w-10 h-10 rounded-full bg-slate-50 text-slate-900 shrink-0">
+              <Shield className="w-5 h-5 stroke-[1.75]" />
             </div>
             <div className="min-w-0">
-              <h4 className="text-xs sm:text-sm font-bold text-slate-900 truncate">Secure Payments</h4>
-              <p className="text-[10px] sm:text-[11px] text-slate-500 truncate">100% Protected</p>
+              <h4 className="text-sm font-bold text-slate-900 truncate">Secure Payments</h4>
+              <p className="text-[11px] text-slate-500 truncate">100% Protected</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3.5">
-            <div className="relative flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-50 text-slate-900 shrink-0">
-              <RotateCcw className="w-4 h-4 sm:w-5 sm:h-5 stroke-[1.75]" />
+          <div className="flex items-center gap-3.5">
+            <div className="relative flex items-center justify-center w-10 h-10 rounded-full bg-slate-50 text-slate-900 shrink-0">
+              <RotateCcw className="w-5 h-5 stroke-[1.75]" />
             </div>
             <div className="min-w-0">
-              <h4 className="text-xs sm:text-sm font-bold text-slate-900 truncate">Easy Returns</h4>
-              <p className="text-[10px] sm:text-[11px] text-slate-500 truncate">30-day policy</p>
+              <h4 className="text-sm font-bold text-slate-900 truncate">Easy Returns</h4>
+              <p className="text-[11px] text-slate-500 truncate">30-day policy</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3.5">
-            <div className="relative flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-50 text-slate-900 shrink-0">
-              <Headphones className="w-4 h-4 sm:w-5 sm:h-5 stroke-[1.75]" />
+          <div className="flex items-center gap-3.5">
+            <div className="relative flex items-center justify-center w-10 h-10 rounded-full bg-slate-50 text-slate-900 shrink-0">
+              <Headphones className="w-5 h-5 stroke-[1.75]" />
             </div>
             <div className="min-w-0">
-              <h4 className="text-xs sm:text-sm font-bold text-slate-900 truncate">24/7 Support</h4>
-              <p className="text-[10px] sm:text-[11px] text-slate-500 truncate">Here to help</p>
+              <h4 className="text-sm font-bold text-slate-900 truncate">24/7 Support</h4>
+              <p className="text-[11px] text-slate-500 truncate">Here to help</p>
             </div>
           </div>
         </div>
+
+        {/* Mobile & Tablet View: Infinite Smooth Marquee in a Single Line (below lg: 1024px, including 641px) */}
+        <div className="lg:hidden relative w-full overflow-hidden py-3.5 bg-white">
+          {/* Subtle gradient edge masks for luxury fade-in/fade-out */}
+          <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-white to-transparent z-10" />
+          <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent z-10" />
+
+          <div className="flex w-max animate-trust-marquee">
+            {/* Set 1 */}
+            <div className="flex items-center gap-7 pr-7 shrink-0">
+              <div className="flex items-center gap-2.5 shrink-0">
+                <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-slate-50 text-slate-900 shrink-0">
+                  <Truck className="w-4 h-4 stroke-[1.75]" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">Free Shipping</h4>
+                  <p className="text-[10px] text-slate-500 whitespace-nowrap">Over ₹5,000</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5 shrink-0">
+                <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-slate-50 text-slate-900 shrink-0">
+                  <Shield className="w-4 h-4 stroke-[1.75]" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">Secure Payments</h4>
+                  <p className="text-[10px] text-slate-500 whitespace-nowrap">100% Protected</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5 shrink-0">
+                <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-slate-50 text-slate-900 shrink-0">
+                  <RotateCcw className="w-4 h-4 stroke-[1.75]" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">Easy Returns</h4>
+                  <p className="text-[10px] text-slate-500 whitespace-nowrap">30-day policy</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5 shrink-0">
+                <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-slate-50 text-slate-900 shrink-0">
+                  <Headphones className="w-4 h-4 stroke-[1.75]" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">24/7 Support</h4>
+                  <p className="text-[10px] text-slate-500 whitespace-nowrap">Here to help</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Set 2 (Identical Clone for Seamless Infinite Loop) */}
+            <div className="flex items-center gap-7 pr-7 shrink-0" aria-hidden="true">
+              <div className="flex items-center gap-2.5 shrink-0">
+                <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-slate-50 text-slate-900 shrink-0">
+                  <Truck className="w-4 h-4 stroke-[1.75]" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">Free Shipping</h4>
+                  <p className="text-[10px] text-slate-500 whitespace-nowrap">Over ₹5,000</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5 shrink-0">
+                <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-slate-50 text-slate-900 shrink-0">
+                  <Shield className="w-4 h-4 stroke-[1.75]" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">Secure Payments</h4>
+                  <p className="text-[10px] text-slate-500 whitespace-nowrap">100% Protected</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5 shrink-0">
+                <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-slate-50 text-slate-900 shrink-0">
+                  <RotateCcw className="w-4 h-4 stroke-[1.75]" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">Easy Returns</h4>
+                  <p className="text-[10px] text-slate-500 whitespace-nowrap">30-day policy</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5 shrink-0">
+                <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-slate-50 text-slate-900 shrink-0">
+                  <Headphones className="w-4 h-4 stroke-[1.75]" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">24/7 Support</h4>
+                  <p className="text-[10px] text-slate-500 whitespace-nowrap">Here to help</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <style>{`
+          @keyframes trustMarquee {
+            0% { transform: translate3d(-50%, 0, 0); }
+            100% { transform: translate3d(0, 0, 0); }
+          }
+          .animate-trust-marquee {
+            display: flex;
+            width: max-content;
+            animation: trustMarquee 20s linear infinite;
+            will-change: transform;
+          }
+          .animate-trust-marquee:hover,
+          .animate-trust-marquee:active {
+            animation-play-state: paused;
+          }
+        `}</style>
       </section>
 
       {/* 3. Shop by Categories (Haute Couture Atelier Curations - Matching New Arrivals Modern Font Style) */}
