@@ -20,22 +20,37 @@ export function ProductCard({ product, badge, onQuickAdd }) {
   const id = product._id || product.id;
   const isWishlisted = isInWishlist(id);
 
-  // Extract images from media, colors array or fallback
-  const colorImages = Array.isArray(product.colors)
-    ? product.colors.flatMap((c) =>
-        Array.isArray(c?.images)
-          ? c.images.map((img) => (typeof img === 'string' ? img : img?.url))
-          : []
-      )
+  // Available colors list
+  const availableColors = Array.isArray(product.colors) && product.colors.length > 0
+    ? product.colors
     : [];
+  const [activeColorIdx, setActiveColorIdx] = useState(0);
+  const activeColor = availableColors[activeColorIdx] || availableColors[0] || null;
+
+  // Color-specific images for the active color
+  const activeColorImages = Array.isArray(activeColor?.images)
+    ? activeColor.images
+      .map((img) => (typeof img === 'string' ? img : img?.url))
+      .filter(Boolean)
+    : [];
+
+  const allColorImages = availableColors.flatMap((c) =>
+    Array.isArray(c?.images)
+      ? c.images.map((img) => (typeof img === 'string' ? img : img?.url))
+      : []
+  ).filter(Boolean);
 
   const rawImages = Array.isArray(product.media?.images)
     ? product.media.images.map((img) => (typeof img === 'string' ? img : img?.url))
     : Array.isArray(product.images)
-    ? product.images.map((img) => (typeof img === 'string' ? img : img?.url))
-    : [];
+      ? product.images.map((img) => (typeof img === 'string' ? img : img?.url))
+      : [];
 
-  const images = [...rawImages, ...colorImages].filter(Boolean);
+  // Prefer active color's images if available, otherwise general or all images
+  const images = activeColorImages.length > 0
+    ? activeColorImages
+    : [...rawImages, ...allColorImages].filter(Boolean);
+
   const rawPrimary = images[0] || product.primaryImage || '/placeholder-garment.jpg';
   const rawSecondary = images[1] || rawPrimary;
   const primaryImage = resolveImageUrl(rawPrimary, '/placeholder-garment.jpg');
@@ -72,8 +87,8 @@ export function ProductCard({ product, badge, onQuickAdd }) {
   const handleQuickAdd = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    const firstColor = product.colors?.[0];
-    const colorName = typeof firstColor === 'object' ? firstColor?.name : firstColor || 'Pristine Ivory';
+    const currentColor = activeColor || product.colors?.[0];
+    const colorName = typeof currentColor === 'object' ? currentColor?.name : currentColor || 'Pristine Ivory';
     const variantPayload = {
       ...(product.variants?.[0] || {}),
       sku: product.variants?.[0]?.sku || `${product.sku || 'YNR'}-${product.sizes?.[0] || 'M'}`,
@@ -235,6 +250,46 @@ export function ProductCard({ product, badge, onQuickAdd }) {
             </span>
           )}
         </div>
+
+        {/* Color Swatches on Product Card */}
+        {availableColors.length > 1 && (
+          <div
+            className="flex items-center gap-1.5 mt-2"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+          >
+            {availableColors.slice(0, 5).map((col, idx) => {
+              const hex = col?.hex || col?.code || '#C68B59';
+              const isSelected = activeColorIdx === idx;
+              return (
+                <button
+                  key={col?.name || idx}
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setActiveColorIdx(idx);
+                  }}
+                  className={`w-3.5 h-3.5 rounded-full transition-all border border-slate-200 cursor-pointer ${
+                    isSelected
+                      ? 'ring-1.5 ring-offset-1 ring-[#001244] scale-110'
+                      : 'opacity-80 hover:opacity-100 hover:scale-105'
+                  }`}
+                  style={{ backgroundColor: hex }}
+                  title={col?.name || `Color ${idx + 1}`}
+                  aria-label={`Preview ${col?.name || `Color ${idx + 1}`}`}
+                />
+              );
+            })}
+            {availableColors.length > 5 && (
+              <span className="text-[10px] text-slate-400 font-medium">
+                +{availableColors.length - 5}
+              </span>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

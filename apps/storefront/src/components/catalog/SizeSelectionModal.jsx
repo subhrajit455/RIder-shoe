@@ -170,20 +170,21 @@ export function SizeSelectionModal({
               </div>
 
               {/* Size Pills Grid */}
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
                 {sizes.map((sz) => {
                   const isSelected = activeSize === sz;
+                  const displayLabel = sz === 'FREE_SIZE' ? 'Free Size' : sz;
                   return (
                     <button
                       key={sz}
                       type="button"
                       onClick={() => handleSizeClick(sz)}
                       className={`h-11 rounded-lg text-xs font-bold transition-all border flex flex-col items-center justify-center relative ${isSelected
-                          ? 'bg-[#001244] text-[#FFE7A8] border-[#001244] shadow-sm ring-2 ring-[#001244]/20'
-                          : 'bg-white text-slate-700 border-slate-200 hover:border-[#D4AF37] hover:bg-slate-50'
+                        ? 'bg-[#001244] text-[#FFE7A8] border-[#001244] shadow-sm ring-2 ring-[#001244]/20'
+                        : 'bg-white text-slate-700 border-slate-200 hover:border-[#D4AF37] hover:bg-slate-50'
                         }`}
                     >
-                      <span>{sz}</span>
+                      <span>{displayLabel}</span>
                       {isSelected && (
                         <Check className="w-3 h-3 text-[#FFE7A8] absolute top-1 right-1" />
                       )}

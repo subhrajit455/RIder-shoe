@@ -30,6 +30,28 @@ import { formatPaise, Button, Skeleton, useToast } from '@younora/shared-ui';
 import { Seo } from '../components/common/Seo';
 import { analytics } from '../services/analytics.service';
 
+// Helper functions for Color matching and derivation
+function getColorName(col) {
+  if (!col) return '';
+  if (typeof col === 'string') return col.trim();
+  return (col.name || col.label || col.color || '').trim();
+}
+
+function getColorHex(col) {
+  if (!col) return '#C68B59';
+  if (typeof col === 'object') {
+    return col.hex || col.code || col.colorHex || '#C68B59';
+  }
+  return '#C68B59';
+}
+
+function isSameColor(c1, c2) {
+  const n1 = getColorName(c1).toLowerCase();
+  const n2 = getColorName(c2).toLowerCase();
+  if (!n1 || !n2) return false;
+  return n1 === n2;
+}
+
 export function ProductDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -146,6 +168,72 @@ export function ProductDetailPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [slug]);
 
+  // Reset image slider when selected color changes
+  useEffect(() => {
+    setSelectedImageIdx(0);
+  }, [selectedColor]);
+
+  // Derive unique colors list from product.colors or product.variants
+  const colorsList = React.useMemo(() => {
+    if (Array.isArray(product?.colors) && product.colors.length > 0) {
+      return product.colors;
+    }
+    if (Array.isArray(product?.variants) && product.variants.length > 0) {
+      const seen = new Set();
+      const derived = [];
+      product.variants.forEach((v) => {
+        const cName = getColorName(v.color);
+        if (cName && !seen.has(cName.toLowerCase())) {
+          seen.add(cName.toLowerCase());
+          derived.push({
+            name: cName,
+            hex: getColorHex(v.color),
+            batchNo: v.batchNo || '',
+          });
+        }
+      });
+      if (derived.length > 0) return derived;
+    }
+    return [];
+  }, [product]);
+
+  // Derive dynamic custom sizes from variants and product.sizes
+  const availableSizes = React.useMemo(() => {
+    const sizeSet = new Set();
+    const orderedSizes = [];
+
+    // 1. Explicit sizes from product.sizes array
+    if (Array.isArray(product?.sizes) && product.sizes.length > 0) {
+      product.sizes.forEach((sz) => {
+        const szStr = typeof sz === 'string' ? sz.trim() : String(sz?.name || sz || '').trim();
+        if (szStr && !sizeSet.has(szStr.toUpperCase())) {
+          sizeSet.add(szStr.toUpperCase());
+          orderedSizes.push(szStr);
+        }
+      });
+    }
+
+    // 2. Sizes configured across variants
+    if (Array.isArray(product?.variants) && product.variants.length > 0) {
+      product.variants.forEach((v) => {
+        if (v?.size) {
+          const szStr = String(v.size).trim();
+          if (szStr && !sizeSet.has(szStr.toUpperCase())) {
+            sizeSet.add(szStr.toUpperCase());
+            orderedSizes.push(szStr);
+          }
+        }
+      });
+    }
+
+    if (orderedSizes.length > 0) {
+      return orderedSizes;
+    }
+
+    // Default fallback if neither variants nor custom sizes are configured
+    return ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+  }, [product]);
+
   if (isLoading) {
     return (
       <div className="bg-[#FAF7F2] min-h-screen py-10">
@@ -190,43 +278,82 @@ export function ProductDetailPage() {
   const isWishlisted = isInWishlist(id);
   const productName = product.title || product.name || 'Luxury Garment';
 
-  // Extract images from media, colors, or direct
-  const colorImages = Array.isArray(product.colors)
+  // Variants list
+  const variants = Array.isArray(product.variants) ? product.variants : [];
+
+  // 1. Color-Specific Images: Strictly display the images of the selected color
+  const currentColorObj = Array.isArray(product.colors)
+    ? product.colors.find((c) => isSameColor(c, selectedColor))
+    : null;
+
+  const colorImages = Array.isArray(currentColorObj?.images)
+    ? currentColorObj.images
+      .map((img) => (typeof img === 'string' ? img : img?.url))
+      .filter(Boolean)
+    : [];
+
+  const variantColorImages = variants
+    .filter((v) => isSameColor(v.color, selectedColor))
+    .flatMap((v) => {
+      const list = [];
+      if (v.image) list.push(typeof v.image === 'string' ? v.image : v.image?.url);
+      if (Array.isArray(v.images)) {
+        v.images.forEach((img) => list.push(typeof img === 'string' ? img : img?.url));
+      }
+      return list;
+    })
+    .filter(Boolean);
+
+  const generalImages = Array.isArray(product.media?.images)
+    ? product.media.images.map((img) => (typeof img === 'string' ? img : img?.url)).filter(Boolean)
+    : Array.isArray(product.images)
+      ? product.images.map((img) => (typeof img === 'string' ? img : img?.url)).filter(Boolean)
+      : [];
+
+  const allColorImages = Array.isArray(product.colors)
     ? product.colors.flatMap((c) =>
       Array.isArray(c?.images)
         ? c.images.map((img) => (typeof img === 'string' ? img : img?.url))
         : []
-    )
+    ).filter(Boolean)
     : [];
 
-  const rawImages = Array.isArray(product.media?.images)
-    ? product.media.images.map((img) => (typeof img === 'string' ? img : img?.url))
-    : Array.isArray(product.images)
-      ? product.images.map((img) => (typeof img === 'string' ? img : img?.url))
-      : [];
+  // Strictly prefer selected color's images, fallback to general product images
+  const images = colorImages.length > 0
+    ? colorImages
+    : variantColorImages.length > 0
+      ? variantColorImages
+      : generalImages.length > 0
+        ? generalImages
+        : allColorImages.length > 0
+          ? allColorImages
+          : ['/placeholder-garment.jpg'];
 
-  const allImages = [...colorImages, ...rawImages].filter(Boolean);
-  const images = allImages.length > 0 ? allImages : ['/placeholder-garment.jpg'];
   const primaryImage = images[selectedImageIdx] || images[0];
 
   // Gallery slider controls
   const nextImage = () => setSelectedImageIdx((prev) => (prev + 1) % images.length);
   const prevImage = () => setSelectedImageIdx((prev) => (prev - 1 + images.length) % images.length);
 
-  const availableSizes = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
-
-  // Variant matching
-  const variants = Array.isArray(product.variants) ? product.variants : [];
+  // Variant matching: cross-reference selected color and size
   const activeVariant =
     variants.find((v) => {
-      const vColor = typeof v.color === 'object' ? v.color?.name : v.color;
-      const matchColor =
-        !selectedColor ||
-        vColor === selectedColor ||
-        (typeof selectedColor === 'object' && selectedColor?.name === vColor);
-      const matchSize = !selectedSize || v.size === selectedSize;
+      const matchColor = !selectedColor || isSameColor(v.color, selectedColor);
+      const matchSize =
+        !selectedSize ||
+        v.size === selectedSize ||
+        String(v.size).toUpperCase() === String(selectedSize).toUpperCase();
       return matchColor && matchSize;
-    }) || variants[0];
+    }) ||
+    (selectedSize
+      ? variants.find(
+        (v) =>
+          v.size === selectedSize ||
+          String(v.size).toUpperCase() === String(selectedSize).toUpperCase()
+      )
+      : null) ||
+    (selectedColor ? variants.find((v) => isSameColor(v.color, selectedColor)) : null) ||
+    variants[0];
 
   const currentStock = activeVariant?.stockQuantity ?? activeVariant?.stock ?? product.stock ?? 15;
   const isOutOfStock = currentStock <= 0;
@@ -254,15 +381,48 @@ export function ProductDetailPage() {
   function getVariantForSize(sizeName) {
     if (!sizeName) return activeVariant;
     const found = variants.find((v) => {
-      const vColor = typeof v.color === 'object' ? v.color?.name : v.color;
-      const matchColor =
-        !selectedColor ||
-        vColor === selectedColor ||
-        (typeof selectedColor === 'object' && selectedColor?.name === vColor);
-      return matchColor && v.size === sizeName;
+      const matchColor = !selectedColor || isSameColor(v.color, selectedColor);
+      const matchSize =
+        v.size === sizeName || String(v.size).toUpperCase() === String(sizeName).toUpperCase();
+      return matchColor && matchSize;
     });
-    return found || activeVariant;
+    return (
+      found ||
+      variants.find(
+        (v) =>
+          v.size === sizeName || String(v.size).toUpperCase() === String(sizeName).toUpperCase()
+      ) ||
+      activeVariant
+    );
   }
+
+  // Handle color selection: switch color, reset gallery, and check size validity
+  const handleColorSelect = (colorItem) => {
+    setSelectedColor(colorItem);
+    setSelectedImageIdx(0);
+
+    if (selectedSize && variants.length > 0) {
+      const isOfferedInNewColor = variants.some((v) => {
+        const vCol = getColorName(v.color);
+        if (!vCol) return true;
+        return (
+          isSameColor(v.color, colorItem) &&
+          (v.size === selectedSize || String(v.size).toUpperCase() === String(selectedSize).toUpperCase())
+        );
+      });
+
+      if (!isOfferedInNewColor) {
+        const firstInNewColor = availableSizes.find((sz) =>
+          variants.some(
+            (v) =>
+              isSameColor(v.color, colorItem) &&
+              (v.size === sz || String(v.size).toUpperCase() === String(sz).toUpperCase())
+          )
+        );
+        setSelectedSize(firstInNewColor || null);
+      }
+    }
+  };
 
   // Add to Bag handler with Confetti Pop Micro-Interaction
   function handleAddToBag(sizeOverride = null) {
@@ -477,14 +637,6 @@ export function ProductDetailPage() {
   }
 
   const categoryName = product.category?.name || 'Coats & Silhouettes';
-  const colorsList = Array.isArray(product.colors) && product.colors.length > 0
-    ? product.colors
-    : [
-      { name: 'Brown', hex: '#8B4513' },
-      { name: 'Ivory', hex: '#FFFFF0' },
-      { name: 'Crimson', hex: '#9B111E' },
-      { name: 'Navy', hex: '#001244' },
-    ];
 
   return (
     <div className="bg-white min-h-screen pb-20 md:pb-12">
@@ -595,10 +747,10 @@ export function ProductDetailPage() {
               </div>
             </div>
 
-            {/* 4 Clean Thumbnails Below (Matching Image 1) */}
+            {/* Color-Specific Photography Thumbnails */}
             {images.length > 1 && (
-              <div className="grid grid-cols-4 gap-2 sm:gap-4">
-                {images.slice(0, 4).map((imgUrl, idx) => (
+              <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2 sm:gap-3">
+                {images.map((imgUrl, idx) => (
                   <button
                     key={idx}
                     type="button"
@@ -709,47 +861,56 @@ export function ProductDetailPage() {
             <hr className="border-slate-100" />
 
             {/* Color Swatch Picker */}
-            <div className="space-y-1.5 sm:space-y-2">
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#001244]">
-                Color :{' '}
-                <span className="font-semibold text-slate-600 normal-case">
-                  {typeof selectedColor === 'object' ? selectedColor?.name : selectedColor || 'Standard'}
-                </span>
-              </span>
-              <div className="flex items-center gap-2.5 sm:gap-3">
-                {colorsList.map((c, i) => {
-                  const cName = typeof c === 'object' ? c.name : c;
-                  const cHex = typeof c === 'object' ? c.hex : '#8B4513';
-                  const isSelected =
-                    (typeof selectedColor === 'object' ? selectedColor?.name : selectedColor) === cName ||
-                    (!selectedColor && i === 0);
+            {colorsList.length > 0 && (
+              <div className="space-y-1.5 sm:space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#001244]">
+                    Color :{' '}
+                    <span className="font-semibold text-slate-600 normal-case">
+                      {getColorName(selectedColor) || 'Standard'}
+                    </span>
+                  </span>
+                  {images.length > 0 && (
+                    <span className="text-[10px] text-slate-400 font-medium">
+                      {images.length} {images.length === 1 ? 'photo' : 'photos'}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+                  {colorsList.map((c, i) => {
+                    const cName = getColorName(c);
+                    const cHex = getColorHex(c);
+                    const isSelected = isSameColor(selectedColor, c) || (!selectedColor && i === 0);
+                    const colorPhotoCount = Array.isArray(c?.images) ? c.images.length : 0;
 
-                  return (
-                    <button
-                      key={cName}
-                      type="button"
-                      onClick={() => setSelectedColor(c)}
-                      className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full p-0.5 transition-all ${isSelected
-                        ? 'ring-2 ring-offset-2 ring-[#001244] scale-110'
-                        : 'hover:scale-105 opacity-80'
-                        }`}
-                      title={cName}
-                    >
-                      <span
-                        className="w-full h-full rounded-full block border border-slate-300 shadow-2xs"
-                        style={{ backgroundColor: cHex }}
-                      />
-                    </button>
-                  );
-                })}
+                    return (
+                      <button
+                        key={cName || i}
+                        type="button"
+                        onClick={() => handleColorSelect(c)}
+                        className={`group/color relative rounded-full p-0.5 transition-all flex items-center gap-1.5 ${isSelected
+                          ? 'ring-2 ring-offset-2 ring-[#001244] scale-110'
+                          : 'hover:scale-105 opacity-80 hover:opacity-100'
+                          }`}
+                        title={colorPhotoCount > 0 ? `${cName} (${colorPhotoCount} photos)` : cName}
+                        aria-label={`Select color ${cName}`}
+                      >
+                        <span
+                          className="w-6 h-6 sm:w-7 sm:h-7 rounded-full block border border-slate-300 shadow-2xs"
+                          style={{ backgroundColor: cHex }}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
-            {/* Size Selector Pills (S, M, L, XL, XXL, XXXL) */}
+            {/* Size Selector Pills (Dynamic from variants & custom sizes) */}
             <div className={`space-y-1.5 sm:space-y-2 p-2 -mx-2 rounded-lg transition-all ${sizeErrorHighlight ? 'bg-rose-50/80 ring-1 ring-rose-400' : ''}`}>
               <div className="flex items-center justify-between">
                 <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#001244]">
-                  Size : <span className={`font-semibold ${sizeErrorHighlight ? 'text-rose-600 font-bold animate-pulse' : 'text-slate-600'}`}>{selectedSize || (sizeErrorHighlight ? 'Please Select Size' : 'Select Size')}</span>
+                  Size : <span className={`font-semibold ${sizeErrorHighlight ? 'text-rose-600 font-bold animate-pulse' : 'text-slate-600'}`}>{selectedSize ? (selectedSize === 'FREE_SIZE' ? 'Free Size' : selectedSize) : (sizeErrorHighlight ? 'Please Select Size' : 'Select Size')}</span>
                 </span>
                 <button
                   type="button"
@@ -764,32 +925,82 @@ export function ProductDetailPage() {
               <div className="flex flex-wrap gap-1.5 sm:gap-2.5">
                 {availableSizes.map((sz) => {
                   const isSelected = selectedSize === sz;
+                  const displaySize = sz === 'FREE_SIZE' ? 'Free Size' : sz;
+
+                  // Check if this size is offered in the selected color
+                  const isOfferedInColor = variants.length === 0 || variants.some((v) => {
+                    const vColorName = getColorName(v.color);
+                    if (!vColorName) return v.size === sz || String(v.size).toUpperCase() === String(sz).toUpperCase();
+                    return (
+                      isSameColor(v.color, selectedColor) &&
+                      (v.size === sz || String(v.size).toUpperCase() === String(sz).toUpperCase())
+                    );
+                  });
+
+                  // Check stock for this specific size and color
+                  const variantForThis = variants.find((v) => {
+                    const matchCol = !selectedColor || isSameColor(v.color, selectedColor);
+                    return (
+                      matchCol &&
+                      (v.size === sz || String(v.size).toUpperCase() === String(sz).toUpperCase())
+                    );
+                  });
+                  const sizeStock = variantForThis
+                    ? (variantForThis.stockQuantity ?? variantForThis.stock ?? 15)
+                    : (product.stock ?? 15);
+                  const isSizeSoldOut = isOfferedInColor && sizeStock <= 0;
+
                   return (
                     <button
                       key={sz}
                       type="button"
+                      disabled={!isOfferedInColor}
                       onClick={() => {
+                        if (!isOfferedInColor) return;
                         setSelectedSize(sz);
                         setSizeErrorHighlight(false);
                       }}
-                      className={`min-w-[36px] sm:min-w-[44px] h-8 sm:h-10 px-2.5 sm:px-3.5 rounded-md sm:rounded-lg text-[11px] sm:text-xs font-bold transition-all border ${isSelected
-                        ? 'bg-[#C68B59] text-white border-[#C68B59] shadow-xs'
-                        : sizeErrorHighlight
-                          ? 'bg-white text-slate-700 border-rose-300 hover:border-rose-500'
-                          : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                      className={`min-w-[36px] sm:min-w-[44px] h-8 sm:h-10 px-2.5 sm:px-3.5 rounded-md sm:rounded-lg text-[11px] sm:text-xs font-bold transition-all border relative ${!isOfferedInColor
+                        ? 'bg-slate-50 text-slate-300 border-slate-200 cursor-not-allowed line-through'
+                        : isSelected
+                          ? 'bg-[#C68B59] text-white border-[#C68B59] shadow-xs'
+                          : isSizeSoldOut
+                            ? 'bg-white text-slate-400 border-slate-200 hover:border-slate-300'
+                            : sizeErrorHighlight
+                              ? 'bg-white text-slate-700 border-rose-300 hover:border-rose-500'
+                              : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
                         }`}
+                      title={
+                        !isOfferedInColor
+                          ? `Not offered in ${getColorName(selectedColor) || 'selected color'}`
+                          : isSizeSoldOut
+                            ? 'Out of Stock'
+                            : `Select Size ${displaySize}`
+                      }
                     >
-                      {sz}
+                      <span className={isSizeSoldOut && isOfferedInColor ? 'line-through text-slate-400' : ''}>
+                        {displaySize}
+                      </span>
                     </button>
                   );
                 })}
               </div>
 
-              {/* In Stock Badge */}
+              {/* Stock Status Badge */}
               <div className="flex items-center pt-0.5 sm:pt-1">
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3" /> In Stock
-                </span>
+                {isOutOfStock ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                    Out of Stock
+                  </span>
+                ) : currentStock <= 5 ? (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                    Only {currentStock} left in stock!
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3" /> In Stock
+                  </span>
+                )}
               </div>
             </div>
 
