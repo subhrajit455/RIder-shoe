@@ -9,6 +9,7 @@ import {
   Skeleton,
   useToast,
   formatPaise,
+  printOrderInvoice,
 } from '@younora/shared-ui';
 import { useAuth } from '../../context/AuthContext';
 import { orderService } from '../../services/order.service';
@@ -30,6 +31,8 @@ import {
   PackageCheck,
   ExternalLink,
   Lock,
+  Eye,
+  Printer,
 } from 'lucide-react';
 import { ORDER_STATUS, PAYMENT_METHOD, PAYMENT_STATUS, PERMISSIONS } from '@younora/shared-constants';
 
@@ -72,6 +75,7 @@ export function OrderDetailPage() {
 
   // Packing Proof Uploading
   const [isUploadingProof, setIsUploadingProof] = useState(false);
+
 
   const fetchOrder = useCallback(async () => {
     setIsLoading(true);
@@ -496,6 +500,19 @@ export function OrderDetailPage() {
 
         {/* Action Buttons */}
         <div className="flex flex-wrap items-center gap-2">
+          {/* Print Invoice (Direct Native Print Preview) */}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              printOrderInvoice({ order, isReseller: Boolean(order.reselling?.isResellerOrder) });
+            }}
+            className="bg-[#FAF7F2] border-[#D4AF37] text-[#001244] hover:bg-[#F3EAD8] font-semibold cursor-pointer"
+          >
+            <Printer className="h-3.5 w-3.5 mr-1 text-[#9A6700]" />
+            Print Invoice
+          </Button>
+
           {/* Invoice PDF Buttons */}
           <Button
             variant="outline"
@@ -1329,6 +1346,8 @@ export function OrderDetailPage() {
           </form>
         </Modal>
       )}
+
+
     </div>
   );
 }

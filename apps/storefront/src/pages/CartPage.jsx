@@ -158,7 +158,7 @@ export function CartPage() {
             {remainingForFreeShipping === 0 ? (
               <span className="text-emerald-700 font-bold flex items-center gap-1.5">
                 <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 shrink-0" />
-                <span className="truncate">Complimentary Express Shipping Unlocked!</span>
+                <span className="truncate">Complimentary Insured Pan-India Express Shipping Unlocked!</span>
               </span>
             ) : (
               <>

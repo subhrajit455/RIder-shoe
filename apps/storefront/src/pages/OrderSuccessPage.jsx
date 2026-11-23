@@ -9,9 +9,10 @@ import {
   ArrowRight,
   PackageCheck,
   Phone,
+  Printer,
 } from 'lucide-react';
 import { storefrontService } from '../services/storefront.service';
-import { formatPaise, Button, Skeleton } from '@younora/shared-ui';
+import { formatPaise, Button, Skeleton, printOrderInvoice } from '@younora/shared-ui';
 
 export function OrderSuccessPage() {
   const { orderNo } = useParams();
@@ -199,15 +200,28 @@ export function OrderSuccessPage() {
 
           {/* Section 3: Official Invoices & Actions */}
           <div className="p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <a
-              href={`/api/v1/orders/${order?.orderNo || orderNo}/invoices/${isResellerOrder ? 'reselling' : 'internal'}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white border border-[#001244] text-[#001244] hover:bg-[#FAF7F2] rounded-xs text-xs font-bold transition-colors"
-            >
-              <Download className="w-4 h-4 text-[#9A6700]" />
-              <span>Download Official GST Tax Invoice (PDF)</span>
-            </a>
+            <div className="w-full sm:w-auto flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  printOrderInvoice({ order, isReseller: isResellerOrder });
+                }}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#FAF7F2] border border-[#D4AF37] text-[#001244] hover:bg-[#F3EAD8] rounded-xs text-xs font-bold transition-colors shadow-xs cursor-pointer"
+              >
+                <Printer className="w-4 h-4 text-[#9A6700]" />
+                <span>Print Tax Invoice</span>
+              </button>
+
+              <a
+                href={`/api/v1/orders/${order?.orderNo || orderNo}/invoices/${isResellerOrder ? 'reselling' : 'internal'}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-xs text-xs font-bold transition-colors"
+              >
+                <Download className="w-4 h-4 text-[#9A6700]" />
+                <span>Download Official GST Tax Invoice (PDF)</span>
+              </a>
+            </div>
 
             <Link
               to="/products"
@@ -228,6 +242,8 @@ export function OrderSuccessPage() {
           or call +91 91234 56789.
         </div>
       </div>
+
+
     </div>
   );
 }

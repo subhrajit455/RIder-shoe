@@ -9,6 +9,7 @@ import {
   Skeleton,
   useToast,
   formatPaise,
+  printOrderInvoice,
 } from '@younora/shared-ui';
 import { useAuth } from '../../context/AuthContext';
 import { orderService } from '../../services/order.service';
@@ -27,6 +28,7 @@ import {
   User,
   Sparkles,
   FileText,
+  Printer,
 } from 'lucide-react';
 import { ORDER_STATUS, PAYMENT_METHOD, PAYMENT_STATUS } from '@younora/shared-constants';
 
@@ -923,6 +925,15 @@ export function OrderListPage() {
                             <Button
                               variant="ghost"
                               size="sm"
+                              title="Print Tax Invoice"
+                              onClick={() => printOrderInvoice({ order, isReseller: Boolean(order.reselling?.isResellerOrder) })}
+                              className="h-8 w-8 p-0 text-[#9A6700] hover:text-[#001244] hover:bg-[#FAF7F2] shrink-0"
+                            >
+                              <Printer className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
                               title="Download Invoice PDF"
                               onClick={() => handleDownloadInvoice(order.orderNo, 'INTERNAL')}
                               disabled={downloadingOrderNo === order.orderNo}
@@ -1232,6 +1243,8 @@ export function OrderListPage() {
           </form>
         </Modal>
       )}
+
+
     </div>
   );
 }

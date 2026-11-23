@@ -13,9 +13,10 @@ import {
   ShoppingBag,
   CreditCard,
   ChevronDown,
+  Printer,
 } from 'lucide-react';
 import { storefrontService, loadRazorpayScript } from '../../services/storefront.service';
-import { formatPaise, useToast } from '@younora/shared-ui';
+import { formatPaise, useToast, printOrderInvoice } from '@younora/shared-ui';
 
 export function CustomerOrdersPage() {
   const [orders, setOrders] = useState([]);
@@ -124,19 +125,30 @@ export function CustomerOrdersPage() {
   };
 
   const handleDownloadInvoice = async (e, orderNo) => {
-    e.preventDefault();
-    e.stopPropagation();
+    if (e?.preventDefault) e.preventDefault();
+    if (e?.stopPropagation) e.stopPropagation();
     try {
       setDownloadingOrderNo(orderNo);
       const res = await storefrontService.downloadInvoice(orderNo, 'TAX');
-      const blob = new Blob([res.data || res], { type: 'application/pdf' });
+      const blob =
+        res instanceof Blob
+          ? res
+          : res?.data instanceof Blob
+            ? res.data
+            : new Blob([res?.data || res], { type: 'application/pdf' });
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
+      link.style.display = 'none';
       link.href = url;
       link.setAttribute('download', `Younora_Invoice_${orderNo}.pdf`);
       document.body.appendChild(link);
       link.click();
-      link.parentNode.removeChild(link);
+      setTimeout(() => {
+        if (link.parentNode) link.parentNode.removeChild(link);
+        if (typeof window?.URL?.revokeObjectURL === 'function') {
+          window.URL.revokeObjectURL(url);
+        }
+      }, 1000);
       toast.success(`Tax invoice downloaded for ${orderNo}`);
     } catch (err) {
       toast.error(err?.response?.data?.message || err?.message || 'Invoice not yet generated');
@@ -418,19 +430,33 @@ export function CustomerOrdersPage() {
                           <span>Continue Purchase</span>
                         </button>
                       ) : isPaid ? (
-                        <button
-                          type="button"
-                          onClick={(e) => handleDownloadInvoice(e, orderNo)}
-                          disabled={downloadingOrderNo === orderNo}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
-                        >
-                          {downloadingOrderNo === orderNo ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#001244]" />
-                          ) : (
-                            <Download className="w-3.5 h-3.5 text-slate-500" />
-                          )}
-                          <span>Invoice</span>
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              printOrderInvoice({ order });
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#D4AF37] text-[#001244] bg-[#FAF7F2] hover:bg-[#F3EAD8] text-xs font-semibold transition-colors cursor-pointer"
+                          >
+                            <Printer className="w-3.5 h-3.5 text-[#9A6700]" />
+                            <span>Print</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => handleDownloadInvoice(e, orderNo)}
+                            disabled={downloadingOrderNo === orderNo}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
+                          >
+                            {downloadingOrderNo === orderNo ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#001244]" />
+                            ) : (
+                              <Download className="w-3.5 h-3.5 text-slate-500" />
+                            )}
+                            <span>PDF</span>
+                          </button>
+                        </>
                       ) : null}
 
                       <Link
