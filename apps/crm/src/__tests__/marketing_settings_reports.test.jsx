@@ -377,6 +377,70 @@ describe('Phase F7: Marketing, Settings, Reports, Audit & Notifications', () => 
         );
       });
     });
+
+    it('safely renders enquiries with reply subdocuments without object-as-child crash', async () => {
+      marketingService.listEnquiries.mockResolvedValue({
+        data: [
+          {
+            _id: 'enq-2',
+            name: 'Rohit Sharma',
+            email: 'rohit@test.com',
+            phone: '9999988888',
+            subject: 'Silk Kurta Consultation',
+            message: 'Need 10 custom silk kurtas for family wedding.',
+            status: 'REPLIED',
+            reply: {
+              text: 'We have reserved your consultation slots.',
+              repliedAt: '2026-11-13T10:00:00.000Z',
+              repliedBy: 'admin-001',
+            },
+            createdAt: '2026-11-12T10:00:00.000Z',
+          },
+          {
+            _id: 'enq-3',
+            name: 'Pooja Hegde',
+            email: 'pooja@test.com',
+            phone: '8888877777',
+            subject: 'Banarasi Dupatta Enquiry',
+            message: 'Is red Banarasi dupatta in stock?',
+            status: 'NEW',
+            reply: {
+              text: null,
+              repliedAt: null,
+              repliedBy: null,
+            },
+            createdAt: '2026-11-12T11:00:00.000Z',
+          },
+        ],
+        meta: { total: 2 },
+      });
+
+      renderWithProviders(<EnquiryListPage />);
+
+      await waitFor(() => {
+        expect(screen.getByText('Rohit Sharma')).toBeDefined();
+        expect(screen.getByText('Pooja Hegde')).toBeDefined();
+        expect(screen.getByText('Staff Replied')).toBeDefined();
+      });
+
+      // Click to open replied inquiry modal
+      const viewButtons = screen.getAllByRole('button', { name: /view/i });
+      fireEvent.click(viewButtons[0]);
+
+      expect(screen.getByText('Enquiry from Rohit Sharma')).toBeDefined();
+      expect(screen.getByText('Previous Staff Response:')).toBeDefined();
+      expect(screen.getAllByText('We have reserved your consultation slots.').length).toBeGreaterThan(0);
+
+      // Close modal
+      fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
+
+      // Click reply on inquiry with null subdocument
+      const replyBtn = screen.getByRole('button', { name: /reply/i });
+      fireEvent.click(replyBtn);
+
+      expect(screen.getByText('Enquiry from Pooja Hegde')).toBeDefined();
+      expect(screen.queryByText('Previous Staff Response:')).toBeNull();
+    });
   });
 
   // 6. Platform Settings

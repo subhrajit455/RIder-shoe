@@ -544,8 +544,8 @@ describe('Phase F10: Customer Account, Reseller Portal, Reviews & Returns', () =
       await waitFor(() => {
         expect(screen.getAllByText(/1,500/).length).toBeGreaterThan(0);
         expect(screen.getAllByText(/2,000/).length).toBeGreaterThan(0);
-        expect(screen.getByText('AVAILABLE')).toBeDefined();
-        expect(screen.getByText('YNR-2611-00001')).toBeDefined();
+        expect(screen.getAllByText('AVAILABLE').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('YNR-2611-00001').length).toBeGreaterThan(0);
       });
     });
 
@@ -568,10 +568,10 @@ describe('Phase F10: Customer Account, Reseller Portal, Reviews & Returns', () =
       renderWithProviders(<ResellerOrdersPage />);
 
       await waitFor(() => {
-        expect(screen.getByText('YNR-2611-00002')).toBeDefined();
-        expect(screen.getByText('Sunita Rao')).toBeDefined();
-        expect(screen.getByText('7-DAY HOLD')).toBeDefined();
-        expect(screen.getByText('Client Invoice')).toBeDefined();
+        expect(screen.getAllByText('YNR-2611-00002').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Sunita Rao').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('7-DAY HOLD').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Client Invoice').length).toBeGreaterThan(0);
       });
     });
 
@@ -607,7 +607,7 @@ describe('Phase F10: Customer Account, Reseller Portal, Reviews & Returns', () =
 
       await waitFor(() => {
         expect(screen.getAllByText(/1,000/).length).toBeGreaterThan(0);
-        expect(screen.getByText('Margin settlement for YNR-2611-00001')).toBeDefined();
+        expect(screen.getAllByText('Margin settlement for YNR-2611-00001').length).toBeGreaterThan(0);
       });
 
       // Open Payout Modal

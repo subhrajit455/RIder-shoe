@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { PERMISSIONS } from '@younora/shared-constants';
 import { settingsService } from '../../services/settings.service';
+import { marketingService } from '../../services/marketing.service';
 import {
   LayoutDashboard,
   Shirt,
@@ -54,6 +55,22 @@ export function Sidebar({ isOpen, onClose }) {
     settingsData?.data?.reselling?.enabled ??
     settingsData?.reselling?.enabled
   );
+
+  // Live count of unread customer enquiries
+  const { data: enquiriesData } = useQuery({
+    queryKey: ['sidebar-new-enquiries'],
+    queryFn: async () => {
+      try {
+        const res = await marketingService.listEnquiries({ status: 'NEW', limit: 1 });
+        return res ?? null;
+      } catch {
+        return null;
+      }
+    },
+    refetchInterval: 30000,
+  });
+
+  const unreadEnquiriesCount = enquiriesData?.meta?.total ?? 0;
 
   const handleLogout = async () => {
     await logout();
@@ -158,6 +175,8 @@ export function Sidebar({ isOpen, onClose }) {
           path: '/marketing/enquiries',
           icon: MessageSquare,
           permission: PERMISSIONS.CMS_MANAGE,
+          badge: unreadEnquiriesCount > 0 ? `${unreadEnquiriesCount} New` : null,
+          badgeColor: 'bg-amber-950 text-amber-300 border border-amber-800 font-bold',
         },
       ],
     },

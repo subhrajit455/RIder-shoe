@@ -20,6 +20,9 @@ import {
   ArrowRight,
   ExternalLink,
   Wallet,
+  MessageSquare,
+  Mail,
+  RefreshCw,
 } from 'lucide-react';
 import { dashboardService } from '../services/dashboard.service';
 import { orderService } from '../services/order.service';
@@ -27,29 +30,35 @@ import { inventoryService } from '../services/inventory.service';
 import { customerService } from '../services/customer.service';
 import { reviewService } from '../services/review.service';
 import { returnService } from '../services/return.service';
+import { marketingService } from '../services/marketing.service';
 
 /**
  * Green-Tree Style Executive Dashboard (Plan §6.2).
  * Displays 4 primary clickable metric cards: Products · Orders · Customers · Revenue,
- * followed by Recent Orders, Low Stock Alerts, Pending Reviews, and Open Returns.
+ * followed by Recent Orders, Low Stock Alerts, Customer Enquiries, and Operational Queues.
  */
 export function Dashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [summary, setSummary] = useState(null);
   const [recentOrders, setRecentOrders] = useState([]);
   const [lowStockItems, setLowStockItems] = useState([]);
+  const [recentEnquiries, setRecentEnquiries] = useState([]);
   const [customersCount, setCustomersCount] = useState(0);
   const [pendingReviewsCount, setPendingReviewsCount] = useState(0);
   const [openReturnsCount, setOpenReturnsCount] = useState(0);
+  const [unreadEnquiriesCount, setUnreadEnquiriesCount] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
 
-    async function loadDashboardData() {
-      setIsLoading(true);
+    async function loadDashboardData(silent = false) {
+      if (!silent) setIsLoading(true);
+      else setIsRefreshing(true);
+
       try {
         const [
           sumRes,
@@ -58,6 +67,7 @@ export function Dashboard() {
           custRes,
           reviewsRes,
           returnsRes,
+          enquiriesRes,
         ] = await Promise.all([
           dashboardService.getSummary({ period: '30d' }).catch(() => null),
           orderService.listOrders({ limit: 5 }).catch(() => ({ data: [] })),
@@ -65,6 +75,7 @@ export function Dashboard() {
           customerService.listCustomers({ limit: 1 }).catch(() => ({ meta: { total: 0 } })),
           reviewService.listReviews({ status: 'PENDING', limit: 1 }).catch(() => ({ meta: { total: 0 } })),
           returnService.listReturns({ limit: 1 }).catch(() => ({ meta: { total: 0 } })),
+          marketingService.listEnquiries({ limit: 5 }).catch(() => ({ data: [] })),
         ]);
 
         if (isMounted) {
@@ -96,15 +107,36 @@ export function Dashboard() {
 
           const retTotal = returnsRes?.meta?.total ?? returnsRes?.data?.total ?? sumRes?.data?.returnsCount ?? 0;
           setOpenReturnsCount(retTotal);
+
+          // Recent Customer Enquiries & Unread count
+          const rawEnquiries = enquiriesRes?.data || enquiriesRes?.enquiries || [];
+          const listEnq = Array.isArray(rawEnquiries) ? rawEnquiries : [];
+          setRecentEnquiries(listEnq);
+
+          const unreadEnq =
+            sumRes?.data?.moderation?.unreadEnquiriesCount ??
+            enquiriesRes?.meta?.total ??
+            listEnq.filter((e) => e.status === 'NEW').length;
+          setUnreadEnquiriesCount(unreadEnq);
         }
       } finally {
-        if (isMounted) setIsLoading(false);
+        if (isMounted) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+        }
       }
     }
 
     loadDashboardData();
+
+    // Auto-poll every 30 seconds for real-time dynamic inquiries & sales updates
+    const pollInterval = setInterval(() => {
+      loadDashboardData(true);
+    }, 30000);
+
     return () => {
       isMounted = false;
+      clearInterval(pollInterval);
     };
   }, []);
 
@@ -372,16 +404,47 @@ export function Dashboard() {
             </div>
           </div>
 
-          {/* Quick Cards: Reviews, Returns & Resellers */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+          {/* Quick Cards: Enquiries, Reviews, Returns & Resellers */}
+          <div className="grid grid-cols-2 sm:grid-cols-2 gap-3 sm:gap-4">
+            {/* Enquiries Card */}
+            <div
+              onClick={() => navigate('/marketing/enquiries')}
+              className="cursor-pointer bg-white p-4 rounded-sm border border-[#E7DCC8] shadow-xs hover:border-[#D9A441] transition-all group"
+            >
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-1.5">
+                  <MessageSquare className="h-4 w-4 text-[#D9A441]" />
+                  <span className="text-[10px] font-bold uppercase text-slate-400">Enquiries</span>
+                </div>
+                {unreadEnquiriesCount > 0 && (
+                  <span className="px-1.5 py-0.5 text-[9px] font-bold rounded-full bg-amber-50 text-amber-700 border border-amber-200 animate-pulse">
+                    {unreadEnquiriesCount} New
+                  </span>
+                )}
+              </div>
+              <p className="text-xl   font-bold text-[#1A100B]">
+                {unreadEnquiriesCount}
+              </p>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                {unreadEnquiriesCount === 1 ? '1 unread enquiry' : `${unreadEnquiriesCount} unread enquiries`}
+              </p>
+            </div>
+
             {/* Reviews Card */}
             <div
               onClick={() => navigate('/reviews')}
               className="cursor-pointer bg-white p-4 rounded-sm border border-[#E7DCC8] shadow-xs hover:border-[#D9A441] transition-colors"
             >
               <div className="flex items-center justify-between mb-2">
-                <Star className="h-4 w-4 text-[#D9A441]" />
-                <span className="text-[10px] font-bold uppercase text-slate-400">Reviews</span>
+                <div className="flex items-center gap-1.5">
+                  <Star className="h-4 w-4 text-[#D9A441]" />
+                  <span className="text-[10px] font-bold uppercase text-slate-400">Reviews</span>
+                </div>
+                {pendingReviewsCount > 0 && (
+                  <span className="px-1.5 py-0.5 text-[9px] font-bold rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                    {pendingReviewsCount} Pending
+                  </span>
+                )}
               </div>
               <p className="text-xl   font-bold text-[#1A100B]">
                 {pendingReviewsCount}
@@ -395,8 +458,15 @@ export function Dashboard() {
               className="cursor-pointer bg-white p-4 rounded-sm border border-[#E7DCC8] shadow-xs hover:border-[#D9A441] transition-colors"
             >
               <div className="flex items-center justify-between mb-2">
-                <RotateCcw className="h-4 w-4 text-[#E8731A]" />
-                <span className="text-[10px] font-bold uppercase text-slate-400">Returns</span>
+                <div className="flex items-center gap-1.5">
+                  <RotateCcw className="h-4 w-4 text-[#E8731A]" />
+                  <span className="text-[10px] font-bold uppercase text-slate-400">Returns</span>
+                </div>
+                {openReturnsCount > 0 && (
+                  <span className="px-1.5 py-0.5 text-[9px] font-bold rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                    {openReturnsCount} Open
+                  </span>
+                )}
               </div>
               <p className="text-xl   font-bold text-[#1A100B]">
                 {openReturnsCount}
@@ -410,19 +480,150 @@ export function Dashboard() {
               className="cursor-pointer bg-white p-4 rounded-sm border border-[#E7DCC8] shadow-xs hover:border-[#D9A441] transition-colors"
             >
               <div className="flex items-center justify-between mb-2">
-                <Wallet className="h-4 w-4 text-[#B07D2A]" />
-                <span className="text-[10px] font-bold uppercase text-slate-400">Resellers</span>
+                <div className="flex items-center gap-1.5">
+                  <Wallet className="h-4 w-4 text-[#B07D2A]" />
+                  <span className="text-[10px] font-bold uppercase text-slate-400">Resellers</span>
+                </div>
               </div>
               <p className="text-xl   font-bold text-[#1A100B]">
                 {summary?.reselling?.ordersCount ?? 0}
               </p>
-              <p className="text-[11px] text-slate-500 mt-0.5">
+              <p className="text-[11px] text-slate-500 mt-0.5 truncate">
                 {summary?.reselling?.pendingPayoutsCount
                   ? `${summary.reselling.pendingPayoutsCount} pending payouts`
                   : 'Manage partner hub'}
               </p>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Live Recent Customer Enquiries Panel */}
+      <div className="bg-white rounded-sm border border-[#E7DCC8] shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between p-5 border-b border-[#E7DCC8]/60 gap-3">
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-full bg-[#FAF7F2] border border-[#E7DCC8] flex items-center justify-center text-[#B07D2A] shrink-0">
+              <Mail className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="  text-base sm:text-lg font-bold text-[#1A100B]">
+                  Recent Customer Enquiries
+                </h2>
+                {unreadEnquiriesCount > 0 ? (
+                  <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                    {unreadEnquiriesCount} New
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" /> All Caught Up
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Real-time concierge inquiries & bespoke requests submitted from the storefront
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {isRefreshing && (
+              <span className="text-[11px] text-[#B07D2A] flex items-center gap-1 font-medium">
+                <RefreshCw className="h-3 w-3 animate-spin" /> Syncing...
+              </span>
+            )}
+            <Link
+              to="/marketing/enquiries"
+              className="text-xs font-semibold text-[#B07D2A] hover:text-[#D9A441] flex items-center gap-1 transition-colors"
+            >
+              <span>View All ({recentEnquiries.length})</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          {isLoading ? (
+            <div className="p-5 space-y-3">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </div>
+          ) : recentEnquiries.length === 0 ? (
+            <div className="p-10 text-center text-slate-400 space-y-2">
+              <Mail className="h-8 w-8 text-slate-300 mx-auto mb-1" />
+              <p className="font-semibold text-slate-600 text-xs sm:text-sm">No customer enquiries received yet</p>
+              <p className="text-slate-400 text-xs max-w-sm mx-auto">
+                Inquiries and bridal consultation requests submitted by visitors on the storefront contact page will appear here dynamically.
+              </p>
+            </div>
+          ) : (
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#F8F1E4]/50 border-b border-[#E7DCC8]/60 text-slate-500 uppercase tracking-wider font-semibold">
+                <tr>
+                  <th className="py-3 px-4">Patron</th>
+                  <th className="py-3 px-4">Contact</th>
+                  <th className="py-3 px-4">Subject & Message</th>
+                  <th className="py-3 px-4 text-center">Status</th>
+                  <th className="py-3 px-4">Received</th>
+                  <th className="py-3 px-4 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {recentEnquiries.map((enq) => (
+                  <tr
+                    key={enq._id}
+                    onClick={() => navigate('/marketing/enquiries')}
+                    className="hover:bg-[#F8F1E4]/30 transition-colors cursor-pointer"
+                  >
+                    <td className="py-3.5 px-4 font-semibold text-[#1A100B]">
+                      {enq.name || 'Anonymous Client'}
+                    </td>
+                    <td className="py-3.5 px-4 text-slate-600 space-y-0.5">
+                      <div className="font-medium text-slate-700">{enq.email || '—'}</div>
+                      {enq.phone && (
+                        <div className="text-[10px] text-slate-400 font-mono">{enq.phone}</div>
+                      )}
+                    </td>
+                    <td className="py-3.5 px-4 max-w-xs sm:max-w-md">
+                      <p className="font-semibold text-[#1A100B] truncate">
+                        {enq.subject || 'Couture Consultation'}
+                      </p>
+                      <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
+                        {enq.message}
+                      </p>
+                    </td>
+                    <td className="py-3.5 px-4 text-center">
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          enq.status === 'NEW'
+                            ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                            : enq.status === 'REPLIED'
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                            : 'bg-slate-100 text-slate-600 border border-slate-200'
+                        }`}
+                      >
+                        {enq.status}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4 text-slate-500 font-mono text-[11px] whitespace-nowrap">
+                      {enq.createdAt ? formatISTDate(enq.createdAt) : '—'}
+                    </td>
+                    <td className="py-3.5 px-4 text-right">
+                      <Link
+                        to="/marketing/enquiries"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center text-[#B07D2A] hover:text-[#D9A441] font-semibold"
+                      >
+                        <span className="mr-0.5">Reply</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       </div>
     </div>

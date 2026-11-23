@@ -12,8 +12,8 @@ storeCmsRouter.use(etagMiddleware({ cacheControl: 'no-cache, must-revalidate' })
 const enquirySchema = z.object({
   name: z.string().trim().min(1, 'Name is required'),
   email: z.string().trim().email('Invalid email address'),
-  phone: z.string().trim().optional(),
-  subject: z.string().trim().optional(),
+  phone: z.string().trim().optional().nullable(),
+  subject: z.string().trim().optional().nullable(),
   message: z.string().trim().min(5, 'Message must be at least 5 characters'),
 });
 

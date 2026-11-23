@@ -23,6 +23,16 @@ import {
   Reply,
 } from 'lucide-react';
 
+// Helper to safely extract string reply text from string or { text, repliedAt, repliedBy } object
+function getReplyText(reply) {
+  if (!reply) return '';
+  if (typeof reply === 'string') return reply.trim();
+  if (typeof reply === 'object' && typeof reply.text === 'string') {
+    return reply.text.trim();
+  }
+  return '';
+}
+
 export function EnquiryListPage() {
   const { addToast } = useToast();
   const queryClient = useQueryClient();
@@ -44,9 +54,16 @@ export function EnquiryListPage() {
         search: search.trim() || undefined,
         status: statusFilter || undefined,
       }),
+    refetchInterval: 30000,
   });
 
-  const enquiries = Array.isArray(data?.data) ? data.data : data?.data?.enquiries || [];
+  const enquiries = Array.isArray(data?.data)
+    ? data.data
+    : Array.isArray(data?.data?.enquiries)
+    ? data.data.enquiries
+    : Array.isArray(data)
+    ? data
+    : [];
   const meta = data?.meta || { page: 1, totalPages: 1, total: enquiries.length };
 
   const replyMutation = useMutation({
@@ -91,7 +108,7 @@ export function EnquiryListPage() {
 
   const handleOpenReply = (enq) => {
     setSelectedEnquiry(enq);
-    setReplyText('');
+    setReplyText(getReplyText(enq?.reply));
   };
 
   const handleSendReply = (e) => {
@@ -222,7 +239,7 @@ export function EnquiryListPage() {
                       <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
                         {enq.message}
                       </p>
-                      {enq.reply && (
+                      {Boolean(getReplyText(enq.reply)) && (
                         <div className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-1">
                           <Reply className="w-3 h-3" /> Staff Replied
                         </div>
@@ -261,7 +278,7 @@ export function EnquiryListPage() {
                           className="text-xs h-7 flex items-center gap-1"
                         >
                           <Reply className="w-3 h-3" />
-                          {enq.reply ? 'View' : 'Reply'}
+                          {getReplyText(enq.reply) ? 'View' : 'Reply'}
                         </Button>
 
                         {enq.status !== 'CLOSED' && (
@@ -335,12 +352,25 @@ export function EnquiryListPage() {
               </div>
             </div>
 
-            {selectedEnquiry.reply && (
+            {Boolean(getReplyText(selectedEnquiry.reply)) && (
               <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-md text-xs space-y-1">
-                <span className="font-semibold text-emerald-700 dark:text-emerald-400 block">
-                  Previous Staff Response:
-                </span>
-                <p className="text-foreground whitespace-pre-wrap">{selectedEnquiry.reply.text || selectedEnquiry.reply}</p>
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-400 block">
+                    Previous Staff Response:
+                  </span>
+                  {selectedEnquiry.reply?.repliedAt && (
+                    <span className="text-[10px] text-muted-foreground font-mono">
+                      {new Date(selectedEnquiry.reply.repliedAt).toLocaleDateString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  )}
+                </div>
+                <p className="text-foreground whitespace-pre-wrap">{getReplyText(selectedEnquiry.reply)}</p>
               </div>
             )}
 

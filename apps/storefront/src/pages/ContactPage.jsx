@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, Clock, MessageSquare, Send, CheckCircle2 } from 'lucide-react';
+import { Mail, Phone, MapPin, Clock, MessageSquare, Send, CheckCircle2, Loader2 } from 'lucide-react';
 import { Button, Input, useToast } from '@younora/shared-ui';
 import { Seo } from '../components/common/Seo';
+import { storefrontService } from '../services/storefront.service';
 
 export function ContactPage() {
   const { addToast } = useToast();
@@ -14,20 +15,69 @@ export function ContactPage() {
   });
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submittedRefId, setSubmittedRefId] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const name = formData.name?.trim();
+    const email = formData.email?.trim();
+    const message = formData.message?.trim();
+    const phone = formData.phone?.trim();
+    const subject = formData.subject?.trim() || 'General Couture Enquiry';
+
+    if (!name || !email || !message) {
+      addToast({
+        title: 'Missing Required Fields',
+        description: 'Please provide your full name, valid email address, and message.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    if (message.length < 5) {
+      addToast({
+        title: 'Message Too Short',
+        description: 'Please provide at least 5 characters in your enquiry message.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      const res = await storefrontService.submitEnquiry({
+        name,
+        email,
+        phone: phone || undefined,
+        subject,
+        message,
+      });
+
+      const refId = res?.data?.id
+        ? `#YN-${String(res.data.id).slice(-6).toUpperCase()}`
+        : `#YN-${Math.floor(100000 + Math.random() * 900000)}`;
+
+      setSubmittedRefId(refId);
       setIsSubmitted(true);
       addToast({
-        title: 'Message Sent Successfully',
-        description: 'Our bridal and couture concierge will contact you within 24 hours.',
+        title: 'Enquiry Dispatched to Concierge',
+        description: 'Thank you. Our bridal and couture concierge will contact you within 24 hours.',
         variant: 'success',
       });
       setFormData({ name: '', email: '', phone: '', subject: '', message: '' });
-    }, 600);
+    } catch (err) {
+      addToast({
+        title: 'Unable to Send Enquiry',
+        description:
+          err?.response?.data?.message ||
+          err?.message ||
+          'Could not dispatch your message. Please reach us at support@younora.com',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -153,7 +203,8 @@ export function ContactPage() {
                     Thank you for reaching out
                   </h3>
                   <p className="text-sm text-stone-600 max-w-md mx-auto">
-                    Your inquiry has been logged with reference ID #YN-{Math.floor(100000 + Math.random() * 900000)}. A concierge specialist will respond within 24 hours.
+                    Your inquiry has been successfully registered with reference ID{' '}
+                    <span className="font-mono font-bold text-stone-900">{submittedRefId}</span>. A senior atelier concierge specialist will contact you within 24 hours.
                   </p>
                   <Button
                     onClick={() => setIsSubmitted(false)}
@@ -239,9 +290,13 @@ export function ContactPage() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full sm:w-auto px-6 py-2.5 bg-[#C85A32] hover:bg-[#b04b25] text-white font-medium text-xs rounded-md shadow-sm transition-colors flex items-center justify-center gap-2"
+                    className="w-full sm:w-auto px-6 py-2.5 bg-[#C85A32] hover:bg-[#b04b25] text-white font-medium text-xs rounded-md shadow-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-70 cursor-pointer"
                   >
-                    <Send className="w-3.5 h-3.5" />
+                    {isSubmitting ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Send className="w-3.5 h-3.5" />
+                    )}
                     <span>{isSubmitting ? 'Sending...' : 'Send Inquiry'}</span>
                   </button>
                 </form>
