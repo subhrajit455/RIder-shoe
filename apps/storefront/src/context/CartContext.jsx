@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
-import { formatPaise } from '@younora/shared-ui';
+import { formatPaise, useToast } from '@younora/shared-ui';
 import { storefrontService } from '../services/storefront.service';
 import { useCustomerAuth } from './CustomerAuthContext';
 
@@ -87,6 +87,14 @@ function mapServerCartItems(serverItems) {
       const v = si.variant;
       const colorVal = typeof v.color === 'object' ? v.color?.name : v.color;
       const fallbackColor = typeof p.colors?.[0] === 'object' ? p.colors[0]?.name : p.colors?.[0];
+      const rawStock =
+        typeof si.availableStock === 'number'
+          ? si.availableStock
+          : typeof v.availableStock === 'number'
+          ? v.availableStock
+          : typeof v.stock === 'number'
+          ? v.stock
+          : 999;
       return {
         productId: p._id,
         variantId: v._id,
@@ -108,6 +116,11 @@ function mapServerCartItems(serverItems) {
         pricePaise: v.sellingPrice || 0,
         qty: si.qty || 1,
         lineTotalPaise: (si.qty || 1) * (v.sellingPrice || 0),
+        stock: rawStock,
+        availableStock: rawStock,
+        isAvailable: si.isAvailable !== false && rawStock > 0,
+        isOutOfStock: rawStock <= 0,
+        stockWarning: Boolean(si.stockWarning) || (rawStock > 0 && (si.qty || 1) > rawStock),
       };
     });
 }
@@ -130,6 +143,17 @@ function mapServerWishlistItems(serverWishlistItems) {
 export function CartProvider({ children }) {
   const customerAuth = useCustomerAuth();
   const isAuthenticated = customerAuth ? customerAuth.isAuthenticated : false;
+  let toast;
+  try {
+    toast = useToast();
+  } catch {
+    toast = {
+      warning: (msg) => console.warn(msg),
+      error: (msg) => console.error(msg),
+      info: (msg) => console.info(msg),
+      success: (msg) => console.log(msg),
+    };
+  }
 
   // Skip use of local storage for cart and wishlist: in-memory state hydrated directly from MongoDB
   const [cart, setCart] = useState([]);
@@ -274,9 +298,11 @@ export function CartProvider({ children }) {
     }
 
     let itemToAdd;
+    let targetVariant = variant;
     if (variant || productOrItem.variants || productOrItem.title) {
       const p = productOrItem;
       const v = variant || p.variants?.[0] || {};
+      targetVariant = v;
       const price =
         v.pricing?.sellingPrice ??
         v.sellingPrice ??
@@ -307,6 +333,15 @@ export function CartProvider({ children }) {
 
       const resolvedSize = v.size || p.sizes?.[0] || 'M';
 
+      const vStock =
+        typeof v.stockQuantity === 'number'
+          ? v.stockQuantity
+          : typeof v.stock === 'number'
+          ? v.stock
+          : typeof v.availableStock === 'number'
+          ? v.availableStock
+          : null;
+
       itemToAdd = {
         productId: p._id || p.id,
         variantId: v._id || v.id || v.sku || (p._id ? `${p._id}-${resolvedColor}-${resolvedSize}` : null),
@@ -318,11 +353,19 @@ export function CartProvider({ children }) {
         size: resolvedSize,
         pricePaise: price,
         qty: typeof qty === 'number' ? qty : 1,
+        stock: vStock !== null ? vStock : 999,
+        availableStock: vStock !== null ? vStock : 999,
       };
     } else {
       const pId = productOrItem.productId || productOrItem._id;
       const cVal = productOrItem.color || 'Standard';
       const sVal = productOrItem.size || 'M';
+      const vStock =
+        typeof productOrItem.availableStock === 'number'
+          ? productOrItem.availableStock
+          : typeof productOrItem.stock === 'number'
+          ? productOrItem.stock
+          : null;
       itemToAdd = {
         ...productOrItem,
         productId: pId,
@@ -337,11 +380,55 @@ export function CartProvider({ children }) {
         color: cVal,
         size: sVal,
         image: productOrItem.image || '/placeholder-garment.jpg',
+        stock: vStock !== null ? vStock : 999,
+        availableStock: vStock !== null ? vStock : 999,
       };
     }
 
+    // Check available stock against current in-cart quantity
+    const existingIndex = cart.findIndex((i) => {
+      if (itemToAdd.variantId && i.variantId) {
+        return String(i.variantId) === String(itemToAdd.variantId);
+      }
+      if (itemToAdd.sku && i.sku) {
+        return i.sku === itemToAdd.sku;
+      }
+      return (
+        String(i.productId) === String(itemToAdd.productId) &&
+        String(i.color || '').toLowerCase() === String(itemToAdd.color || '').toLowerCase() &&
+        String(i.size || '').toLowerCase() === String(itemToAdd.size || '').toLowerCase()
+      );
+    });
+
+    const currentQtyInCart = existingIndex > -1 ? (cart[existingIndex].qty || 0) : 0;
+    const requestedTotalQty = currentQtyInCart + itemToAdd.qty;
+    const stockLimit = itemToAdd.availableStock;
+
+    if (stockLimit !== null && stockLimit !== undefined && stockLimit < 999) {
+      if (stockLimit <= 0) {
+        toast.warning(
+          `'${itemToAdd.name || 'This garment'}' is currently out of stock in ${itemToAdd.color} / ${itemToAdd.size}.`
+        );
+        return false;
+      }
+      if (requestedTotalQty > stockLimit) {
+        if (currentQtyInCart > 0) {
+          toast.warning(
+            `Cannot add ${itemToAdd.qty} more. You already have ${currentQtyInCart} in your bag and only ${stockLimit} ${stockLimit === 1 ? 'is' : 'are'} in stock.`
+          );
+        } else {
+          toast.warning(
+            `Only ${stockLimit} ${stockLimit === 1 ? 'unit is' : 'units are'} available in stock for '${itemToAdd.name}' (${itemToAdd.color} / ${itemToAdd.size}).`
+          );
+        }
+        return false;
+      }
+    }
+
+    const previousCart = [...cart];
+
     setCart((prev) => {
-      const existingIndex = prev.findIndex((i) => {
+      const idx = prev.findIndex((i) => {
         if (itemToAdd.variantId && i.variantId) {
           return String(i.variantId) === String(itemToAdd.variantId);
         }
@@ -354,9 +441,9 @@ export function CartProvider({ children }) {
           String(i.size || '').toLowerCase() === String(itemToAdd.size || '').toLowerCase()
         );
       });
-      if (existingIndex > -1) {
+      if (idx > -1) {
         const updated = [...prev];
-        const current = updated[existingIndex];
+        const current = updated[idx];
         const newQty = (current.qty || 1) + itemToAdd.qty;
         const validPrice =
           current.pricePaise && current.pricePaise > 0
@@ -371,13 +458,15 @@ export function CartProvider({ children }) {
             ? current.color
             : itemToAdd.color;
 
-        updated[existingIndex] = {
+        updated[idx] = {
           ...current,
           pricePaise: validPrice,
           image: validImage,
           color: validColor,
           qty: newQty,
           lineTotalPaise: newQty * validPrice,
+          availableStock: itemToAdd.availableStock,
+          stock: itemToAdd.stock,
         };
         return updated;
       }
@@ -391,11 +480,14 @@ export function CartProvider({ children }) {
     });
 
     // Sync to backend API
-    const targetVariantId = itemToAdd.variantId || variant?._id || productOrItem.variants?.[0]?._id || itemToAdd.productId;
+    const targetVariantId = itemToAdd.variantId || targetVariant?._id || productOrItem.variants?.[0]?._id || itemToAdd.productId;
     if (targetVariantId && typeof storefrontService?.addToCart === 'function') {
       return storefrontService
         .addToCart({
           variantId: String(targetVariantId),
+          productId: itemToAdd.productId ? String(itemToAdd.productId) : undefined,
+          color: itemToAdd.color,
+          size: itemToAdd.size,
           qty: itemToAdd.qty,
           shareToken: itemToAdd.shareToken || null,
         })
@@ -408,8 +500,10 @@ export function CartProvider({ children }) {
           return res;
         })
         .catch((err) => {
-          console.warn('[CartContext] Failed to sync cart item with backend:', err?.message);
-          return null;
+          setCart(previousCart);
+          const errMsg = err?.response?.data?.message || err?.message || 'Failed to add item to bag';
+          toast.error(errMsg);
+          return Promise.reject(err);
         });
     }
     return Promise.resolve(null);
@@ -421,11 +515,30 @@ export function CartProvider({ children }) {
         (i.variantId && String(i.variantId) === String(identifier)) ||
         (i.sku && i.sku === identifier)
     );
+    if (!item) return;
+
     if (qty <= 0) {
       removeFromCart(identifier);
       return;
     }
+
+    const availableStock =
+      typeof item.availableStock === 'number'
+        ? item.availableStock
+        : typeof item.stock === 'number'
+        ? item.stock
+        : null;
+
+    if (availableStock !== null && availableStock < 999 && qty > availableStock) {
+      toast.warning(
+        `Only ${availableStock} ${availableStock === 1 ? 'unit is' : 'units are'} available in stock for ${item.name || 'this item'}.`
+      );
+      return;
+    }
+
     const newQty = Math.max(1, Math.min(10, parseInt(qty, 10) || 1));
+    const previousCart = [...cart];
+
     setCart((prev) =>
       prev.map((i) =>
         (i.variantId && String(i.variantId) === String(identifier)) ||
@@ -451,7 +564,9 @@ export function CartProvider({ children }) {
           syncCouponFromResponse(res);
         })
         .catch((err) => {
-          console.warn('[CartContext] Failed to update cart item qty on backend:', err?.message);
+          setCart(previousCart);
+          const errMsg = err?.response?.data?.message || err?.message || 'Failed to update quantity';
+          toast.error(errMsg);
         });
     }
   };

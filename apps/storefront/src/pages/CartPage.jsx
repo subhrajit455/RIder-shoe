@@ -228,6 +228,17 @@ export function CartPage() {
                             <span className="mx-1 text-slate-300">|</span>
                             <span className="hidden sm:inline">Size : </span><span className="text-slate-700">{itemSize}</span>
                           </p>
+                          {typeof item.availableStock === 'number' && item.availableStock < 999 && (
+                            item.availableStock <= 0 ? (
+                              <span className="text-[10px] text-rose-600 font-semibold block mt-0.5">
+                                Out of stock — please remove
+                              </span>
+                            ) : item.qty > item.availableStock ? (
+                              <span className="text-[10px] text-amber-600 font-semibold block mt-0.5">
+                                Only {item.availableStock} in stock (please reduce qty)
+                              </span>
+                            ) : null
+                          )}
                         </div>
                       </div>
 
@@ -253,8 +264,15 @@ export function CartPage() {
                           </span>
                           <button
                             type="button"
-                            onClick={() => updateQty(item.variantId || item.sku, item.qty + 1)}
-                            className="w-5 h-5 sm:w-7 sm:h-7 flex items-center justify-center text-slate-500 hover:text-slate-900 transition-colors"
+                            disabled={typeof item.availableStock === 'number' && item.availableStock > 0 && item.qty >= item.availableStock}
+                            onClick={() => {
+                              if (typeof item.availableStock === 'number' && item.qty >= item.availableStock) {
+                                toast.info(`Only ${item.availableStock} ${item.availableStock === 1 ? 'unit is' : 'units are'} available in stock.`);
+                                return;
+                              }
+                              updateQty(item.variantId || item.sku, item.qty + 1);
+                            }}
+                            className="w-5 h-5 sm:w-7 sm:h-7 flex items-center justify-center text-slate-500 hover:text-slate-900 disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
                             aria-label="Increase quantity"
                           >
                             <Plus className="w-2.5 h-2.5 sm:w-3 sm:h-3 stroke-[2.5]" />
@@ -383,6 +401,19 @@ export function CartPage() {
               <button
                 type="button"
                 onClick={() => {
+                  // Validate available stock before proceeding to checkout
+                  const stockViolation = cart.find(
+                    (i) => typeof i.availableStock === 'number' && i.availableStock < 999 && (i.availableStock <= 0 || i.qty > i.availableStock)
+                  );
+                  if (stockViolation) {
+                    if (stockViolation.availableStock <= 0) {
+                      toast.error(`'${stockViolation.name || 'An item'}' is currently out of stock. Please remove it to checkout.`);
+                    } else {
+                      toast.error(`'${stockViolation.name || 'An item'}' only has ${stockViolation.availableStock} available in stock. Please reduce quantity.`);
+                    }
+                    return;
+                  }
+
                   if (!isAuthenticated) {
                     toast.info('Please sign in or create an account to proceed to checkout.');
                     navigate('/login?redirect=/checkout');

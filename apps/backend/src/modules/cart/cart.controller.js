@@ -38,12 +38,15 @@ class CartController {
   async addItem(req, res, next) {
     try {
       const { customerId, guestToken } = this._getAuthContext(req);
-      const { variantId, qty, shareToken } = req.body;
+      const { variantId, productId, color, size, qty, shareToken } = req.body;
 
       const data = await cartService.addItem({
         customerId,
         guestToken,
         variantId,
+        productId,
+        color,
+        size,
         qty,
         shareToken,
       });

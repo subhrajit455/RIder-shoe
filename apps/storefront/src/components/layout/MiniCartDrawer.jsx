@@ -3,10 +3,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { X, Plus, Minus, Trash2, ShoppingBag, ArrowRight, ShieldCheck } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
-import { formatPaise, Button } from '@younora/shared-ui';
+import { formatPaise, Button, useToast } from '@younora/shared-ui';
 
 export function MiniCartDrawer() {
   const navigate = useNavigate();
+  const toast = useToast();
   const { isAuthenticated } = useCustomerAuth();
   const {
     isCartOpen,
@@ -150,8 +151,15 @@ export function MiniCartDrawer() {
                         </span>
                         <button
                           type="button"
-                          onClick={() => updateQty(item.variantId || item.sku, item.qty + 1)}
-                          className="p-1 text-slate-500 hover:text-[#1A100B] hover:bg-slate-50"
+                          disabled={typeof item.availableStock === 'number' && item.availableStock > 0 && item.qty >= item.availableStock}
+                          onClick={() => {
+                            if (typeof item.availableStock === 'number' && item.qty >= item.availableStock) {
+                              toast.info(`Only ${item.availableStock} in stock.`);
+                              return;
+                            }
+                            updateQty(item.variantId || item.sku, item.qty + 1);
+                          }}
+                          className="p-1 text-slate-500 hover:text-[#1A100B] hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed"
                           aria-label="Increase quantity"
                         >
                           <Plus className="w-3.5 h-3.5" />
@@ -198,6 +206,15 @@ export function MiniCartDrawer() {
                 <Button
                   className="w-full bg-[#2A1810] hover:bg-[#1E110B] text-white font-medium py-3 rounded-xs shadow-md flex items-center justify-center gap-2"
                   onClick={() => {
+                    const stockViolation = cart.find(
+                      (i) => typeof i.availableStock === 'number' && i.availableStock < 999 && (i.availableStock <= 0 || i.qty > i.availableStock)
+                    );
+                    if (stockViolation) {
+                      toast.error(`'${stockViolation.name || 'An item'}' exceeds available stock. Please review your cart.`);
+                      navigate('/cart');
+                      closeCart();
+                      return;
+                    }
                     closeCart();
                     if (!isAuthenticated) {
                       navigate('/login?redirect=/checkout');

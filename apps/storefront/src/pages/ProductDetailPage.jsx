@@ -58,7 +58,7 @@ export function ProductDetailPage() {
   const location = useLocation();
   const toast = useToast();
   const { isAuthenticated } = useCustomerAuth();
-  const { addToCart, toggleWishlist, isInWishlist } = useCart();
+  const { addToCart, toggleWishlist, isInWishlist, cart } = useCart();
 
   // Product & UI State
   const [product, setProduct] = useState(null);
@@ -278,6 +278,45 @@ export function ProductDetailPage() {
     return ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
   }, [product]);
 
+  // Variant resolution & stock calculations (evaluated at top level to ensure hook order consistency)
+  const variants = Array.isArray(product?.variants) ? product.variants : [];
+  const colorVariants = selectedColor
+    ? variants.filter((v) => isSameColor(v.color, selectedColor))
+    : variants;
+  const matchingVariant = selectedSize
+    ? colorVariants.find(
+      (v) =>
+        v.size === selectedSize ||
+        String(v.size).toUpperCase() === String(selectedSize).toUpperCase()
+    ) || null
+    : null;
+  const activeVariant =
+    matchingVariant ||
+    (colorVariants.length > 0
+      ? colorVariants.find((v) => (v.stockQuantity ?? v.stock ?? 0) > 0) || colorVariants[0]
+      : (!selectedColor && variants.length > 0 ? variants[0] : null));
+
+  const colorTotalStock = variants.length === 0
+    ? (product?.stock ?? 15)
+    : colorVariants.reduce((sum, v) => sum + (v.stockQuantity ?? v.stock ?? 0), 0);
+
+  const currentStock = !product
+    ? 0
+    : variants.length === 0
+      ? (product.stock ?? 15)
+      : colorVariants.length === 0
+        ? 0
+        : selectedSize
+          ? (matchingVariant ? (matchingVariant.stockQuantity ?? matchingVariant.stock ?? 0) : 0)
+          : colorTotalStock;
+
+  // Clamp selected quantity to available stock (must remain top-level hook before early returns)
+  useEffect(() => {
+    if (currentStock > 0 && quantity > currentStock) {
+      setQuantity(currentStock);
+    }
+  }, [currentStock, quantity]);
+
   if (isLoading) {
     return (
       <div className="bg-[#FAF7F2] min-h-screen py-10">
@@ -321,9 +360,6 @@ export function ProductDetailPage() {
   const id = product._id || product.id;
   const isWishlisted = isInWishlist(id);
   const productName = product.title || product.name || 'Luxury Garment';
-
-  // Variants list
-  const variants = Array.isArray(product.variants) ? product.variants : [];
 
   // 1. Color-Specific Images: Strictly display the images of the selected color
   const currentColorObj = Array.isArray(product.colors)
@@ -378,41 +414,6 @@ export function ProductDetailPage() {
   // Gallery slider controls
   const nextImage = () => setSelectedImageIdx((prev) => (prev + 1) % images.length);
   const prevImage = () => setSelectedImageIdx((prev) => (prev - 1 + images.length) % images.length);
-
-  // Variant matching: strictly isolate variants by selected color
-  const colorVariants = selectedColor
-    ? variants.filter((v) => isSameColor(v.color, selectedColor))
-    : variants;
-
-  // Active Variant matching selected size in this color
-  const matchingVariant = selectedSize
-    ? colorVariants.find(
-      (v) =>
-        v.size === selectedSize ||
-        String(v.size).toUpperCase() === String(selectedSize).toUpperCase()
-    ) || null
-    : null;
-
-  // Active variant MUST come from colorVariants if a color is selected.
-  // NEVER fall back to a variant of a different color!
-  const activeVariant =
-    matchingVariant ||
-    (colorVariants.length > 0
-      ? colorVariants.find((v) => (v.stockQuantity ?? v.stock ?? 0) > 0) || colorVariants[0]
-      : (!selectedColor && variants.length > 0 ? variants[0] : null));
-
-  // Color-specific stock calculation
-  const colorTotalStock = variants.length === 0
-    ? (product.stock ?? 15)
-    : colorVariants.reduce((sum, v) => sum + (v.stockQuantity ?? v.stock ?? 0), 0);
-
-  const currentStock = variants.length === 0
-    ? (product.stock ?? 15)
-    : colorVariants.length === 0
-      ? 0
-      : selectedSize
-        ? (matchingVariant ? (matchingVariant.stockQuantity ?? matchingVariant.stock ?? 0) : 0)
-        : colorTotalStock;
 
   // Garment is out of stock if:
   // 1) Product has variants but selected color has NO variants defined or defined with 0 stock
@@ -536,6 +537,31 @@ export function ProductDetailPage() {
         );
         return;
       }
+      if (quantity > vStock) {
+        toast.warning(
+          `Only ${vStock} ${vStock === 1 ? 'unit is' : 'units are'} available in stock for Size ${finalSize}.`
+        );
+        return;
+      }
+
+      // Check current in-cart quantity for this variant
+      const inCartItem = cart.find(
+        (i) =>
+          (targetVariant._id && String(i.variantId) === String(targetVariant._id)) ||
+          (targetVariant.sku && i.sku === targetVariant.sku) ||
+          (String(i.productId) === String(product._id || product.id) &&
+            String(i.color || '').toLowerCase() === String(getColorName(selectedColor) || '').toLowerCase() &&
+            String(i.size || '').toLowerCase() === String(finalSize).toLowerCase())
+      );
+      const inCartQty = inCartItem ? (inCartItem.qty || 0) : 0;
+      if (inCartQty + quantity > vStock) {
+        toast.warning(
+          inCartQty > 0
+            ? `Cannot add ${quantity} more. You already have ${inCartQty} in your bag and only ${vStock} ${vStock === 1 ? 'is' : 'are'} in stock.`
+            : `Only ${vStock} ${vStock === 1 ? 'unit is' : 'units are'} available in stock.`
+        );
+        return;
+      }
     }
 
     const targetSellingPrice =
@@ -555,6 +581,8 @@ export function ProductDetailPage() {
       pricing: { sellingPrice: targetSellingPrice, mrp: targetMrp },
       sellingPrice: targetSellingPrice,
       mrp: targetMrp,
+      stock: targetVariant?.stockQuantity ?? targetVariant?.stock ?? currentStock,
+      availableStock: targetVariant?.stockQuantity ?? targetVariant?.stock ?? currentStock,
     };
 
     if (!isAuthenticated) {
@@ -573,23 +601,30 @@ export function ProductDetailPage() {
     // 1. Shrink into spinner
     setAddToBagState('loading');
 
-    setTimeout(() => {
-      // 2. Add to cart & burst as "Added!" with confetti
-      addToCart(product, variantPayload, quantity);
-      analytics.addToCart({
-        productId: product._id || product.id,
-        name: productName,
-        pricePaise: targetSellingPrice,
-        qty: quantity,
-      });
-      setAddToBagState('added');
-      toast.success(`${productName} (Color: ${getColorName(selectedColor) || 'Standard'}, Size: ${finalSize || 'Standard'}) added to your cart.`);
+    Promise.resolve(addToCart(product, variantPayload, quantity))
+      .then((res) => {
+        if (res === false) {
+          setAddToBagState('idle');
+          return;
+        }
+        analytics.addToCart({
+          productId: product._id || product.id,
+          name: productName,
+          pricePaise: targetSellingPrice,
+          qty: quantity,
+        });
+        setAddToBagState('added');
+        toast.success(
+          `${productName} (Color: ${getColorName(selectedColor) || 'Standard'}, Size: ${finalSize || 'Standard'}) added to your bag.`
+        );
 
-      // 3. Reset to idle after 1800ms
-      setTimeout(() => {
+        setTimeout(() => {
+          setAddToBagState('idle');
+        }, 1800);
+      })
+      .catch(() => {
         setAddToBagState('idle');
-      }, 1800);
-    }, 450);
+      });
   }
 
   // Instant Buy Now handler
@@ -631,6 +666,12 @@ export function ProductDetailPage() {
         );
         return;
       }
+      if (quantity > vStock) {
+        toast.warning(
+          `Only ${vStock} ${vStock === 1 ? 'unit is' : 'units are'} available in stock for Size ${finalSize}.`
+        );
+        return;
+      }
     }
 
     const targetSellingPrice =
@@ -650,6 +691,8 @@ export function ProductDetailPage() {
       pricing: { sellingPrice: targetSellingPrice, mrp: targetMrp },
       sellingPrice: targetSellingPrice,
       mrp: targetMrp,
+      stock: targetVariant?.stockQuantity ?? targetVariant?.stock ?? currentStock,
+      availableStock: targetVariant?.stockQuantity ?? targetVariant?.stock ?? currentStock,
     };
 
     if (!isAuthenticated) {
@@ -665,14 +708,20 @@ export function ProductDetailPage() {
       return;
     }
 
-    addToCart(product, variantPayload, quantity);
-    analytics.addToCart({
-      productId: product._id || product.id,
-      name: productName,
-      pricePaise: targetSellingPrice,
-      qty: quantity,
-    });
-    navigate('/checkout');
+    Promise.resolve(addToCart(product, variantPayload, quantity))
+      .then((res) => {
+        if (res === false) return;
+        analytics.addToCart({
+          productId: product._id || product.id,
+          name: productName,
+          pricePaise: targetSellingPrice,
+          qty: quantity,
+        });
+        navigate('/checkout');
+      })
+      .catch(() => {
+        // Handled by toast
+      });
   }
 
   function handleConfirmSizeFromModal(chosenSize) {
@@ -1121,8 +1170,9 @@ export function ProductDetailPage() {
               <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden h-9 sm:h-12 bg-white shrink-0">
                 <button
                   type="button"
+                  disabled={quantity <= 1}
                   onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
-                  className="px-2.5 sm:px-3.5 h-full text-slate-600 hover:bg-slate-100 transition-colors"
+                  className="px-2.5 sm:px-3.5 h-full text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                   aria-label="Decrease quantity"
                 >
                   <Minus className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
@@ -1132,8 +1182,15 @@ export function ProductDetailPage() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => setQuantity((prev) => prev + 1)}
-                  className="px-2.5 sm:px-3.5 h-full text-slate-600 hover:bg-slate-100 transition-colors"
+                  disabled={currentStock > 0 && quantity >= currentStock}
+                  onClick={() => {
+                    if (currentStock > 0 && quantity >= currentStock) {
+                      toast.info(`Only ${currentStock} ${currentStock === 1 ? 'unit is' : 'units are'} available in stock.`);
+                      return;
+                    }
+                    setQuantity((prev) => prev + 1);
+                  }}
+                  className="px-2.5 sm:px-3.5 h-full text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                   aria-label="Increase quantity"
                 >
                   <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5" />

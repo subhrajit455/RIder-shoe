@@ -78,12 +78,15 @@ class CartService {
       const isVariantActive = variant.isActive;
       const availableStock = Math.max(0, (variant.stock || 0) - (variant.reservedStock || 0));
 
-      const isAvailable = isProductActive && isVariantActive && availableStock > 0;
+      const isAvailable = isProductActive && isVariantActive && availableStock > 0 && item.qty <= availableStock;
       let stockWarning = false;
 
-      if (isAvailable && item.qty > availableStock) {
+      if (availableStock <= 0) {
         stockWarning = true;
-        warnings.push(`Only ${availableStock} units of '${product.name} (${variant.size})' remain in stock.`);
+        warnings.push(`'${product.name} (${variant.color?.name || ''} - ${variant.size})' is currently out of stock.`);
+      } else if (item.qty > availableStock) {
+        stockWarning = true;
+        warnings.push(`Only ${availableStock} units of '${product.name} (${variant.color?.name || ''} - ${variant.size})' remain in stock.`);
       }
 
       // First image for color option or fallback
@@ -108,6 +111,7 @@ class CartService {
           mrp: variant.mrp,
           sellingPrice: variant.sellingPrice,
           stock: variant.stock,
+          availableStock,
           isActive: variant.isActive,
         },
         product: {
@@ -123,6 +127,7 @@ class CartService {
         qty: item.qty,
         availableStock,
         isAvailable,
+        isOutOfStock: availableStock <= 0,
         stockWarning,
         addedAt: item.addedAt,
       });
@@ -240,20 +245,35 @@ class CartService {
   /**
    * Adds an item to the cart
    */
-  async addItem({ customerId = null, guestToken = null, variantId, qty = 1, shareToken = null }) {
-    if (!variantId) {
-      throw AppError.badRequest('Variant ID is required');
+  async addItem({ customerId = null, guestToken = null, variantId, productId = null, color = null, size = null, qty = 1, shareToken = null }) {
+    if (!variantId && !productId) {
+      throw AppError.badRequest('Variant ID or Product ID is required');
     }
     const quantity = Math.max(1, parseInt(qty, 10) || 1);
 
     let variant = null;
-    if (mongoose.Types.ObjectId.isValid(variantId)) {
+    if (variantId && mongoose.Types.ObjectId.isValid(variantId)) {
       variant = await Variant.findById(variantId).populate('product');
     }
-    if (!variant) {
+    if (!variant && variantId) {
       variant = await Variant.findOne({ sku: variantId }).populate('product');
     }
-    if (!variant && mongoose.Types.ObjectId.isValid(variantId)) {
+    // If not found by ID/SKU or if target was a product ID, match by product + color + size
+    if (!variant && (productId || variantId)) {
+      const prodId = productId || variantId;
+      if (mongoose.Types.ObjectId.isValid(prodId)) {
+        const query = { product: prodId, isActive: true };
+        if (color) {
+          const colorName = typeof color === 'object' ? color.name : color;
+          query['color.name'] = new RegExp(`^${String(colorName).trim()}$`, 'i');
+        }
+        if (size) {
+          query.size = new RegExp(`^${String(size).trim()}$`, 'i');
+        }
+        variant = await Variant.findOne(query).populate('product');
+      }
+    }
+    if (!variant && variantId && mongoose.Types.ObjectId.isValid(variantId)) {
       variant = await Variant.findOne({ product: variantId, isActive: true }).populate('product');
     }
 
@@ -268,7 +288,9 @@ class CartService {
 
     const availableStock = Math.max(0, (variant.stock || 0) - (variant.reservedStock || 0));
     if (availableStock <= 0) {
-      throw AppError.badRequest('This variant is currently out of stock');
+      throw AppError.badRequest(
+        `'${product.name} (${variant.color?.name || ''} - ${variant.size})' is currently out of stock`
+      );
     }
 
     const cart = await this.getOrCreateCart({ customerId, guestToken });
@@ -287,7 +309,9 @@ class CartService {
         throw AppError.badRequest('Maximum 10 units allowed per item');
       }
       if (newQty > availableStock) {
-        throw AppError.badRequest(`Only ${availableStock} units available in stock`);
+        throw AppError.badRequest(
+          `Only ${availableStock} units available in stock for '${product.name} (${variant.color?.name || ''} - ${variant.size})'`
+        );
       }
       cart.items[existingItemIndex].qty = newQty;
     } else {
@@ -295,7 +319,9 @@ class CartService {
         throw AppError.badRequest('Maximum 10 units allowed per item');
       }
       if (quantity > availableStock) {
-        throw AppError.badRequest(`Only ${availableStock} units available in stock`);
+        throw AppError.badRequest(
+          `Only ${availableStock} units available in stock for '${product.name} (${variant.color?.name || ''} - ${variant.size})'`
+        );
       }
       cart.items.push({
         variant: variant._id,
@@ -321,13 +347,20 @@ class CartService {
 
     let variant = null;
     if (mongoose.Types.ObjectId.isValid(variantId)) {
-      variant = await Variant.findById(variantId);
+      variant = await Variant.findById(variantId).populate('product');
     }
     if (!variant) {
-      variant = await Variant.findOne({ sku: variantId });
+      variant = await Variant.findOne({ sku: variantId }).populate('product');
+    }
+    // Also check if variantId matches any item in the cart
+    if (!variant) {
+      const cartItem = cart.items.find((i) => i.variant.toString() === String(variantId));
+      if (cartItem) {
+        variant = await Variant.findById(cartItem.variant).populate('product');
+      }
     }
     if (!variant && mongoose.Types.ObjectId.isValid(variantId)) {
-      variant = await Variant.findOne({ product: variantId, isActive: true });
+      variant = await Variant.findOne({ product: variantId, isActive: true }).populate('product');
     }
     const targetVariantId = variant ? variant._id.toString() : String(variantId);
 
@@ -347,9 +380,12 @@ class CartService {
       throw AppError.badRequest('Variant is no longer active');
     }
 
+    const product = variant.product;
     const availableStock = Math.max(0, (variant.stock || 0) - (variant.reservedStock || 0));
     if (quantity > availableStock) {
-      throw AppError.badRequest(`Only ${availableStock} units available in stock`);
+      throw AppError.badRequest(
+        `Only ${availableStock} units available in stock for '${product ? product.name : 'this garment'} (${variant.color?.name || ''} - ${variant.size})'`
+      );
     }
 
     const item = cart.items.find(

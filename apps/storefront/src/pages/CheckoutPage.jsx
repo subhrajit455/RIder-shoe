@@ -511,6 +511,18 @@ export function CheckoutPage() {
       }
     }
 
+    const stockViolation = cart.find(
+      (i) => typeof i.availableStock === 'number' && i.availableStock < 999 && (i.availableStock <= 0 || i.qty > i.availableStock)
+    );
+    if (stockViolation) {
+      if (stockViolation.availableStock <= 0) {
+        toast.error(`'${stockViolation.name || 'An item'}' is currently out of stock. Please remove it from your cart.`);
+      } else {
+        toast.error(`'${stockViolation.name || 'An item'}' only has ${stockViolation.availableStock} in stock. Please reduce quantity.`);
+      }
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
