@@ -99,7 +99,6 @@ export function HomePage() {
       sections.find(
         (s) =>
           s.type === 'FEATURED_COLLECTION' ||
-          s.type === 'PRODUCT_CAROUSEL' ||
           s.type === 'BEST_SELLERS'
       ),
     [sections]
@@ -111,10 +110,9 @@ export function HomePage() {
       const sId = s._id || s.id;
       if (categorySection && (categorySection._id || categorySection.id) === sId) return false;
       if (newArrivalsSection && (newArrivalsSection._id || newArrivalsSection.id) === sId) return false;
-      if (featuredSection && (featuredSection._id || featuredSection.id) === sId) return false;
       return true;
     });
-  }, [sections, categorySection, newArrivalsSection, featuredSection]);
+  }, [sections, categorySection, newArrivalsSection]);
 
   // Source list for new arrivals: expands products at the color variant level
   // When a new color variant is added to an existing product, it displays that newly added color variant as its own new arrival card
@@ -963,16 +961,15 @@ export function HomePage() {
               {/* 6. Featured Products — Drag-to-Slide Luxury Carousel */}
               <FeaturedCarousel
                 products={
-                  Array.isArray(featuredSection?.products) && featuredSection.products.filter(Boolean).length > 0
+                  featuredProducts.length > 0
+                    ? featuredProducts
+                    : Array.isArray(featuredSection?.products) && featuredSection.products.filter(Boolean).length > 0
                     ? featuredSection.products.filter(Boolean)
-                    : featuredProducts
+                    : []
                 }
-                tag={
-                  featuredSection?.content ||
-                  (featuredSection?.type === 'BEST_SELLERS' ? 'BEST SELLERS' : 'OUR COLLECTION')
-                }
-                title={featuredSection?.title || 'Featured Products'}
-                subtitle={featuredSection?.subtitle || 'Explore our most popular creations loved by customers.'}
+                tag="OUR COLLECTION"
+                title="Featured Products"
+                subtitle="Explore our most popular creations loved by customers."
               />
 
               {/* 7. Dynamic CMS Sections */}
@@ -1333,6 +1330,19 @@ export function HomePage() {
                       : newArrivals.length > 0
                       ? newArrivals
                       : curatedEditorialFallbackProducts;
+
+                  // Render as luxury 3D Drag-to-Slide carousel if type is PRODUCT_CAROUSEL
+                  if (secType === 'PRODUCT_CAROUSEL') {
+                    return (
+                      <FeaturedCarousel
+                        key={section._id || sIdx}
+                        products={displayProducts}
+                        tag={section.content || 'OUR COLLECTION'}
+                        title={section.title || 'Featured Products'}
+                        subtitle={section.subtitle || 'Explore our most popular creations loved by customers.'}
+                      />
+                    );
+                  }
 
                   return (
                     <section key={section._id || sIdx} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">

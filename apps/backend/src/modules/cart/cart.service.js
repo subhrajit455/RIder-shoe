@@ -76,7 +76,7 @@ class CartService {
       const product = variant.product;
       const isProductActive = product && !product.isDeleted && product.status === PRODUCT_STATUS.ACTIVE;
       const isVariantActive = variant.isActive;
-      const availableStock = Math.max(0, (variant.stock || 0) - (variant.reservedStock || 0));
+      const availableStock = Math.max(0, variant.stock || 0);
 
       const isAvailable = isProductActive && isVariantActive && availableStock > 0 && item.qty <= availableStock;
       let stockWarning = false;
@@ -286,7 +286,7 @@ class CartService {
       throw AppError.badRequest('Product is not available for purchase');
     }
 
-    const availableStock = Math.max(0, (variant.stock || 0) - (variant.reservedStock || 0));
+    const availableStock = Math.max(0, variant.stock || 0);
     if (availableStock <= 0) {
       throw AppError.badRequest(
         `'${product.name} (${variant.color?.name || ''} - ${variant.size})' is currently out of stock`
@@ -381,7 +381,7 @@ class CartService {
     }
 
     const product = variant.product;
-    const availableStock = Math.max(0, (variant.stock || 0) - (variant.reservedStock || 0));
+    const availableStock = Math.max(0, variant.stock || 0);
     if (quantity > availableStock) {
       throw AppError.badRequest(
         `Only ${availableStock} units available in stock for '${product ? product.name : 'this garment'} (${variant.color?.name || ''} - ${variant.size})'`
@@ -529,7 +529,7 @@ class CartService {
       const vId = v._id.toString();
       variantLookup.set(vId, v);
       if (v.sku) variantLookup.set(v.sku, v);
-      stockMap.set(vId, Math.max(0, (v.stock || 0) - (v.reservedStock || 0)));
+      stockMap.set(vId, Math.max(0, v.stock || 0));
     });
 
     const mergeItem = (variantDoc, qty) => {

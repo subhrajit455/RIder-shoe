@@ -160,7 +160,7 @@ class CheckoutService {
         throw AppError.badRequest(`Product '${product ? product.name : item.variantId}' is not active`);
       }
 
-      const availableStock = Math.max(0, (variant.stock || 0) - (variant.reservedStock || 0));
+      const availableStock = Math.max(0, variant.stock || 0);
       if (availableStock <= 0) {
         warnings.push(`'${product.name} (${variant.color?.name || ''} - ${variant.size})' is currently out of stock.`);
       } else if (item.qty > availableStock) {
@@ -408,7 +408,7 @@ class CheckoutService {
         throw AppError.badRequest(`Product '${product ? product.name : item.variantId}' is not active`);
       }
 
-      const availableStock = Math.max(0, (variant.stock || 0) - (variant.reservedStock || 0));
+      const availableStock = Math.max(0, variant.stock || 0);
       if (availableStock <= 0) {
         throw AppError.conflict(
           `Stock reservation failed: insufficient stock. '${product.name} (${variant.color?.name || ''} - ${variant.size})' is currently out of stock`
