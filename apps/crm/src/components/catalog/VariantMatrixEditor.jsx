@@ -456,32 +456,33 @@ export function VariantMatrixEditor({
 
       {/* Batch Operations Bar */}
       {variants.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-white border border-[#E2E8F0] rounded-lg">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-gradient-to-r from-slate-50 via-white to-amber-50/20 border border-[#E2E8F0] rounded-xl shadow-2xs">
           <div className="flex items-center gap-3">
-            <span className="text-xs text-[#64748B] flex items-center gap-1.5 font-medium">
-              <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" /> Batch Populate Pricing:
+            <span className="text-xs text-[#0F172A] flex items-center gap-1.5 font-bold">
+              <Sparkles className="w-4 h-4 text-[#D4AF37]" /> Quick Batch Fill:
             </span>
             {colors.length > 1 && (
               <select
                 value={batchTargetColor}
                 onChange={(e) => setBatchTargetColor(e.target.value)}
-                className="h-7 text-xs border border-slate-300 rounded-md px-2 bg-slate-50 text-[#0F172A] font-medium outline-none focus:border-[#D4AF37]"
+                className="h-8 text-xs border border-slate-300 rounded-lg px-2.5 bg-white text-[#0F172A] font-semibold outline-none focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] shadow-2xs cursor-pointer"
               >
-                <option value="ALL">Target: All Colors ({colors.length})</option>
+                <option value="ALL">Apply to: All Colors ({colors.length})</option>
                 {colors.map((c) => (
                   <option key={c.name} value={c.name}>
-                    Target: {c.name} only
+                    Apply to: {c.name} only
                   </option>
                 ))}
               </select>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => handleBatchFillPrice('MRP', batchTargetColor === 'ALL' ? null : batchTargetColor)}
+              className="h-8 text-xs font-medium bg-white hover:bg-slate-50 border-slate-200"
             >
               Fill MRP
             </Button>
@@ -490,6 +491,7 @@ export function VariantMatrixEditor({
               variant="outline"
               size="sm"
               onClick={() => handleBatchFillPrice('Selling Price', batchTargetColor === 'ALL' ? null : batchTargetColor)}
+              className="h-8 text-xs font-medium bg-white hover:bg-slate-50 border-slate-200"
             >
               Fill Selling Price
             </Button>
@@ -499,6 +501,7 @@ export function VariantMatrixEditor({
                 variant="outline"
                 size="sm"
                 onClick={() => handleBatchFillPrice('Cost Price', batchTargetColor === 'ALL' ? null : batchTargetColor)}
+                className="h-8 text-xs font-medium bg-white hover:bg-slate-50 border-slate-200"
               >
                 Fill Cost Price
               </Button>
@@ -508,7 +511,7 @@ export function VariantMatrixEditor({
               variant="outline"
               size="sm"
               onClick={() => handleBatchFillStock(batchTargetColor === 'ALL' ? null : batchTargetColor)}
-              className="bg-amber-50/50 border-amber-300 text-amber-800 hover:bg-amber-100"
+              className="h-8 text-xs font-medium bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100"
             >
               Fill Stock Units
             </Button>
@@ -533,24 +536,24 @@ export function VariantMatrixEditor({
         </div>
       ) : (
         <div
-          className={`border rounded-xl overflow-hidden bg-white shadow-sm ${
+          className={`border rounded-xl overflow-hidden bg-white shadow-xs ${
             errors.variants ? 'border-rose-400 ring-1 ring-rose-300' : 'border-[#E2E8F0]'
           }`}
         >
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full min-w-[1020px] text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] font-semibold">
-                  <th className="py-3 px-3">Variant (Color / Size)</th>
-                  <th className="py-3 px-3">Batch #</th>
-                  <th className="py-3 px-3">SKU</th>
-                  <th className="py-3 px-3">MRP (₹)</th>
-                  <th className="py-3 px-3">Selling Price (₹)</th>
-                  {canViewCost && <th className="py-3 px-3">Cost Price (₹)</th>}
-                  <th className="py-3 px-3">Stock (Units)</th>
-                  <th className="py-3 px-3">Active</th>
-                  <th className="py-3 px-3">Validation</th>
-                  <th className="py-3 px-3 text-center">Action</th>
+                <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569] font-bold text-[11px] uppercase tracking-wider">
+                  <th className="py-3 px-3.5 min-w-[170px]">Variant (Color / Size)</th>
+                  <th className="py-3 px-3 min-w-[140px]">Batch #</th>
+                  <th className="py-3 px-3 min-w-[170px]">SKU</th>
+                  <th className="py-3 px-3 w-32 min-w-[120px]">MRP (₹)</th>
+                  <th className="py-3 px-3 w-32 min-w-[120px]">Selling Price (₹)</th>
+                  {canViewCost && <th className="py-3 px-3 w-32 min-w-[120px]">Cost Price (₹)</th>}
+                  <th className="py-3 px-3 w-28 min-w-[95px] text-center">Stock</th>
+                  <th className="py-3 px-2 w-16 text-center">Active</th>
+                  <th className="py-3 px-3 min-w-[120px] text-center">Validation</th>
+                  <th className="py-3 px-3 w-14 text-center">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F1F5F9]">
@@ -563,93 +566,126 @@ export function VariantMatrixEditor({
                   const currentBatchNo = v.batchNo || colorObj?.batchNo || '—';
 
                   return (
-                    <tr key={idx} className="hover:bg-[#F8FAFC]/50 transition-colors">
+                    <tr
+                      key={idx}
+                      className="hover:bg-amber-50/15 transition-colors group border-b border-[#F1F5F9] last:border-b-0"
+                    >
                       {/* Color & Size */}
-                      <td className="py-3 px-3">
+                      <td className="py-2.5 px-3.5 whitespace-nowrap min-w-[170px]">
                         <div className="flex items-center gap-2">
                           <span
-                            className="w-3.5 h-3.5 rounded-full border border-black/10 shrink-0"
-                            style={{ backgroundColor: v.color?.code || colorObj?.code || '#000000' }}
+                            className="w-3.5 h-3.5 rounded-full border border-black/15 shadow-2xs shrink-0"
+                            style={{ backgroundColor: v.color?.code || colorObj?.code || colorObj?.hex || '#000000' }}
                           />
-                          <span className="font-medium text-[#0F172A]">{v.color?.name || 'Color'}</span>
-                          <span className="text-[#94A3B8]">/</span>
-                          <span className="font-semibold text-[#0F172A]">{v.size}</span>
+                          <span className="font-semibold text-[#0F172A]">{v.color?.name || 'Color'}</span>
+                          <span className="text-slate-300">/</span>
+                          <span className="px-2 py-0.5 rounded bg-slate-100 text-[#001244] font-bold text-[11px] font-mono border border-slate-200">
+                            {v.size}
+                          </span>
                         </div>
                       </td>
 
                       {/* Color Batch Number */}
-                      <td className="py-2 px-3">
-                        <span className="font-mono text-[11px] font-bold text-[#001244] bg-slate-100 px-2 py-0.5 rounded border border-slate-200 uppercase whitespace-nowrap">
+                      <td className="py-2.5 px-3 whitespace-nowrap min-w-[140px]">
+                        <span className="font-mono text-[11px] font-bold text-[#001244] bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200 uppercase inline-block">
                           {currentBatchNo}
                         </span>
                       </td>
 
                       {/* SKU */}
-                      <td className="py-2 px-3 w-40">
-                        <Input
-                          size="sm"
+                      <td className="py-2 px-3 min-w-[170px]">
+                        <input
+                          type="text"
+                          placeholder="e.g. SLUG-CLR-SZ"
                           value={v.sku || ''}
                           onChange={(e) => handleUpdateVariant(idx, 'sku', e.target.value)}
+                          className="w-full h-8 px-2.5 rounded-md border border-slate-300 bg-white text-xs font-mono font-medium text-[#0F172A] uppercase placeholder:text-slate-400 focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] outline-none transition-colors"
                         />
                       </td>
 
                       {/* MRP */}
-                      <td className="py-2 px-3 w-28">
-                        <Input
-                          size="sm"
-                          type="number"
-                          placeholder="0.00"
-                          value={v.mrp ? paiseToRupees(v.mrp) : ''}
-                          onChange={(e) =>
-                            handleUpdateVariant(idx, 'mrp', rupeesToPaise(e.target.value))
-                          }
-                          className={mrpVal <= 0 ? 'border-amber-300' : ''}
-                        />
+                      <td className="py-2 px-3 min-w-[120px]">
+                        <div className="relative flex items-center">
+                          <span className="absolute left-2.5 text-slate-400 text-xs font-semibold pointer-events-none select-none">
+                            ₹
+                          </span>
+                          <input
+                            type="number"
+                            step="0.01"
+                            placeholder="0.00"
+                            value={v.mrp ? paiseToRupees(v.mrp) : ''}
+                            onChange={(e) =>
+                              handleUpdateVariant(idx, 'mrp', rupeesToPaise(e.target.value))
+                            }
+                            className={`w-full h-8 pl-6 pr-2 rounded-md border text-xs font-mono font-semibold transition-colors outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
+                              mrpVal <= 0
+                                ? 'border-amber-300 bg-amber-50/20 text-slate-700 focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37]'
+                                : 'border-slate-300 bg-white text-[#0F172A] focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37]'
+                            }`}
+                          />
+                        </div>
                       </td>
 
                       {/* Selling Price */}
-                      <td className="py-2 px-3 w-28">
-                        <Input
-                          size="sm"
-                          type="number"
-                          placeholder="0.00"
-                          value={v.sellingPrice ? paiseToRupees(v.sellingPrice) : ''}
-                          onChange={(e) =>
-                            handleUpdateVariant(
-                              idx,
-                              'sellingPrice',
-                              rupeesToPaise(e.target.value)
-                            )
-                          }
-                          className={isPriceInvalid ? 'border-rose-500 bg-rose-50/20' : ''}
-                        />
+                      <td className="py-2 px-3 min-w-[120px]">
+                        <div className="relative flex items-center">
+                          <span className="absolute left-2.5 text-slate-400 text-xs font-semibold pointer-events-none select-none">
+                            ₹
+                          </span>
+                          <input
+                            type="number"
+                            step="0.01"
+                            placeholder="0.00"
+                            value={v.sellingPrice ? paiseToRupees(v.sellingPrice) : ''}
+                            onChange={(e) =>
+                              handleUpdateVariant(
+                                idx,
+                                'sellingPrice',
+                                rupeesToPaise(e.target.value)
+                              )
+                            }
+                            className={`w-full h-8 pl-6 pr-2 rounded-md border text-xs font-mono font-semibold transition-colors outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
+                              isPriceInvalid
+                                ? 'border-rose-500 bg-rose-50/30 text-rose-900 focus:border-rose-500 focus:ring-1 focus:ring-rose-500'
+                                : sellVal <= 0
+                                ? 'border-amber-300 bg-amber-50/20 text-slate-700 focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37]'
+                                : 'border-slate-300 bg-white text-[#0F172A] focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37]'
+                            }`}
+                          />
+                        </div>
                       </td>
 
                       {/* Cost Price (Guarded) */}
                       {canViewCost && (
-                        <td className="py-2 px-3 w-28">
-                          <Input
-                            size="sm"
-                            type="number"
-                            placeholder="0.00"
-                            value={v.costPrice ? paiseToRupees(v.costPrice) : ''}
-                            onChange={(e) =>
-                              handleUpdateVariant(
-                                idx,
-                                'costPrice',
-                                rupeesToPaise(e.target.value)
-                              )
-                            }
-                          />
+                        <td className="py-2 px-3 min-w-[120px]">
+                          <div className="relative flex items-center">
+                            <span className="absolute left-2.5 text-slate-400 text-xs font-semibold pointer-events-none select-none">
+                              ₹
+                            </span>
+                            <input
+                              type="number"
+                              step="0.01"
+                              placeholder="0.00"
+                              value={v.costPrice ? paiseToRupees(v.costPrice) : ''}
+                              onChange={(e) =>
+                                handleUpdateVariant(
+                                  idx,
+                                  'costPrice',
+                                  rupeesToPaise(e.target.value)
+                                )
+                              }
+                              className="w-full h-8 pl-6 pr-2 rounded-md border border-slate-300 bg-white text-xs font-mono font-semibold text-[#0F172A] focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] outline-none transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            />
+                          </div>
                         </td>
                       )}
 
                       {/* Stock (Units) */}
-                      <td className="py-2 px-3 w-28">
-                        <Input
-                          size="sm"
+                      <td className="py-2 px-3 min-w-[95px]">
+                        <input
                           type="number"
                           min="0"
+                          step="1"
                           placeholder="0"
                           value={v.stock ?? ''}
                           onChange={(e) =>
@@ -659,51 +695,51 @@ export function VariantMatrixEditor({
                               Math.max(0, parseInt(e.target.value, 10) || 0)
                             )
                           }
-                          className="font-mono text-center font-bold text-[#001244] bg-slate-50 focus:bg-white"
+                          className="w-full h-8 px-2 rounded-md border border-slate-300 bg-slate-50 text-xs font-mono font-bold text-center text-[#001244] focus:bg-white focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] outline-none transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                         />
                       </td>
 
                       {/* Active Toggle */}
-                      <td className="py-3 px-4">
+                      <td className="py-2 px-2 text-center w-14">
                         <input
                           type="checkbox"
                           checked={v.isActive !== false}
                           onChange={(e) =>
                             handleUpdateVariant(idx, 'isActive', e.target.checked)
                           }
-                          className="w-4 h-4 rounded border-[#CBD5E1] text-[#0F172A] focus:ring-[#D4AF37]"
+                          className="w-4 h-4 rounded border-[#CBD5E1] text-[#0F172A] focus:ring-[#D4AF37] cursor-pointer"
                         />
                       </td>
 
                       {/* Validation Status */}
-                      <td className="py-3 px-4">
+                      <td className="py-2 px-3 text-center min-w-[120px]">
                         {isPriceInvalid ? (
-                          <Badge variant="danger" size="sm" className="flex items-center gap-1">
-                            <AlertTriangle className="w-3 h-3" /> Price &gt; MRP
+                          <Badge variant="danger" size="sm" className="inline-flex items-center gap-1 font-semibold">
+                            <AlertTriangle className="w-3 h-3 shrink-0" /> Price &gt; MRP
                           </Badge>
                         ) : canViewCost && v.costPrice && sellVal > 0 && sellVal < v.costPrice ? (
-                          <Badge variant="danger" size="sm" className="flex items-center gap-1">
-                            <AlertTriangle className="w-3 h-3" /> Below Cost
+                          <Badge variant="danger" size="sm" className="inline-flex items-center gap-1 font-semibold">
+                            <AlertTriangle className="w-3 h-3 shrink-0" /> Below Cost
                           </Badge>
                         ) : isMissingRequired ? (
-                          <Badge variant="warning" size="sm">
+                          <Badge variant="warning" size="sm" className="font-semibold">
                             Incomplete
                           </Badge>
                         ) : (
-                          <Badge variant="success" size="sm">
+                          <Badge variant="success" size="sm" className="font-semibold">
                             Ready
                           </Badge>
                         )}
                       </td>
 
                       {/* Delete Variant Action */}
-                      <td className="py-2 px-3 text-center">
+                      <td className="py-2 px-3 text-center w-14">
                         <button
                           type="button"
                           onClick={() => handleDeleteVariant(idx)}
                           title={`Remove ${v.color?.name || v.color} / ${v.size}`}
                           aria-label={`Remove ${v.color?.name || v.color} / ${v.size}`}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors inline-flex items-center justify-center"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors inline-flex items-center justify-center cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
