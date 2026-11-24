@@ -25,7 +25,13 @@ class StoreProductService {
     if (mongoose.Types.ObjectId.isValid(value)) {
       return value;
     }
-    const doc = await Model.findOne({ slug: value.toLowerCase().trim(), isDeleted: false }).lean();
+    const doc = await Model.findOne({
+      $or: [
+        { slug: value.toLowerCase().trim() },
+        { name: new RegExp(`^${value.trim()}$`, 'i') },
+      ],
+      isDeleted: { $ne: true },
+    }).lean();
     return doc ? doc._id : 'NOT_FOUND';
   }
 
@@ -68,6 +74,11 @@ class StoreProductService {
     }
 
     // 2. Direct product attribute filters
+    const brands = toArray(query.brand);
+    if (brands.length) {
+      filter.brand = { $in: brands.map((b) => new RegExp(`^${b}$`, 'i')) };
+    }
+
     const fabrics = toArray(query.fabric);
     if (fabrics.length) {
       filter.fabric = { $in: fabrics.map((f) => new RegExp(`^${f}$`, 'i')) };
@@ -242,13 +253,24 @@ class StoreProductService {
       const subId = await this.resolveTaxonomyFilter('subcategory', query.subcategory, Subcategory);
       if (subId !== 'NOT_FOUND') filter.subcategory = subId;
     }
+    if (query.brand) {
+      const brands = toArray(query.brand);
+      if (brands.length) {
+        filter.brand = { $in: brands.map((b) => new RegExp(`^${b}$`, 'i')) };
+      }
+    }
 
     const matchingProducts = await Product.find(filter)
-      .select('_id fabric occasion fit pattern priceRange colors')
+      .select('_id fabric occasion fit pattern priceRange colors brand category audience')
+      .populate('category', 'name slug')
+      .populate('audience', 'name slug')
       .lean();
 
     if (!matchingProducts.length) {
       return {
+        categories: [],
+        brands: [],
+        audiences: [],
         sizes: [],
         colors: [],
         fabrics: [],
@@ -279,6 +301,9 @@ class StoreProductService {
       }
     }
 
+    const brandSet = new Set();
+    const categoryMap = new Map();
+    const audienceMap = new Map();
     const fabricSet = new Set();
     const occasionSet = new Set();
     const fitSet = new Set();
@@ -287,6 +312,21 @@ class StoreProductService {
     let maxPrice = 0;
 
     for (const p of matchingProducts) {
+      if (p.brand) brandSet.add(p.brand);
+      if (p.category && p.category.name) {
+        const catKey = p.category.slug || p.category.name;
+        categoryMap.set(catKey, {
+          name: p.category.name,
+          slug: p.category.slug || '',
+        });
+      }
+      if (p.audience && p.audience.name) {
+        const audKey = p.audience.slug || p.audience.name;
+        audienceMap.set(audKey, {
+          name: p.audience.name,
+          slug: p.audience.slug || '',
+        });
+      }
       if (p.fabric) fabricSet.add(p.fabric);
       if (p.occasion) occasionSet.add(p.occasion);
       if (p.fit) fitSet.add(p.fit);
@@ -303,6 +343,9 @@ class StoreProductService {
     }
 
     return {
+      categories: Array.from(categoryMap.values()),
+      brands: Array.from(brandSet).sort(),
+      audiences: Array.from(audienceMap.values()),
       sizes: Array.from(sizeSet).sort(),
       colors: Array.from(colorMap.values()),
       fabrics: Array.from(fabricSet).sort(),

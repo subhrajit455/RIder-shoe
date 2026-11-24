@@ -218,9 +218,26 @@ export function ProductCard({ product, badge, onQuickAdd }) {
           </span>
         )}
 
+        {/* Rating Pill Overlay on Image Bottom-Left (Only rendered when real rating exists) */}
+        {((product.rating && Number(product.rating) > 0) ||
+          (product.averageRating && Number(product.averageRating) > 0)) && (
+          <div className="absolute bottom-2.5 left-2.5 z-10 flex items-center gap-1 bg-white/95 backdrop-blur-xs px-1.5 py-0.5 rounded text-[10px] font-bold text-slate-800 shadow-2xs">
+            <span>{Number(product.rating || product.averageRating).toFixed(1)}</span>
+            <span className="text-amber-500">★</span>
+            {(product.reviewsCount || product.numReviews) ? (
+              <>
+                <span className="text-slate-300">|</span>
+                <span className="text-slate-500 font-medium">
+                  {product.reviewsCount || product.numReviews}
+                </span>
+              </>
+            ) : null}
+          </div>
+        )}
+
         {/* Handcrafted Silk Tag */}
         {product.isHandloom && (
-          <span className="absolute bottom-2.5 left-2.5 px-2 py-0.5 text-[9px] font-mono font-semibold uppercase tracking-wider bg-white/90 text-slate-800 rounded-sm shadow-xs backdrop-blur-xs">
+          <span className="absolute top-2.5 right-9 px-2 py-0.5 text-[9px] font-mono font-semibold uppercase tracking-wider bg-white/90 text-slate-800 rounded-sm shadow-xs backdrop-blur-xs">
             Pure Handloom
           </span>
         )}
@@ -281,25 +298,37 @@ export function ProductCard({ product, badge, onQuickAdd }) {
         </div>
       </Link>
 
-      {/* Content Below Image (Matching Reference Image: title + price) */}
-      <div className="pt-2.5 flex flex-col">
+      {/* Content Below Image (Matching Screenshot 1: Brand + Title + Price + Discount %) */}
+      <div className="pt-2 flex flex-col">
+        {/* Brand Name */}
+        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-900 truncate">
+          {product.brand || 'YOUNORA'}
+        </span>
+
+        {/* Product Title */}
         <Link to={productTargetLink}>
-          <h3 className="text-xs sm:text-sm font-medium text-slate-800 line-clamp-1 hover:text-[#C05638] transition-colors">
+          <h3 className="text-xs font-normal text-slate-600 line-clamp-1 hover:text-[#E84E1B] transition-colors mt-0.5">
             {product.title || product.name}
             {product.initialColor && (
-              <span className="text-slate-500 font-normal"> · {product.initialColor}</span>
+              <span className="text-slate-400"> · {product.initialColor}</span>
             )}
           </h3>
         </Link>
 
-        <div className="flex items-baseline gap-2 mt-1">
-          <span className="text-xs sm:text-sm font-bold text-[#C05638]">
+        {/* Price Row */}
+        <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+          <span className="text-xs font-bold text-slate-900">
             {formatPaise(sellingPrice)}
           </span>
           {mrp > sellingPrice && (
-            <span className="text-xs text-slate-400 line-through">
-              {formatPaise(mrp)}
-            </span>
+            <>
+              <span className="text-[11px] text-slate-400 line-through">
+                {formatPaise(mrp)}
+              </span>
+              <span className="text-[10px] font-bold text-[#E84E1B]">
+                ({discountPercent}% OFF)
+              </span>
+            </>
           )}
         </div>
       </div>

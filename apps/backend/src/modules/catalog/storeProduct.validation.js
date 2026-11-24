@@ -24,6 +24,7 @@ const storeProductQuerySchema = z.object({
   page: z.coerce.number().int().positive().optional().default(1),
   limit: z.coerce.number().int().positive().max(100).optional().default(20),
   search: z.string().trim().optional(),
+  brand: stringArrayOrCsv,
   audience: z.string().trim().optional(),
   category: z.string().trim().optional(),
   subcategory: z.string().trim().optional(),
@@ -61,6 +62,7 @@ const storeFiltersQuerySchema = z.object({
   audience: z.string().trim().optional(),
   category: z.string().trim().optional(),
   subcategory: z.string().trim().optional(),
+  brand: z.string().trim().optional(),
   search: z.string().trim().optional(),
 });
 
