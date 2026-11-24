@@ -11,6 +11,7 @@ import {
 } from '@younora/shared-ui';
 import { marketingService } from '../../services/marketing.service';
 import { catalogService } from '../../services/catalog.service';
+import { broadcastCmsUpdate } from '../../utils/cmsBroadcast';
 import {
   Image,
   Plus,
@@ -73,6 +74,7 @@ export function BannerListPage() {
       setIsCreateModalOpen(false);
       resetForm();
       queryClient.invalidateQueries(['adminBanners']);
+      broadcastCmsUpdate('banners');
     },
     onError: (err) => {
       addToast({
@@ -94,6 +96,7 @@ export function BannerListPage() {
       setIsCreateModalOpen(false);
       resetForm();
       queryClient.invalidateQueries(['adminBanners']);
+      broadcastCmsUpdate('banners');
     },
     onError: (err) => {
       addToast({
@@ -113,6 +116,7 @@ export function BannerListPage() {
         variant: 'success',
       });
       queryClient.invalidateQueries(['adminBanners']);
+      broadcastCmsUpdate('banners');
     },
     onError: (err) => {
       addToast({

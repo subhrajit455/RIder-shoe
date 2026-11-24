@@ -23,6 +23,95 @@ export const loadRazorpayScript = () => {
   });
 };
 
+// =============================================================================
+// CMS & Hero Slider Client-Side Cache Layer
+// =============================================================================
+const CMS_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes TTL
+const memoryCmsCache = new Map();
+const inflightCmsRequests = new Map();
+
+const getCachedCms = (key) => {
+  const item = memoryCmsCache.get(key);
+  if (item && Date.now() - item.timestamp < CMS_CACHE_TTL_MS) {
+    return item.data;
+  }
+  if (typeof window !== 'undefined' && window.sessionStorage) {
+    try {
+      const stored = window.sessionStorage.getItem(`ynr_cache_${key}`);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Date.now() - parsed.timestamp < CMS_CACHE_TTL_MS) {
+          memoryCmsCache.set(key, parsed);
+          return parsed.data;
+        }
+      }
+    } catch {
+      // Ignore storage read failures
+    }
+  }
+  return null;
+};
+
+const setCachedCms = (key, data) => {
+  const entry = { data, timestamp: Date.now() };
+  memoryCmsCache.set(key, entry);
+  if (typeof window !== 'undefined' && window.sessionStorage) {
+    try {
+      window.sessionStorage.setItem(`ynr_cache_${key}`, JSON.stringify(entry));
+    } catch {
+      // Ignore storage write failures (quota exceeded, private mode)
+    }
+  }
+};
+
+export const clearCmsCache = (key = null) => {
+  if (key) {
+    memoryCmsCache.delete(key);
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      try {
+        window.sessionStorage.removeItem(`ynr_cache_${key}`);
+      } catch {
+        // Ignore
+      }
+    }
+  } else {
+    memoryCmsCache.clear();
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      try {
+        window.sessionStorage.removeItem('ynr_cache_banners_all');
+        window.sessionStorage.removeItem('ynr_cache_banners_HERO_MAIN');
+        window.sessionStorage.removeItem('ynr_cache_home_page');
+      } catch {
+        // Ignore
+      }
+    }
+  }
+};
+
+// Global synchronization: Listen for CRM updates (cross-tab, storage event, BroadcastChannel)
+if (typeof window !== 'undefined') {
+  try {
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'ynr_banners_updated_at' || e.key === 'ynr_cms_updated_at') {
+        clearCmsCache();
+      }
+    });
+    window.addEventListener('ynr_banners_updated', () => {
+      clearCmsCache();
+    });
+    if (typeof window.BroadcastChannel !== 'undefined') {
+      const channel = new window.BroadcastChannel('younora_cms_channel');
+      channel.onmessage = (event) => {
+        if (event?.data?.type === 'BANNERS_UPDATED' || event?.data?.type === 'CMS_UPDATED') {
+          clearCmsCache();
+        }
+      };
+    }
+  } catch {
+    // Unsupported or blocked environment
+  }
+}
+
 export const storefrontService = {
   // ---------------------------------------------------------------------------
   // Mega Menu & Categories
@@ -33,20 +122,93 @@ export const storefrontService = {
   },
 
   // ---------------------------------------------------------------------------
-  // CMS, Banners & Homepage
+  // CMS, Banners & Homepage (Optimized with In-Memory & Persistent Caching)
   // ---------------------------------------------------------------------------
-  async getHomePage() {
-    const res = await api.get('/store/home', {
-      params: { _t: Date.now() },
-    });
-    return res.data || res;
+  clearBannersCache() {
+    clearCmsCache();
   },
 
-  async getBanners() {
-    const res = await api.get('/store/banners', {
-      params: { _t: Date.now() },
-    });
-    return res.data || res;
+  clearCmsCache() {
+    clearCmsCache();
+  },
+
+  async getHomePage(options = {}) {
+    const { forceRefresh = false } = typeof options === 'boolean' ? { forceRefresh: options } : options;
+    const cacheKey = 'home_page';
+
+    if (!forceRefresh) {
+      const cached = getCachedCms(cacheKey);
+      if (cached) {
+        return cached;
+      }
+    }
+
+    if (inflightCmsRequests.has(cacheKey)) {
+      return inflightCmsRequests.get(cacheKey);
+    }
+
+    const fetchPromise = (async () => {
+      try {
+        const params = forceRefresh ? { _t: Date.now() } : {};
+        const res = await api.get('/store/home', { params });
+        const data = res.data || res;
+        setCachedCms(cacheKey, data);
+        return data;
+      } catch (err) {
+        const stale = memoryCmsCache.get(cacheKey)?.data;
+        if (stale) return stale;
+        throw err;
+      } finally {
+        inflightCmsRequests.delete(cacheKey);
+      }
+    })();
+
+    inflightCmsRequests.set(cacheKey, fetchPromise);
+    return fetchPromise;
+  },
+
+  async getBanners(options = {}) {
+    const opts =
+      typeof options === 'string'
+        ? { position: options }
+        : typeof options === 'boolean'
+        ? { forceRefresh: options }
+        : options;
+    const { forceRefresh = false, position } = opts;
+    const cacheKey = position ? `banners_${position}` : 'banners_all';
+
+    if (!forceRefresh) {
+      const cached = getCachedCms(cacheKey);
+      if (cached) {
+        return cached;
+      }
+    }
+
+    if (inflightCmsRequests.has(cacheKey)) {
+      return inflightCmsRequests.get(cacheKey);
+    }
+
+    const fetchPromise = (async () => {
+      try {
+        const params = {};
+        if (position) params.position = position;
+        if (forceRefresh) params._t = Date.now();
+
+        const res = await api.get('/store/banners', { params });
+        const data = res.data || res;
+        setCachedCms(cacheKey, data);
+        return data;
+      } catch (err) {
+        const stale = memoryCmsCache.get(cacheKey)?.data;
+        if (stale) return stale;
+        throw err;
+      } finally {
+        inflightCmsRequests.delete(cacheKey);
+      }
+    })();
+
+    inflightCmsRequests.set(cacheKey, fetchPromise);
+    return fetchPromise;
   },
 
   async getCmsPage(slug) {

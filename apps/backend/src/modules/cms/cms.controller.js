@@ -7,6 +7,7 @@ class CmsController {
   async getHomePage(req, res, next) {
     try {
       const data = await cmsService.getHomePagePayload();
+      res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
       return sendSuccess(res, {
         message: 'Home page payload retrieved successfully',
         data,
@@ -19,6 +20,7 @@ class CmsController {
   async getBanners(req, res, next) {
     try {
       const data = await cmsService.getActiveBanners(req.query.position);
+      res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
       return sendSuccess(res, {
         message: 'Active banners retrieved successfully',
         data,

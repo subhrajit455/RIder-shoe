@@ -104,22 +104,22 @@ export function Footer() {
         </div>
 
         {/* Brand Authenticity & Trust Pillars (Compact 2x2 on Mobile, 4 Cols on Desktop) */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4 py-2.5 sm:py-5 border-y border-stone-200/90 mb-6 sm:mb-10 text-center bg-stone-50/50 rounded-lg sm:rounded-xl">
-          <div className="flex flex-col items-center justify-center p-1.5 sm:p-2.5">
-            <span className="  font-bold text-[10px] sm:text-xs text-[#001244] uppercase tracking-wider">100% Certified Silks</span>
-            <span className="text-[9px] sm:text-[11px] text-stone-500 mt-0.5 leading-tight">Silk Mark Certified Authentic Handloom</span>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-2 gap-y-1 sm:gap-4 py-1.5 sm:py-5 border-y border-stone-200/90 mb-4 sm:mb-10 text-center bg-stone-50/50 rounded-lg sm:rounded-xl">
+          <div className="flex flex-col items-center justify-center py-1 px-1 sm:p-2.5">
+            <span className="font-bold text-[9.5px] sm:text-xs text-[#001244] uppercase tracking-wider leading-snug">100% Certified Silks</span>
+            <span className="text-[8.5px] sm:text-[11px] text-stone-500 mt-0.5 leading-tight">Silk Mark Certified Authentic Handloom</span>
           </div>
-          <div className="flex flex-col items-center justify-center p-1.5 sm:p-2.5">
-            <span className="  font-bold text-[10px] sm:text-xs text-[#001244] uppercase tracking-wider">FIFO Batch Lineage</span>
-            <span className="text-[9px] sm:text-[11px] text-stone-500 mt-0.5 leading-tight">Verifiable QR Weave Traceability</span>
+          <div className="flex flex-col items-center justify-center py-1 px-1 sm:p-2.5">
+            <span className="font-bold text-[9.5px] sm:text-xs text-[#001244] uppercase tracking-wider leading-snug">FIFO Batch Lineage</span>
+            <span className="text-[8.5px] sm:text-[11px] text-stone-500 mt-0.5 leading-tight">Verifiable QR Weave Traceability</span>
           </div>
-          <div className="flex flex-col items-center justify-center p-1.5 sm:p-2.5">
-            <span className="  font-bold text-[10px] sm:text-xs text-[#001244] uppercase tracking-wider">Insured Dispatch</span>
-            <span className="text-[9px] sm:text-[11px] text-stone-500 mt-0.5 leading-tight">Pan-India Tamper-Evident Delivery</span>
+          <div className="flex flex-col items-center justify-center py-1 px-1 sm:p-2.5">
+            <span className="font-bold text-[9.5px] sm:text-xs text-[#001244] uppercase tracking-wider leading-snug">Insured Dispatch</span>
+            <span className="text-[8.5px] sm:text-[11px] text-stone-500 mt-0.5 leading-tight">Pan-India Tamper-Evident Delivery</span>
           </div>
-          <div className="flex flex-col items-center justify-center p-1.5 sm:p-2.5">
-            <span className="  font-bold text-[10px] sm:text-xs text-[#001244] uppercase tracking-wider">Statutory Compliance</span>
-            <span className="text-[9px] sm:text-[11px] text-stone-500 mt-0.5 font-mono leading-tight">GSTIN: 07AAAAA0000A1Z5</span>
+          <div className="flex flex-col items-center justify-center py-1 px-1 sm:p-2.5">
+            <span className="font-bold text-[9.5px] sm:text-xs text-[#001244] uppercase tracking-wider leading-snug">Statutory Compliance</span>
+            <span className="text-[8.5px] sm:text-[11px] text-stone-500 mt-0.5 font-mono leading-tight">GSTIN: 07AAAAA0000A1Z5</span>
           </div>
         </div>
 

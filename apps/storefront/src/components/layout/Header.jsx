@@ -23,6 +23,40 @@ import { MobileNav } from './MobileNav';
 export function Header() {
   const navigate = useNavigate();
   const location = useLocation();
+
+  const searchParams = React.useMemo(() => {
+    if (typeof window !== 'undefined' && window.URLSearchParams) {
+      return new window.URLSearchParams(location.search);
+    }
+    return new Map();
+  }, [location.search]);
+  const sortParam = searchParams.get('sort');
+
+  const isNewArrivalsActive =
+    location.pathname === '/new-arrivals' ||
+    (location.pathname === '/products' &&
+      (sortParam === 'newest' || sortParam === 'new' || searchParams.get('filter') === 'new-arrivals')) ||
+    location.hash === '#new-arrivals';
+
+  const isBestSellersActive =
+    location.pathname === '/best-sellers' ||
+    (location.pathname === '/products' &&
+      (sortParam === 'bestsellers' || sortParam === 'bestseller' || searchParams.get('filter') === 'bestsellers')) ||
+    location.hash === '#best-sellers';
+
+  const isShopActive =
+    (location.pathname === '/products' || location.pathname.startsWith('/category/')) &&
+    !isNewArrivalsActive &&
+    !isBestSellersActive;
+
+  const isHomeActive = location.pathname === '/' && !location.hash;
+
+  const getNavLinkClass = (isActive) =>
+    `text-xs py-1.5 transition-colors relative ${
+      isActive
+        ? 'font-semibold text-slate-900 after:content-[""] after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-[#E84E1B]'
+        : 'font-medium text-slate-600 hover:text-slate-900'
+    }`;
   const { cart, productCount: cartProductCount, wishlist, wishlistCount: contextWishlistCount } = useCart();
   const { customer, isAuthenticated, isReseller, logout } = useCustomerAuth();
 
@@ -329,31 +363,25 @@ export function Header() {
           <nav className="hidden lg:flex items-center gap-7 h-full">
             <Link
               to="/"
-              className={`text-xs font-semibold py-1.5 transition-colors relative ${location.pathname === '/'
-                ? 'text-slate-900 after:content-[""] after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-[#E84E1B]'
-                : 'text-slate-600 hover:text-slate-900'
-                }`}
+              className={getNavLinkClass(isHomeActive)}
             >
               Home
             </Link>
             <Link
               to="/products"
-              className={`text-xs font-semibold py-1.5 transition-colors relative ${location.pathname === '/products' && !location.search
-                ? 'text-slate-900 after:content-[""] after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-[#E84E1B]'
-                : 'text-slate-600 hover:text-slate-900'
-                }`}
+              className={getNavLinkClass(isShopActive)}
             >
               Shop
             </Link>
             <Link
               to="/products?sort=newest"
-              className="text-xs font-medium text-slate-600 hover:text-slate-900 py-1.5 transition-colors"
+              className={getNavLinkClass(isNewArrivalsActive)}
             >
               New Arrivals
             </Link>
             <Link
               to="/products?sort=bestsellers"
-              className="text-xs font-medium text-slate-600 hover:text-slate-900 py-1.5 transition-colors"
+              className={getNavLinkClass(isBestSellersActive)}
             >
               Best Sellers
             </Link>
@@ -414,13 +442,13 @@ export function Header() {
 
             <Link
               to="/pages/about"
-              className="text-xs font-medium text-slate-600 hover:text-slate-900 py-1.5 transition-colors"
+              className={getNavLinkClass(location.pathname === '/pages/about' || location.pathname === '/pages/about-us')}
             >
               About
             </Link>
             <Link
               to="/contact"
-              className="text-xs font-medium text-slate-600 hover:text-slate-900 py-1.5 transition-colors"
+              className={getNavLinkClass(location.pathname === '/contact' || location.pathname === '/pages/contact')}
             >
               Contact
             </Link>

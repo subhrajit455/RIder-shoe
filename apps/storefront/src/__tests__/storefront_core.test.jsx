@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { BrowserRouter } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter } from 'react-router-dom';
 import { ToastProvider } from '@younora/shared-ui';
 import { CartProvider, useCart } from '../context/CartContext';
 import { Header } from '../components/layout/Header';
@@ -135,6 +135,59 @@ describe('Phase F8: Storefront Core Architecture & Browsing', () => {
 
     // Search bar input
     expect(screen.getByPlaceholderText(/search silhouettes, silks, zari/i)).toBeDefined();
+  });
+
+  it('displays active red bottom-border indicator for New Arrivals, Shop, and Best Sellers consistently', () => {
+    // 1. Visit /products?sort=newest -> New Arrivals must be active
+    const { unmount: unmountNewest } = render(
+      <ToastProvider>
+        <MemoryRouter initialEntries={['/products?sort=newest']}>
+          <CartProvider>
+            <Header />
+          </CartProvider>
+        </MemoryRouter>
+      </ToastProvider>
+    );
+
+    const newArrivalsLink = screen.getByRole('link', { name: 'New Arrivals' });
+    expect(newArrivalsLink.className).toContain('after:bg-[#E84E1B]');
+    const shopLink = screen.getByRole('link', { name: 'Shop' });
+    expect(shopLink.className).not.toContain('after:bg-[#E84E1B]');
+    const homeLink = screen.getByRole('link', { name: 'Home' });
+    expect(homeLink.className).not.toContain('after:bg-[#E84E1B]');
+    unmountNewest();
+
+    // 2. Visit /products?sort=bestsellers -> Best Sellers must be active
+    const { unmount: unmountBest } = render(
+      <ToastProvider>
+        <MemoryRouter initialEntries={['/products?sort=bestsellers']}>
+          <CartProvider>
+            <Header />
+          </CartProvider>
+        </MemoryRouter>
+      </ToastProvider>
+    );
+
+    const bestSellersLink = screen.getByRole('link', { name: 'Best Sellers' });
+    expect(bestSellersLink.className).toContain('after:bg-[#E84E1B]');
+    expect(screen.getByRole('link', { name: 'Shop' }).className).not.toContain('after:bg-[#E84E1B]');
+    unmountBest();
+
+    // 3. Visit /products -> Shop must be active
+    const { unmount: unmountShop } = render(
+      <ToastProvider>
+        <MemoryRouter initialEntries={['/products']}>
+          <CartProvider>
+            <Header />
+          </CartProvider>
+        </MemoryRouter>
+      </ToastProvider>
+    );
+
+    expect(screen.getByRole('link', { name: 'Shop' }).className).toContain('after:bg-[#E84E1B]');
+    expect(screen.getByRole('link', { name: 'New Arrivals' }).className).not.toContain('after:bg-[#E84E1B]');
+    expect(screen.getByRole('link', { name: 'Best Sellers' }).className).not.toContain('after:bg-[#E84E1B]');
+    unmountShop();
   });
 
   it('renders footer with 4 brand pillars and statutory GSTIN notice', () => {

@@ -26,64 +26,104 @@ export function HomePage() {
   const [categories, setCategories] = useState([]);
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [newArrivals, setNewArrivals] = useState([]);
-  const [storeSettings, setStoreSettings] = useState(null);
+  const [_storeSettings, setStoreSettings] = useState(null);
   const [activeTab, setActiveTab] = useState('All');
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
   const [isHeroPaused, setIsHeroPaused] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Load Home Data from API
+  // Load Home Data from API (with intelligent caching)
+  const loadHomeData = React.useCallback(async (forceRefresh = false) => {
+    setIsLoading(true);
+    try {
+      const [bannersRes, homeRes, productsRes, menuRes, settingsRes] = await Promise.all([
+        storefrontService.getBanners({ forceRefresh }).catch(() => null),
+        storefrontService.getHomePage({ forceRefresh }).catch(() => null),
+        storefrontService.listProducts({ limit: 15 }).catch(() => null),
+        typeof storefrontService.getStoreMenu === 'function'
+          ? storefrontService.getStoreMenu().catch(() => null)
+          : Promise.resolve(null),
+        typeof storefrontService.getSettings === 'function'
+          ? storefrontService.getSettings().catch(() => null)
+          : Promise.resolve(null),
+      ]);
+
+      const rawBanners = bannersRes?.data || bannersRes || [];
+      const homeData = homeRes?.data || homeRes || {};
+      const homeBanners = Array.isArray(homeData.banners) ? homeData.banners : [];
+      const mergedBanners = Array.isArray(rawBanners) && rawBanners.length > 0 ? rawBanners : homeBanners;
+      setBanners(mergedBanners);
+
+      const rawSections = homeData.homeSections || homeData.sections || [];
+      setSections(Array.isArray(rawSections) ? rawSections : []);
+
+      const settingsData = settingsRes?.data || settingsRes || {};
+      setStoreSettings(settingsData);
+
+      const menuList = Array.isArray(menuRes) ? menuRes : menuRes?.data || [];
+      const menuCats = menuList.flatMap((aud) => (Array.isArray(aud.categories) ? aud.categories : []));
+      const homeCats = Array.isArray(homeData.categories) && homeData.categories.length > 0
+        ? homeData.categories
+        : menuCats;
+      setCategories(homeCats);
+
+      const fallbackList = productsRes?.data || productsRes?.products || [];
+      const featured = Array.isArray(homeData.featured) && homeData.featured.length > 0
+        ? homeData.featured
+        : fallbackList;
+      const arrivals = Array.isArray(homeData.newArrivals) && homeData.newArrivals.length > 0
+        ? homeData.newArrivals
+        : fallbackList;
+
+      setFeaturedProducts(featured);
+      setNewArrivals(arrivals);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  // Initial load
   useEffect(() => {
-    async function loadHomeData() {
-      setIsLoading(true);
+    loadHomeData(false);
+  }, [loadHomeData]);
+
+  // Real-time synchronization when admin updates slider or CMS content in CRM
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+
+    const handleCmsUpdate = () => {
+      storefrontService.clearBannersCache?.();
+      loadHomeData(true);
+    };
+
+    window.addEventListener('ynr_banners_updated', handleCmsUpdate);
+    const onStorage = (e) => {
+      if (e.key === 'ynr_banners_updated_at' || e.key === 'ynr_cms_updated_at') {
+        handleCmsUpdate();
+      }
+    };
+    window.addEventListener('storage', onStorage);
+
+    let channel;
+    if (typeof window.BroadcastChannel !== 'undefined') {
       try {
-        const [bannersRes, homeRes, productsRes, menuRes, settingsRes] = await Promise.all([
-          storefrontService.getBanners().catch(() => null),
-          storefrontService.getHomePage().catch(() => null),
-          storefrontService.listProducts({ limit: 15 }).catch(() => null),
-          typeof storefrontService.getStoreMenu === 'function'
-            ? storefrontService.getStoreMenu().catch(() => null)
-            : Promise.resolve(null),
-          typeof storefrontService.getSettings === 'function'
-            ? storefrontService.getSettings().catch(() => null)
-            : Promise.resolve(null),
-        ]);
-
-        const rawBanners = bannersRes?.data || bannersRes || [];
-        const homeData = homeRes?.data || homeRes || {};
-        const homeBanners = Array.isArray(homeData.banners) ? homeData.banners : [];
-        const mergedBanners = Array.isArray(rawBanners) && rawBanners.length > 0 ? rawBanners : homeBanners;
-        setBanners(mergedBanners);
-
-        const rawSections = homeData.homeSections || homeData.sections || [];
-        setSections(Array.isArray(rawSections) ? rawSections : []);
-
-        const settingsData = settingsRes?.data || settingsRes || {};
-        setStoreSettings(settingsData);
-
-        const menuList = Array.isArray(menuRes) ? menuRes : menuRes?.data || [];
-        const menuCats = menuList.flatMap((aud) => (Array.isArray(aud.categories) ? aud.categories : []));
-        const homeCats = Array.isArray(homeData.categories) && homeData.categories.length > 0
-          ? homeData.categories
-          : menuCats;
-        setCategories(homeCats);
-
-        const fallbackList = productsRes?.data || productsRes?.products || [];
-        const featured = Array.isArray(homeData.featured) && homeData.featured.length > 0
-          ? homeData.featured
-          : fallbackList;
-        const arrivals = Array.isArray(homeData.newArrivals) && homeData.newArrivals.length > 0
-          ? homeData.newArrivals
-          : fallbackList;
-
-        setFeaturedProducts(featured);
-        setNewArrivals(arrivals);
-      } finally {
-        setIsLoading(false);
+        channel = new window.BroadcastChannel('younora_cms_channel');
+        channel.onmessage = (event) => {
+          if (event?.data?.type === 'BANNERS_UPDATED' || event?.data?.type === 'CMS_UPDATED') {
+            handleCmsUpdate();
+          }
+        };
+      } catch {
+        // BroadcastChannel unavailable
       }
     }
-    loadHomeData();
-  }, []);
+
+    return () => {
+      window.removeEventListener('ynr_banners_updated', handleCmsUpdate);
+      window.removeEventListener('storage', onStorage);
+      if (channel) channel.close();
+    };
+  }, [loadHomeData]);
 
   // Dedicated CRM section detection
   const categorySection = React.useMemo(
@@ -213,28 +253,7 @@ export function HomePage() {
     });
   }, [effectiveArrivals, activeTab]);
 
-  // Dynamic Trust Pillars configuration derived from store settings
-  const trustPillarsData = React.useMemo(() => {
-    const freeShippingAbove = storeSettings?.shipping?.freeShippingAbove;
-    const shippingThresholdText =
-      freeShippingAbove != null
-        ? freeShippingAbove === 0
-          ? 'On all orders'
-          : `Over ${formatPaise(freeShippingAbove)}`
-        : 'Over ₹5,000';
 
-    const returnsDays = storeSettings?.returns?.windowDays;
-    const returnsPolicyText = returnsDays ? `${returnsDays}-day policy` : '30-day policy';
-
-    const supportPhone = storeSettings?.store?.phone;
-    const supportText = supportPhone ? supportPhone : 'Here to help';
-
-    return {
-      shippingThresholdText,
-      returnsPolicyText,
-      supportText,
-    };
-  }, [storeSettings]);
 
   // Featured carousel is now handled by the FeaturedCarousel component
 
@@ -362,6 +381,18 @@ export function HomePage() {
     }, 4000);
     return () => clearInterval(timer);
   }, [isHeroPaused, heroSlides.length]);
+
+  // Preload hero slide images so slide transitions never trigger browser network stalls or refetches
+  useEffect(() => {
+    if (Array.isArray(heroSlides) && heroSlides.length > 0 && typeof window !== 'undefined') {
+      heroSlides.forEach((slide) => {
+        if (slide.image && typeof window.Image !== 'undefined') {
+          const img = new window.Image();
+          img.src = slide.image;
+        }
+      });
+    }
+  }, [heroSlides]);
 
   const currentHero = heroSlides[heroSlideIdx % heroSlides.length] || heroSlides[0];
 
@@ -657,141 +688,105 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 2. Trust Pillars Stripe (Desktop: 4-Column Grid, Mobile & Tablet: Infinite Single-Line Marquee) */}
+      {/* 2. Benefits / Trust Pillars Stripe (Desktop: 4-Column Single Line, Mobile & Tablet: Infinite Single-Line Marquee) */}
       <section className="w-full border-b border-slate-100 bg-white overflow-hidden">
-        {/* Desktop View: Static 4-Column Grid (lg: 1024px+ where columns have ample 220px+ width) */}
-        <div className="hidden lg:grid lg:grid-cols-4 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 lg:py-6 gap-6">
-          <div className="flex items-center gap-3.5">
-            <div className="relative flex items-center justify-center w-10 h-10 rounded-full bg-slate-50 text-slate-900 shrink-0">
-              <Truck className="w-5 h-5 stroke-[1.75]" />
+        {/* Desktop View: Single Horizontal Line Evenly Distributed (md: 768px+) */}
+        <div className="hidden md:grid md:grid-cols-4 items-center justify-items-center max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-3.5">
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <div className="relative flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-50 text-slate-900 shrink-0">
+              <Truck className="w-4 h-4 sm:w-4.5 sm:h-4.5 stroke-[1.75]" />
             </div>
-            <div className="min-w-0">
-              <h4 className="text-sm font-bold text-slate-900 truncate">Free Shipping</h4>
-              <p className="text-[11px] text-slate-500 truncate">{trustPillarsData.shippingThresholdText}</p>
-            </div>
+            <span className="text-xs sm:text-sm font-bold text-slate-900 whitespace-nowrap">Free Shipping</span>
           </div>
 
-          <div className="flex items-center gap-3.5">
-            <div className="relative flex items-center justify-center w-10 h-10 rounded-full bg-slate-50 text-slate-900 shrink-0">
-              <Shield className="w-5 h-5 stroke-[1.75]" />
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <div className="relative flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-50 text-slate-900 shrink-0">
+              <Shield className="w-4 h-4 sm:w-4.5 sm:h-4.5 stroke-[1.75]" />
             </div>
-            <div className="min-w-0">
-              <h4 className="text-sm font-bold text-slate-900 truncate">Secure Payments</h4>
-              <p className="text-[11px] text-slate-500 truncate">100% Protected</p>
-            </div>
+            <span className="text-xs sm:text-sm font-bold text-slate-900 whitespace-nowrap">Secure Payments</span>
           </div>
 
-          <div className="flex items-center gap-3.5">
-            <div className="relative flex items-center justify-center w-10 h-10 rounded-full bg-slate-50 text-slate-900 shrink-0">
-              <RotateCcw className="w-5 h-5 stroke-[1.75]" />
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <div className="relative flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-50 text-slate-900 shrink-0">
+              <RotateCcw className="w-4 h-4 sm:w-4.5 sm:h-4.5 stroke-[1.75]" />
             </div>
-            <div className="min-w-0">
-              <h4 className="text-sm font-bold text-slate-900 truncate">Easy Returns</h4>
-              <p className="text-[11px] text-slate-500 truncate">{trustPillarsData.returnsPolicyText}</p>
-            </div>
+            <span className="text-xs sm:text-sm font-bold text-slate-900 whitespace-nowrap">Easy Returns</span>
           </div>
 
-          <div className="flex items-center gap-3.5">
-            <div className="relative flex items-center justify-center w-10 h-10 rounded-full bg-slate-50 text-slate-900 shrink-0">
-              <Headphones className="w-5 h-5 stroke-[1.75]" />
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <div className="relative flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-50 text-slate-900 shrink-0">
+              <Headphones className="w-4 h-4 sm:w-4.5 sm:h-4.5 stroke-[1.75]" />
             </div>
-            <div className="min-w-0">
-              <h4 className="text-sm font-bold text-slate-900 truncate">24/7 Support</h4>
-              <p className="text-[11px] text-slate-500 truncate">{trustPillarsData.supportText}</p>
-            </div>
+            <span className="text-xs sm:text-sm font-bold text-slate-900 whitespace-nowrap">24/7 Support</span>
           </div>
         </div>
 
-        {/* Mobile & Tablet View: Infinite Smooth Marquee in a Single Line (below lg: 1024px, including 641px) */}
-        <div className="lg:hidden relative w-full overflow-hidden py-3.5 bg-white">
+        {/* Mobile & Tablet View: Infinite Smooth Marquee in a Single Line (below md: 768px) */}
+        <div className="md:hidden relative w-full overflow-hidden py-2.5 bg-white">
           {/* Subtle gradient edge masks for luxury fade-in/fade-out */}
-          <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-white to-transparent z-10" />
-          <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent z-10" />
+          <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-6 bg-gradient-to-r from-white to-transparent z-10" />
+          <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-6 bg-gradient-to-l from-white to-transparent z-10" />
 
           <div className="flex w-max animate-trust-marquee">
             {/* Set 1 */}
-            <div className="flex items-center gap-7 pr-7 shrink-0">
-              <div className="flex items-center gap-2.5 shrink-0">
-                <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-slate-50 text-slate-900 shrink-0">
-                  <Truck className="w-4 h-4 stroke-[1.75]" />
+            <div className="flex items-center gap-6 pr-6 shrink-0">
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="relative flex items-center justify-center w-7 h-7 rounded-full bg-slate-50 text-slate-900 shrink-0">
+                  <Truck className="w-3.5 h-3.5 stroke-[1.75]" />
                 </div>
-                <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">Free Shipping</h4>
-                  <p className="text-[10px] text-slate-500 whitespace-nowrap">{trustPillarsData.shippingThresholdText}</p>
-                </div>
+                <span className="text-xs font-bold text-slate-900 whitespace-nowrap">Free Shipping</span>
               </div>
 
-              <div className="flex items-center gap-2.5 shrink-0">
-                <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-slate-50 text-slate-900 shrink-0">
-                  <Shield className="w-4 h-4 stroke-[1.75]" />
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="relative flex items-center justify-center w-7 h-7 rounded-full bg-slate-50 text-slate-900 shrink-0">
+                  <Shield className="w-3.5 h-3.5 stroke-[1.75]" />
                 </div>
-                <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">Secure Payments</h4>
-                  <p className="text-[10px] text-slate-500 whitespace-nowrap">100% Protected</p>
-                </div>
+                <span className="text-xs font-bold text-slate-900 whitespace-nowrap">Secure Payments</span>
               </div>
 
-              <div className="flex items-center gap-2.5 shrink-0">
-                <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-slate-50 text-slate-900 shrink-0">
-                  <RotateCcw className="w-4 h-4 stroke-[1.75]" />
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="relative flex items-center justify-center w-7 h-7 rounded-full bg-slate-50 text-slate-900 shrink-0">
+                  <RotateCcw className="w-3.5 h-3.5 stroke-[1.75]" />
                 </div>
-                <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">Easy Returns</h4>
-                  <p className="text-[10px] text-slate-500 whitespace-nowrap">{trustPillarsData.returnsPolicyText}</p>
-                </div>
+                <span className="text-xs font-bold text-slate-900 whitespace-nowrap">Easy Returns</span>
               </div>
 
-              <div className="flex items-center gap-2.5 shrink-0">
-                <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-slate-50 text-slate-900 shrink-0">
-                  <Headphones className="w-4 h-4 stroke-[1.75]" />
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="relative flex items-center justify-center w-7 h-7 rounded-full bg-slate-50 text-slate-900 shrink-0">
+                  <Headphones className="w-3.5 h-3.5 stroke-[1.75]" />
                 </div>
-                <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">24/7 Support</h4>
-                  <p className="text-[10px] text-slate-500 whitespace-nowrap">{trustPillarsData.supportText}</p>
-                </div>
+                <span className="text-xs font-bold text-slate-900 whitespace-nowrap">24/7 Support</span>
               </div>
             </div>
 
             {/* Set 2 (Identical Clone for Seamless Infinite Loop) */}
-            <div className="flex items-center gap-7 pr-7 shrink-0" aria-hidden="true">
-              <div className="flex items-center gap-2.5 shrink-0">
-                <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-slate-50 text-slate-900 shrink-0">
-                  <Truck className="w-4 h-4 stroke-[1.75]" />
+            <div className="flex items-center gap-6 pr-6 shrink-0" aria-hidden="true">
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="relative flex items-center justify-center w-7 h-7 rounded-full bg-slate-50 text-slate-900 shrink-0">
+                  <Truck className="w-3.5 h-3.5 stroke-[1.75]" />
                 </div>
-                <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">Free Shipping</h4>
-                  <p className="text-[10px] text-slate-500 whitespace-nowrap">{trustPillarsData.shippingThresholdText}</p>
-                </div>
+                <span className="text-xs font-bold text-slate-900 whitespace-nowrap">Free Shipping</span>
               </div>
 
-              <div className="flex items-center gap-2.5 shrink-0">
-                <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-slate-50 text-slate-900 shrink-0">
-                  <Shield className="w-4 h-4 stroke-[1.75]" />
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="relative flex items-center justify-center w-7 h-7 rounded-full bg-slate-50 text-slate-900 shrink-0">
+                  <Shield className="w-3.5 h-3.5 stroke-[1.75]" />
                 </div>
-                <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">Secure Payments</h4>
-                  <p className="text-[10px] text-slate-500 whitespace-nowrap">100% Protected</p>
-                </div>
+                <span className="text-xs font-bold text-slate-900 whitespace-nowrap">Secure Payments</span>
               </div>
 
-              <div className="flex items-center gap-2.5 shrink-0">
-                <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-slate-50 text-slate-900 shrink-0">
-                  <RotateCcw className="w-4 h-4 stroke-[1.75]" />
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="relative flex items-center justify-center w-7 h-7 rounded-full bg-slate-50 text-slate-900 shrink-0">
+                  <RotateCcw className="w-3.5 h-3.5 stroke-[1.75]" />
                 </div>
-                <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">Easy Returns</h4>
-                  <p className="text-[10px] text-slate-500 whitespace-nowrap">{trustPillarsData.returnsPolicyText}</p>
-                </div>
+                <span className="text-xs font-bold text-slate-900 whitespace-nowrap">Easy Returns</span>
               </div>
 
-              <div className="flex items-center gap-2.5 shrink-0">
-                <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-slate-50 text-slate-900 shrink-0">
-                  <Headphones className="w-4 h-4 stroke-[1.75]" />
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="relative flex items-center justify-center w-7 h-7 rounded-full bg-slate-50 text-slate-900 shrink-0">
+                  <Headphones className="w-3.5 h-3.5 stroke-[1.75]" />
                 </div>
-                <div className="min-w-0">
-                  <h4 className="text-xs font-bold text-slate-900 whitespace-nowrap">24/7 Support</h4>
-                  <p className="text-[10px] text-slate-500 whitespace-nowrap">{trustPillarsData.supportText}</p>
-                </div>
+                <span className="text-xs font-bold text-slate-900 whitespace-nowrap">24/7 Support</span>
               </div>
             </div>
           </div>
@@ -877,7 +872,7 @@ export function HomePage() {
       </section>
 
       {/* 4. "New Arrivals" Section (Clean 2-Row Mobile Header, Single Row Desktop) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-6">
+      <section id="new-arrivals" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 sm:space-y-6">
         <div className="border-b border-slate-100 pb-3 space-y-2.5 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-6">
           {/* Top row on mobile / Left group on desktop: Title & View All */}
           <div className="flex items-center justify-between sm:justify-start sm:gap-8">

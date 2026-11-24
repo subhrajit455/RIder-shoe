@@ -73,6 +73,8 @@ export function App() {
                   {/* Public Catalog & Browsing */}
                   <Route path="/" element={<HomePage />} />
                   <Route path="/products" element={<ProductListingPage />} />
+                  <Route path="/new-arrivals" element={<Navigate to="/products?sort=newest" replace />} />
+                  <Route path="/best-sellers" element={<Navigate to="/products?sort=bestsellers" replace />} />
                   <Route path="/category/:slug" element={<ProductListingPage />} />
                   <Route path="/products/:slug" element={<ProductDetailPage />} />
                   <Route path="/cart" element={<CartPage />} />

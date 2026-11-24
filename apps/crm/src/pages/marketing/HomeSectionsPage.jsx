@@ -13,6 +13,7 @@ import {
 import { marketingService } from '../../services/marketing.service';
 import { productService } from '../../services/product.service';
 import { catalogService } from '../../services/catalog.service';
+import { broadcastCmsUpdate } from '../../utils/cmsBroadcast';
 import {
   Layers,
   Plus,
@@ -100,6 +101,7 @@ export function HomeSectionsPage() {
       setIsModalOpen(false);
       resetForm();
       queryClient.invalidateQueries(['adminHomeSections']);
+      broadcastCmsUpdate('homeSections');
     },
     onError: (err) => {
       addToast({
@@ -121,6 +123,7 @@ export function HomeSectionsPage() {
       setIsModalOpen(false);
       resetForm();
       queryClient.invalidateQueries(['adminHomeSections']);
+      broadcastCmsUpdate('homeSections');
     },
     onError: (err) => {
       addToast({
@@ -140,6 +143,7 @@ export function HomeSectionsPage() {
         variant: 'success',
       });
       queryClient.invalidateQueries(['adminHomeSections']);
+      broadcastCmsUpdate('homeSections');
     },
     onError: (err) => {
       addToast({
@@ -159,6 +163,7 @@ export function HomeSectionsPage() {
         variant: 'success',
       });
       queryClient.invalidateQueries(['adminHomeSections']);
+      broadcastCmsUpdate('homeSections');
     },
     onError: (err) => {
       addToast({
