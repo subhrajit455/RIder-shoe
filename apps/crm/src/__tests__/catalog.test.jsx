@@ -152,6 +152,68 @@ describe('Phase F2: CRM Catalog & Multi-Variant Matrix', () => {
       // Warning badge or text indicating negative margin / selling below cost
       expect(screen.getByText(/Below Cost/i)).toBeDefined();
     });
+
+    it('allows adding and removing sizes for a particular color independently', () => {
+      const colors = [
+        { name: 'Pristine Ivory', hex: '#FFFFF0', code: 'IV' },
+        { name: 'Ruby Red', hex: '#E0115F', code: 'RD' },
+      ];
+      const variants = [
+        {
+          sku: 'ANARKA-IV-S',
+          size: 'S',
+          color: colors[0],
+          mrp: 49900,
+          sellingPrice: 34900,
+          costPrice: 15000,
+          stock: 20,
+        },
+        {
+          sku: 'ANARKA-IV-M',
+          size: 'M',
+          color: colors[0],
+          mrp: 49900,
+          sellingPrice: 34900,
+          costPrice: 15000,
+          stock: 20,
+        },
+      ];
+      const onChangeMock = vi.fn();
+
+      render(
+        <VariantMatrixEditor
+          colors={colors}
+          variants={variants}
+          onChange={onChangeMock}
+          productSlug="anarkali"
+          canViewCost={true}
+        />
+      );
+
+      // Verify Color-Wise Size Allocation section is present
+      expect(screen.getByText(/Color-Wise Size Allocation/i)).toBeDefined();
+
+      // Find the button to add 'XL' to 'Ruby Red'
+      const addXlRedBtn = screen.getByTitle('Add size XL to Ruby Red');
+      fireEvent.click(addXlRedBtn);
+
+      expect(onChangeMock).toHaveBeenCalled();
+      const updatedVariants = onChangeMock.mock.calls[0][0];
+      // Should now contain 3 variants: the 2 existing Pristine Ivory plus the new Ruby Red XL
+      expect(updatedVariants.length).toBe(3);
+      expect(updatedVariants[2].color.name).toBe('Ruby Red');
+      expect(updatedVariants[2].size).toBe('XL');
+      expect(updatedVariants[2].sku).toBe('ANARKA-RUB-XL');
+
+      // Test deleting a variant via table row action
+      const deleteBtn = screen.getByLabelText(/Remove Pristine Ivory \/ S/i);
+      fireEvent.click(deleteBtn);
+
+      expect(onChangeMock).toHaveBeenCalledTimes(2);
+      const remainingVariants = onChangeMock.mock.calls[1][0];
+      expect(remainingVariants.length).toBe(1);
+      expect(remainingVariants[0].size).toBe('M');
+    });
   });
 
   describe('ProductListPage Component', () => {
