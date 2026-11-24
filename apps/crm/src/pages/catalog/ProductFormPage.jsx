@@ -337,11 +337,14 @@ export function ProductFormPage() {
       return;
     }
 
-    // Sanitize color array with hex and batchNo
+    // Sanitize color array with hex, batchNo, and color-wise badges
     const sanitizedColors = formData.colors.map((c) => ({
       name: c.name?.trim(),
       hex: c.hex || c.code || '#000000',
       batchNo: c.batchNo ? String(c.batchNo).trim().toUpperCase() : '',
+      isFeatured: Boolean(c.isFeatured),
+      isNewArrival: c.isNewArrival !== undefined ? Boolean(c.isNewArrival) : true,
+      isBestSeller: Boolean(c.isBestSeller),
       images: (c.images || []).map((img, idx) => ({
         url: img.url,
         publicId: img.publicId || img.key || `img-${Date.now()}-${idx}`,
@@ -785,7 +788,7 @@ export function ProductFormPage() {
                     Key Highlights (One per line)
                   </label>
                   <textarea
-                    rows={2}
+                    rows={4}
                     placeholder="Pure Banarasi Katan Silk&#10;24K Gold-dipped real zari thread&#10;180+ hours of hand embroidery"
                     value={formData.highlights}
                     onChange={(e) => setFormData({ ...formData, highlights: e.target.value })}

@@ -17,6 +17,9 @@ const colorOptionSchema = z.object({
   name: z.string().trim().min(1, 'Color name is required'),
   hex: z.string().trim().optional().default(''),
   batchNo: z.string().trim().optional().default(''),
+  isFeatured: z.boolean().optional().default(false),
+  isNewArrival: z.boolean().optional().default(false),
+  isBestSeller: z.boolean().optional().default(false),
   images: z.array(colorImageSchema).min(1, 'At least 1 image is required per color'),
   video: z
     .object({

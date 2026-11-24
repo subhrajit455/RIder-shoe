@@ -29,6 +29,11 @@ import {
   AlertTriangle,
   Eye,
   EyeOff,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  CornerDownRight,
+  Layers,
 } from 'lucide-react';
 import { PRODUCT_STATUS } from '@younora/shared-constants';
 
@@ -278,6 +283,97 @@ export function ProductListPage() {
     return min === max ? formatPaise(min) : `${formatPaise(min)} - ${formatPaise(max)}`;
   };
 
+  // State for expanded parent rows (multi-color products)
+  const [expandedProductIds, setExpandedProductIds] = useState(() => new Set());
+
+  const toggleProductExpand = (productId) => {
+    setExpandedProductIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(productId)) {
+        next.delete(productId);
+      } else {
+        next.add(productId);
+      }
+      return next;
+    });
+  };
+
+  const handleToggleExpandAll = () => {
+    const multiColorIds = products
+      .filter((p) => Array.isArray(p.colors) && p.colors.length > 1)
+      .map((p) => p._id);
+    if (expandedProductIds.size >= multiColorIds.length && multiColorIds.length > 0) {
+      setExpandedProductIds(new Set());
+    } else {
+      setExpandedProductIds(new Set(multiColorIds));
+    }
+  };
+
+  // Compute individual color variant details (thumbnail, price, cost price, stock, sizes, badges)
+  const getColorVariantDetails = (product, color) => {
+    const colorName = typeof color === 'object' ? color.name : color;
+    const colorHex = typeof color === 'object' ? (color.code || color.hex || '#C68B59') : '#C68B59';
+    const colorBatch = typeof color === 'object' ? (color.batchNo || '') : '';
+    const colorImages = Array.isArray(color.images)
+      ? color.images.map((img) => (typeof img === 'string' ? img : img?.url)).filter(Boolean)
+      : [];
+    const colorThumbnail = colorImages[0] || getPrimaryImage(product);
+
+    // Filter variants belonging to this color
+    const variantsForColor = (product.variants || []).filter((v) => {
+      const vColorName = typeof v.color === 'object' ? v.color?.name : v.color;
+      return (
+        vColorName &&
+        String(vColorName).trim().toLowerCase() === String(colorName).trim().toLowerCase()
+      );
+    });
+
+    const totalStock = variantsForColor.reduce((acc, v) => acc + (v.stock || 0), 0);
+    const isLowStock = variantsForColor.some(
+      (v) => (v.stock || 0) <= (v.lowStockThreshold || 5)
+    );
+
+    const sellPrices = variantsForColor
+      .map((v) => v.sellingPrice)
+      .filter((p) => typeof p === 'number' && p > 0);
+    const mrpPrices = variantsForColor
+      .map((v) => v.mrp)
+      .filter((p) => typeof p === 'number' && p > 0);
+
+    const minSelling = sellPrices.length > 0 ? Math.min(...sellPrices) : (product.priceRange?.minSelling || 0);
+    const maxSelling = sellPrices.length > 0 ? Math.max(...sellPrices) : (product.priceRange?.maxSelling || 0);
+    const maxMrp = mrpPrices.length > 0 ? Math.max(...mrpPrices) : (product.priceRange?.maxMrp || 0);
+
+    const costPrices = variantsForColor
+      .map((v) => v.costPrice)
+      .filter((c) => typeof c === 'number' && c > 0);
+    const minCost = costPrices.length > 0 ? Math.min(...costPrices) : null;
+    const maxCost = costPrices.length > 0 ? Math.max(...costPrices) : null;
+
+    const hasActiveVariant = variantsForColor.some((v) => v.isActive !== false);
+    const sizes = Array.from(new Set(variantsForColor.map((v) => v.size).filter(Boolean)));
+
+    return {
+      colorName,
+      colorHex,
+      colorBatch,
+      colorThumbnail,
+      variants: variantsForColor,
+      totalStock,
+      isLowStock,
+      minSelling,
+      maxSelling,
+      maxMrp,
+      minCost,
+      maxCost,
+      hasActiveVariant,
+      sizes,
+      isNewArrival: Boolean(color.isNewArrival),
+      isBestSeller: Boolean(color.isBestSeller),
+      isFeatured: Boolean(color.isFeatured),
+    };
+  };
+
   const filteredCategories = audienceFilter
     ? categories.filter((c) => (c.audience?._id || c.audience) === audienceFilter)
     : categories;
@@ -289,13 +385,26 @@ export function ProductListPage() {
       {/* Top Banner & Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
             <h1 className="text-2xl   font-bold text-[#001244] tracking-wide">
               Garment Catalog & Matrix
             </h1>
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#D4AF37]/15 text-[#B27D31] border border-[#D4AF37]/30">
               {total} Items
             </span>
+            {products.some((p) => Array.isArray(p.colors) && p.colors.length > 1) && (
+              <button
+                type="button"
+                onClick={handleToggleExpandAll}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold text-[#001244] bg-amber-50 hover:bg-amber-100 border border-amber-200 shadow-2xs transition-colors cursor-pointer"
+                title="Expand or collapse color variant breakdown for all multi-color garments"
+              >
+                <Layers className="h-3.5 w-3.5 text-[#D4AF37]" />
+                <span>
+                  {expandedProductIds.size > 0 ? 'Collapse All Colors' : 'Expand All Colors'}
+                </span>
+              </button>
+            )}
           </div>
           <p className="text-xs text-slate-500 mt-1">
             Curate couture garments, manage multi-variant matrices, stock availability, and reselling margins.
@@ -534,250 +643,424 @@ export function ProductListPage() {
                     (v) => v.stock <= (v.lowStockThreshold || 5)
                   );
                   const costRange = getCostRange(product);
-                  const colorCount =
-                    Array.isArray(product.colors) && product.colors.length > 0
-                      ? product.colors.length
-                      : new Set((product.variants || []).map((v) => v.color?.name || v.color).filter(Boolean)).size;
+                  const colorsList = Array.isArray(product.colors) && product.colors.length > 0 ? product.colors : [];
+                  const hasMultipleColors = colorsList.length > 1;
+                  const isExpanded = hasMultipleColors && expandedProductIds.has(product._id);
                   const sizeCount = new Set((product.variants || []).map((v) => v.size).filter(Boolean)).size;
 
                   return (
-                    <tr
-                      key={product._id}
-                      className="hover:bg-slate-50/70 transition-colors group"
-                    >
-                      {/* Garment Image & Name */}
-                      <td className="py-3 px-4 min-w-[240px]">
-                        <div className="flex items-center gap-3">
-                          <div className="h-12 w-10 bg-slate-100 rounded-md border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
-                            {primaryImg ? (
-                              <img
-                                src={primaryImg}
-                                alt={product.name}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <Shirt className="h-5 w-5 text-slate-400" />
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <Link
-                              to={`/catalog/products/${product._id}`}
-                              className="font-medium text-[#001244] hover:text-[#D4AF37] transition-colors block line-clamp-1"
-                            >
-                              {product.name}
-                            </Link>
-                            <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                              <span className="text-[10px] text-slate-400 font-mono">
-                                /{product.slug}
-                              </span>
-                              {product.isFeatured && (
-                                <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 text-amber-800" title="Featured Collection">
-                                  ⭐ Featured
-                                </span>
-                              )}
-                              {product.isBestSeller && (
-                                <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-rose-100 text-rose-800" title="Best Seller">
-                                  🔥 Best Seller
-                                </span>
-                              )}
-                              {product.isNewArrival && (
-                                <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800" title="New Arrival">
-                                  ✨ New
-                                </span>
-                              )}
-                              {colorCount > 0 && (
-                                <span className="text-[10px] text-slate-500 font-normal">
-                                  · {colorCount} {colorCount === 1 ? 'Color' : 'Colors'} {sizeCount > 0 ? `(${sizeCount} ${sizeCount === 1 ? 'size' : 'sizes'})` : ''}
-                                </span>
+                    <React.Fragment key={product._id}>
+                      {/* Main Garment Row */}
+                      <tr className={`hover:bg-slate-50/70 transition-colors group ${isExpanded ? 'bg-amber-50/10' : ''}`}>
+                        {/* Garment Image & Name */}
+                        <td className="py-3 px-4 min-w-[240px]">
+                          <div className="flex items-center gap-2.5">
+                            {hasMultipleColors ? (
+                              <button
+                                type="button"
+                                onClick={() => toggleProductExpand(product._id)}
+                                className="p-1 -ml-1 text-slate-400 hover:text-[#001244] hover:bg-slate-100 rounded transition-colors focus:outline-none"
+                                title={isExpanded ? 'Collapse color variants' : 'Expand color variants'}
+                                aria-label={isExpanded ? 'Collapse color variants' : 'Expand color variants'}
+                              >
+                                {isExpanded ? (
+                                  <ChevronDown className="h-4 w-4 text-[#D4AF37]" />
+                                ) : (
+                                  <ChevronRight className="h-4 w-4 text-slate-500" />
+                                )}
+                              </button>
+                            ) : null}
+
+                            <div className="h-12 w-10 bg-slate-100 rounded-md border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+                              {primaryImg ? (
+                                <img
+                                  src={primaryImg}
+                                  alt={product.name}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <Shirt className="h-5 w-5 text-slate-400" />
                               )}
                             </div>
-                            {/* Compact Color Swatch Dots */}
-                            {Array.isArray(product.colors) && product.colors.length > 0 && (
-                              <div className="flex items-center gap-1 mt-1">
-                                {product.colors.slice(0, 4).map((c, cIdx) => (
-                                  <span
-                                    key={cIdx}
-                                    className="w-2.5 h-2.5 rounded-full border border-black/15 shadow-2xs inline-block"
-                                    style={{ backgroundColor: c.code || c.hex || '#C68B59' }}
-                                    title={c.name}
-                                  />
-                                ))}
-                                {product.colors.length > 4 && (
-                                  <span className="text-[9px] text-slate-400 font-medium">+{product.colors.length - 4}</span>
+                            <div className="min-w-0 flex-1">
+                              <Link
+                                to={`/catalog/products/${product._id}`}
+                                className="font-medium text-[#001244] hover:text-[#D4AF37] transition-colors block line-clamp-1"
+                              >
+                                {product.name}
+                              </Link>
+                              <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                                <span className="text-[10px] text-slate-400 font-mono">
+                                  /{product.slug}
+                                </span>
+                                {product.isFeatured && (
+                                  <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 text-amber-800" title="Featured Collection">
+                                    ⭐ Featured
+                                  </span>
+                                )}
+                                {product.isBestSeller && (
+                                  <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-rose-100 text-rose-800" title="Best Seller">
+                                    🔥 Best Seller
+                                  </span>
+                                )}
+                                {product.isNewArrival && (
+                                  <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800" title="New Arrival">
+                                    ✨ New
+                                  </span>
+                                )}
+
+                                {hasMultipleColors ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleProductExpand(product._id)}
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-amber-50 hover:bg-amber-100 text-[#001244] border border-amber-200 transition-colors cursor-pointer"
+                                    title="Click to view color variants"
+                                  >
+                                    <Layers className="w-2.5 h-2.5 text-[#D4AF37]" />
+                                    <span>{colorsList.length} Colors</span>
+                                    {isExpanded ? (
+                                      <ChevronUp className="w-2.5 h-2.5 text-[#D4AF37]" />
+                                    ) : (
+                                      <ChevronDown className="w-2.5 h-2.5 text-slate-500" />
+                                    )}
+                                  </button>
+                                ) : (
+                                  <span className="text-[10px] text-slate-500 font-normal">
+                                    · 1 Color {sizeCount > 0 ? `(${sizeCount} ${sizeCount === 1 ? 'size' : 'sizes'})` : ''}
+                                  </span>
                                 )}
                               </div>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Category & Audience */}
-                      <td className="py-3 px-4 min-w-[150px]">
-                        <div className="space-y-0.5">
-                          <span className="text-slate-800 block font-medium">
-                            {product.category?.name || '—'}
-                          </span>
-                          <span className="text-[10px] text-[#B27D31] block uppercase tracking-wider font-semibold">
-                            {product.audience?.name || '—'}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* Price (₹) */}
-                      <td className="py-3 px-4 min-w-[130px] whitespace-nowrap">
-                        <div className="space-y-0.5 font-mono">
-                          <div className="text-[#001244] font-semibold">
-                            {product.priceRange?.minSelling === product.priceRange?.maxSelling
-                              ? formatPaise(product.priceRange?.minSelling || 0)
-                              : `${formatPaise(product.priceRange?.minSelling || 0)} - ${formatPaise(product.priceRange?.maxSelling || 0)}`}
-                          </div>
-                          {product.priceRange?.maxMrp > product.priceRange?.minSelling ? (
-                            <div className="text-[10px] text-slate-400 line-through">
-                              {formatPaise(product.priceRange?.maxMrp)}
                             </div>
-                          ) : null}
-                        </div>
-                      </td>
-
-                      {/* Cost Price (Guarded by Permission) */}
-                      {canViewCost ? (
-                        <td className="py-3 px-4 min-w-[130px] font-mono text-amber-700 font-medium whitespace-nowrap">
-                          {costRange || <span className="text-slate-400">—</span>}
+                          </div>
                         </td>
-                      ) : null}
 
-                      {/* Total Stock */}
-                      <td className="py-3 px-4 min-w-[85px] whitespace-nowrap">
-                        <div className="flex items-center gap-1.5 font-mono">
-                          <span
-                            className={
-                              product.totalStock === 0
-                                ? 'text-rose-600 font-bold'
-                                : isLowStock
-                                  ? 'text-amber-600 font-bold'
-                                  : 'text-slate-700 font-medium'
-                            }
-                          >
-                            {product.totalStock || 0}
-                          </span>
-                          {isLowStock && product.totalStock > 0 ? (
+                        {/* Category & Audience */}
+                        <td className="py-3 px-4 min-w-[150px]">
+                          <div className="space-y-0.5">
+                            <span className="text-slate-800 block font-medium">
+                              {product.category?.name || '—'}
+                            </span>
+                            <span className="text-[10px] text-[#B27D31] block uppercase tracking-wider font-semibold">
+                              {product.audience?.name || '—'}
+                            </span>
+                          </div>
+                        </td>
+
+                        {/* Price (₹) */}
+                        <td className="py-3 px-4 min-w-[130px] whitespace-nowrap">
+                          <div className="space-y-0.5 font-mono">
+                            <div className="text-[#001244] font-semibold">
+                              {product.priceRange?.minSelling === product.priceRange?.maxSelling
+                                ? formatPaise(product.priceRange?.minSelling || 0)
+                                : `${formatPaise(product.priceRange?.minSelling || 0)} - ${formatPaise(product.priceRange?.maxSelling || 0)}`}
+                            </div>
+                            {product.priceRange?.maxMrp > product.priceRange?.minSelling ? (
+                              <div className="text-[10px] text-slate-400 line-through">
+                                {formatPaise(product.priceRange?.maxMrp)}
+                              </div>
+                            ) : null}
+                          </div>
+                        </td>
+
+                        {/* Cost Price (Guarded by Permission) */}
+                        {canViewCost ? (
+                          <td className="py-3 px-4 min-w-[130px] font-mono text-amber-700 font-medium whitespace-nowrap">
+                            {costRange || <span className="text-slate-400">—</span>}
+                          </td>
+                        ) : null}
+
+                        {/* Total Stock */}
+                        <td className="py-3 px-4 min-w-[85px] whitespace-nowrap">
+                          <div className="flex items-center gap-1.5 font-mono">
                             <span
-                              title="Low stock threshold reached on some variants"
-                              className="text-[10px] px-1.5 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-sm font-semibold"
+                              className={
+                                product.totalStock === 0
+                                  ? 'text-rose-600 font-bold'
+                                  : isLowStock
+                                    ? 'text-amber-600 font-bold'
+                                    : 'text-slate-700 font-medium'
+                              }
                             >
-                              LOW
+                              {product.totalStock || 0}
                             </span>
-                          ) : null}
-                          {product.totalStock === 0 ? (
-                            <span className="text-[10px] px-1.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-sm font-semibold">
-                              OOS
-                            </span>
-                          ) : null}
-                        </div>
-                      </td>
-
-                      {/* Reselling Pill */}
-                      <td className="py-3 px-4 min-w-[95px] whitespace-nowrap">
-                        {product.resellingEnabled ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                            Active
-                            {product.maxResellerMarginPercent ? (
-                              <span className="text-emerald-600 font-mono">
-                                ({product.maxResellerMarginPercent}%)
+                            {isLowStock && product.totalStock > 0 ? (
+                              <span
+                                title="Low stock threshold reached on some variants"
+                                className="text-[10px] px-1.5 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-sm font-semibold"
+                              >
+                                LOW
                               </span>
                             ) : null}
-                          </span>
-                        ) : (
-                          <span className="text-[10px] text-slate-400">Disabled</span>
-                        )}
-                      </td>
+                            {product.totalStock === 0 ? (
+                              <span className="text-[10px] px-1.5 py-0.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-sm font-semibold">
+                                OOS
+                              </span>
+                            ) : null}
+                          </div>
+                        </td>
 
-                      {/* Status Badge */}
-                      <td className="py-3 px-4 min-w-[85px] whitespace-nowrap">
-                        {product.status === PRODUCT_STATUS.ACTIVE ? (
-                          <Badge variant="success" className="text-[10px]">
-                            Active
-                          </Badge>
-                        ) : product.status === PRODUCT_STATUS.DRAFT ? (
-                          <Badge variant="outline" className="text-[10px] text-slate-500 border-slate-300">
-                            Draft
-                          </Badge>
-                        ) : (
-                          <Badge variant="warning" className="text-[10px]">
-                            Hidden
-                          </Badge>
-                        )}
-                      </td>
+                        {/* Reselling Pill */}
+                        <td className="py-3 px-4 min-w-[95px] whitespace-nowrap">
+                          {product.resellingEnabled ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                              Active
+                              {product.maxResellerMarginPercent ? (
+                                <span className="text-emerald-600 font-mono">
+                                  ({product.maxResellerMarginPercent}%)
+                                </span>
+                              ) : null}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-slate-400">Disabled</span>
+                          )}
+                        </td>
 
-                      {/* Actions */}
-                      <td className="py-3 px-4 min-w-[140px] text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            title="View Product Details"
-                            onClick={() => navigate(`/catalog/products/${product._id}`)}
-                            className="h-8 w-8 p-0 text-slate-500 hover:text-[#001244] hover:bg-slate-100"
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                          </Button>
+                        {/* Status Badge */}
+                        <td className="py-3 px-4 min-w-[85px] whitespace-nowrap">
+                          {product.status === PRODUCT_STATUS.ACTIVE ? (
+                            <Badge variant="success" className="text-[10px]">
+                              Active
+                            </Badge>
+                          ) : product.status === PRODUCT_STATUS.DRAFT ? (
+                            <Badge variant="outline" className="text-[10px] text-slate-500 border-slate-300">
+                              Draft
+                            </Badge>
+                          ) : (
+                            <Badge variant="warning" className="text-[10px]">
+                              Hidden
+                            </Badge>
+                          )}
+                        </td>
 
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            title="Edit Garment"
-                            onClick={() => navigate(`/catalog/products/${product._id}/edit`)}
-                            className="h-8 w-8 p-0 text-slate-500 hover:text-[#001244] hover:bg-slate-100"
-                          >
-                            <Edit className="h-3.5 w-3.5" />
-                          </Button>
+                        {/* Actions */}
+                        <td className="py-3 px-4 min-w-[140px] text-right whitespace-nowrap">
+                          <div className="flex items-center justify-end gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              title="View Product Details"
+                              onClick={() => navigate(`/catalog/products/${product._id}`)}
+                              className="h-8 w-8 p-0 text-slate-500 hover:text-[#001244] hover:bg-slate-100"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                            </Button>
 
-                          {canWrite ? (
-                            <>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                title="Duplicate Garment"
-                                disabled={actionLoadingId === product._id}
-                                onClick={() => handleDuplicate(product)}
-                                className="h-8 w-8 p-0 text-slate-500 hover:text-[#D4AF37] hover:bg-slate-100"
-                              >
-                                <Copy className="h-3.5 w-3.5" />
-                              </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              title="Edit Garment"
+                              onClick={() => navigate(`/catalog/products/${product._id}/edit`)}
+                              className="h-8 w-8 p-0 text-slate-500 hover:text-[#001244] hover:bg-slate-100"
+                            >
+                              <Edit className="h-3.5 w-3.5" />
+                            </Button>
 
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                title={
-                                  product.status === PRODUCT_STATUS.ACTIVE
-                                    ? 'Hide Garment'
-                                    : 'Publish Garment'
-                                }
-                                disabled={actionLoadingId === product._id}
-                                onClick={() => handleToggleStatus(product)}
-                                className="h-8 w-8 p-0 text-slate-500 hover:text-[#001244] hover:bg-slate-100"
-                              >
-                                {product.status === PRODUCT_STATUS.ACTIVE ? (
-                                  <EyeOff className="h-3.5 w-3.5 text-amber-600" />
-                                ) : (
-                                  <Eye className="h-3.5 w-3.5 text-emerald-600" />
-                                )}
-                              </Button>
+                            {canWrite ? (
+                              <>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  title="Duplicate Garment"
+                                  disabled={actionLoadingId === product._id}
+                                  onClick={() => handleDuplicate(product)}
+                                  className="h-8 w-8 p-0 text-slate-500 hover:text-[#D4AF37] hover:bg-slate-100"
+                                >
+                                  <Copy className="h-3.5 w-3.5" />
+                                </Button>
 
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                title="Delete Garment"
-                                onClick={() => setProductToDelete(product)}
-                                className="h-8 w-8 p-0 text-slate-500 hover:text-rose-600 hover:bg-rose-50"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
-                            </>
-                          ) : null}
-                        </div>
-                      </td>
-                    </tr>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  title={
+                                    product.status === PRODUCT_STATUS.ACTIVE
+                                      ? 'Hide Garment'
+                                      : 'Publish Garment'
+                                  }
+                                  disabled={actionLoadingId === product._id}
+                                  onClick={() => handleToggleStatus(product)}
+                                  className="h-8 w-8 p-0 text-slate-500 hover:text-[#001244] hover:bg-slate-100"
+                                >
+                                  {product.status === PRODUCT_STATUS.ACTIVE ? (
+                                    <EyeOff className="h-3.5 w-3.5 text-amber-600" />
+                                  ) : (
+                                    <Eye className="h-3.5 w-3.5 text-emerald-600" />
+                                  )}
+                                </Button>
+
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  title="Delete Garment"
+                                  onClick={() => setProductToDelete(product)}
+                                  className="h-8 w-8 p-0 text-slate-500 hover:text-rose-600 hover:bg-rose-50"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </>
+                            ) : null}
+                          </div>
+                        </td>
+                      </tr>
+
+                      {/* Expandable Color-Wise Child Rows */}
+                      {isExpanded &&
+                        colorsList.map((col, cIdx) => {
+                          const cDetails = getColorVariantDetails(product, col);
+                          return (
+                            <tr
+                              key={`${product._id}_color_${cIdx}`}
+                              className="bg-amber-50/15 hover:bg-amber-50/25 border-b border-slate-100 transition-colors"
+                            >
+                              {/* Color Indented Thumbnail & Details */}
+                              <td className="py-2.5 px-4 min-w-[240px]">
+                                <div className="flex items-center gap-2.5 pl-6 sm:pl-8">
+                                  <CornerDownRight className="h-3.5 w-3.5 text-amber-700/60 shrink-0" />
+                                  <div className="h-9 w-8 bg-slate-100 rounded border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center shadow-2xs">
+                                    {cDetails.colorThumbnail ? (
+                                      <img
+                                        src={cDetails.colorThumbnail}
+                                        alt={cDetails.colorName}
+                                        className="h-full w-full object-cover"
+                                      />
+                                    ) : (
+                                      <Shirt className="h-3.5 w-3.5 text-slate-400" />
+                                    )}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <span
+                                        className="w-2.5 h-2.5 rounded-full border border-black/15 shadow-2xs inline-block shrink-0"
+                                        style={{ backgroundColor: cDetails.colorHex }}
+                                      />
+                                      <span className="font-bold text-xs text-[#001244]">
+                                        {cDetails.colorName}
+                                      </span>
+                                      {cDetails.isNewArrival && (
+                                        <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800">
+                                          ✨ New
+                                        </span>
+                                      )}
+                                      {cDetails.isBestSeller && (
+                                        <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-rose-100 text-rose-800">
+                                          🔥 Best Seller
+                                        </span>
+                                      )}
+                                      {cDetails.isFeatured && (
+                                        <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 text-amber-800">
+                                          ⭐ Featured
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="text-[10px] text-slate-400 mt-0.5 truncate">
+                                      Sizes: {cDetails.sizes.length > 0 ? cDetails.sizes.join(', ') : 'Standard'}
+                                    </div>
+                                  </div>
+                                </div>
+                              </td>
+
+                              {/* Color Variant Label & Batch */}
+                              <td className="py-2.5 px-4 min-w-[150px]">
+                                <div className="space-y-0.5">
+                                  <span className="text-[11px] font-medium text-slate-500 block">
+                                    Color Variant
+                                  </span>
+                                  {cDetails.colorBatch ? (
+                                    <span className="text-[10px] font-mono text-slate-400 block">
+                                      Batch: {cDetails.colorBatch}
+                                    </span>
+                                  ) : null}
+                                </div>
+                              </td>
+
+                              {/* Selling Price for this Color */}
+                              <td className="py-2.5 px-4 min-w-[130px] whitespace-nowrap">
+                                <div className="space-y-0.5 font-mono text-xs">
+                                  <div className="text-[#001244] font-semibold">
+                                    {cDetails.minSelling === cDetails.maxSelling
+                                      ? formatPaise(cDetails.minSelling)
+                                      : `${formatPaise(cDetails.minSelling)} - ${formatPaise(cDetails.maxSelling)}`}
+                                  </div>
+                                  {cDetails.maxMrp > cDetails.minSelling ? (
+                                    <div className="text-[10px] text-slate-400 line-through">
+                                      {formatPaise(cDetails.maxMrp)}
+                                    </div>
+                                  ) : null}
+                                </div>
+                              </td>
+
+                              {/* Cost Price for this Color */}
+                              {canViewCost ? (
+                                <td className="py-2.5 px-4 min-w-[130px] font-mono text-amber-700 font-medium whitespace-nowrap text-xs">
+                                  {cDetails.minCost != null ? (
+                                    cDetails.minCost === cDetails.maxCost ? (
+                                      formatPaise(cDetails.minCost)
+                                    ) : (
+                                      `${formatPaise(cDetails.minCost)} - ${formatPaise(cDetails.maxCost)}`
+                                    )
+                                  ) : (
+                                    <span className="text-slate-400">—</span>
+                                  )}
+                                </td>
+                              ) : null}
+
+                              {/* Stock for this Color */}
+                              <td className="py-2.5 px-4 min-w-[85px] whitespace-nowrap">
+                                <div className="flex items-center gap-1.5 font-mono text-xs">
+                                  <span
+                                    className={
+                                      cDetails.totalStock === 0
+                                        ? 'text-rose-600 font-bold'
+                                        : cDetails.isLowStock
+                                          ? 'text-amber-600 font-bold'
+                                          : 'text-slate-700 font-medium'
+                                    }
+                                  >
+                                    {cDetails.totalStock}
+                                  </span>
+                                  {cDetails.isLowStock && cDetails.totalStock > 0 ? (
+                                    <span className="text-[10px] px-1 py-0.2 bg-amber-50 text-amber-700 border border-amber-200 rounded-sm font-semibold">
+                                      LOW
+                                    </span>
+                                  ) : null}
+                                  {cDetails.totalStock === 0 ? (
+                                    <span className="text-[10px] px-1 py-0.2 bg-rose-50 text-rose-700 border border-rose-200 rounded-sm font-semibold">
+                                      OOS
+                                    </span>
+                                  ) : null}
+                                </div>
+                              </td>
+
+                              {/* Reselling Status for Color */}
+                              <td className="py-2.5 px-4 min-w-[95px] whitespace-nowrap">
+                                <span className="text-[10px] text-slate-500 font-medium">
+                                  {product.resellingEnabled ? 'Inherited' : 'Disabled'}
+                                </span>
+                              </td>
+
+                              {/* Color Status Badge */}
+                              <td className="py-2.5 px-4 min-w-[85px] whitespace-nowrap">
+                                <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                                  {cDetails.hasActiveVariant ? 'Active' : 'Inactive'}
+                                </span>
+                              </td>
+
+                              {/* Color Row Action */}
+                              <td className="py-2.5 px-4 min-w-[140px] text-right whitespace-nowrap">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  title="Edit Garment in CRM"
+                                  onClick={() => navigate(`/catalog/products/${product._id}/edit`)}
+                                  className="h-7 px-2 text-[11px] text-slate-500 hover:text-[#001244] hover:bg-slate-100"
+                                >
+                                  <Edit className="h-3 w-3 mr-1" />
+                                  Edit Color
+                                </Button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                    </React.Fragment>
                   );
                 })
               )}

@@ -302,46 +302,6 @@ export function ProductCard({ product, badge, onQuickAdd }) {
             </span>
           )}
         </div>
-
-        {/* Color Swatches on Product Card */}
-        {availableColors.length > 1 && (
-          <div
-            className="flex items-center gap-1.5 mt-2"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-            }}
-          >
-            {availableColors.slice(0, 5).map((col, idx) => {
-              const hex = col?.hex || col?.code || '#C68B59';
-              const isSelected = activeColorIdx === idx;
-              return (
-                <button
-                  key={col?.name || idx}
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setActiveColorIdx(idx);
-                  }}
-                  className={`w-3.5 h-3.5 rounded-full transition-all border border-slate-200 cursor-pointer ${
-                    isSelected
-                      ? 'ring-1.5 ring-offset-1 ring-[#001244] scale-110'
-                      : 'opacity-80 hover:opacity-100 hover:scale-105'
-                  }`}
-                  style={{ backgroundColor: hex }}
-                  title={col?.name || `Color ${idx + 1}`}
-                  aria-label={`Preview ${col?.name || `Color ${idx + 1}`}`}
-                />
-              );
-            })}
-            {availableColors.length > 5 && (
-              <span className="text-[10px] text-slate-400 font-medium">
-                +{availableColors.length - 5}
-              </span>
-            )}
-          </div>
-        )}
       </div>
     </div>
   );

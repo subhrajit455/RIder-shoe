@@ -44,6 +44,18 @@ const colorOptionSchema = new mongoose.Schema(
       uppercase: true,
       default: '',
     },
+    isFeatured: {
+      type: Boolean,
+      default: false,
+    },
+    isNewArrival: {
+      type: Boolean,
+      default: false,
+    },
+    isBestSeller: {
+      type: Boolean,
+      default: false,
+    },
     images: {
       type: [colorImageSchema],
       validate: {

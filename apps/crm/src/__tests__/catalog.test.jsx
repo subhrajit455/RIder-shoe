@@ -10,6 +10,7 @@ import { AuthContext } from '../context/AuthContext';
 import { ProductListPage } from '../pages/catalog/ProductListPage';
 import { TaxonomyPage } from '../pages/catalog/TaxonomyPage';
 import { VariantMatrixEditor } from '../components/catalog/VariantMatrixEditor';
+import { ColorMediaManager } from '../components/catalog/ColorMediaManager';
 import { BulkImportModal } from '../components/catalog/BulkImportModal';
 import { productService } from '../services/product.service';
 import { catalogService } from '../services/catalog.service';
@@ -311,6 +312,138 @@ describe('Phase F2: CRM Catalog & Multi-Variant Matrix', () => {
       });
 
       expect(screen.getByText(formatPaise(2000000))).toBeDefined();
+    });
+
+    it('expands multi-color products to display child rows with color name, thumbnail, and stock', async () => {
+      const multiColorProduct = {
+        _id: 'prod-multi',
+        name: 'Linen Puff Sleeve Top',
+        slug: 'linen-puff-sleeve-top',
+        audience: { _id: 'aud-1', name: 'Women' },
+        category: { _id: 'cat-1', name: 'Tops' },
+        totalStock: 35,
+        status: 'ACTIVE',
+        resellingEnabled: true,
+        priceRange: { minSelling: 34900, maxSelling: 349900, minMrp: 39900, maxMrp: 499900 },
+        colors: [
+          {
+            name: 'Pristine Ivory',
+            code: '#FAF7F2',
+            batchNo: 'YNR-2611-B01',
+            images: [{ url: 'https://images.younora.test/ivory.jpg' }],
+            isNewArrival: false,
+            isFeatured: true,
+          },
+          {
+            name: 'Ruby Red',
+            code: '#9B111E',
+            batchNo: 'YNR-2611-B02',
+            images: [{ url: 'https://images.younora.test/red.jpg' }],
+            isNewArrival: true,
+            isBestSeller: true,
+          },
+        ],
+        variants: [
+          {
+            sku: 'SKU-IVORY-M',
+            size: 'M',
+            color: { name: 'Pristine Ivory', hex: '#FAF7F2' },
+            mrp: 499900,
+            sellingPrice: 349900,
+            costPrice: 150000,
+            stock: 20,
+          },
+          {
+            sku: 'SKU-RED-S',
+            size: 'S',
+            color: { name: 'Ruby Red', hex: '#9B111E' },
+            mrp: 39900,
+            sellingPrice: 34900,
+            costPrice: 24900,
+            stock: 15,
+          },
+        ],
+      };
+
+      productService.listProducts.mockResolvedValueOnce({
+        data: [multiColorProduct],
+        meta: { total: 1, page: 1, limit: 10, totalPages: 1 },
+      });
+      catalogService.listAudiences.mockResolvedValueOnce({ data: [] });
+      catalogService.listCategories.mockResolvedValueOnce({ data: [] });
+
+      renderWithProviders(<ProductListPage />, {
+        authValue: {
+          isSuperAdmin: true,
+          hasPermission: () => true,
+        },
+      });
+
+      await waitFor(() => {
+        expect(screen.getByText('Linen Puff Sleeve Top')).toBeDefined();
+      });
+
+      // Expand multi-color pill
+      const expandBtn = screen.getByText('2 Colors');
+      expect(expandBtn).toBeDefined();
+      fireEvent.click(expandBtn);
+
+      // Verify child rows appear showing color names, price, cost price, and stock
+      await waitFor(() => {
+        expect(screen.getByText('Pristine Ivory')).toBeDefined();
+        expect(screen.getByText('Ruby Red')).toBeDefined();
+        expect(screen.getByText(formatPaise(349900))).toBeDefined();
+        expect(screen.getByText(formatPaise(34900))).toBeDefined();
+        expect(screen.getByText('15')).toBeDefined();
+      });
+    });
+  });
+
+  describe('ColorMediaManager Component Badges', () => {
+    it('manages independent badges per color option without affecting other colors', () => {
+      const mockColors = [
+        {
+          name: 'Pristine Ivory',
+          code: '#FAF7F2',
+          batchNo: 'B1',
+          isNewArrival: false,
+          isBestSeller: false,
+          isFeatured: false,
+          images: [{ url: 'https://img.test/1.jpg' }],
+        },
+        {
+          name: 'Royal Ruby',
+          code: '#9B111E',
+          batchNo: 'B2',
+          isNewArrival: false,
+          isBestSeller: false,
+          isFeatured: false,
+          images: [{ url: 'https://img.test/2.jpg' }],
+        },
+      ];
+
+      const onChangeMock = vi.fn();
+      render(
+        <ToastProvider>
+          <ColorMediaManager colors={mockColors} onChange={onChangeMock} />
+        </ToastProvider>
+      );
+
+      // Verify color names are rendered
+      expect(screen.getByText('Pristine Ivory')).toBeDefined();
+      expect(screen.getByText('Royal Ruby')).toBeDefined();
+
+      // Find badge buttons for New Arrival
+      const newArrivalButtons = screen.getAllByTitle('Mark this color as New Arrival');
+      expect(newArrivalButtons).toHaveLength(2);
+
+      // Toggle New Arrival on the first color
+      fireEvent.click(newArrivalButtons[0]);
+
+      expect(onChangeMock).toHaveBeenCalledTimes(1);
+      const updatedColors = onChangeMock.mock.calls[0][0];
+      expect(updatedColors[0].isNewArrival).toBe(true);
+      expect(updatedColors[1].isNewArrival).toBe(false);
     });
   });
 

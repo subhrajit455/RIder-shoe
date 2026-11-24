@@ -185,7 +185,16 @@ export function HomePage() {
           mrp: colorMrp,
           slugWithColor: `${p.slug}?color=${encodeURIComponent(colorName)}`,
           isNewArrivalVariant: revIdx === 0,
-          badge: revIdx === 0 && colors.length > 1 ? 'NEW COLOR' : (p.badge || 'NEW'),
+          badge:
+            col.isBestSeller
+              ? 'BEST SELLER'
+              : col.isNewArrival
+              ? 'NEW ARRIVAL'
+              : col.isFeatured
+              ? 'FEATURED'
+              : revIdx === 0 && colors.length > 1
+              ? 'NEW COLOR'
+              : (p.badge || 'NEW'),
         });
       });
     });

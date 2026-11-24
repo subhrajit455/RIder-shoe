@@ -541,18 +541,18 @@ export function VariantMatrixEditor({
           }`}
         >
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1020px] text-left border-collapse text-xs">
+            <table className="w-full min-w-[1160px] text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569] font-bold text-[11px] uppercase tracking-wider">
-                  <th className="py-3 px-3.5 min-w-[170px]">Variant (Color / Size)</th>
-                  <th className="py-3 px-3 min-w-[140px]">Batch #</th>
-                  <th className="py-3 px-3 min-w-[170px]">SKU</th>
-                  <th className="py-3 px-3 w-32 min-w-[120px]">MRP (₹)</th>
-                  <th className="py-3 px-3 w-32 min-w-[120px]">Selling Price (₹)</th>
-                  {canViewCost && <th className="py-3 px-3 w-32 min-w-[120px]">Cost Price (₹)</th>}
-                  <th className="py-3 px-3 w-28 min-w-[95px] text-center">Stock</th>
+                  <th className="py-3 px-3.5 min-w-[160px]">Variant (Color / Size)</th>
+                  <th className="py-3 px-3 min-w-[130px]">Batch #</th>
+                  <th className="py-3 px-3 min-w-[180px]">SKU</th>
+                  <th className="py-3 px-3 w-36 min-w-[145px]">MRP (₹)</th>
+                  <th className="py-3 px-3 w-36 min-w-[145px]">Selling Price (₹)</th>
+                  {canViewCost && <th className="py-3 px-3 w-36 min-w-[145px]">Cost Price (₹)</th>}
+                  <th className="py-3 px-3 w-28 min-w-[100px] text-center">Stock</th>
                   <th className="py-3 px-2 w-16 text-center">Active</th>
-                  <th className="py-3 px-3 min-w-[120px] text-center">Validation</th>
+                  <th className="py-3 px-3 min-w-[110px] text-center">Validation</th>
                   <th className="py-3 px-3 w-14 text-center">Action</th>
                 </tr>
               </thead>
@@ -571,7 +571,7 @@ export function VariantMatrixEditor({
                       className="hover:bg-amber-50/15 transition-colors group border-b border-[#F1F5F9] last:border-b-0"
                     >
                       {/* Color & Size */}
-                      <td className="py-2.5 px-3.5 whitespace-nowrap min-w-[170px]">
+                      <td className="py-2.5 px-3.5 whitespace-nowrap min-w-[160px]">
                         <div className="flex items-center gap-2">
                           <span
                             className="w-3.5 h-3.5 rounded-full border border-black/15 shadow-2xs shrink-0"
@@ -586,14 +586,14 @@ export function VariantMatrixEditor({
                       </td>
 
                       {/* Color Batch Number */}
-                      <td className="py-2.5 px-3 whitespace-nowrap min-w-[140px]">
+                      <td className="py-2.5 px-3 whitespace-nowrap min-w-[130px]">
                         <span className="font-mono text-[11px] font-bold text-[#001244] bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200 uppercase inline-block">
                           {currentBatchNo}
                         </span>
                       </td>
 
                       {/* SKU */}
-                      <td className="py-2 px-3 min-w-[170px]">
+                      <td className="py-2 px-3 min-w-[180px]">
                         <input
                           type="text"
                           placeholder="e.g. SLUG-CLR-SZ"
@@ -604,9 +604,9 @@ export function VariantMatrixEditor({
                       </td>
 
                       {/* MRP */}
-                      <td className="py-2 px-3 min-w-[120px]">
+                      <td className="py-2 px-3 min-w-[145px]">
                         <div className="relative flex items-center">
-                          <span className="absolute left-2.5 text-slate-400 text-xs font-semibold pointer-events-none select-none">
+                          <span className="absolute left-2 text-slate-400 text-xs font-semibold pointer-events-none select-none">
                             ₹
                           </span>
                           <input
@@ -617,7 +617,7 @@ export function VariantMatrixEditor({
                             onChange={(e) =>
                               handleUpdateVariant(idx, 'mrp', rupeesToPaise(e.target.value))
                             }
-                            className={`w-full h-8 pl-6 pr-2 rounded-md border text-xs font-mono font-semibold transition-colors outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
+                            className={`w-full h-8 pl-5 pr-2 rounded-md border text-xs font-mono font-semibold transition-colors outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
                               mrpVal <= 0
                                 ? 'border-amber-300 bg-amber-50/20 text-slate-700 focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37]'
                                 : 'border-slate-300 bg-white text-[#0F172A] focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37]'
@@ -627,9 +627,9 @@ export function VariantMatrixEditor({
                       </td>
 
                       {/* Selling Price */}
-                      <td className="py-2 px-3 min-w-[120px]">
+                      <td className="py-2 px-3 min-w-[145px]">
                         <div className="relative flex items-center">
-                          <span className="absolute left-2.5 text-slate-400 text-xs font-semibold pointer-events-none select-none">
+                          <span className="absolute left-2 text-slate-400 text-xs font-semibold pointer-events-none select-none">
                             ₹
                           </span>
                           <input
@@ -644,7 +644,7 @@ export function VariantMatrixEditor({
                                 rupeesToPaise(e.target.value)
                               )
                             }
-                            className={`w-full h-8 pl-6 pr-2 rounded-md border text-xs font-mono font-semibold transition-colors outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
+                            className={`w-full h-8 pl-5 pr-2 rounded-md border text-xs font-mono font-semibold transition-colors outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
                               isPriceInvalid
                                 ? 'border-rose-500 bg-rose-50/30 text-rose-900 focus:border-rose-500 focus:ring-1 focus:ring-rose-500'
                                 : sellVal <= 0
@@ -657,9 +657,9 @@ export function VariantMatrixEditor({
 
                       {/* Cost Price (Guarded) */}
                       {canViewCost && (
-                        <td className="py-2 px-3 min-w-[120px]">
+                        <td className="py-2 px-3 min-w-[145px]">
                           <div className="relative flex items-center">
-                            <span className="absolute left-2.5 text-slate-400 text-xs font-semibold pointer-events-none select-none">
+                            <span className="absolute left-2 text-slate-400 text-xs font-semibold pointer-events-none select-none">
                               ₹
                             </span>
                             <input
@@ -674,7 +674,7 @@ export function VariantMatrixEditor({
                                   rupeesToPaise(e.target.value)
                                 )
                               }
-                              className="w-full h-8 pl-6 pr-2 rounded-md border border-slate-300 bg-white text-xs font-mono font-semibold text-[#0F172A] focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] outline-none transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                              className="w-full h-8 pl-5 pr-2 rounded-md border border-slate-300 bg-white text-xs font-mono font-semibold text-[#0F172A] focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] outline-none transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                             />
                           </div>
                         </td>

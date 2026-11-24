@@ -30,7 +30,11 @@ export function ColorMediaManager({ colors = [], onChange, errors = {} }) {
       {
         name: newColorName.trim(),
         code: newColorHex,
+        hex: newColorHex,
         batchNo: batchNumber,
+        isNewArrival: true,
+        isBestSeller: false,
+        isFeatured: false,
         images: [],
       },
     ];
@@ -38,6 +42,15 @@ export function ColorMediaManager({ colors = [], onChange, errors = {} }) {
     setNewColorName('');
     setNewColorHex('#B8860B');
     setNewColorBatch('');
+  };
+
+  const handleToggleColorBadge = (colorIndex, badgeKey) => {
+    const updated = [...colors];
+    updated[colorIndex] = {
+      ...updated[colorIndex],
+      [badgeKey]: !updated[colorIndex][badgeKey],
+    };
+    onChange(updated);
   };
 
   const handleAddImageByUrl = (colorIndex) => {
@@ -251,6 +264,60 @@ export function ColorMediaManager({ colors = [], onChange, errors = {} }) {
                     <Trash2 className="w-4 h-4 mr-1" /> Remove
                   </Button>
                 </div>
+              </div>
+
+              {/* Color-Wise Badges (Independently Managed per Color) */}
+              <div className="flex items-center gap-2 flex-wrap bg-slate-50/80 p-2.5 rounded-lg border border-slate-200">
+                <span className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider mr-1">
+                  Color Badges:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleToggleColorBadge(colorIdx, 'isNewArrival')}
+                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 border cursor-pointer ${
+                    color.isNewArrival
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-2xs'
+                      : 'bg-white text-slate-400 border-slate-200 hover:text-slate-700'
+                  }`}
+                  title="Mark this color as New Arrival"
+                >
+                  <span>✨</span> New Arrival
+                  {color.isNewArrival ? (
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                  ) : null}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleToggleColorBadge(colorIdx, 'isBestSeller')}
+                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 border cursor-pointer ${
+                    color.isBestSeller
+                      ? 'bg-rose-50 text-rose-800 border-rose-300 shadow-2xs'
+                      : 'bg-white text-slate-400 border-slate-200 hover:text-slate-700'
+                  }`}
+                  title="Mark this color as Best Seller"
+                >
+                  <span>🔥</span> Best Seller
+                  {color.isBestSeller ? (
+                    <span className="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
+                  ) : null}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleToggleColorBadge(colorIdx, 'isFeatured')}
+                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 border cursor-pointer ${
+                    color.isFeatured
+                      ? 'bg-amber-50 text-amber-900 border-amber-300 shadow-2xs'
+                      : 'bg-white text-slate-400 border-slate-200 hover:text-slate-700'
+                  }`}
+                  title="Mark this color as Featured"
+                >
+                  <span>⭐</span> Featured
+                  {color.isFeatured ? (
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-600"></span>
+                  ) : null}
+                </button>
               </div>
 
               {!color.images || color.images.length === 0 ? (
