@@ -551,8 +551,10 @@ class CheckoutService {
     const reservedBatchRecords = [];
     try {
       for (const item of lineItems) {
+        const resolvedVariant = variantMap.get(item.variantId.toString()) || variantMap.get(String(item.variantId));
+        const targetVariantId = resolvedVariant?._id || item.variantId;
         const reservation = await fifoService.reserveStock({
-          variantId: item.variantId,
+          variantId: targetVariantId,
           qty: item.qty,
           refType: 'ORDER',
           refId: orderNo,
@@ -561,7 +563,7 @@ class CheckoutService {
         });
 
         reservedBatchRecords.push({
-          variantId: item.variantId,
+          variantId: targetVariantId,
           allocations: reservation.allocations,
         });
       }

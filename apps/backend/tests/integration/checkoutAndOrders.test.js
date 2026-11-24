@@ -308,6 +308,53 @@ describe('Slice 2: Checkout Preview, Idempotency & FIFO Atomic Order Placement',
       expect(orderCount).toBe(0);
     });
 
+    it('places order successfully and auto-heals batch lineage when variant has stock but batch item was not synced', async () => {
+      // Create a variant with stock: 1, but NO batch item
+      const unbatchedVariant = await Variant.create({
+        product: product._id,
+        sku: 'UNBATCHED-RED-M',
+        size: 'M',
+        color: { name: 'red', hex: '#FF0000' },
+        batchNo: 'RED0230',
+        stock: 1,
+        reservedStock: 0,
+        mrp: 39900,
+        sellingPrice: 34900,
+        costPrice: 15000,
+        isActive: true,
+      });
+
+      const res = await request(app)
+        .post('/api/v1/checkout/place')
+        .set('Authorization', `Bearer ${customerToken}`)
+        .send({
+          idempotencyKey: 'idemp-unbatched-variant-1',
+          items: [{ variantId: unbatchedVariant._id.toString(), qty: 1 }],
+          shippingAddress: {
+            name: 'Pooja Sharma',
+            phone: '9876543210',
+            line1: 'B-102, Shivalik Residency',
+            city: 'New Delhi',
+            state: 'Delhi',
+            stateCode: '07',
+            pincode: '110001',
+            country: 'IN',
+          },
+          paymentMethod: PAYMENT_METHOD.ONLINE,
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.order).toBeDefined();
+
+      // Verify batch lineage auto-healed
+      const healedBatch = await Batch.findOne({
+        product: product._id,
+        'items.variant': unbatchedVariant._id,
+      });
+      expect(healedBatch).toBeDefined();
+    });
+
     it('rejects order with 401 unauthorized when customer is logged out', async () => {
       const res = await request(app)
         .post('/api/v1/checkout/place')

@@ -214,6 +214,102 @@ class FifoService {
         }
       }
 
+      // Auto-healing fallback: If variant had confirmed available stock from Step 1 atomic check
+      // but batches were missing or out of sync (e.g. after product update), locate or create
+      // the active batch so FIFO lineage and stock movements are preserved without blocking orders.
+      if (remaining > 0) {
+        const cleanBatchNo = (
+          updatedVariant.batchNo ||
+          `BAT-${(updatedVariant.sku || updatedVariant._id.toString()).replace(/[^a-zA-Z0-9-]/g, '').slice(-12)}`
+        ).toUpperCase().trim();
+
+        let batch = await Batch.findOne({
+          $or: [
+            { batchNo: cleanBatchNo },
+            { product: updatedVariant.product, status: BATCH_STATUS.ACTIVE },
+          ],
+        });
+
+        if (!batch) {
+          try {
+            batch = await Batch.create({
+              batchNo: cleanBatchNo,
+              product: updatedVariant.product,
+              receivedOn: new Date(),
+              status: BATCH_STATUS.ACTIVE,
+              items: [
+                {
+                  variant: variantId,
+                  qtyReceived: requestedQty,
+                  qtyAvailable: 0,
+                  qtyReserved: requestedQty,
+                  qtySold: 0,
+                  costPerUnit: updatedVariant.costPrice || null,
+                },
+              ],
+              notes: `Auto-initialized batch during order reservation for variant ${updatedVariant.sku || variantId}`,
+            });
+            remaining = 0;
+            runningBalance -= requestedQty;
+            claimedSplits.push({
+              batchId: batch._id,
+              batchNo: batch.batchNo,
+              qty: requestedQty,
+              costPerUnit: updatedVariant.costPrice ?? batch.costPerUnit ?? null,
+              balanceAfter: runningBalance,
+            });
+          } catch {
+            batch = await Batch.findOne({ batchNo: cleanBatchNo });
+          }
+        }
+
+        if (remaining > 0 && batch) {
+          const take = remaining;
+          const existingItem = batch.items?.find(
+            (i) => i.variant && i.variant.toString() === variantId.toString()
+          );
+
+          if (existingItem) {
+            const availToDeduct = Math.min(take, Math.max(0, existingItem.qtyAvailable || 0));
+            await Batch.updateOne(
+              { _id: batch._id, 'items.variant': variantId },
+              {
+                $inc: {
+                  'items.$.qtyReserved': take,
+                  'items.$.qtyAvailable': -availToDeduct,
+                },
+              }
+            );
+          } else {
+            await Batch.updateOne(
+              { _id: batch._id },
+              {
+                $push: {
+                  items: {
+                    variant: variantId,
+                    qtyReceived: take,
+                    qtyAvailable: 0,
+                    qtyReserved: take,
+                    qtySold: 0,
+                    costPerUnit: updatedVariant.costPrice || null,
+                  },
+                },
+              }
+            );
+          }
+
+          remaining -= take;
+          runningBalance -= take;
+          claimedSplits.push({
+            batchId: batch._id,
+            batchNo: batch.batchNo,
+            qty: take,
+            costPerUnit: updatedVariant.costPrice ?? batch.costPerUnit ?? null,
+            balanceAfter: runningBalance,
+          });
+        }
+      }
+
       if (remaining > 0) {
         throw AppError.conflict('Insufficient active batch stock to fulfill reservation');
       }

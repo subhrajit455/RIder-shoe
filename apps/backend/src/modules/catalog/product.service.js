@@ -256,6 +256,108 @@ class ProductService {
         const { priceRange, totalStock } = this.calculateDenormalizedFields(currentVariants);
         product.priceRange = priceRange;
         product.totalStock = totalStock;
+
+        // Synchronize Batches for color variants with stock
+        const colorsList = Array.isArray(data.colors) ? data.colors : (product.colors || []);
+        for (const color of colorsList) {
+          const cNameLower = (color.name || '').toLowerCase();
+          const colorVariants = currentVariants.filter(
+            (cv) => (cv.color?.name || '').toLowerCase() === cNameLower
+          );
+          const batchNo = color.batchNo || colorVariants.find((cv) => cv.batchNo)?.batchNo;
+          const totalColorStock = colorVariants.reduce((sum, cv) => sum + (cv.stock || 0), 0);
+
+          if (batchNo && totalColorStock > 0) {
+            const cleanBatchNo = String(batchNo).toUpperCase().trim();
+            const batchItems = colorVariants
+              .filter((cv) => (cv.stock || 0) > 0)
+              .map((cv) => ({
+                variant: cv._id,
+                qtyReceived: cv.stock,
+                qtyAvailable: cv.stock,
+                costPerUnit: cv.costPrice,
+              }));
+
+            if (batchItems.length > 0) {
+              const existingBatch = await Batch.findOne({ batchNo: cleanBatchNo });
+              if (existingBatch) {
+                await Batch.updateOne(
+                  { _id: existingBatch._id },
+                  {
+                    $set: {
+                      product: product._id,
+                      status: 'ACTIVE',
+                      items: batchItems,
+                    },
+                  },
+                  txOptions
+                );
+              } else {
+                try {
+                  await Batch.create(
+                    [
+                      {
+                        batchNo: cleanBatchNo,
+                        product: product._id,
+                        receivedOn: new Date(),
+                        items: batchItems,
+                        status: 'ACTIVE',
+                        notes: `Auto-initialized during product update for color ${color.name}`,
+                      },
+                    ],
+                    txOptions
+                  );
+                } catch {
+                  // Ignore batch collision
+                }
+              }
+            }
+          }
+        }
+
+        // Ensure any variant with stock > 0 has an active batch record
+        for (const cv of currentVariants) {
+          if ((cv.stock || 0) > 0) {
+            const vBatchNo = (
+              cv.batchNo ||
+              `BAT-${(cv.sku || cv._id.toString()).replace(/[^a-zA-Z0-9-]/g, '').slice(-12)}`
+            ).toUpperCase().trim();
+
+            const existingBatch = await Batch.findOne({
+              $or: [
+                { batchNo: vBatchNo },
+                { 'items.variant': cv._id },
+              ],
+            });
+
+            if (!existingBatch) {
+              try {
+                await Batch.create(
+                  [
+                    {
+                      batchNo: vBatchNo,
+                      product: product._id,
+                      receivedOn: new Date(),
+                      items: [
+                        {
+                          variant: cv._id,
+                          qtyReceived: cv.stock,
+                          qtyAvailable: cv.stock,
+                          costPerUnit: cv.costPrice,
+                        },
+                      ],
+                      status: 'ACTIVE',
+                      notes: `Auto-initialized batch during product update for variant ${cv.sku || cv._id}`,
+                    },
+                  ],
+                  txOptions
+                );
+              } catch {
+                // Ignore collision
+              }
+            }
+          }
+        }
       }
 
       // Update remaining fields on product
