@@ -43,6 +43,7 @@ vi.mock('../services/shipping.service', () => ({
 vi.mock('../services/product.service', () => ({
   productService: {
     listProducts: vi.fn(),
+    getProduct: vi.fn(),
   },
 }));
 
@@ -315,6 +316,84 @@ describe('Phase F4: CRM Orders, Shipping & Payments', () => {
       expect(nameInput.value).toBe('Meera Rajput');
       expect(phoneInput.value).toBe('9820011223');
       expect(screen.getByText(/Confirm Phone Order/i)).toBeDefined();
+    });
+
+    it('submits manual order with normalized customer, guest, and address fields', async () => {
+      productService.listProducts.mockResolvedValueOnce({
+        data: [
+          {
+            _id: 'prod-1',
+            name: 'Banarasi Silk Saree',
+          },
+        ],
+      });
+      productService.getProduct.mockResolvedValueOnce({
+        data: {
+          _id: 'prod-1',
+          name: 'Banarasi Silk Saree',
+          variants: [
+            {
+              _id: 'var-1',
+              sku: 'BSS-GLD-FREE',
+              size: 'Free Size',
+              sellingPrice: 2800000,
+              stock: 12,
+            },
+          ],
+        },
+      });
+      orderService.createManualOrder.mockResolvedValueOnce({
+        data: {
+          orderNo: 'YNR-2611-00088',
+        },
+      });
+
+      renderWithProviders(<ManualOrderPage />);
+
+      await waitFor(() => {
+        expect(productService.listProducts).toHaveBeenCalled();
+      });
+
+      // Fill Customer
+      fireEvent.change(screen.getByPlaceholderText(/Radhika Sharma/i), { target: { value: 'Sakirul Islam' } });
+      fireEvent.change(screen.getByPlaceholderText(/9876543210/i), { target: { value: '8945805510' } });
+      fireEvent.change(screen.getByPlaceholderText(/radhika@example.com/i), { target: { value: 'sksakirul484@gmail.com' } });
+
+      // Fill Address
+      fireEvent.change(screen.getByPlaceholderText(/Flat \/ House \/ Suite/i), { target: { value: 'Bara Bazar, Deganga' } });
+      fireEvent.change(screen.getByPlaceholderText(/Mumbai, New Delhi/i), { target: { value: 'Kolkata' } });
+      fireEvent.change(screen.getByPlaceholderText(/Maharashtra/i), { target: { value: 'West Bengal' } });
+      fireEvent.change(screen.getByPlaceholderText(/400001/i), { target: { value: '700007' } });
+
+      // Select Product
+      const productSelect = screen.getByDisplayValue(/Choose Garment.../i);
+      fireEvent.change(productSelect, { target: { value: 'prod-1' } });
+
+      await waitFor(() => {
+        expect(productService.getProduct).toHaveBeenCalledWith('prod-1');
+      });
+
+      // Click Add Item
+      const addItemBtn = screen.getByRole('button', { name: /Add Item/i });
+      fireEvent.click(addItemBtn);
+
+      // Confirm Phone Order
+      const submitBtn = screen.getByRole('button', { name: /Confirm Phone Order/i });
+      fireEvent.click(submitBtn);
+
+      await waitFor(() => {
+        expect(orderService.createManualOrder).toHaveBeenCalledTimes(1);
+      });
+
+      const calledPayload = orderService.createManualOrder.mock.calls[0][0];
+      expect(calledPayload.shippingAddress.name).toBe('Sakirul Islam');
+      expect(calledPayload.shippingAddress.line1).toBe('Bara Bazar, Deganga');
+      expect(calledPayload.shippingAddress.city).toBe('Kolkata');
+      expect(calledPayload.shippingAddress.pincode).toBe('700007');
+      expect(calledPayload.guest.name).toBe('Sakirul Islam');
+      expect(calledPayload.guest.phone).toBe('8945805510');
+      expect(calledPayload.guest.email).toBe('sksakirul484@gmail.com');
+      expect(calledPayload.items[0].variantId).toBe('var-1');
     });
   });
 

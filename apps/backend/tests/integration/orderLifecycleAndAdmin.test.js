@@ -336,6 +336,40 @@ describe('Slice 4: Order Lifecycle State Machine, Admin CRM Orders & Manual Orde
       expect(res.body.data.status).toBe(ORDER_STATUS.CONFIRMED);
       expect(res.body.data.orderNo).toMatch(/^YNR-\d{4}-\d{5}$/);
     });
+
+    it('creates manual phone order when customer object and addressLine1/postalCode/fullName are supplied (CRM compatibility)', async () => {
+      const res = await request(app)
+        .post('/api/v1/admin/orders/manual')
+        .set('Authorization', `Bearer ${superAdminToken}`)
+        .send({
+          items: [{ variantId: variant._id.toString(), qty: 1 }],
+          customer: {
+            name: 'Sakirul Islam',
+            phone: '8945805510',
+            email: 'sksakirul484@gmail.com',
+          },
+          shippingAddress: {
+            fullName: 'Sakirul Islam',
+            phone: '8945805510',
+            addressLine1: 'Bara Bazar, Deganga',
+            city: 'Kolkata',
+            state: 'West Bengal',
+            postalCode: '700007',
+            country: 'India',
+          },
+          paymentMethod: PAYMENT_METHOD.COD,
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.source).toBe('ADMIN');
+      expect(res.body.data.shippingAddress.name).toBe('Sakirul Islam');
+      expect(res.body.data.shippingAddress.line1).toBe('Bara Bazar, Deganga');
+      expect(res.body.data.shippingAddress.pincode).toBe('700007');
+      expect(res.body.data.shippingAddress.country).toBe('IN');
+      expect(res.body.data.guest.name).toBe('Sakirul Islam');
+      expect(res.body.data.guest.phone).toBe('8945805510');
+    });
   });
 });
 

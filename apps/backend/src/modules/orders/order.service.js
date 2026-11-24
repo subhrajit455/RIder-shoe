@@ -791,9 +791,100 @@ class OrderService {
       throw AppError.badRequest('Shipping address is required');
     }
 
+    // 1. Resolve & normalize customer / guest identities
+    let resolvedCustomerId = null;
+    let resolvedGuest = null;
+
+    if (customer && (typeof customer === 'string' || mongoose.isObjectIdOrHexString(customer))) {
+      resolvedCustomerId = customer;
+    } else if (customer && typeof customer === 'object') {
+      if (customer._id && mongoose.isObjectIdOrHexString(customer._id)) {
+        resolvedCustomerId = customer._id;
+      } else {
+        // Customer was provided as an inline object { name, phone, email }
+        const cleanPhone = (customer.phone || '').replace(/\D/g, '').slice(-10);
+        const query = [];
+        if (cleanPhone) query.push({ phone: cleanPhone });
+        if (customer.email) query.push({ email: customer.email.toLowerCase().trim() });
+
+        let existingCust = null;
+        if (query.length > 0) {
+          existingCust = await Customer.findOne({ $or: query });
+        }
+
+        if (existingCust) {
+          resolvedCustomerId = existingCust._id;
+        } else {
+          resolvedGuest = {
+            name: (customer.name || guest?.name || 'Customer').trim(),
+            phone: cleanPhone || (guest?.phone || '').trim(),
+            email: (customer.email || guest?.email || '').trim().toLowerCase() || null,
+          };
+        }
+      }
+    }
+
+    if (!resolvedCustomerId && guest) {
+      const cleanPhone = (guest.phone || '').replace(/\D/g, '').slice(-10);
+      const query = [];
+      if (cleanPhone) query.push({ phone: cleanPhone });
+      if (guest.email) query.push({ email: guest.email.toLowerCase().trim() });
+
+      let existingCust = null;
+      if (query.length > 0) {
+        existingCust = await Customer.findOne({ $or: query });
+      }
+
+      if (existingCust) {
+        resolvedCustomerId = existingCust._id;
+        resolvedGuest = null;
+      } else {
+        resolvedGuest = {
+          name: (guest.name || 'Guest Buyer').trim(),
+          phone: cleanPhone || (guest.phone || '').trim(),
+          email: (guest.email || '').trim().toLowerCase() || null,
+        };
+      }
+    }
+
+    // 2. Normalize addresses (handles both line1 / addressLine1, pincode / postalCode, name / fullName)
+    const normalizeAddress = (rawAddr, fallbackName = '', fallbackPhone = '') => {
+      if (!rawAddr) return null;
+      return {
+        name: (rawAddr.name || rawAddr.fullName || fallbackName || 'Customer').trim(),
+        phone: (rawAddr.phone || fallbackPhone || '').trim(),
+        line1: (rawAddr.line1 || rawAddr.addressLine1 || '').trim(),
+        line2: (rawAddr.line2 || rawAddr.addressLine2 || '').trim(),
+        landmark: (rawAddr.landmark || '').trim(),
+        city: (rawAddr.city || '').trim(),
+        state: (rawAddr.state || 'Delhi').trim(),
+        stateCode: (rawAddr.stateCode || '07').trim(),
+        pincode: String(rawAddr.pincode || rawAddr.postalCode || '').trim(),
+        country: (rawAddr.country === 'India' ? 'IN' : rawAddr.country || 'IN').trim(),
+      };
+    };
+
+    const defaultName = resolvedGuest?.name || (typeof customer === 'object' && customer?.name) || 'Customer';
+    const defaultPhone = resolvedGuest?.phone || (typeof customer === 'object' && customer?.phone) || '';
+
+    const normalizedShipping = normalizeAddress(shippingAddress, defaultName, defaultPhone);
+    if (!normalizedShipping || !normalizedShipping.line1 || !normalizedShipping.city || !normalizedShipping.pincode) {
+      throw AppError.badRequest('Address line 1, city, and pincode are required for shipping address');
+    }
+    if (!normalizedShipping.phone) {
+      normalizedShipping.phone = defaultPhone || '9876543210';
+    }
+
+    const normalizedBilling = billingAddress
+      ? normalizeAddress(billingAddress, defaultName, defaultPhone)
+      : normalizedShipping;
+    if (!normalizedBilling.phone) {
+      normalizedBilling.phone = normalizedShipping.phone;
+    }
+
     const settings = await Settings.getSettings();
 
-    // 1. Load variants and products
+    // 3. Load variants and products
     const variantIds = items.map((i) => i.variantId);
     const variants = await Variant.find({ _id: { $in: variantIds } })
       .populate('product')
@@ -823,14 +914,14 @@ class OrderService {
       });
     }
 
-    // 2. Pricing
+    // 4. Pricing
     const pMethod = paymentMethod || PAYMENT_METHOD.COD;
     let customShippingRate = null;
-    if (shippingAddress.pincode) {
+    if (normalizedShipping.pincode) {
       try {
         const ShippingPrice = require('../shipping/models/shippingPrice.model');
         const pinRate = await ShippingPrice.findOne({
-          pincode: String(shippingAddress.pincode).trim(),
+          pincode: String(normalizedShipping.pincode).trim(),
           isActive: true,
         }).lean();
         if (pinRate && typeof pinRate.price === 'number') {
@@ -844,8 +935,8 @@ class OrderService {
     const pricing = calculatePriceBreakup({
       items: pricingEngineItems,
       deliveryAddress: {
-        stateCode: shippingAddress.stateCode || settings.store?.stateCode || '07',
-        pincode: shippingAddress.pincode,
+        stateCode: normalizedShipping.stateCode || settings.store?.stateCode || '07',
+        pincode: normalizedShipping.pincode,
       },
       paymentMethod: pMethod,
       shippingFeeOverride: customShippingRate,
@@ -942,11 +1033,11 @@ class OrderService {
 
     const orderDoc = new Order({
       orderNo,
-      customer: customer || null,
-      guest: guest || null,
+      customer: resolvedCustomerId,
+      guest: resolvedGuest,
       items: orderItems,
-      shippingAddress,
-      billingAddress: billingAddress || shippingAddress,
+      shippingAddress: normalizedShipping,
+      billingAddress: normalizedBilling,
       pricing: {
         itemsTotal: pricing.itemsTotal,
         discount: 0,

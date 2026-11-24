@@ -304,20 +304,37 @@ export function ManualOrderPage() {
     const pMethod = paymentMode === 'COD' ? PAYMENT_METHOD.COD : PAYMENT_METHOD.ONLINE;
 
     const payload = {
-      customer: {
+      customer: matchedCustomer?._id || undefined,
+      guest: {
         name: fullName.trim(),
         phone: phone.trim(),
         email: email.trim() || undefined,
       },
       shippingAddress: {
+        name: fullName.trim(),
         fullName: fullName.trim(),
         phone: phone.trim(),
+        line1: addressLine1.trim(),
         addressLine1: addressLine1.trim(),
-        addressLine2: addressLine2.trim() || undefined,
+        line2: addressLine2.trim() || '',
+        addressLine2: addressLine2.trim() || '',
         city: city.trim(),
         state: stateName.trim() || 'Delhi',
+        stateCode: '07',
+        pincode: postalCode.trim(),
         postalCode: postalCode.trim(),
-        country: 'India',
+        country: 'IN',
+      },
+      billingAddress: {
+        name: fullName.trim(),
+        phone: phone.trim(),
+        line1: addressLine1.trim(),
+        line2: addressLine2.trim() || '',
+        city: city.trim(),
+        state: stateName.trim() || 'Delhi',
+        stateCode: '07',
+        pincode: postalCode.trim(),
+        country: 'IN',
       },
       items: orderItems.map((i) => ({
         variantId: i.variantId,
