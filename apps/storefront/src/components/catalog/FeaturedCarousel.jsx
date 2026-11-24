@@ -113,9 +113,11 @@ export function FeaturedCarousel({
       // 3D depth
       const translateZ = -DEPTH * width * ramp;
 
-      // Opacity
-      const edge = count > 2 ? Math.min(1, Math.max(0, count / 2 - distance)) : 1;
-      const opacity = Math.max(0, 1 - FADE * distance) * edge;
+      // Side cards are clearly visible and fully interactive, matching the middle card
+      const isVisible = count <= 2 || distance <= count / 2;
+      card.style.opacity = isVisible ? '1' : '0';
+      card.style.filter = 'none';
+      card.style.pointerEvents = isVisible ? 'auto' : 'none';
 
       card.style.transform = `
         translateX(calc(-50% + ${offset * pitch}px))
@@ -123,15 +125,7 @@ export function FeaturedCarousel({
         rotateY(${-tilt}deg)
       `;
 
-      card.style.opacity = String(opacity);
       card.style.zIndex = String(100 - Math.round(distance));
-
-      // Visual focal highlight for the center card
-      if (distance < 0.05) {
-        card.style.filter = 'brightness(1)';
-      } else {
-        card.style.filter = 'brightness(0.82)';
-      }
     });
   }, [count]);
 
@@ -185,9 +179,13 @@ export function FeaturedCarousel({
     [count, settle]
   );
 
+  const lastClickRef = useRef(0);
   const handleProductClick = useCallback(
     (product) => {
       if (!product?.slug) return;
+      const now = Date.now();
+      if (now - lastClickRef.current < 300) return;
+      lastClickRef.current = now;
       navigate(`/products/${product.slug}`);
     },
     [navigate]
@@ -196,6 +194,11 @@ export function FeaturedCarousel({
   // Pointer event handlers for gesture & drag
   const handlePointerDown = (event) => {
     if (!count) return;
+
+    // Do not capture pointer if interacting with buttons, links, or inputs
+    if (event.target.closest('button, a, input, select, textarea')) {
+      return;
+    }
 
     if (animationRef.current !== null) {
       window.cancelAnimationFrame(animationRef.current);
@@ -363,9 +366,10 @@ export function FeaturedCarousel({
           {/* LEFT BUTTON */}
           <button
             type="button"
+            onPointerDown={(e) => e.stopPropagation()}
             onClick={() => move(-1)}
             aria-label="Previous collection"
-            className="absolute left-1 sm:left-4 top-1/2 z-[40] -translate-y-1/2 rounded-full border border-white/80 bg-white/85 p-2 sm:p-3 text-[#2B231F] shadow-[0_5px_20px_rgba(0,0,0,0.12)] backdrop-blur-md transition-all duration-300 hover:scale-110 hover:bg-white hover:text-[#8C6D58] hover:shadow-[0_8px_25px_rgba(0,0,0,0.18)] active:scale-95"
+            className="absolute left-1 sm:left-4 top-1/2 z-[40] -translate-y-1/2 rounded-full border border-white/80 bg-white/85 p-2 sm:p-3 text-[#2B231F] shadow-[0_5px_20px_rgba(0,0,0,0.12)] backdrop-blur-md transition-all duration-300 hover:scale-110 hover:bg-white hover:text-[#8C6D58] hover:shadow-[0_8px_25px_rgba(0,0,0,0.18)] active:scale-95 pointer-events-auto cursor-pointer"
           >
             <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5 md:h-6 md:w-6" />
           </button>
@@ -449,10 +453,10 @@ export function FeaturedCarousel({
                     />
 
                     {/* DARK GRADIENT OVERLAY */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#1F1713]/95 via-[#2B231F]/30 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#1F1713]/95 via-[#2B231F]/30 to-transparent pointer-events-none" />
 
                     {/* TOP BADGE & WISHLIST */}
-                    <div className="absolute top-3 inset-x-3 flex items-center justify-between z-10 sm:top-4 sm:inset-x-4">
+                    <div className="absolute top-3 inset-x-3 flex items-center justify-between z-20 sm:top-4 sm:inset-x-4 pointer-events-auto">
                       <span className="px-2.5 py-0.5 text-[8px] sm:text-[9px] font-bold uppercase tracking-wider bg-white/85 backdrop-blur-sm text-[#8C6D58] rounded-full shadow-xs">
                         {isCenter
                           ? 'BEST SELLER'
@@ -464,6 +468,7 @@ export function FeaturedCarousel({
                       <button
                         type="button"
                         aria-label="Wishlist"
+                        onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => {
                           e.stopPropagation();
                           if (!isAuthenticated) {
@@ -480,7 +485,7 @@ export function FeaturedCarousel({
                           }
                           toggleWishlist(product);
                         }}
-                        className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center backdrop-blur-md transition-all duration-200 active:scale-90 ${isInWishlist(product._id || product.id)
+                        className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center backdrop-blur-md transition-all duration-200 active:scale-90 pointer-events-auto cursor-pointer ${isInWishlist(product._id || product.id)
                           ? 'bg-red-50 text-[#C05638]'
                           : 'bg-white/80 text-slate-600 hover:text-[#8C6D58] hover:bg-white'
                           }`}
@@ -495,7 +500,7 @@ export function FeaturedCarousel({
                     </div>
 
                     {/* BOTTOM CONTENT */}
-                    <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-5 md:p-6 z-10">
+                    <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-5 md:p-6 z-20 pointer-events-auto">
                       <div className="flex items-end justify-between gap-2 sm:gap-3">
                         {/* NAME & PRICE */}
                         <div className="min-w-0 flex-1">
@@ -531,6 +536,7 @@ export function FeaturedCarousel({
                           <button
                             type="button"
                             aria-label={`Add ${product.name} to Cart`}
+                            onPointerDown={(e) => e.stopPropagation()}
                             onClick={(event) => {
                               event.stopPropagation();
                               if (!isAuthenticated) {
@@ -549,7 +555,7 @@ export function FeaturedCarousel({
                               }
                               addToCart(product, null, 1);
                             }}
-                            className="flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/95 text-[#2B231F] shadow-lg transition-all duration-300 hover:scale-110 hover:bg-[#8C6D58] hover:text-white active:scale-95"
+                            className="flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/95 text-[#2B231F] shadow-lg transition-all duration-300 hover:scale-110 hover:bg-[#8C6D58] hover:text-white active:scale-95 pointer-events-auto cursor-pointer"
                           >
                             <ShoppingCart className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                           </button>
@@ -557,11 +563,12 @@ export function FeaturedCarousel({
                           <button
                             type="button"
                             aria-label={`Explore ${product.name}`}
+                            onPointerDown={(e) => e.stopPropagation()}
                             onClick={(event) => {
                               event.stopPropagation();
                               handleProductClick(product);
                             }}
-                            className="hidden xs:flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/95 text-[#2B231F] shadow-lg transition-all duration-300 hover:scale-110 hover:bg-[#8C6D58] hover:text-white active:scale-95"
+                            className="hidden xs:flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/95 text-[#2B231F] shadow-lg transition-all duration-300 hover:scale-110 hover:bg-[#8C6D58] hover:text-white active:scale-95 pointer-events-auto cursor-pointer"
                           >
                             <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                           </button>
@@ -577,9 +584,10 @@ export function FeaturedCarousel({
           {/* RIGHT BUTTON */}
           <button
             type="button"
+            onPointerDown={(e) => e.stopPropagation()}
             onClick={() => move(1)}
             aria-label="Next collection"
-            className="absolute right-1 sm:right-4 top-1/2 z-[40] -translate-y-1/2 rounded-full border border-white/80 bg-white/85 p-2 sm:p-3 text-[#2B231F] shadow-[0_5px_20px_rgba(0,0,0,0.12)] backdrop-blur-md transition-all duration-300 hover:scale-110 hover:bg-white hover:text-[#8C6D58] hover:shadow-[0_8px_25px_rgba(0,0,0,0.18)] active:scale-95"
+            className="absolute right-1 sm:right-4 top-1/2 z-[40] -translate-y-1/2 rounded-full border border-white/80 bg-white/85 p-2 sm:p-3 text-[#2B231F] shadow-[0_5px_20px_rgba(0,0,0,0.12)] backdrop-blur-md transition-all duration-300 hover:scale-110 hover:bg-white hover:text-[#8C6D58] hover:shadow-[0_8px_25px_rgba(0,0,0,0.18)] active:scale-95 pointer-events-auto cursor-pointer"
           >
             <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5 md:h-6 md:w-6" />
           </button>
