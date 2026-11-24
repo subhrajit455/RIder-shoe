@@ -109,13 +109,32 @@ export function ProductDetailPage() {
         setProduct(p);
         analytics.viewItem(p);
 
-        // Set default variant selections
-        const defaultColor =
-          p.colors?.[0] ||
-          (typeof p.variants?.[0]?.color === 'object'
-            ? p.variants[0].color?.name
-            : p.variants?.[0]?.color) ||
-          null;
+        // Set default variant selections (respecting ?color= query param)
+        const queryParams = typeof window !== 'undefined' ? new window.URLSearchParams(location.search) : null;
+        const queryColorName = queryParams ? queryParams.get('color') : null;
+
+        let defaultColor = null;
+        if (queryColorName && Array.isArray(p.colors)) {
+          defaultColor = p.colors.find(
+            (c) => (typeof c === 'object' ? c.name : c).trim().toLowerCase() === queryColorName.trim().toLowerCase()
+          );
+        }
+        if (!defaultColor && queryColorName && Array.isArray(p.variants)) {
+          const matchingV = p.variants.find((v) => {
+            const vCol = v.color?.name || (typeof v.color === 'string' ? v.color : '') || '';
+            return vCol.trim().toLowerCase() === queryColorName.trim().toLowerCase();
+          });
+          if (matchingV) defaultColor = matchingV.color;
+        }
+
+        if (!defaultColor) {
+          defaultColor =
+            p.colors?.[0] ||
+            (typeof p.variants?.[0]?.color === 'object'
+              ? p.variants[0].color?.name
+              : p.variants?.[0]?.color) ||
+            null;
+        }
         setSelectedColor(defaultColor);
 
         setSelectedSize(null);
@@ -172,6 +191,31 @@ export function ProductDetailPage() {
   useEffect(() => {
     setSelectedImageIdx(0);
   }, [selectedColor]);
+
+  // Synchronize color selection when ?color= changes in URL search params
+  useEffect(() => {
+    if (!product) return;
+    const queryParams = typeof window !== 'undefined' ? new window.URLSearchParams(location.search) : null;
+    const queryColorName = queryParams ? queryParams.get('color') : null;
+    if (!queryColorName) return;
+
+    let matchingColor = null;
+    if (Array.isArray(product.colors)) {
+      matchingColor = product.colors.find(
+        (c) => (typeof c === 'object' ? c.name : c).trim().toLowerCase() === queryColorName.trim().toLowerCase()
+      );
+    }
+    if (!matchingColor && Array.isArray(product.variants)) {
+      const matchingV = product.variants.find((v) => {
+        const vCol = v.color?.name || (typeof v.color === 'string' ? v.color : '') || '';
+        return vCol.trim().toLowerCase() === queryColorName.trim().toLowerCase();
+      });
+      if (matchingV) matchingColor = matchingV.color;
+    }
+    if (matchingColor) {
+      setSelectedColor(matchingColor);
+    }
+  }, [location.search, product]);
 
   // Derive unique colors list from product.colors or product.variants
   const colorsList = React.useMemo(() => {

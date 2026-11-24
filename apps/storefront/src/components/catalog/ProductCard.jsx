@@ -24,7 +24,24 @@ export function ProductCard({ product, badge, onQuickAdd }) {
   const availableColors = Array.isArray(product.colors) && product.colors.length > 0
     ? product.colors
     : [];
-  const [activeColorIdx, setActiveColorIdx] = useState(0);
+
+  const initialColorIdx = React.useMemo(() => {
+    if (product.initialColor) {
+      const idx = availableColors.findIndex((c) => {
+        const cName = typeof c === 'object' ? c.name : c;
+        return cName && String(cName).trim().toLowerCase() === String(product.initialColor).trim().toLowerCase();
+      });
+      if (idx !== -1) return idx;
+    }
+    return 0;
+  }, [availableColors, product.initialColor]);
+
+  const [activeColorIdx, setActiveColorIdx] = useState(initialColorIdx);
+
+  React.useEffect(() => {
+    setActiveColorIdx(initialColorIdx);
+  }, [initialColorIdx]);
+
   const activeColor = availableColors[activeColorIdx] || availableColors[0] || null;
 
   // Color-specific images for the active color
@@ -156,6 +173,12 @@ export function ProductCard({ product, badge, onQuickAdd }) {
     }
   };
 
+  const productTargetLink = product.slugWithColor
+    ? `/products/${product.slugWithColor}`
+    : activeColor?.name
+    ? `/products/${product.slug}?color=${encodeURIComponent(activeColor.name)}`
+    : `/products/${product.slug}`;
+
   return (
     <div
       className="group relative flex flex-col bg-transparent cursor-pointer"
@@ -164,7 +187,7 @@ export function ProductCard({ product, badge, onQuickAdd }) {
     >
       {/* Image Container (Matching Reference Image: rounded-2xl, soft sand background, borderless) */}
       <Link
-        to={`/products/${product.slug}`}
+        to={productTargetLink}
         className="relative block aspect-[3/4] w-full rounded-2xl overflow-hidden bg-[#F6F4F0]"
       >
         <img
@@ -260,9 +283,12 @@ export function ProductCard({ product, badge, onQuickAdd }) {
 
       {/* Content Below Image (Matching Reference Image: title + price) */}
       <div className="pt-2.5 flex flex-col">
-        <Link to={`/products/${product.slug}`}>
+        <Link to={productTargetLink}>
           <h3 className="text-xs sm:text-sm font-medium text-slate-800 line-clamp-1 hover:text-[#C05638] transition-colors">
             {product.title || product.name}
+            {product.initialColor && (
+              <span className="text-slate-500 font-normal"> · {product.initialColor}</span>
+            )}
           </h3>
         </Link>
 

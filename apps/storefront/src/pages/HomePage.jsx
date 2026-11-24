@@ -116,15 +116,81 @@ export function HomePage() {
     });
   }, [sections, categorySection, newArrivalsSection, featuredSection]);
 
-  // Source list for new arrivals: prioritizes handpicked CRM products if configured
+  // Source list for new arrivals: expands products at the color variant level
+  // When a new color variant is added to an existing product, it displays that newly added color variant as its own new arrival card
   const effectiveArrivals = React.useMemo(() => {
-    if (
+    const sourceProducts =
       Array.isArray(newArrivalsSection?.products) &&
       newArrivalsSection.products.filter(Boolean).length > 0
-    ) {
-      return newArrivalsSection.products.filter(Boolean);
+        ? newArrivalsSection.products.filter(Boolean)
+        : newArrivals;
+
+    if (!Array.isArray(sourceProducts) || sourceProducts.length === 0) {
+      return [];
     }
-    return newArrivals;
+
+    const expandedArrivals = [];
+
+    sourceProducts.forEach((p) => {
+      const colors = Array.isArray(p.colors) && p.colors.length > 0 ? p.colors : [];
+      const variants = Array.isArray(p.variants) ? p.variants : [];
+
+      if (colors.length <= 1) {
+        expandedArrivals.push(p);
+        return;
+      }
+
+      // Reverse so newly added color variants appear first as distinct new arrivals
+      const reversedColors = [...colors].reverse();
+
+      reversedColors.forEach((col, revIdx) => {
+        const colorName = typeof col === 'object' ? col.name : col;
+        const colorVariants = variants.filter((v) => {
+          const vCol = typeof v.color === 'object' ? v.color?.name : v.color;
+          return vCol && String(vCol).trim().toLowerCase() === String(colorName).trim().toLowerCase();
+        });
+
+        let colorSellingPrice = p.pricing?.sellingPrice ?? p.sellingPrice ?? p.priceRange?.minSelling;
+        let colorMrp = p.pricing?.mrp ?? p.mrp ?? p.priceRange?.minMrp ?? colorSellingPrice;
+
+        if (colorVariants.length > 0) {
+          const sellPrices = colorVariants.map((v) => v.sellingPrice).filter((sp) => typeof sp === 'number');
+          const mrpPrices = colorVariants.map((v) => v.mrp).filter((mp) => typeof mp === 'number');
+          if (sellPrices.length > 0) colorSellingPrice = Math.min(...sellPrices);
+          if (mrpPrices.length > 0) colorMrp = Math.min(...mrpPrices);
+        }
+
+        const colorImages = Array.isArray(col.images)
+          ? col.images.map((img) => (typeof img === 'string' ? img : img?.url)).filter(Boolean)
+          : [];
+        const primaryImg = colorImages[0] || p.primaryImage;
+        const secondaryImg = colorImages[1] || primaryImg;
+
+        const reorderedColors = [
+          col,
+          ...colors.filter((c) => (typeof c === 'object' ? c.name : c) !== colorName),
+        ];
+
+        expandedArrivals.push({
+          ...p,
+          _id: `${p._id || p.id}_${colorName}`,
+          parentId: p._id || p.id,
+          initialColor: colorName,
+          selectedColorName: colorName,
+          colors: reorderedColors,
+          primaryImage: primaryImg,
+          secondaryImage: secondaryImg,
+          images: colorImages.length > 0 ? colorImages : p.images,
+          sellingPrice: colorSellingPrice,
+          mrp: colorMrp,
+          slugWithColor: `${p.slug}?color=${encodeURIComponent(colorName)}`,
+          isNewArrivalVariant: revIdx === 0,
+          badge: revIdx === 0 && colors.length > 1 ? 'NEW COLOR' : (p.badge || 'NEW'),
+        });
+      });
+    });
+
+    return expandedArrivals;
   }, [newArrivalsSection, newArrivals]);
 
   // Filter new arrivals by active category tab

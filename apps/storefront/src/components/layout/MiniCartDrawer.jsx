@@ -97,7 +97,7 @@ export function MiniCartDrawer() {
               </div>
             ) : (
               cart.map((item) => (
-                <div key={item.sku} className="pt-4 first:pt-0 flex gap-4">
+                <div key={item.variantId || `${item.sku}-${item.color}-${item.size}`} className="pt-4 first:pt-0 flex gap-4">
                   {/* Thumbnail */}
                   <div className="w-20 h-24 bg-slate-100 rounded-sm overflow-hidden shrink-0 border border-slate-200">
                     <img
@@ -139,7 +139,7 @@ export function MiniCartDrawer() {
                       <div className="flex items-center border border-slate-200 rounded-sm bg-white">
                         <button
                           type="button"
-                          onClick={() => updateQty(item.sku, item.qty - 1)}
+                          onClick={() => updateQty(item.variantId || item.sku, item.qty - 1)}
                           className="p-1 text-slate-500 hover:text-[#1A100B] hover:bg-slate-50"
                           aria-label="Decrease quantity"
                         >
@@ -150,7 +150,7 @@ export function MiniCartDrawer() {
                         </span>
                         <button
                           type="button"
-                          onClick={() => updateQty(item.sku, item.qty + 1)}
+                          onClick={() => updateQty(item.variantId || item.sku, item.qty + 1)}
                           className="p-1 text-slate-500 hover:text-[#1A100B] hover:bg-slate-50"
                           aria-label="Increase quantity"
                         >
@@ -160,7 +160,7 @@ export function MiniCartDrawer() {
 
                       <button
                         type="button"
-                        onClick={() => removeFromCart(item.sku)}
+                        onClick={() => removeFromCart(item.variantId || item.sku)}
                         className="text-slate-400 hover:text-rose-600 p-1 transition-colors"
                         title="Remove item"
                       >

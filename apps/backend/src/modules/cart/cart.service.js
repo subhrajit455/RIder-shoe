@@ -333,10 +333,7 @@ class CartService {
 
     if (quantity <= 0) {
       cart.items = cart.items.filter(
-        (i) =>
-          i.variant.toString() !== targetVariantId &&
-          (!variant || i.product.toString() !== variant.product?.toString()) &&
-          i.product.toString() !== String(variantId)
+        (i) => i.variant.toString() !== targetVariantId
       );
       await cart.save();
       return this.getCartDetails({ customerId, guestToken });
@@ -356,10 +353,7 @@ class CartService {
     }
 
     const item = cart.items.find(
-      (i) =>
-        i.variant.toString() === targetVariantId ||
-        (variant && i.product.toString() === variant.product?.toString()) ||
-        i.product.toString() === String(variantId)
+      (i) => i.variant.toString() === targetVariantId
     );
     if (!item) {
       throw AppError.notFound('Item not found in cart');
@@ -393,10 +387,7 @@ class CartService {
 
     const cart = await this.getOrCreateCart({ customerId, guestToken });
     cart.items = cart.items.filter(
-      (i) =>
-        i.variant.toString() !== targetVariantId &&
-        (!variant || i.product.toString() !== variant.product?.toString()) &&
-        i.product.toString() !== String(variantId)
+      (i) => i.variant.toString() !== targetVariantId
     );
     await cart.save();
 

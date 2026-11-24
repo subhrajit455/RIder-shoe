@@ -309,8 +309,8 @@ export function CartProvider({ children }) {
 
       itemToAdd = {
         productId: p._id || p.id,
-        variantId: v._id || v.id || v.sku || p.sku || p._id || p.id,
-        sku: v.sku || p.sku || (v._id ? String(v._id) : `YNR-${Date.now()}`),
+        variantId: v._id || v.id || v.sku || (p._id ? `${p._id}-${resolvedColor}-${resolvedSize}` : null),
+        sku: v.sku || (v._id ? String(v._id) : `${p.slug || p._id || 'PROD'}-${resolvedColor}-${resolvedSize}`),
         name: p.title || p.name,
         slug: p.slug,
         image: resolvedImage,
@@ -320,24 +320,40 @@ export function CartProvider({ children }) {
         qty: typeof qty === 'number' ? qty : 1,
       };
     } else {
+      const pId = productOrItem.productId || productOrItem._id;
+      const cVal = productOrItem.color || 'Standard';
+      const sVal = productOrItem.size || 'M';
       itemToAdd = {
         ...productOrItem,
+        productId: pId,
         variantId:
           productOrItem.variantId ||
           productOrItem.variant?._id ||
           productOrItem.sku ||
-          productOrItem.productId ||
-          productOrItem._id,
+          (pId ? `${pId}-${cVal}-${sVal}` : null),
+        sku: productOrItem.sku || (productOrItem.variantId ? String(productOrItem.variantId) : `${pId || 'PROD'}-${cVal}-${sVal}`),
         qty: productOrItem.qty || 1,
         pricePaise: productOrItem.pricePaise || productOrItem.price || 0,
-        color: productOrItem.color || 'Standard',
-        size: productOrItem.size || 'M',
+        color: cVal,
+        size: sVal,
         image: productOrItem.image || '/placeholder-garment.jpg',
       };
     }
 
     setCart((prev) => {
-      const existingIndex = prev.findIndex((i) => i.sku === itemToAdd.sku);
+      const existingIndex = prev.findIndex((i) => {
+        if (itemToAdd.variantId && i.variantId) {
+          return String(i.variantId) === String(itemToAdd.variantId);
+        }
+        if (itemToAdd.sku && i.sku) {
+          return i.sku === itemToAdd.sku;
+        }
+        return (
+          String(i.productId) === String(itemToAdd.productId) &&
+          String(i.color || '').toLowerCase() === String(itemToAdd.color || '').toLowerCase() &&
+          String(i.size || '').toLowerCase() === String(itemToAdd.size || '').toLowerCase()
+        );
+      });
       if (existingIndex > -1) {
         const updated = [...prev];
         const current = updated[existingIndex];
@@ -399,16 +415,21 @@ export function CartProvider({ children }) {
     return Promise.resolve(null);
   };
 
-  const updateQty = (sku, qty) => {
-    const item = cart.find((i) => i.sku === sku || i.variantId === sku);
+  const updateQty = (identifier, qty) => {
+    const item = cart.find(
+      (i) =>
+        (i.variantId && String(i.variantId) === String(identifier)) ||
+        (i.sku && i.sku === identifier)
+    );
     if (qty <= 0) {
-      removeFromCart(sku);
+      removeFromCart(identifier);
       return;
     }
     const newQty = Math.max(1, Math.min(10, parseInt(qty, 10) || 1));
     setCart((prev) =>
       prev.map((i) =>
-        i.sku === sku || i.variantId === sku
+        (i.variantId && String(i.variantId) === String(identifier)) ||
+        (i.sku && i.sku === identifier)
           ? {
               ...i,
               qty: newQty,
@@ -418,7 +439,7 @@ export function CartProvider({ children }) {
       )
     );
 
-    const targetVariantId = item?.variantId || item?.productId || sku;
+    const targetVariantId = item?.variantId || identifier;
     if (targetVariantId && typeof storefrontService?.updateCartQty === 'function') {
       storefrontService
         .updateCartQty(String(targetVariantId), newQty)
@@ -435,11 +456,23 @@ export function CartProvider({ children }) {
     }
   };
 
-  const removeFromCart = (sku) => {
-    const item = cart.find((i) => i.sku === sku || i.variantId === sku);
-    setCart((prev) => prev.filter((i) => i.sku !== sku && i.variantId !== sku));
+  const removeFromCart = (identifier) => {
+    const item = cart.find(
+      (i) =>
+        (i.variantId && String(i.variantId) === String(identifier)) ||
+        (i.sku && i.sku === identifier)
+    );
+    setCart((prev) =>
+      prev.filter(
+        (i) =>
+          !(
+            (i.variantId && String(i.variantId) === String(identifier)) ||
+            (i.sku && i.sku === identifier)
+          )
+      )
+    );
 
-    const targetVariantId = item?.variantId || item?.productId || sku;
+    const targetVariantId = item?.variantId || identifier;
     if (targetVariantId && typeof storefrontService?.removeFromCart === 'function') {
       storefrontService
         .removeFromCart(String(targetVariantId))

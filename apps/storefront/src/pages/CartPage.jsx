@@ -198,7 +198,7 @@ export function CartPage() {
 
                   return (
                     <div
-                      key={item.sku}
+                      key={item.variantId || `${item.sku}-${itemColor}-${itemSize}`}
                       className="py-3 sm:py-5 px-1.5 sm:px-4 flex items-center justify-between hover:bg-slate-50/50 transition-colors"
                     >
                       {/* Product Column: Thumbnail + Title & Meta */}
@@ -242,7 +242,7 @@ export function CartPage() {
                           <button
                             type="button"
                             disabled={item.qty <= 1}
-                            onClick={() => updateQty(item.sku, item.qty - 1)}
+                            onClick={() => updateQty(item.variantId || item.sku, item.qty - 1)}
                             className="w-5 h-5 sm:w-7 sm:h-7 flex items-center justify-center text-slate-500 hover:text-slate-900 disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
                             aria-label="Decrease quantity"
                           >
@@ -253,7 +253,7 @@ export function CartPage() {
                           </span>
                           <button
                             type="button"
-                            onClick={() => updateQty(item.sku, item.qty + 1)}
+                            onClick={() => updateQty(item.variantId || item.sku, item.qty + 1)}
                             className="w-5 h-5 sm:w-7 sm:h-7 flex items-center justify-center text-slate-500 hover:text-slate-900 transition-colors"
                             aria-label="Increase quantity"
                           >
@@ -271,7 +271,7 @@ export function CartPage() {
                       <div className="w-[10%] flex justify-center">
                         <button
                           type="button"
-                          onClick={() => removeFromCart(item.sku)}
+                          onClick={() => removeFromCart(item.variantId || item.sku)}
                           className="p-1 sm:p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors focus:outline-none"
                           aria-label={`Delete ${item.name} from cart`}
                           title="Delete item"

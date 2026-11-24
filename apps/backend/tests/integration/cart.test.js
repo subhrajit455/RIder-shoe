@@ -258,6 +258,31 @@ describe('Slice 4: Cart Module, Stock Checks, Guest Merge & Pricing Integration'
       expect(res.status).toBe(200);
       expect(res.body.data.items).toHaveLength(0);
     });
+
+    it('does not remove other variants of the same product when one variant is deleted', async () => {
+      // Add variant2 of the same product
+      await request(app)
+        .post('/api/v1/cart/items')
+        .set('Authorization', `Bearer ${customerToken}`)
+        .send({ variantId: variant2._id.toString(), qty: 1 });
+
+      // Verify cart has both variant1 and variant2 of the same product
+      const cartRes = await request(app)
+        .get('/api/v1/cart')
+        .set('Authorization', `Bearer ${customerToken}`);
+      expect(cartRes.body.data.items).toHaveLength(2);
+
+      // Remove variant1 only
+      const deleteRes = await request(app)
+        .delete(`/api/v1/cart/items/${variant1._id}`)
+        .set('Authorization', `Bearer ${customerToken}`);
+
+      expect(deleteRes.status).toBe(200);
+      // Variant2 must remain intact
+      expect(deleteRes.body.data.items).toHaveLength(1);
+      expect(deleteRes.body.data.items[0].variant._id.toString()).toBe(variant2._id.toString());
+      expect(deleteRes.body.data.items[0].qty).toBe(1);
+    });
   });
 
   describe('POST & DELETE /api/v1/cart/coupon', () => {

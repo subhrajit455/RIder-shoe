@@ -453,17 +453,17 @@ export function ProductListPage() {
       {/* Products Table */}
       <div className="border border-slate-200 rounded-xl bg-white overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+          <table className="w-full min-w-[980px] text-left text-xs border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/90 text-slate-600 font-semibold text-[11px] uppercase tracking-wider">
-                <th className="py-3 px-4">Garment</th>
-                <th className="py-3 px-4">Category & Audience</th>
-                <th className="py-3 px-4">Price (₹)</th>
-                {canViewCost ? <th className="py-3 px-4 text-amber-700">Cost Price (₹)</th> : null}
-                <th className="py-3 px-4">Stock</th>
-                <th className="py-3 px-4">Reselling</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+              <tr className="border-b border-slate-200 bg-slate-50/90 text-slate-600 font-semibold text-[11px] uppercase tracking-wider select-none">
+                <th className="py-3 px-4 min-w-[240px]">Garment</th>
+                <th className="py-3 px-4 min-w-[150px]">Category & Audience</th>
+                <th className="py-3 px-4 min-w-[130px] whitespace-nowrap">Price (₹)</th>
+                {canViewCost ? <th className="py-3 px-4 min-w-[130px] whitespace-nowrap text-amber-700">Cost Price (₹)</th> : null}
+                <th className="py-3 px-4 min-w-[85px] whitespace-nowrap">Stock</th>
+                <th className="py-3 px-4 min-w-[95px] whitespace-nowrap">Reselling</th>
+                <th className="py-3 px-4 min-w-[85px] whitespace-nowrap">Status</th>
+                <th className="py-3 px-4 min-w-[140px] text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -534,6 +534,11 @@ export function ProductListPage() {
                     (v) => v.stock <= (v.lowStockThreshold || 5)
                   );
                   const costRange = getCostRange(product);
+                  const colorCount =
+                    Array.isArray(product.colors) && product.colors.length > 0
+                      ? product.colors.length
+                      : new Set((product.variants || []).map((v) => v.color?.name || v.color).filter(Boolean)).size;
+                  const sizeCount = new Set((product.variants || []).map((v) => v.size).filter(Boolean)).size;
 
                   return (
                     <tr
@@ -541,7 +546,7 @@ export function ProductListPage() {
                       className="hover:bg-slate-50/70 transition-colors group"
                     >
                       {/* Garment Image & Name */}
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-4 min-w-[240px]">
                         <div className="flex items-center gap-3">
                           <div className="h-12 w-10 bg-slate-100 rounded-md border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
                             {primaryImg ? (
@@ -554,7 +559,7 @@ export function ProductListPage() {
                               <Shirt className="h-5 w-5 text-slate-400" />
                             )}
                           </div>
-                          <div>
+                          <div className="min-w-0">
                             <Link
                               to={`/catalog/products/${product._id}`}
                               className="font-medium text-[#001244] hover:text-[#D4AF37] transition-colors block line-clamp-1"
@@ -580,13 +585,34 @@ export function ProductListPage() {
                                   ✨ New
                                 </span>
                               )}
+                              {colorCount > 0 && (
+                                <span className="text-[10px] text-slate-500 font-normal">
+                                  · {colorCount} {colorCount === 1 ? 'Color' : 'Colors'} {sizeCount > 0 ? `(${sizeCount} ${sizeCount === 1 ? 'size' : 'sizes'})` : ''}
+                                </span>
+                              )}
                             </div>
+                            {/* Compact Color Swatch Dots */}
+                            {Array.isArray(product.colors) && product.colors.length > 0 && (
+                              <div className="flex items-center gap-1 mt-1">
+                                {product.colors.slice(0, 4).map((c, cIdx) => (
+                                  <span
+                                    key={cIdx}
+                                    className="w-2.5 h-2.5 rounded-full border border-black/15 shadow-2xs inline-block"
+                                    style={{ backgroundColor: c.code || c.hex || '#C68B59' }}
+                                    title={c.name}
+                                  />
+                                ))}
+                                {product.colors.length > 4 && (
+                                  <span className="text-[9px] text-slate-400 font-medium">+{product.colors.length - 4}</span>
+                                )}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </td>
 
                       {/* Category & Audience */}
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-4 min-w-[150px]">
                         <div className="space-y-0.5">
                           <span className="text-slate-800 block font-medium">
                             {product.category?.name || '—'}
@@ -598,7 +624,7 @@ export function ProductListPage() {
                       </td>
 
                       {/* Price (₹) */}
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-4 min-w-[130px] whitespace-nowrap">
                         <div className="space-y-0.5 font-mono">
                           <div className="text-[#001244] font-semibold">
                             {product.priceRange?.minSelling === product.priceRange?.maxSelling
@@ -615,13 +641,13 @@ export function ProductListPage() {
 
                       {/* Cost Price (Guarded by Permission) */}
                       {canViewCost ? (
-                        <td className="py-3 px-4 font-mono text-amber-700 font-medium">
+                        <td className="py-3 px-4 min-w-[130px] font-mono text-amber-700 font-medium whitespace-nowrap">
                           {costRange || <span className="text-slate-400">—</span>}
                         </td>
                       ) : null}
 
                       {/* Total Stock */}
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-4 min-w-[85px] whitespace-nowrap">
                         <div className="flex items-center gap-1.5 font-mono">
                           <span
                             className={
@@ -651,7 +677,7 @@ export function ProductListPage() {
                       </td>
 
                       {/* Reselling Pill */}
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-4 min-w-[95px] whitespace-nowrap">
                         {product.resellingEnabled ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
                             Active
@@ -667,7 +693,7 @@ export function ProductListPage() {
                       </td>
 
                       {/* Status Badge */}
-                      <td className="py-3 px-4">
+                      <td className="py-3 px-4 min-w-[85px] whitespace-nowrap">
                         {product.status === PRODUCT_STATUS.ACTIVE ? (
                           <Badge variant="success" className="text-[10px]">
                             Active
@@ -684,7 +710,7 @@ export function ProductListPage() {
                       </td>
 
                       {/* Actions */}
-                      <td className="py-3 px-4 text-right">
+                      <td className="py-3 px-4 min-w-[140px] text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1">
                           <Button
                             variant="ghost"
