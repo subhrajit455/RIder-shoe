@@ -46,7 +46,7 @@ export function LoginPage() {
       if (user?.mustChangePassword) {
         toast.info('Temporary password detected. Please update your password in Profile.');
       } else {
-        toast.success('Welcome back to Younora Atelier');
+        toast.success('Welcome bacK');
       }
 
       // Automatically execute pending cart or wishlist action initiated before login

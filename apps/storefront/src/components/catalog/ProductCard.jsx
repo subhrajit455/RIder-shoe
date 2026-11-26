@@ -301,9 +301,9 @@ export function ProductCard({ product, badge, onQuickAdd }) {
       {/* Content Below Image (Matching Screenshot 1: Brand + Title + Price + Discount %) */}
       <div className="pt-2 flex flex-col">
         {/* Brand Name */}
-        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-900 truncate">
+        {/* <span className="text-[11px] font-bold uppercase tracking-wider text-slate-900 truncate">
           {product.brand || 'YOUNORA'}
-        </span>
+        </span> */}
 
         {/* Product Title */}
         <Link to={productTargetLink}>

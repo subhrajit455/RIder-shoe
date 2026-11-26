@@ -227,13 +227,14 @@ class BigshipProvider extends ShippingProviderInterface {
   /**
    * Create forward shipment draft order (PDF p. 26-28)
    */
-  async createShipment({ order, shipment, pickupLocation = null, _codAmount = 0 }) {
+  async createShipment({ order, shipment, pickupLocation = null, codAmount = undefined }) {
     const warehouseId = await this.ensureWarehouse(pickupLocation);
 
     const payload = buildDomesticB2CCreateOrderPayload({
       order,
       shipment,
       pickupLocationId: warehouseId,
+      codAmount,
     });
 
     const res = await this.client.post('api/outbound/create-order', payload);
@@ -439,12 +440,39 @@ class BigshipProvider extends ShippingProviderInterface {
     const activity = data.status_description || data.activity || data.message || rawStatus;
     const location = data.location || data.city || '';
 
+    const rawCodFlag =
+      data.cod_collected !== undefined ? data.cod_collected : data.codCollected;
+    let codCollected;
+    if (rawCodFlag !== undefined && rawCodFlag !== null && rawCodFlag !== '') {
+      codCollected =
+        rawCodFlag === true ||
+        rawCodFlag === 1 ||
+        String(rawCodFlag).toLowerCase() === 'true' ||
+        String(rawCodFlag) === '1';
+    }
+
+    const rawCollectedRupees =
+      data.cod_collected_amount !== undefined
+        ? data.cod_collected_amount
+        : data.collected_amount !== undefined
+        ? data.collected_amount
+        : data.codCollectedAmount;
+    let codCollectedAmountPaise = null;
+    if (rawCollectedRupees !== undefined && rawCollectedRupees !== null && rawCollectedRupees !== '') {
+      const parsedNum = Number(rawCollectedRupees);
+      if (Number.isFinite(parsedNum) && parsedNum >= 0) {
+        codCollectedAmountPaise = Math.round(parsedNum * 100);
+      }
+    }
+
     return {
       awb,
       status,
       rawStatus,
       activity,
       location,
+      codCollected,
+      codCollectedAmountPaise,
       timestamp: data.checkpoint_time ? new Date(data.checkpoint_time) : new Date(),
       trackingEvents: [
         {

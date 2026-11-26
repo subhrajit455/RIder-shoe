@@ -501,7 +501,7 @@ class ShippingService {
   /**
    * Applies shipment lifecycle updates to the parent order and reconciles COD
    */
-  async applyShipmentStatusToOrder(shipment, activity = '') {
+  async applyShipmentStatusToOrder(shipment, activity = '', codContext = {}) {
     const Order = require('../orders/models/order.model');
     const Payment = require('../payments/models/payment.model');
     const safeEventBus = require('../../core/events/eventBus');
@@ -588,18 +588,83 @@ class ShippingService {
       }
     }
 
-    // COD Reconciliation: Delivered COD order transitions to COD_COLLECTED
-    if (shipment.status === SHIPMENT_STATUS.DELIVERED) {
-      if (order.payment.method === 'COD' && order.payment.status === PAYMENT_STATUS.COD_PENDING) {
-        order.payment.status = PAYMENT_STATUS.COD_COLLECTED;
-        order.payment.paidAt = shipment.deliveredAt || new Date();
-
-        await Payment.findOneAndUpdate(
-          { order: order._id },
-          { status: 'CAPTURED', paidAt: order.payment.paidAt }
+    // COD Reconciliation: Delivered COD order transitions to COD_COLLECTED (or PARTIALLY_PAID if short-collected)
+    if (shipment.status === SHIPMENT_STATUS.DELIVERED && order.payment?.method === 'COD') {
+      if (codContext.codCollected === false) {
+        logger.info(
+          { orderNo: order.orderNo, awb: shipment.awb },
+          'COD shipment delivered without collection confirmation; skipping COD_COLLECTED transition'
         );
+      } else if (
+        order.payment.status === PAYMENT_STATUS.COD_PENDING ||
+        order.payment.status === PAYMENT_STATUS.PARTIALLY_PAID
+      ) {
+        const codRef = `COD-${shipment.awb || order.orderNo}`;
+        const alreadyReconciled = (order.payments || []).some((p) => p.reference === codRef);
 
-        logger.info({ orderNo: order.orderNo }, 'COD payment marked COD_COLLECTED upon confirmed delivery');
+        if (!alreadyReconciled) {
+          const hasWebhookAmount =
+            typeof codContext.codCollectedAmountPaise === 'number' &&
+            Number.isFinite(codContext.codCollectedAmountPaise) &&
+            codContext.codCollectedAmountPaise >= 0;
+          const hasPricingCodCollect =
+            typeof order.pricing?.codCollectAmount === 'number' &&
+            Number.isFinite(order.pricing.codCollectAmount) &&
+            order.pricing.codCollectAmount > 0;
+          const hasDueAmount =
+            typeof order.dueAmount === 'number' &&
+            Number.isFinite(order.dueAmount) &&
+            order.dueAmount > 0;
+
+          const collectedPaise = hasWebhookAmount
+            ? codContext.codCollectedAmountPaise
+            : hasPricingCodCollect
+            ? order.pricing.codCollectAmount
+            : hasDueAmount
+            ? order.dueAmount
+            : (order.pricing?.grandTotal ?? 0);
+
+          if (collectedPaise > 0) {
+            const totalPayable = order.pricing?.finalPrice || order.pricing?.grandTotal || 0;
+            const nextPaid = (order.paidAmount || 0) + collectedPaise;
+            const nextDue = Math.max(0, totalPayable - nextPaid);
+
+            order.paidAmount = nextPaid;
+            order.dueAmount = nextDue;
+            order.payment.status =
+              nextDue > 0 ? PAYMENT_STATUS.PARTIALLY_PAID : PAYMENT_STATUS.COD_COLLECTED;
+            order.payment.paidAt = shipment.deliveredAt || new Date();
+
+            order.payments = order.payments || [];
+            order.payments.push({
+              amount: collectedPaise,
+              mode: 'CASH',
+              reference: codRef,
+              at: order.payment.paidAt,
+              by: {
+                id: null,
+                role: 'SYSTEM',
+                name: 'BigShip Logistics',
+              },
+              note:
+                nextDue > 0
+                  ? `Partial COD collected on delivery (₹${(collectedPaise / 100).toFixed(2)})`
+                  : 'COD collected on delivery',
+            });
+
+            if (nextDue === 0) {
+              await Payment.findOneAndUpdate(
+                { order: order._id },
+                { status: 'CAPTURED', paidAt: order.payment.paidAt }
+              );
+            }
+
+            logger.info(
+              { orderNo: order.orderNo, collectedPaise, nextPaid, nextDue },
+              'COD payment reconciled upon confirmed delivery'
+            );
+          }
+        }
       }
     }
 
@@ -674,7 +739,10 @@ class ShippingService {
     }
 
     await shipment.save();
-    await this.applyShipmentStatusToOrder(shipment, parsed.activity);
+    await this.applyShipmentStatusToOrder(shipment, parsed.activity, {
+      codCollected: parsed.codCollected,
+      codCollectedAmountPaise: parsed.codCollectedAmountPaise,
+    });
 
     return { received: true, awb: shipment.awb, status: shipment.status };
   }

@@ -68,7 +68,7 @@ export function ResellerLayout() {
             Programme Inactive
           </h2>
           <p className="text-xs text-slate-500 mb-6 leading-relaxed">
-            The Younora Atelier Reseller Programme is currently inactive or under scheduled review. Please check back later or consult concierge support.
+            The Younora Reseller Programme is currently inactive or under scheduled review. Please check back later or consult concierge support.
           </p>
           <Link
             to="/account"

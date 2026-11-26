@@ -81,7 +81,7 @@ export function RegisterPage() {
       }
 
       await register(payload);
-      toast.success('Your Younora Atelier account has been created');
+      toast.success('Your account has been created');
 
       // Automatically execute pending cart or wishlist action initiated before registration
       const pending = getPendingAction();

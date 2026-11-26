@@ -158,7 +158,7 @@ class PaymentService {
         const Cart = require('../cart/models/cart.model');
         await Cart.findOneAndUpdate(
           { customer: order.customer },
-          { $set: { items: [], couponCode: null } }
+          { $set: { items: [], couponCode: null, shareToken: null } }
         );
       } catch (cartErr) {
         logger.warn({ err: cartErr.message, customerId: order.customer }, 'Failed to clear customer cart post-payment');
@@ -279,6 +279,18 @@ class PaymentService {
             .catch(() => {});
 
           await order.save();
+
+          if (order.customer) {
+            try {
+              const Cart = require('../cart/models/cart.model');
+              await Cart.findOneAndUpdate(
+                { customer: order.customer },
+                { $set: { items: [], couponCode: null, shareToken: null } }
+              );
+            } catch (cartErr) {
+              logger.warn({ err: cartErr.message, customerId: order.customer }, 'Failed to clear customer cart via webhook');
+            }
+          }
 
           await couponService.recordCouponUsage(order).catch((err) => {
             logger.warn({ err: err.message, orderNo: order.orderNo }, 'Failed to record coupon usage via webhook');

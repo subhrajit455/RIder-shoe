@@ -30,7 +30,7 @@ export function MobileNav({ isOpen, onClose, menu = [] }) {
               YOUNORA
             </span>
             <span className="text-[9px] uppercase tracking-[0.2em] text-[#FFE7A8] font-semibold block mt-0.5">
-              Haute Couture
+              LUXURY FASHION
             </span>
           </div>
           <button
@@ -102,7 +102,7 @@ export function MobileNav({ isOpen, onClose, menu = [] }) {
               onClick={onClose}
               className="flex items-center gap-2 py-2 text-[#1A100B] font-semibold hover:text-[#B07D2A]"
             >
-              <Sparkles className="w-4 h-4 text-[#D9A441]" />
+              {/* <Sparkles className="w-4 h-4 text-[#D9A441]" /> */}
               <span>Explore All Garments</span>
             </Link>
 

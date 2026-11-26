@@ -41,7 +41,7 @@ export function AccountLayout() {
   const handleLogout = async () => {
     try {
       await logout();
-      toast.info('You have safely signed out of Younora Atelier');
+      toast.info('You have safely signed out.');
     } catch {
       toast.error('Failed to log out');
     }

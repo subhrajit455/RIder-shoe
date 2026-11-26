@@ -814,16 +814,16 @@ export function HomePage() {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3 sm:space-y-5">
         <div className="flex items-end justify-between gap-2 pb-2.5 sm:pb-3 border-b border-slate-100">
           <div>
-            <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-amber-700 mb-0.5">
-              {/* <Sparkles className="w-3 h-3 text-amber-600" /> */}
+            {/* <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-amber-700 mb-0.5">
+              <Sparkles className="w-3 h-3 text-amber-600" />
               <span>{categorySection?.content || 'Atelier Curations'}</span>
-            </div>
+            </div> */}
             <h2 className="font-sans font-bold text-lg sm:text-2xl text-slate-900 tracking-tight">
               {categorySection?.title || 'Shop by Categories'}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5 hidden sm:block">
+            {/* <p className="text-xs sm:text-sm text-slate-500 mt-0.5 hidden sm:block">
               {categorySection?.subtitle || 'Handcrafted heritage weaves, royal silhouettes, and timeless trousseau edits.'}
-            </p>
+            </p> */}
           </div>
           <Link
             to="/products"
@@ -1189,9 +1189,9 @@ export function HomePage() {
                       <section key={section._id || sIdx} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
                         <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-slate-100 pb-3">
                           <div>
-                            <span className="text-[10px] uppercase tracking-[0.2em] font-mono font-bold text-[#9A6700]">
+                            {/* <span className="text-[10px] uppercase tracking-[0.2em] font-mono font-bold text-[#9A6700]">
                               Atelier Craft
-                            </span>
+                            </span> */}
                             <h2 className="font-serif font-bold text-2xl text-slate-900 mt-1">
                               {section.title}
                             </h2>
@@ -1343,9 +1343,9 @@ export function HomePage() {
                     <section key={section._id || sIdx} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
                       <div className="flex flex-col sm:flex-row sm:items-end justify-between border-b border-slate-100 pb-3">
                         <div>
-                          <span className="text-[10px] uppercase tracking-[0.2em] font-mono font-bold text-[#9A6700]">
+                          {/* <span className="text-[10px] uppercase tracking-[0.2em] font-mono font-bold text-[#9A6700]">
                             Curated Collection
-                          </span>
+                          </span> */}
                           <h2 className="font-serif font-bold text-2xl text-slate-900 mt-1">
                             {section.title}
                           </h2>

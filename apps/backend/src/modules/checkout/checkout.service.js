@@ -789,20 +789,21 @@ class CheckoutService {
 
     // ===========================================================================
     // PRODUCTION ASYNC DISPATCH:
-    // In production, forward shipment creation is enqueued asynchronously so that
-    // courier outages do not block consumer checkout.
+    // Only enqueue forward shipment creation immediately for confirmed orders
+    // that do not require online payment (pure COD). Online and COD-advance
+    // orders enqueue shipment creation only after payment capture.
     // ===========================================================================
-    await jobRunner
-      .enqueue({
-        type: 'CREATE_FORWARD_SHIPMENT',
-        payload: { orderId: orderDoc._id, orderNo: orderDoc.orderNo },
-        idempotencyKey: `shipment-${orderDoc.orderNo}`,
-      })
-      .catch((err) => {
-        logger.error({ err, orderNo }, 'Failed to enqueue shipment job for order');
-      });
-
     if (!requiresOnlinePayment) {
+      await jobRunner
+        .enqueue({
+          type: 'CREATE_FORWARD_SHIPMENT',
+          payload: { orderId: orderDoc._id, orderNo: orderDoc.orderNo },
+          idempotencyKey: `shipment-${orderDoc.orderNo}`,
+        })
+        .catch((err) => {
+          logger.error({ err, orderNo }, 'Failed to enqueue shipment job for order');
+        });
+
       // Atomically record coupon usage and CouponUsage ledger entry
       if (validatedCoupon) {
         await couponService.recordCouponUsage(orderDoc).catch(() => {});

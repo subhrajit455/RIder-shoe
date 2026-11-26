@@ -123,8 +123,9 @@ function toPaymentModeId(paymentMethod) {
 /**
  * Builds BigShip Unified Outbound Domestic B2C create-order payload (PDF p. 26-28)
  */
-function buildDomesticB2CCreateOrderPayload({ order, shipment, pickupLocationId }) {
+function buildDomesticB2CCreateOrderPayload({ order, shipment, pickupLocationId, codAmount = undefined }) {
   const isCOD = order.payment?.method === 'COD';
+  const isReseller = Boolean(order.reselling?.isResellerOrder);
   const cleanInvoiceNo = String(order.orderNo || order._id).replace(/[^a-zA-Z0-9\-_]/g, '-');
 
   const items = Array.isArray(order.items) && order.items.length > 0 ? order.items : [
@@ -133,7 +134,12 @@ function buildDomesticB2CCreateOrderPayload({ order, shipment, pickupLocationId 
 
   let totalInvoiceRupees = 0;
   const products = items.map((item) => {
-    const unitPaise = item.sellingPrice || item.resalePrice || item.unitPrice || 10000;
+    const unitPaise =
+      (isReseller
+        ? item.resalePrice || item.sellingPrice
+        : item.sellingPrice || item.resalePrice) ||
+      item.unitPrice ||
+      10000;
     const unitRupees = Math.max(1, Math.round(unitPaise / 100));
     const qty = Math.max(1, Number(item.qty) || 1);
     const itemTotalRupees = unitRupees * qty;
@@ -150,16 +156,19 @@ function buildDomesticB2CCreateOrderPayload({ order, shipment, pickupLocationId 
     };
   });
 
-  // Reconcile total invoice amount and collectableAmount with order grand total (including shipping/fees/discounts)
+  // Reconcile total invoice amount with customer-facing order total (finalPrice for reseller orders, grandTotal otherwise)
   // BigShip rule: MasterOrderInvoiceAmount must equal sum(totalAmount), and each item's collectableAmount <= totalAmount
-  const grandTotalPaise =
+  const invoiceTotalPaise =
+    (isReseller && typeof order.pricing?.finalPrice === 'number' && order.pricing.finalPrice > 0
+      ? order.pricing.finalPrice
+      : null) ??
     order.pricing?.grandTotal ??
     order.totalAmount ??
-    (totalInvoiceRupees * 100);
-  const grandTotalRupees = Math.max(1, Math.round(grandTotalPaise / 100));
+    totalInvoiceRupees * 100;
+  const invoiceTotalRupees = Math.max(1, Math.round(invoiceTotalPaise / 100));
 
-  if (grandTotalRupees > totalInvoiceRupees) {
-    const feeRupees = grandTotalRupees - totalInvoiceRupees;
+  if (invoiceTotalRupees > totalInvoiceRupees) {
+    const feeRupees = invoiceTotalRupees - totalInvoiceRupees;
     products.push({
       productName: 'Shipping & Delivery Charge',
       hsn: '9968',
@@ -169,23 +178,65 @@ function buildDomesticB2CCreateOrderPayload({ order, shipment, pickupLocationId 
       collectableAmount: isCOD ? feeRupees : 0,
       categoryId: '1',
     });
-    totalInvoiceRupees = grandTotalRupees;
-  } else if (grandTotalRupees < totalInvoiceRupees) {
-    let remaining = grandTotalRupees;
+    totalInvoiceRupees = invoiceTotalRupees;
+  } else if (invoiceTotalRupees < totalInvoiceRupees) {
+    let remaining = invoiceTotalRupees;
     for (let i = 0; i < products.length; i++) {
       if (i === products.length - 1) {
         products[i].totalAmount = Math.max(1, remaining);
         products[i].amount = String(Math.max(1, Math.round(products[i].totalAmount / Number(products[i].qty || 1))));
         products[i].collectableAmount = isCOD ? products[i].totalAmount : 0;
       } else {
-        const share = Math.max(1, Math.floor((products[i].totalAmount / totalInvoiceRupees) * grandTotalRupees));
+        const share = Math.max(1, Math.floor((products[i].totalAmount / totalInvoiceRupees) * invoiceTotalRupees));
         products[i].totalAmount = share;
         products[i].amount = String(Math.max(1, Math.round(share / Number(products[i].qty || 1))));
         products[i].collectableAmount = isCOD ? share : 0;
         remaining -= share;
       }
     }
-    totalInvoiceRupees = grandTotalRupees;
+    totalInvoiceRupees = invoiceTotalRupees;
+  }
+
+  // Reconcile COD collectableAmount using priority:
+  // 1) Explicit codAmount, 2) order.pricing.codCollectAmount, 3) invoiceTotalPaise (grandTotal / finalPrice)
+  if (!isCOD) {
+    products.forEach((p) => {
+      p.collectableAmount = 0;
+    });
+  } else {
+    const hasExplicitCod =
+      typeof codAmount === 'number' && Number.isFinite(codAmount) && codAmount >= 0;
+    const hasPricingCodCollect =
+      typeof order.pricing?.codCollectAmount === 'number' &&
+      Number.isFinite(order.pricing.codCollectAmount) &&
+      order.pricing.codCollectAmount >= 0;
+
+    const collectablePaise = hasExplicitCod
+      ? codAmount
+      : hasPricingCodCollect
+      ? order.pricing.codCollectAmount
+      : invoiceTotalPaise;
+
+    const targetCollectRupees = Math.max(
+      0,
+      Math.min(totalInvoiceRupees, Math.round(collectablePaise / 100))
+    );
+
+    if (targetCollectRupees < totalInvoiceRupees) {
+      let remainingCollect = targetCollectRupees;
+      for (let i = 0; i < products.length; i++) {
+        if (i === products.length - 1) {
+          products[i].collectableAmount = Math.min(products[i].totalAmount, Math.max(0, remainingCollect));
+        } else {
+          const share = Math.min(
+            products[i].totalAmount,
+            Math.floor((products[i].totalAmount / totalInvoiceRupees) * targetCollectRupees)
+          );
+          products[i].collectableAmount = share;
+          remainingCollect -= share;
+        }
+      }
+    }
   }
 
   const weightKg = Math.max(0.5, ((shipment?.weight || 500) / 1000));

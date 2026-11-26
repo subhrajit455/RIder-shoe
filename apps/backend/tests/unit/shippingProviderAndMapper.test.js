@@ -372,6 +372,83 @@ describe('Slice 1: Shipping Provider, Mapper, Client & Models', () => {
       expect(parsed.activity).toBe('Delivered to customer');
       expect(parsed.location).toBe('Mumbai');
     });
+
+    it('forwards explicit codAmount through BigshipProvider.createShipment into payload', async () => {
+      const mockClient = {
+        get: jest.fn().mockResolvedValue({ data: [{ warehouseId: 28086 }] }),
+        post: jest.fn().mockResolvedValue({ data: { CustomGlobalOrderId: 'BS-COD-ADV-1' } }),
+      };
+      const provider = new BigshipProvider(mockClient);
+      await provider.createShipment({
+        order: {
+          orderNo: 'YNR-COD-ADV-1',
+          payment: { method: 'COD' },
+          pricing: { grandTotal: 100000, codCollectAmount: 80000 },
+          shippingAddress: { name: 'Asha', phone: '9876543210', line1: 'Line 1', city: 'Pune', state: 'Maharashtra', pincode: '411001' },
+          items: [{ name: 'Silk Kurta', qty: 1, sellingPrice: 100000, hsnCode: '6204' }],
+        },
+        shipment: { weight: 500 },
+        codAmount: 65000,
+      });
+
+      const postedPayload = mockClient.post.mock.calls[0][1];
+      const sumCollectable = postedPayload.boxes[0].products.reduce((acc, p) => acc + p.collectableAmount, 0);
+      expect(sumCollectable).toBe(650);
+    });
+
+    it('uses codCollectAmount for COD order with 20% advance payment', () => {
+      const payload = buildDomesticB2CCreateOrderPayload({
+        order: {
+          orderNo: 'YNR-ADV-20',
+          payment: { method: 'COD' },
+          pricing: { grandTotal: 100000, codCollectAmount: 80000 },
+          shippingAddress: { name: 'Riya', phone: '9876543210', line1: 'Line 1', city: 'Delhi', state: 'Delhi', pincode: '110001' },
+          items: [{ name: 'Linen Tunic', qty: 1, sellingPrice: 100000, hsnCode: '6204' }],
+        },
+        shipment: { weight: 500 },
+        pickupLocationId: 28086,
+      });
+
+      expect(payload.MasterOrderPaymentMode).toBe(2);
+      expect(payload.MasterOrderInvoiceAmount).toBe(1000);
+      const sumCollectable = payload.boxes[0].products.reduce((acc, p) => acc + p.collectableAmount, 0);
+      expect(sumCollectable).toBe(800);
+    });
+
+    it('uses resalePrice, finalPrice, and codCollectAmount for reseller COD and advance orders', () => {
+      const resellerCodPayload = buildDomesticB2CCreateOrderPayload({
+        order: {
+          orderNo: 'YNR-RES-COD',
+          payment: { method: 'COD' },
+          reselling: { isResellerOrder: true },
+          pricing: { grandTotal: 115000, finalPrice: 140000, codCollectAmount: 140000 },
+          shippingAddress: { name: 'Meera', phone: '9876543210', line1: 'Line 1', city: 'Jaipur', state: 'Rajasthan', pincode: '302001' },
+          items: [{ name: 'Banarasi Saree', qty: 1, sellingPrice: 100000, resalePrice: 140000, hsnCode: '5007' }],
+        },
+        shipment: { weight: 600 },
+        pickupLocationId: 28086,
+      });
+
+      expect(resellerCodPayload.MasterOrderInvoiceAmount).toBe(1400);
+      expect(resellerCodPayload.boxes[0].products[0].amount).toBe('1400');
+      expect(resellerCodPayload.boxes[0].products[0].collectableAmount).toBe(1400);
+
+      const resellerAdvancePayload = buildDomesticB2CCreateOrderPayload({
+        order: {
+          orderNo: 'YNR-RES-ADV',
+          payment: { method: 'COD' },
+          reselling: { isResellerOrder: true },
+          pricing: { grandTotal: 115000, finalPrice: 140000, payableNow: 23000, codCollectAmount: 117000 },
+          shippingAddress: { name: 'Meera', phone: '9876543210', line1: 'Line 1', city: 'Jaipur', state: 'Rajasthan', pincode: '302001' },
+          items: [{ name: 'Banarasi Saree', qty: 1, sellingPrice: 100000, resalePrice: 140000, hsnCode: '5007' }],
+        },
+        shipment: { weight: 600 },
+        pickupLocationId: 28086,
+      });
+
+      expect(resellerAdvancePayload.MasterOrderInvoiceAmount).toBe(1400);
+      expect(resellerAdvancePayload.boxes[0].products[0].collectableAmount).toBe(1170);
+    });
   });
 
   describe('Shipment & Job Mongoose Models', () => {
