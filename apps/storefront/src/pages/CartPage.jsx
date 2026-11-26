@@ -31,6 +31,7 @@ export function CartPage() {
     totalCount,
     couponCode: appliedCouponCode,
     couponDiscountPaise,
+    cartPricing,
     applyCoupon,
     removeCoupon,
   } = useCart();
@@ -41,11 +42,32 @@ export function CartPage() {
   // Free shipping progress calculations
   const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD_PAISE - subtotalPaise);
 
-  // Delivery calculation (Rule 7 integer paise)
-  const deliveryFeePaise = remainingForFreeShipping === 0 || subtotalPaise === 0 ? 0 : 15000; // ₹150 flat if below threshold
-
-  // Grand Total calculation
-  const grandTotalPaise = Math.max(0, subtotalPaise - couponDiscountPaise + deliveryFeePaise);
+  // Server-backed pricing breakdown (falls back cleanly if cartPricing is unavailable)
+  const pricing = cartPricing || {};
+  const effectiveCouponDiscountPaise =
+    pricing.couponDiscount ?? pricing.discount ?? couponDiscountPaise ?? 0;
+  const deliveryFeePaise =
+    pricing.shippingFee !== undefined
+      ? pricing.shippingFee
+      : remainingForFreeShipping === 0 || subtotalPaise === 0
+      ? 0
+      : 15000;
+  const gstAmountPaise = pricing.gstTotal?.total ?? 0;
+  const isTaxInclusive = pricing.pricesInclusiveOfTax !== false;
+  const gstRatesList = Array.isArray(pricing.items)
+    ? [...new Set(pricing.items.map((it) => Number(it.gstPercent ?? 0)).filter((r) => !Number.isNaN(r)))]
+    : [];
+  const gstRateLabel = gstRatesList.length > 0 ? gstRatesList.map((r) => `${r}%`).join(', ') : '0%';
+  const grandTotalPaise =
+    pricing.grandTotal !== undefined && subtotalPaise > 0
+      ? pricing.grandTotal
+      : Math.max(
+          0,
+          subtotalPaise -
+            effectiveCouponDiscountPaise +
+            deliveryFeePaise +
+            (isTaxInclusive ? 0 : gstAmountPaise)
+        );
 
   // Total quantity of items in cart
   const totalItemsCount = cart.reduce((acc, item) => acc + (item.qty || 1), 0) || totalCount || 0;
@@ -373,19 +395,34 @@ export function CartPage() {
                 <div className="flex justify-between text-slate-500">
                   <span>Shipping</span>
                   <span className="font-medium text-slate-900">
-                    {deliveryFeePaise === 0 ? '₹00.00' : formatPaise(deliveryFeePaise)}
+                    {deliveryFeePaise === 0 ? (
+                      <span className="text-emerald-700 font-bold uppercase text-[10px] sm:text-xs">FREE</span>
+                    ) : (
+                      formatPaise(deliveryFeePaise)
+                    )}
                   </span>
                 </div>
 
-                <div className="flex justify-between text-slate-500">
-                  <span>Taxes</span>
-                  <span className="font-medium text-slate-900">₹00.00</span>
-                </div>
+                {(gstAmountPaise > 0 || cartPricing) && (
+                  <div className="flex justify-between text-slate-500">
+                    <span>
+                      GST ({gstRateLabel})
+                      {gstAmountPaise > 0 && isTaxInclusive && (
+                        <span className="text-[10px] text-slate-400 ml-1">(Incl. in price)</span>
+                      )}
+                    </span>
+                    <span className="font-medium text-slate-900">
+                      {gstAmountPaise > 0 && !isTaxInclusive
+                        ? `+${formatPaise(gstAmountPaise)}`
+                        : formatPaise(gstAmountPaise)}
+                    </span>
+                  </div>
+                )}
 
-                {couponDiscountPaise > 0 && (
+                {effectiveCouponDiscountPaise > 0 && (
                   <div className="flex justify-between text-emerald-700 font-medium">
-                    <span>Coupon Discount</span>
-                    <span>-{formatPaise(couponDiscountPaise)}</span>
+                    <span>Discount{appliedCouponCode ? ` (${appliedCouponCode})` : ''}</span>
+                    <span>-{formatPaise(effectiveCouponDiscountPaise)}</span>
                   </div>
                 )}
 
@@ -422,7 +459,7 @@ export function CartPage() {
                   }
                 }}
                 aria-label="Proceed to Secure Checkout"
-                className="w-full mt-2.5 sm:mt-4 py-2.5 sm:py-3.5 bg-[#2C1810] hover:bg-[#1E110B] text-white rounded-md text-[11px] sm:text-sm font-semibold tracking-wide shadow-xs transition-all text-center block focus:outline-none"
+                className="w-full mt-2.5 sm:mt-4 py-2.5 sm:py-3.5 bg-[#001244] hover:bg-[#001A5E] text-[#FFE7A8] border border-[#D4AF37]/40 rounded-md text-[11px] sm:text-sm font-semibold tracking-wide shadow-sm transition-all text-center block focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50"
               >
                 Proceed to Checkout
               </button>

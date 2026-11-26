@@ -509,6 +509,7 @@ function calculatePriceBreakup({
     prepaidDiscount,
     couponCode: appliedCouponCode,
     taxableAmount: totalTaxableAmount,
+    pricesInclusiveOfTax: isTaxInclusive,
     gstTotal: {
       cgst: totalCgst,
       sgst: totalSgst,

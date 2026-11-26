@@ -340,7 +340,7 @@ export function CheckoutPage() {
 
   useEffect(() => {
     fetchCheckoutPreview();
-  }, [paymentMethod, resellerConfig, couponCode, codAdvancePercent, isCodAdvanceRequired]);
+  }, [paymentMethod, resellerConfig, couponCode, codAdvancePercent, isCodAdvanceRequired, formData.stateCode, formData.pincode]);
 
   // Method change with toast feedback
   const handlePaymentMethodChange = (newMethod) => {
@@ -431,6 +431,14 @@ export function CheckoutPage() {
   // Computed amounts (using server preview if available, with Rule 7 fallbacks)
   const preview = pricingPreview || {};
   const couponDiscountPaise = preview.discount ?? preview.couponDiscount ?? (couponCode ? cartCouponDiscountPaise : 0) ?? 0;
+  const prepaidDiscountPaise = preview.prepaidDiscount ?? 0;
+  const gstTotalObj = preview.gstTotal || {};
+  const gstAmountPaise = gstTotalObj.total ?? 0;
+  const isTaxInclusive = preview.pricesInclusiveOfTax !== false;
+  const gstRatesList = Array.isArray(preview.items)
+    ? [...new Set(preview.items.map((it) => Number(it.gstPercent ?? 0)).filter((r) => !Number.isNaN(r)))]
+    : [];
+  const gstRateLabel = gstRatesList.length > 0 ? gstRatesList.map((r) => `${r}%`).join(', ') : '0%';
   const shippingFeePaise = preview.shippingFee !== undefined
     ? preview.shippingFee
     : (subtotalPaise >= 500000 || subtotalPaise === 0 ? 0 : 15000);
@@ -1223,6 +1231,29 @@ export function CheckoutPage() {
                     </div>
                   )}
 
+                  {prepaidDiscountPaise > 0 && (
+                    <div className="flex justify-between text-emerald-700 font-medium">
+                      <span>Prepaid Discount</span>
+                      <span className="font-mono">-{formatPaise(prepaidDiscountPaise)}</span>
+                    </div>
+                  )}
+
+                  {pricingPreview && (
+                    <div className="flex justify-between text-slate-600">
+                      <span>
+                        GST ({gstRateLabel})
+                        {gstAmountPaise > 0 && isTaxInclusive && (
+                          <span className="text-[10px] text-slate-400 ml-1">(Incl. in price)</span>
+                        )}
+                      </span>
+                      <span className="font-mono font-medium text-[#001244]">
+                        {gstAmountPaise > 0 && !isTaxInclusive
+                          ? `+${formatPaise(gstAmountPaise)}`
+                          : formatPaise(gstAmountPaise)}
+                      </span>
+                    </div>
+                  )}
+
                   <div className="flex justify-between text-slate-600">
                     <span>Shipping Charge</span>
                     {shippingFeePaise > 0 ? (
@@ -1295,8 +1326,9 @@ export function CheckoutPage() {
                     />
                     <Button
                       type="submit"
+                      variant="dark"
                       disabled={isApplyingCoupon || !couponInput.trim()}
-                      className="bg-[#001244] text-[#FFE7A8] hover:bg-[#001A5E] text-[11px] sm:text-xs font-bold px-3 h-8 sm:h-9 rounded-xs shrink-0"
+                      className="bg-[#001244] text-[#FFE7A8] border border-[#D4AF37]/40 hover:bg-[#001A5E] text-[11px] sm:text-xs font-bold px-3 h-8 sm:h-9 rounded-xs shrink-0"
                     >
                       Apply
                     </Button>
@@ -1306,9 +1338,10 @@ export function CheckoutPage() {
 
               {/* Place Order CTA */}
               <Button
+                variant="dark"
                 onClick={handlePlaceOrder}
                 disabled={isSubmitting || isPreviewLoading || !pincodeServiceable}
-                className="w-full py-2.5 sm:py-4 bg-[#001244] hover:bg-[#001A5E] text-[#FFE7A8] rounded-md sm:rounded-xs text-[11px] sm:text-xs font-bold uppercase tracking-wider sm:tracking-widest shadow-md flex items-center justify-center gap-2 group transition-all disabled:opacity-50"
+                className="w-full py-2.5 sm:py-4 bg-[#001244] hover:bg-[#001A5E] text-[#FFE7A8] border border-[#D4AF37]/40 rounded-md sm:rounded-xs text-[11px] sm:text-xs font-bold uppercase tracking-wider sm:tracking-widest shadow-md flex items-center justify-center gap-2 group transition-all disabled:opacity-50"
               >
                 {isSubmitting ? (
                   <span>Securing Order...</span>

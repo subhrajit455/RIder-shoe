@@ -160,6 +160,7 @@ export function CartProvider({ children }) {
   const [wishlist, setWishlist] = useState([]);
   const [couponCode, setCouponCode] = useState(null);
   const [couponDiscountPaise, setCouponDiscountPaise] = useState(0);
+  const [cartPricing, setCartPricing] = useState(null);
 
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
@@ -181,6 +182,9 @@ export function CartProvider({ children }) {
     if (!res) return;
     const data = res.data || res;
     if (!data || typeof data !== 'object' || !('pricing' in data || 'couponCode' in data)) return;
+    if (data.pricing && typeof data.pricing === 'object') {
+      setCartPricing(data.pricing);
+    }
     const discount = data.pricing?.couponDiscount ?? data.pricing?.discount ?? 0;
     const activeCode = discount > 0 ? (data.pricing?.couponCode || data.couponCode || null) : null;
     setCouponCode(activeCode);
@@ -204,6 +208,7 @@ export function CartProvider({ children }) {
         setWishlist([]);
         setCouponCode(null);
         setCouponDiscountPaise(0);
+        setCartPricing(null);
         return;
       }
 
@@ -649,6 +654,9 @@ export function CartProvider({ children }) {
 
       setCouponCode(appliedCode);
       setCouponDiscountPaise(discount);
+      if (data?.pricing && typeof data.pricing === 'object') {
+        setCartPricing(data.pricing);
+      }
       return { code: appliedCode, discountPaise: discount, data };
     }
 
@@ -678,9 +686,13 @@ export function CartProvider({ children }) {
     if (typeof storefrontService?.removeCartCoupon === 'function') {
       try {
         const res = await storefrontService.removeCartCoupon();
+        const data = res?.data || res;
         const serverItems = extractCartItems(res);
         if (serverItems.length > 0) {
           setCart(mapServerCartItems(serverItems));
+        }
+        if (data?.pricing && typeof data.pricing === 'object') {
+          setCartPricing(data.pricing);
         }
       } catch (err) {
         console.warn('[CartContext] Failed to remove coupon on backend:', err?.message);
@@ -800,6 +812,7 @@ export function CartProvider({ children }) {
         formattedSubtotal,
         couponCode,
         couponDiscountPaise,
+        cartPricing,
         applyCoupon,
         removeCoupon,
         isCartOpen,

@@ -815,7 +815,7 @@ export function HomePage() {
         <div className="flex items-end justify-between gap-2 pb-2.5 sm:pb-3 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold text-amber-700 mb-0.5">
-              <Sparkles className="w-3 h-3 text-amber-600" />
+              {/* <Sparkles className="w-3 h-3 text-amber-600" /> */}
               <span>{categorySection?.content || 'Atelier Curations'}</span>
             </div>
             <h2 className="font-sans font-bold text-lg sm:text-2xl text-slate-900 tracking-tight">
