@@ -5,6 +5,7 @@ import { ToastProvider } from '@younora/shared-ui';
 import { CustomerAuthProvider } from './context/CustomerAuthContext';
 import { CartProvider } from './context/CartContext';
 import { StorefrontLayout } from './layouts/StorefrontLayout';
+import { AuthLayout } from './layouts/AuthLayout';
 
 // Catalog & Checkout Pages
 import { HomePage } from './pages/HomePage';
@@ -92,13 +93,6 @@ export function App() {
                   <Route path="/returns" element={<ReturnPolicyPage />} />
                   <Route path="/pages/return-policy" element={<ReturnPolicyPage />} />
 
-                  {/* Customer Authentication */}
-                  <Route path="/login" element={<LoginPage />} />
-                  <Route path="/register" element={<RegisterPage />} />
-                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                  <Route path="/reset-password" element={<ResetPasswordPage />} />
-                  <Route path="/verify-email" element={<VerifyEmailPage />} />
-
                   {/* Customer Account Portal */}
                   <Route path="/account" element={<AccountLayout />}>
                     <Route index element={<AccountProfilePage />} />
@@ -118,6 +112,15 @@ export function App() {
                     <Route path="activate" element={<ResellerOnboardingPage />} />
                     <Route path="onboarding" element={<ResellerOnboardingPage />} />
                   </Route>
+                </Route>
+
+                {/* Customer Authentication (Distraction-Free Minimal Shell) */}
+                <Route element={<AuthLayout />}>
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/register" element={<RegisterPage />} />
+                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                  <Route path="/reset-password" element={<ResetPasswordPage />} />
+                  <Route path="/verify-email" element={<VerifyEmailPage />} />
                 </Route>
 
                 {/* Catch-all redirect to Home */}

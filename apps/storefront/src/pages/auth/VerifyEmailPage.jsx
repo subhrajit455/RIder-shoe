@@ -45,9 +45,9 @@ export function VerifyEmailPage() {
   }, [token]);
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center py-16 px-4 sm:px-6 lg:px-8 bg-[#FAF7F2]">
-      <div className="max-w-md w-full bg-white rounded-lg shadow-sm border border-[#E2E6EE] p-8 sm:p-10 relative overflow-hidden text-center">
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-[#D4AF37] via-[#9A6700] to-[#D4AF37]" />
+    <div className="w-full flex items-center justify-center">
+      <div className="max-w-md w-full bg-white rounded-[24px] shadow-xl shadow-slate-200/70 border border-slate-100 p-8 sm:p-10 relative overflow-hidden text-center">
+        <div className="absolute top-0 left-0 right-0 h-1.5 bg-[#E84E1B]" />
 
         <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-[#FAF7F2] border border-[#D4AF37]/40 flex items-center justify-center text-[#9A6700]">
           <MailCheck className="w-6 h-6" />
