@@ -52,7 +52,7 @@ export function Header() {
   const isHomeActive = location.pathname === '/' && !location.hash;
 
   const getNavLinkClass = (isActive) =>
-    `text-xs py-1.5 transition-colors relative ${
+    `text-xs py-1.5 whitespace-nowrap transition-colors relative ${
       isActive
         ? 'font-semibold text-slate-900 after:content-[""] after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-[#E84E1B]'
         : 'font-medium text-slate-600 hover:text-slate-900'
@@ -327,9 +327,9 @@ export function Header() {
         </div>
 
         {/* Main Header Bar (Matching Reference Image Navbar) */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 py-2.5 sm:py-3.5 h-16 sm:h-20 flex items-center justify-between gap-3 sm:gap-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-6 xl:px-12 py-2.5 sm:py-3.5 h-16 sm:h-20 flex items-center justify-between gap-3 sm:gap-4 xl:gap-6">
           {/* Left: Mobile Nav Toggle & Brand Logo */}
-          <div className="flex items-center gap-1.5 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <button
               type="button"
               onClick={() => setIsMobileNavOpen(true)}
@@ -343,13 +343,13 @@ export function Header() {
               <img
                 src="/logo.png"
                 alt="Younora"
-                className="h-9 w-9 sm:h-12 sm:w-12 object-contain rounded-full shadow-2xs ring-1 ring-slate-200"
+                className="h-9 w-9 sm:h-10 sm:w-10 xl:h-12 xl:w-12 object-contain rounded-full shadow-2xs ring-1 ring-slate-200"
                 onError={(e) => {
                   e.target.style.display = 'none';
                 }}
               />
               <div>
-                <span className="font-sans font-extrabold text-base sm:text-xl tracking-tight text-slate-900 block leading-none">
+                <span className="font-sans font-extrabold text-base sm:text-lg xl:text-xl tracking-tight text-slate-900 block leading-none">
                   YOUNORA
                 </span>
                 <span className="text-[7px] sm:text-[8px] uppercase tracking-[0.18em] text-slate-400 font-semibold block mt-0.5">
@@ -360,7 +360,7 @@ export function Header() {
           </div>
 
           {/* Center: Clean Horizontal Nav Links (Matching Reference Image) */}
-          <nav className="hidden lg:flex items-center gap-7 h-full">
+          <nav className="hidden lg:flex items-center lg:gap-3.5 xl:gap-7 h-full min-w-0">
             <Link
               to="/"
               className={getNavLinkClass(isHomeActive)}
@@ -395,7 +395,7 @@ export function Header() {
               <button
                 type="button"
                 onClick={() => navigate('/products')}
-                className="text-xs font-medium text-slate-600 hover:text-slate-900 py-1.5 flex items-center gap-1 transition-colors"
+                className="text-xs font-medium text-slate-600 hover:text-slate-900 py-1.5 flex items-center gap-1 whitespace-nowrap transition-colors"
               >
                 <span>Categories</span>
                 <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
@@ -455,10 +455,10 @@ export function Header() {
           </nav>
 
           {/* Right: Search, Wishlist, Account, Cart (Matching Reference Image) */}
-          <div className="flex items-center gap-1 sm:gap-2 md:gap-3">
+          <div className="flex items-center gap-1 sm:gap-2 lg:gap-1.5 xl:gap-3 shrink-0">
             {/* Search Input Box */}
             <div className="relative hidden md:block" ref={searchRef}>
-              <form onSubmit={handleSearchSubmit} className="relative w-44 lg:w-56">
+              <form onSubmit={handleSearchSubmit} className="relative w-44 lg:w-40 xl:w-56">
                 <input
                   type="text"
                   placeholder="Search silhouettes, silks, zari..."
