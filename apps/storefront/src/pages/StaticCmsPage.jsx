@@ -145,7 +145,7 @@ export function StaticCmsPage() {
             <p>We use functional cookies to manage your shopping bag, preserve your wishlist, and maintain authenticated sessions. You may modify your browser settings to decline cookies, though this may restrict checkout functionality.</p>
 
             <h3>5. Grievance Redressal Officer</h3>
-            <p>In accordance with the Information Technology Act 2000 and SPDI Rules, contact our designated Grievance Officer at privacy@younora.com for data access or erasure requests.</p>
+            <p>In accordance with the Information Technology Act 2000 and SPDI Rules, contact our designated Grievance Officer at younoraecom@gmail.com for data access or erasure requests.</p>
           `,
         };
       case 'faq':
@@ -158,7 +158,7 @@ export function StaticCmsPage() {
             <p>Every garment includes an atomic batch number printed on its security label. You can verify loom provenance and authenticity anytime on our Batch Transparency portal.</p>
 
             <h3>Can I request bespoke custom sizing?</h3>
-            <p>Yes. Our bespoke couture concierge accommodates custom sizing for bridal trousseaus. Please reach out to concierge@younora.com or connect via WhatsApp client care.</p>
+            <p>Yes. Our bespoke couture concierge accommodates custom sizing for bridal trousseaus. Please reach out to younoraecom@gmail.com or connect via WhatsApp client care (+91 83273 23942).</p>
 
             <h3>What payment methods are supported?</h3>
             <p>We accept all major credit/debit cards, UPI, Net Banking via Razorpay Secured Checkout, and Cash on Delivery (COD) for eligible pincodes across India.</p>
@@ -168,7 +168,7 @@ export function StaticCmsPage() {
         return {
           title: pageSlug?.replace(/-/g, ' ').toUpperCase() || 'Editorial Page',
           subtitle: 'Younora Luxury Haute Couture client information.',
-          content: '<p>Welcome to Younora Atelier. For any specific inquiries, please contact our concierge team at concierge@younora.com.</p>',
+          content: '<p>Welcome to Younora Atelier. For any specific inquiries, please contact our concierge team at younoraecom@gmail.com or +91 83273 23942.</p>',
         };
     }
   }
@@ -233,7 +233,7 @@ export function StaticCmsPage() {
                 <span>Return to Home</span>
               </Link>
               <span className="text-[11px] font-mono text-slate-400">
-                GSTIN: 07AAAAA0000A1Z5 | Younora Atelier Delhi
+                GSTIN: 07AAAAA0000A1Z5 | Subarnapur, North 24 Parganas, West Bengal - 743424
               </span>
             </div>
           </article>

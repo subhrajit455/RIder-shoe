@@ -163,10 +163,10 @@ export function MobileNav({ isOpen, onClose, menu = [] }) {
         <div className="p-4 bg-[#F8F1E4] border-t border-slate-200 text-xs text-slate-600 space-y-2">
           <div className="flex items-center gap-2 text-[11px]">
             <Phone className="w-3.5 h-3.5 text-[#B07D2A]" />
-            <span>Concierge Hotline: +91 91234 56789</span>
+            <span>Concierge Hotline: +91 83273 23942</span>
           </div>
           <p className="text-[10px] text-slate-400">
-            GSTIN: 07AAAAA0000A1Z5 &bull; State Code: 07 (Delhi)
+            GSTIN: 07AAAAA0000A1Z5 &bull; State Code: 19 (West Bengal)
           </p>
         </div>
       </div>

@@ -89,7 +89,8 @@ export function Seo({
         sameAs: ['https://instagram.com/younora', 'https://facebook.com/younora'],
         contactPoint: {
           '@type': 'ContactPoint',
-          telephone: '+91-91234-56789',
+          telephone: '+91-83273-23942',
+          email: 'younoraecom@gmail.com',
           contactType: 'customer concierge',
           areaServed: 'IN',
           availableLanguage: ['en', 'hi'],

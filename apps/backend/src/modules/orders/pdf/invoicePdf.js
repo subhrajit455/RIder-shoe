@@ -179,11 +179,15 @@ function generateInternalInvoicePdf(order, invoice, storeSettings = {}) {
       doc.fontSize(10).font('Helvetica-Bold').fillColor('#001244').text('YOUNORA LUXURY ATELIER', leftMargin, headerY + 46);
       doc.fontSize(7.5).font('Helvetica').fillColor('#64748B').text('Authentic Indian Haute Couture & Artisanal Silks', leftMargin, headerY + 58);
       doc.fontSize(7.5).fillColor('#475569').text(
-        `GSTIN: ${storeSettings.store?.gstin || '07AAAAA0000A1Z5'}  |  State Code: ${storeSettings.store?.stateCode || '07'} (Delhi)`,
+        `GSTIN: ${storeSettings.store?.gstin || '07AAAAA0000A1Z5'}  |  State Code: ${storeSettings.store?.stateCode || '19'} (West Bengal)`,
         leftMargin,
         headerY + 68
       );
-      doc.fontSize(7.5).fillColor('#475569').text('CIN: U18101DL2026PTC109823  |  Email: concierge@younora.com', leftMargin, headerY + 78);
+      doc.fontSize(7.5).fillColor('#475569').text(
+        `Email: ${storeSettings.store?.email || 'younoraecom@gmail.com'}  |  Phone: ${storeSettings.store?.phone || '+91 83273 23942'}`,
+        leftMargin,
+        headerY + 78
+      );
 
       // Top Right - Tax Invoice Title
       doc.fontSize(15).font('Helvetica-Bold').fillColor('#001244').text('TAX INVOICE', rightColX, headerY, { align: 'right', width: 210 });
@@ -526,7 +530,7 @@ function generateResellingInvoicePdf(order, invoice, storeSettings = {}) {
         { label: 'Invoice No:', val: invoiceNumber, bold: true },
         { label: 'Invoice Date:', val: invoiceDateStr, bold: false },
         { label: 'Order No:', val: order.orderNo, bold: true },
-        { label: 'Customer Care:', val: 'concierge@younora.com', bold: false },
+        { label: 'Customer Care:', val: storeSettings.store?.email || 'younoraecom@gmail.com', bold: false },
       ];
 
       if (order.shipping?.courier || order.shipping?.awb) {

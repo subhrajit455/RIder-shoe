@@ -22,7 +22,7 @@ export function ReturnPolicyPage() {
   const { customer } = useCustomerAuth();
   const toast = useToast();
 
-  const [returnPhone, setReturnPhone] = useState('+91 98765 43210');
+  const [returnPhone, setReturnPhone] = useState('+91 83273 23942');
   const [formData, setFormData] = useState({
     orderNo: prefillOrderNo,
     name: customer?.name || '',
@@ -371,9 +371,9 @@ export function ReturnPolicyPage() {
             <div className="mt-8 pt-6 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
               <span className="flex items-center gap-1">
                 <HelpCircle className="w-3.5 h-3.5 text-slate-400" />
-                Immediate assistance: concierge@younora.com
+                Immediate assistance: younoraecom@gmail.com
               </span>
-              <span className="font-mono">+91 91234 56789</span>
+              <span className="font-mono">+91 83273 23942</span>
             </div>
           </div>
         </div>

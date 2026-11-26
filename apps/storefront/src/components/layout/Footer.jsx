@@ -268,27 +268,27 @@ export function Footer() {
               <div className="flex items-center sm:items-start gap-2 sm:gap-2.5">
                 <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-stone-700 shrink-0" />
                 <a
-                  href="mailto:support@younora.com"
+                  href="mailto:younoraecom@gmail.com"
                   className="hover:text-[#C85A32] transition-colors break-all"
                 >
-                  support@younora.com
+                  younoraecom@gmail.com
                 </a>
               </div>
 
               <div className="flex items-center sm:items-start gap-2 sm:gap-2.5">
                 <Phone className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-stone-700 shrink-0" />
                 <a
-                  href="tel:+919123456789"
+                  href="tel:+918327323942"
                   className="hover:text-[#C85A32] transition-colors"
                 >
-                  +91 91234 56789
+                  +91 83273 23942
                 </a>
               </div>
 
               <div className="flex items-start gap-2 sm:gap-2.5">
                 <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-stone-700 shrink-0 mt-0.5" />
                 <span className="leading-snug sm:leading-relaxed">
-                  123 Commerce St, Mehrauli Couture District, New Delhi, 110030
+                  JL No - 41, Dag No - 2775, Chakla, P.O - Chakla, P.S - Deganga, Subarnapur, North 24 Parganas, West Bengal - 743424
                 </span>
               </div>
             </div>

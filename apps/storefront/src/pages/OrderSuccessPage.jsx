@@ -269,10 +269,10 @@ export function OrderSuccessPage() {
         {/* Concierge Support Note */}
         <div className="text-center text-xs text-slate-500">
           Need bespoke assistance with your order? Contact our atelier concierge at{' '}
-          <a href="mailto:concierge@younora.com" className="text-[#9A6700] underline font-semibold">
-            concierge@younora.com
+          <a href="mailto:younoraecom@gmail.com" className="text-[#9A6700] underline font-semibold">
+            younoraecom@gmail.com
           </a>{' '}
-          or call +91 91234 56789.
+          or call +91 83273 23942.
         </div>
       </div>
 

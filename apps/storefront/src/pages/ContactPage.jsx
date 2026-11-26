@@ -72,7 +72,7 @@ export function ContactPage() {
         description:
           err?.response?.data?.message ||
           err?.message ||
-          'Could not dispatch your message. Please reach us at support@younora.com',
+          'Could not dispatch your message. Please reach us at younoraecom@gmail.com',
         variant: 'destructive',
       });
     } finally {
@@ -120,9 +120,10 @@ export function ContactPage() {
                     Flagship Atelier
                   </h3>
                   <p className="text-sm font-medium text-stone-800 leading-relaxed">
-                    Younora Haute Couture<br />
-                    Mehrauli Heritage Couture District<br />
-                    New Delhi, 110030, India
+                    Younora Haute Couture (Proprietorship)<br />
+                    JL No - 41, Dag No - 2775, Chakla, P.O - Chakla<br />
+                    P.S - Deganga, Subarnapur, North 24 Parganas<br />
+                    West Bengal - 743424, India
                   </p>
                 </div>
               </div>
@@ -136,16 +137,10 @@ export function ContactPage() {
                     Email Inquiries
                   </h3>
                   <a
-                    href="mailto:support@younora.com"
+                    href="mailto:younoraecom@gmail.com"
                     className="text-sm font-medium text-[#C85A32] hover:underline block"
                   >
-                    support@younora.com
-                  </a>
-                  <a
-                    href="mailto:concierge@younora.com"
-                    className="text-xs text-stone-500 hover:underline block mt-0.5"
-                  >
-                    concierge@younora.com (Bespoke Orders)
+                    younoraecom@gmail.com
                   </a>
                 </div>
               </div>
@@ -159,10 +154,10 @@ export function ContactPage() {
                     Phone & WhatsApp Care
                   </h3>
                   <a
-                    href="tel:+919123456789"
+                    href="tel:+918327323942"
                     className="text-sm font-medium text-stone-800 hover:text-[#C85A32]"
                   >
-                    +91 91234 56789
+                    +91 83273 23942
                   </a>
                   <p className="text-xs text-stone-500 mt-0.5">
                     Monday to Saturday, 10:00 AM – 7:00 PM IST
@@ -252,7 +247,7 @@ export function ContactPage() {
                       </label>
                       <Input
                         type="tel"
-                        placeholder="e.g. +91 98765 43210"
+                        placeholder="e.g. +91 83273 23942"
                         value={formData.phone}
                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                         className="text-xs"

@@ -10,12 +10,16 @@ const settingsSchema = new mongoose.Schema(
     },
     store: {
       name: { type: String, default: 'Younora' },
-      email: { type: String, default: 'concierge@younora.com' },
-      phone: { type: String, default: '+91 98765 43210' },
-      returnPhone: { type: String, default: '+91 98765 43210' },
-      address: { type: String, default: 'Mehrauli Heritage Lane, New Delhi - 110030' },
+      email: { type: String, default: 'younoraecom@gmail.com' },
+      phone: { type: String, default: '+91 83273 23942' },
+      returnPhone: { type: String, default: '+91 83273 23942' },
+      address: {
+        type: String,
+        default:
+          'JL No - 41, Dag No - 2775, Chakla, P.O - Chakla, P.S - Deganga, Subarnapur, North 24 Parganas, West Bengal - 743424',
+      },
       gstin: { type: String, default: '07AAAAA0000A1Z5' },
-      stateCode: { type: String, default: '07' }, // Delhi state code
+      stateCode: { type: String, default: '19' }, // West Bengal state code
       logo: { type: String, default: null },
     },
     payments: {
@@ -36,7 +40,11 @@ const settingsSchema = new mongoose.Schema(
     shipping: {
       freeShippingAbove: { type: Number, default: 500000 }, // in integer paise (₹5,000)
       flatFee: { type: Number, default: 15000 }, // in integer paise (₹150)
-      pickupAddress: { type: String, default: 'Warehouse Hub 1, Gurugram, Haryana' },
+      pickupAddress: {
+        type: String,
+        default:
+          'JL No - 41, Dag No - 2775, Chakla, P.O - Chakla, P.S - Deganga, Subarnapur, North 24 Parganas, West Bengal - 743424',
+      },
       defaultPackaging: { type: String, default: 'Luxury Younora Silk-Lined Hard Box' },
     },
     returns: {
@@ -45,7 +53,7 @@ const settingsSchema = new mongoose.Schema(
         default: 'Complimentary 7-day concierge returns for unworn handcrafted garments with tags attached.',
       },
       windowDays: { type: Number, default: 7 },
-      returnPhone: { type: String, default: '+91 98765 43210' },
+      returnPhone: { type: String, default: '+91 83273 23942' },
     },
     tax: {
       pricesInclusiveOfTax: { type: Boolean, default: true },

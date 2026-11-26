@@ -141,12 +141,12 @@ export function TaxInvoiceView({
             <p className="text-[10px] text-slate-600 mt-1">
               GSTIN: <span className="font-semibold text-slate-800">{storeSettings.store?.gstin || '07AAAAA0000A1Z5'}</span>
               <span className="mx-1.5 text-slate-300">|</span>
-              State Code: <span className="font-semibold text-slate-800">{storeSettings.store?.stateCode || '07'} (Delhi)</span>
+              State Code: <span className="font-semibold text-slate-800">{storeSettings.store?.stateCode || '19'} (West Bengal)</span>
             </p>
             <p className="text-[10px] text-slate-600">
-              CIN: <span className="font-semibold text-slate-800">U18101DL2026PTC109823</span>
+              Address: <span className="font-semibold text-slate-800">{storeSettings.store?.address || 'JL No - 41, Dag No - 2775, Chakla, P.O - Chakla, P.S - Deganga, Subarnapur, North 24 Parganas, West Bengal - 743424'}</span>
               <span className="mx-1.5 text-slate-300">|</span>
-              Email: <span className="font-semibold text-slate-800">concierge@younora.com</span>
+              Email: <span className="font-semibold text-slate-800">{storeSettings.store?.email || 'younoraecom@gmail.com'}</span>
             </p>
           </div>
         </div>
