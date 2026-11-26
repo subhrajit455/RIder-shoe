@@ -136,10 +136,23 @@ export function TaxInvoiceModal({
 
     try {
       setInternalDownloading(true);
-      const invType = isReseller ? 'reselling' : 'tax';
-      const downloadUrl = `/api/v1/orders/${order.orderNo}/invoices/${invType}`;
+      const invType = isReseller ? 'reselling' : 'internal';
+      const envBase =
+        import.meta?.env?.VITE_API_URL ||
+        import.meta?.env?.VITE_BACKEND_URL ||
+        (import.meta?.env?.PROD ? 'https://younora.onrender.com' : '');
+      const cleanBase = String(envBase || '').replace(/\/$/, '');
+      const downloadUrl = `${cleanBase}/api/v1/orders/${encodeURIComponent(order.orderNo)}/invoices/${invType}`;
+
+      const token =
+        typeof window !== 'undefined'
+          ? window.localStorage?.getItem('ynr_cust_at') || window.localStorage?.getItem('ynr_admin_at')
+          : null;
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
       const res = await fetch(downloadUrl, {
         credentials: 'include',
+        headers,
       });
 
       if (!res.ok) {
@@ -162,11 +175,7 @@ export function TaxInvoiceModal({
         }
       }, 1000);
     } catch (fallbackErr) {
-      console.error('Direct PDF download failed, opening in new tab:', fallbackErr);
-      window.open(
-        `/api/v1/orders/${order.orderNo}/invoices/${isReseller ? 'reselling' : 'internal'}`,
-        '_blank'
-      );
+      console.error('Direct PDF download failed:', fallbackErr);
     } finally {
       setInternalDownloading(false);
     }

@@ -349,7 +349,8 @@ class ShippingService {
     if (query.status) filter.status = query.status;
     if (query.provider) filter.provider = query.provider;
     if (query.search) {
-      const regex = new RegExp(query.search.trim(), 'i');
+      const { escapeRegex } = require('../../core/utils/regex');
+      const regex = new RegExp(escapeRegex(query.search.trim()), 'i');
       filter.$or = [{ orderNo: regex }, { awb: regex }, { courier: regex }];
     }
 
@@ -466,19 +467,21 @@ class ShippingService {
    * Customer tracking query
    */
   async trackOrder(orderNo, user = null) {
+    if (!user) {
+      throw AppError.unauthorized('Authentication required to track order');
+    }
+
     const Order = require('../orders/models/order.model');
     const Shipment = require('./models/shipment.model');
 
-    const order = await Order.findOne({ orderNo });
+    const order = await Order.findOne({ orderNo: String(orderNo || '').trim().toUpperCase() });
     if (!order) {
       throw AppError.notFound(`Order ${orderNo} not found`);
     }
 
-    if (user && order.customer) {
-      const userId = user._id ? user._id.toString() : user.sub ? user.sub.toString() : null;
-      if (userId && order.customer.toString() !== userId) {
-        throw AppError.forbidden('You are not authorized to view tracking for this order');
-      }
+    const userId = user._id ? user._id.toString() : user.sub ? user.sub.toString() : null;
+    if (!userId || !order.customer || order.customer.toString() !== userId) {
+      throw AppError.forbidden('You are not authorized to view tracking for this order');
     }
 
     const shipment = await Shipment.findOne({ order: order._id, type: 'FORWARD' });
@@ -607,21 +610,30 @@ class ShippingService {
    * Processes Bigship tracking webhook
    */
   async handleWebhook(payload, headers = {}) {
+    const crypto = require('crypto');
     const { env } = require('../../config/env');
     const Shipment = require('./models/shipment.model');
     const { SHIPMENT_STATUS } = require('@younora/shared-constants');
 
-    // Webhook secret validation if configured
-    const configuredSecret = env.BIGSHIP_WEBHOOK_SECRET;
+    // Webhook secret validation (always enforced when configured; required in non-test environments)
+    const configuredSecret = process.env.BIGSHIP_WEBHOOK_SECRET || env.BIGSHIP_WEBHOOK_SECRET;
     if (configuredSecret && configuredSecret !== 'placeholder_bigship_webhook_secret') {
-      const incomingSecret =
+      const incomingSecret = String(
         headers['x-bigship-secret'] ||
-        headers['x-bigship-signature'] ||
-        headers['authorization'];
-
-      if (!incomingSecret || incomingSecret !== configuredSecret) {
+          headers['x-bigship-signature'] ||
+          headers['authorization'] ||
+          ''
+      );
+      const expectedBuf = Buffer.from(configuredSecret, 'utf8');
+      const incomingBuf = Buffer.from(incomingSecret, 'utf8');
+      if (
+        expectedBuf.length !== incomingBuf.length ||
+        !crypto.timingSafeEqual(expectedBuf, incomingBuf)
+      ) {
         throw AppError.unauthorized('Invalid Bigship webhook authorization secret');
       }
+    } else if (env.NODE_ENV !== 'test') {
+      throw AppError.unauthorized('Bigship webhook secret is not configured');
     }
 
     const parsed = this.provider.parseWebhook(payload, headers);

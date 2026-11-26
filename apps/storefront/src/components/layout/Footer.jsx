@@ -46,8 +46,8 @@ export function Footer() {
     if (newsletterEmail.trim()) {
       setIsSubscribed(true);
       addToast({
-        title: 'Exclusive Offer Activated',
-        description: 'Thank you for subscribing! Your 10% coupon code has been sent to your email.',
+        title: 'Preference Saved',
+        description: 'Thank you for your interest! Atelier preview updates are saved for your session.',
         variant: 'success',
       });
       setNewsletterEmail('');

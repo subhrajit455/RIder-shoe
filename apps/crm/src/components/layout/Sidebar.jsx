@@ -36,8 +36,10 @@ export function Sidebar({ isOpen, onClose }) {
   const navigate = useNavigate();
 
   // Load platform settings to gate features like Reselling
+  const canReadSettings = hasPermission(PERMISSIONS.SETTINGS_MANAGE) || hasPermission(PERMISSIONS.RESELLERS_MANAGE);
   const { data: settingsData } = useQuery({
     queryKey: ['sidebar-settings'],
+    enabled: canReadSettings,
     queryFn: async () => {
       try {
         const res = await settingsService.getSettings();
@@ -57,8 +59,10 @@ export function Sidebar({ isOpen, onClose }) {
   );
 
   // Live count of unread customer enquiries
+  const canReadEnquiries = hasPermission(PERMISSIONS.CMS_MANAGE);
   const { data: enquiriesData } = useQuery({
     queryKey: ['sidebar-new-enquiries'],
+    enabled: canReadEnquiries,
     queryFn: async () => {
       try {
         const res = await marketingService.listEnquiries({ status: 'NEW', limit: 1 });

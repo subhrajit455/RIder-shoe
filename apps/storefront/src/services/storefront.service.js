@@ -10,15 +10,35 @@ export const loadRazorpayScript = () => {
     }
     const existing = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
     if (existing) {
-      existing.addEventListener('load', () => resolve(true));
-      existing.addEventListener('error', () => resolve(false));
-      return;
+      if (existing.dataset.rzpFailed === 'true') {
+        existing.remove();
+      } else {
+        const timer = setTimeout(() => resolve(Boolean(window.Razorpay)), 6000);
+        existing.addEventListener('load', () => {
+          clearTimeout(timer);
+          resolve(Boolean(window.Razorpay));
+        }, { once: true });
+        existing.addEventListener('error', () => {
+          clearTimeout(timer);
+          existing.dataset.rzpFailed = 'true';
+          resolve(false);
+        }, { once: true });
+        return;
+      }
     }
     const script = document.createElement('script');
     script.src = 'https://checkout.razorpay.com/v1/checkout.js';
     script.async = true;
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
+    const timer = setTimeout(() => resolve(Boolean(window.Razorpay)), 8000);
+    script.onload = () => {
+      clearTimeout(timer);
+      resolve(Boolean(window.Razorpay));
+    };
+    script.onerror = () => {
+      clearTimeout(timer);
+      script.dataset.rzpFailed = 'true';
+      resolve(false);
+    };
     document.body.appendChild(script);
   });
 };

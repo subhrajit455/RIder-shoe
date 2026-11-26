@@ -55,8 +55,17 @@ export function ColorMediaManager({ colors = [], onChange, errors = {} }) {
 
   const handleAddImageByUrl = (colorIndex) => {
     const url = imageUrlInput.trim();
-    if (!url) {
-      addToast({ type: 'warning', title: 'Image URL Required', message: 'Please enter a valid image URL' });
+    let isValidHttpUrl = false;
+    if (url) {
+      try {
+        const parsed = new window.URL(url);
+        isValidHttpUrl = parsed.protocol === 'https:' || parsed.protocol === 'http:';
+      } catch {
+        isValidHttpUrl = false;
+      }
+    }
+    if (!isValidHttpUrl) {
+      addToast({ type: 'warning', title: 'Invalid Image URL', message: 'Please enter a valid http:// or https:// image URL' });
       return;
     }
 

@@ -2,7 +2,10 @@ import { createApiClient } from '@younora/shared-ui';
 
 let inMemoryToken = localStorage.getItem('ynr_admin_at') || null;
 
-const rawApiBase = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? 'https://younora.onrender.com' : '');
+const rawApiBase =
+  import.meta.env.VITE_API_URL ||
+  import.meta.env.VITE_BACKEND_URL ||
+  (import.meta.env.PROD ? 'https://younora.onrender.com' : '');
 const apiBase = rawApiBase.replace(/\/+$/, '');
 
 export const api = createApiClient({

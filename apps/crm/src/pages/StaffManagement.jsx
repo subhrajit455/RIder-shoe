@@ -53,7 +53,16 @@ const PERMISSION_GROUPS = [
       { key: 'orders.write', label: 'Update Order Statuses' },
       { key: 'orders.refund', label: 'Process Manual Refunds' },
       { key: 'shipping.manage', label: 'Bigship Shipping & Manifests' },
+      { key: 'returns.manage', label: 'Customer Returns & Exchanges' },
       { key: 'manual-returns.manage', label: 'Manual Returns Restocking' },
+    ],
+  },
+  {
+    category: 'Customers & Communications',
+    permissions: [
+      { key: 'customers.read', label: 'View Customer Profiles' },
+      { key: 'customers.manage', label: 'Manage & Moderate Customers' },
+      { key: 'notifications.broadcast', label: 'Broadcast Customer Notifications' },
     ],
   },
   {
@@ -70,6 +79,7 @@ const PERMISSION_GROUPS = [
     permissions: [
       { key: 'staff.manage', label: 'Staff Management (Create/Edit)' },
       { key: 'settings.manage', label: 'Platform & Payment Settings' },
+      { key: 'payments.settings', label: 'Configure Payment Gateways' },
       { key: 'reports.read', label: 'Export Business Reports' },
       { key: 'audit.read', label: 'Audit Log Ledger' },
       { key: 'cms.manage', label: 'CMS Banners & Sections' },

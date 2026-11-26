@@ -6,6 +6,7 @@ const Category = require('./models/category.model');
 const Subcategory = require('./models/subcategory.model');
 const Batch = require('../inventory/models/batch.model');
 const AppError = require('../../core/errors/appError');
+const { escapeRegex } = require('../../core/utils/regex');
 
 function toArray(val) {
   if (!val) return [];
@@ -28,7 +29,7 @@ class StoreProductService {
     const doc = await Model.findOne({
       $or: [
         { slug: value.toLowerCase().trim() },
-        { name: new RegExp(`^${value.trim()}$`, 'i') },
+        { name: new RegExp(`^${escapeRegex(value.trim())}$`, 'i') },
       ],
       isDeleted: { $ne: true },
     }).lean();
@@ -76,27 +77,27 @@ class StoreProductService {
     // 2. Direct product attribute filters
     const brands = toArray(query.brand);
     if (brands.length) {
-      filter.brand = { $in: brands.map((b) => new RegExp(`^${b}$`, 'i')) };
+      filter.brand = { $in: brands.map((b) => new RegExp(`^${escapeRegex(b)}$`, 'i')) };
     }
 
     const fabrics = toArray(query.fabric);
     if (fabrics.length) {
-      filter.fabric = { $in: fabrics.map((f) => new RegExp(`^${f}$`, 'i')) };
+      filter.fabric = { $in: fabrics.map((f) => new RegExp(`^${escapeRegex(f)}$`, 'i')) };
     }
 
     const occasions = toArray(query.occasion);
     if (occasions.length) {
-      filter.occasion = { $in: occasions.map((o) => new RegExp(`^${o}$`, 'i')) };
+      filter.occasion = { $in: occasions.map((o) => new RegExp(`^${escapeRegex(o)}$`, 'i')) };
     }
 
     const fits = toArray(query.fit);
     if (fits.length) {
-      filter.fit = { $in: fits.map((f) => new RegExp(`^${f}$`, 'i')) };
+      filter.fit = { $in: fits.map((f) => new RegExp(`^${escapeRegex(f)}$`, 'i')) };
     }
 
     const patterns = toArray(query.pattern);
     if (patterns.length) {
-      filter.pattern = { $in: patterns.map((p) => new RegExp(`^${p}$`, 'i')) };
+      filter.pattern = { $in: patterns.map((p) => new RegExp(`^${escapeRegex(p)}$`, 'i')) };
     }
 
     if (query.isFeatured) filter.isFeatured = true;
@@ -128,7 +129,7 @@ class StoreProductService {
     const colors = toArray(query.color);
     if (colors.length) {
       variantFilters['color.name'] = {
-        $in: colors.map((c) => new RegExp(`^${c}$`, 'i')),
+        $in: colors.map((c) => new RegExp(`^${escapeRegex(c)}$`, 'i')),
       };
       hasVariantFilter = true;
     }

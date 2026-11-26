@@ -13,6 +13,7 @@ const razorpayService = require('../payments/razorpay.service');
 const invoiceService = require('../orders/invoice.service');
 const jobRunner = require('../../core/jobs');
 const { generateOrderNo } = require('../../core/utils/counters');
+const { escapeRegex } = require('../../core/utils/regex');
 const { env } = require('../../config/env');
 const eventBus = require('../../core/events/eventBus');
 const AppError = require('../../core/errors/appError');
@@ -61,7 +62,7 @@ class CheckoutService {
     const matchedProd = await Product.findOne({
       $or: [
         { slug: strId.toLowerCase() },
-        { name: new RegExp(`^${strId}$`, 'i') },
+        { name: new RegExp(`^${escapeRegex(strId)}$`, 'i') },
       ],
       status: 'ACTIVE',
       isDeleted: false,
@@ -679,9 +680,11 @@ class CheckoutService {
         paidAt: null,
       },
       paidAmount: 0,
-      dueAmount: requiresOnlinePayment
-        ? (pricing.finalPrice || pricing.grandTotal)
-        : (pricing.codCollectAmount ?? pricing.grandTotal),
+      dueAmount: isOnline
+        ? pricing.grandTotal
+        : (requiresOnlinePayment
+            ? (pricing.finalPrice || pricing.grandTotal)
+            : (pricing.codCollectAmount ?? pricing.grandTotal)),
       status: initialStatus,
       statusHistory: [
         {
@@ -714,61 +717,75 @@ class CheckoutService {
     });
 
     let rzpOrder = null;
-    if (requiresOnlinePayment) {
-      // 12a. Create Razorpay order (for reselling orders, reseller pays payableNow wholesale total; for COD advance, customer pays advance)
-      const chargeAmount = pricing.payableNow ?? pricing.grandTotal;
-      rzpOrder = await razorpayService.createOrder({
-        orderNo,
-        amount: chargeAmount,
-        currency: 'INR',
-        notes: {
-          customerName: customer ? customer.name : guestInfo.name,
-          customerEmail: customer ? customer.email : guestInfo.email,
-        },
-      });
-
-      orderDoc.payment.razorpayOrderId = rzpOrder.id;
-
-      // Create Payment log
-      await Payment.create({
-        order: orderDoc._id,
-        orderNo,
-        method: isOnline ? PAYMENT_METHOD.ONLINE : PAYMENT_METHOD.COD,
-        provider: 'RAZORPAY',
-        amount: chargeAmount,
-        currency: 'INR',
-        razorpayOrderId: rzpOrder.id,
-        status: 'CREATED',
-      });
-    } else {
-      // 12b. COD Order placed immediately confirmed (courier collects codCollectAmount from end-customer)
-      const collectAmount = pricing.codCollectAmount ?? pricing.grandTotal;
-      await Payment.create({
-        order: orderDoc._id,
-        orderNo,
-        method: PAYMENT_METHOD.COD,
-        provider: 'COD',
-        amount: collectAmount,
-        currency: 'INR',
-        status: 'CREATED',
-      });
-
-      // Commit reservation to sale
-      for (const record of reservedBatchRecords) {
-        await fifoService.commitReservationToSale({
-          variantId: record.variantId,
-          allocations: record.allocations,
-        }).catch((err) => {
-          logger.error({ err, orderNo }, 'Commit sale failed for COD order');
+    try {
+      if (requiresOnlinePayment) {
+        // 12a. Create Razorpay order (for reselling orders, reseller pays payableNow wholesale total; for COD advance, customer pays advance)
+        const chargeAmount = pricing.payableNow ?? pricing.grandTotal;
+        rzpOrder = await razorpayService.createOrder({
+          orderNo,
+          amount: chargeAmount,
+          currency: 'INR',
+          notes: {
+            customerName: customer ? customer.name : guestInfo.name,
+            customerEmail: customer ? customer.email : guestInfo.email,
+          },
         });
+
+        orderDoc.payment.razorpayOrderId = rzpOrder.id;
+
+        // Create Payment log
+        await Payment.create({
+          order: orderDoc._id,
+          orderNo,
+          method: isOnline ? PAYMENT_METHOD.ONLINE : PAYMENT_METHOD.COD,
+          provider: 'RAZORPAY',
+          amount: chargeAmount,
+          currency: 'INR',
+          razorpayOrderId: rzpOrder.id,
+          status: 'CREATED',
+        });
+      } else {
+        // 12b. COD Order placed immediately confirmed (courier collects codCollectAmount from end-customer)
+        const collectAmount = pricing.codCollectAmount ?? pricing.grandTotal;
+        await Payment.create({
+          order: orderDoc._id,
+          orderNo,
+          method: PAYMENT_METHOD.COD,
+          provider: 'COD',
+          amount: collectAmount,
+          currency: 'INR',
+          status: 'CREATED',
+        });
+
+        // Commit reservation to sale
+        for (const record of reservedBatchRecords) {
+          await fifoService.commitReservationToSale({
+            variantId: record.variantId,
+            allocations: record.allocations,
+          }).catch((err) => {
+            logger.error({ err, orderNo }, 'Commit sale failed for COD order');
+          });
+        }
+
+        // Generate Invoices
+        const invoices = await invoiceService.generateInvoicesForOrder(orderDoc);
+        orderDoc.invoices = invoices.map((inv) => inv._id);
       }
 
-      // Generate Invoices
-      const invoices = await invoiceService.generateInvoicesForOrder(orderDoc);
-      orderDoc.invoices = invoices.map((inv) => inv._id);
+      await orderDoc.save();
+    } catch (postReserveErr) {
+      logger.error({ orderNo, err: postReserveErr.message }, 'Post-reservation checkout step failed. Releasing stock.');
+      for (const record of reservedBatchRecords) {
+        await fifoService.releaseReservation({
+          variantId: record.variantId,
+          allocations: record.allocations,
+          refType: 'ORDER',
+          refId: orderNo,
+          note: `Rollback post-reservation failure ${orderNo}`,
+        }).catch(() => {});
+      }
+      throw postReserveErr;
     }
-
-    await orderDoc.save();
 
     // ===========================================================================
     // PRODUCTION ASYNC DISPATCH:
@@ -786,10 +803,9 @@ class CheckoutService {
       });
 
     if (!requiresOnlinePayment) {
-      // Increment coupon usage
+      // Atomically record coupon usage and CouponUsage ledger entry
       if (validatedCoupon) {
-        validatedCoupon.usedCount += 1;
-        await validatedCoupon.save().catch(() => {});
+        await couponService.recordCouponUsage(orderDoc).catch(() => {});
       }
 
       eventBus.publish(EVENT_NAMES.ORDER_PLACED, {

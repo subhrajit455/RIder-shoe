@@ -18,7 +18,10 @@ class PaymentController {
 
   async verifyPayment(req, res, next) {
     try {
-      const order = await paymentService.verifyPayment(req.body);
+      const order = await paymentService.verifyPayment({
+        ...req.body,
+        customerId: req.user?._id || null,
+      });
       return sendSuccess(res, {
         message: 'Payment verified successfully',
         data: order,

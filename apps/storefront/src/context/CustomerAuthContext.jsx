@@ -27,6 +27,32 @@ export function CustomerAuthProvider({ children }) {
     }
   }, []);
 
+  // Verify hydrated localStorage customer profile against backend session on mount (skip in test mode)
+  useEffect(() => {
+    if (import.meta.env?.MODE === 'test' || !customer) return;
+    let cancelled = false;
+    api
+      .get('/auth/customer/me')
+      .then((res) => {
+        if (cancelled) return;
+        const fresh = res?.data?.user || res?.data || res?.user;
+        if (fresh && fresh._id) {
+          setCustomer(fresh);
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        const status = err?.status || err?.response?.status;
+        if (status === 401 || status === 403) {
+          setCustomerToken(null);
+          setCustomer(null);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   useEffect(() => {
     if (customer) {
       localStorage.setItem(CUSTOMER_PROFILE_KEY, JSON.stringify(customer));

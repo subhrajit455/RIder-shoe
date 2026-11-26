@@ -1,6 +1,7 @@
 import React from 'react';
 import { Outlet, Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import { ErrorBoundary } from '../components/common/ErrorBoundary';
 
 export function AuthLayout() {
   return (
@@ -41,7 +42,9 @@ export function AuthLayout() {
 
       {/* Main Authentication Content Viewport (Centered Card Container) */}
       <main className="flex-1 flex items-center justify-center py-8 sm:py-12 lg:py-16 px-4 sm:px-6">
-        <Outlet />
+        <ErrorBoundary>
+          <Outlet />
+        </ErrorBoundary>
       </main>
 
       {/* 4. Minimal Distraction-Free Footer */}

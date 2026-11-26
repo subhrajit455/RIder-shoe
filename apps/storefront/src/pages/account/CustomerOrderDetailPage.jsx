@@ -51,16 +51,18 @@ export function CustomerOrderDetailPage() {
 
   const handleContinuePurchase = async () => {
     if (!order || !order.orderNo) return;
+    let modalOpened = false;
     try {
       setIsContinuingPurchase(true);
       toast.info(`Initializing secure payment gateway for ${order.orderNo}...`);
       const initRes = await storefrontService.initializeOrderPayment(order.orderNo);
       const data = initRes?.data || initRes;
       const isSdkLoaded = await loadRazorpayScript();
+      const keyId = data?.keyId || import.meta.env.VITE_RAZORPAY_KEY_ID || '';
 
-      if (typeof window !== 'undefined' && window.Razorpay && isSdkLoaded && data?.razorpayOrderId) {
+      if (typeof window !== 'undefined' && window.Razorpay && isSdkLoaded && data?.razorpayOrderId && keyId) {
         const options = {
-          key: data.keyId || 'rzp_test_nRkrV0ODyqs6co',
+          key: keyId,
           amount: data.amount,
           currency: data.currency || 'INR',
           name: 'YOUNORA LUXURY ATELIER',
@@ -80,6 +82,8 @@ export function CustomerOrderDetailPage() {
               loadData();
             } catch (vErr) {
               toast.error(vErr?.response?.data?.message || 'Payment verification failed.');
+            } finally {
+              setIsContinuingPurchase(false);
             }
           },
           prefill: {
@@ -99,14 +103,21 @@ export function CustomerOrderDetailPage() {
         };
 
         const rzp = new window.Razorpay(options);
+        rzp.on('payment.failed', (failureRes) => {
+          toast.error(failureRes?.error?.description || 'Payment declined by bank.');
+          setIsContinuingPurchase(false);
+        });
+        modalOpened = true;
         rzp.open();
       } else {
-        window.location.href = `/checkout?orderNo=${order.orderNo}`;
+        toast.error('Payment gateway could not be loaded. Please try again.');
       }
     } catch (err) {
       toast.error(err?.response?.data?.message || err?.message || 'Could not initialize payment gateway.');
     } finally {
-      setIsContinuingPurchase(false);
+      if (!modalOpened) {
+        setIsContinuingPurchase(false);
+      }
     }
   };
 
@@ -499,17 +510,29 @@ export function CustomerOrderDetailPage() {
                     </span>
                   )}
                 </div>
-                {(order.shipping?.trackingUrl || tracking?.trackingUrl) ? (
-                  <a
-                    href={order.shipping?.trackingUrl || tracking?.trackingUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-semibold text-[#001244] hover:underline flex items-center gap-1 shrink-0 text-[11px] sm:text-xs"
-                  >
-                    <span>Live Tracking</span>
-                    <ExternalLink className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                  </a>
-                ) : null}
+                {(() => {
+                  const rawTrackUrl = order.shipping?.trackingUrl || tracking?.trackingUrl;
+                  let isSafeTrackUrl = false;
+                  if (rawTrackUrl) {
+                    try {
+                      const parsed = new window.URL(rawTrackUrl);
+                      isSafeTrackUrl = parsed.protocol === 'https:' || parsed.protocol === 'http:';
+                    } catch {
+                      isSafeTrackUrl = false;
+                    }
+                  }
+                  return isSafeTrackUrl ? (
+                    <a
+                      href={rawTrackUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-[#001244] hover:underline flex items-center gap-1 shrink-0 text-[11px] sm:text-xs"
+                    >
+                      <span>Live Tracking</span>
+                      <ExternalLink className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                    </a>
+                  ) : null;
+                })()}
               </div>
             )}
           </div>

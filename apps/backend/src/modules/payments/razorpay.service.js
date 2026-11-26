@@ -77,12 +77,8 @@ class RazorpayService {
       return false;
     }
 
-    // Bypass HMAC check in test environment or for mock orders
-    if (
-      env.NODE_ENV === 'test' ||
-      razorpayOrderId.startsWith('order_mock_') ||
-      razorpayOrderId.startsWith('order_dev_')
-    ) {
+    // Bypass HMAC check strictly in automated test environment
+    if (env.NODE_ENV === 'test') {
       return true;
     }
 

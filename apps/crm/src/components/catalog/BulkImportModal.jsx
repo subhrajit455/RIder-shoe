@@ -57,6 +57,7 @@ export function BulkImportModal({ isOpen, onClose, onSuccess }) {
       document.body.appendChild(link);
       link.click();
       link.remove();
+      window.URL.revokeObjectURL(url);
     } catch (err) {
       addToast({
         type: 'error',

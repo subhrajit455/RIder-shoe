@@ -3,6 +3,7 @@ const Payment = require('./models/payment.model');
 const razorpayService = require('./razorpay.service');
 const fifoService = require('../inventory/fifo.service');
 const invoiceService = require('../orders/invoice.service');
+const couponService = require('../pricing/coupon.service');
 const jobRunner = require('../../core/jobs');
 const eventBus = require('../../core/events/eventBus');
 const AppError = require('../../core/errors/appError');
@@ -18,9 +19,13 @@ class PaymentService {
   /**
    * Client-side instant payment signature verification
    */
-  async verifyPayment({ orderNo, razorpayOrderId, razorpayPaymentId, razorpaySignature }) {
+  async verifyPayment({ orderNo, razorpayOrderId, razorpayPaymentId, razorpaySignature, customerId = null }) {
     if (!orderNo || !razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
       throw AppError.badRequest('Missing required payment verification details');
+    }
+
+    if (!customerId) {
+      throw AppError.unauthorized('Authentication required to verify payment');
     }
 
     const isValid = razorpayService.verifyPaymentSignature({
@@ -33,9 +38,19 @@ class PaymentService {
       throw AppError.badRequest('Invalid payment signature');
     }
 
-    const order = await Order.findOne({ orderNo });
+    const order = await Order.findOne({
+      orderNo: String(orderNo).trim().toUpperCase(),
+      customer: customerId,
+    });
     if (!order) {
       throw AppError.notFound(`Order ${orderNo} not found`);
+    }
+
+    if (
+      order.payment?.razorpayOrderId &&
+      order.payment.razorpayOrderId !== razorpayOrderId
+    ) {
+      throw AppError.badRequest('Razorpay order ID does not match this order');
     }
 
     // Idempotent: if already confirmed or paid, return immediately
@@ -47,7 +62,9 @@ class PaymentService {
     const isCod = order.payment?.method === PAYMENT_METHOD.COD;
     const capturedAmount = order.pricing?.payableNow || order.pricing?.grandTotal || 0;
     order.paidAmount = capturedAmount;
-    const totalPayable = order.pricing?.finalPrice || order.pricing?.grandTotal || 0;
+    const totalPayable = isCod
+      ? (order.pricing?.finalPrice || order.pricing?.grandTotal || 0)
+      : (order.pricing?.grandTotal || 0);
     order.dueAmount = Math.max(0, totalPayable - capturedAmount);
     order.payment.status = isCod && order.dueAmount > 0 ? PAYMENT_STATUS.PARTIALLY_PAID : PAYMENT_STATUS.PAID;
     order.payment.paidAt = new Date();
@@ -130,6 +147,11 @@ class PaymentService {
 
     await order.save();
 
+    // Record coupon usage atomically on payment confirmation
+    await couponService.recordCouponUsage(order).catch((err) => {
+      logger.warn({ err: err.message, orderNo: order.orderNo }, 'Failed to record coupon usage');
+    });
+
     // Clear user's shopping cart upon successful payment confirmation
     if (order.customer) {
       try {
@@ -196,7 +218,9 @@ class PaymentService {
           const isCod = order.payment?.method === PAYMENT_METHOD.COD;
           const capturedAmount = order.pricing?.payableNow || order.pricing?.grandTotal || 0;
           order.paidAmount = capturedAmount;
-          const totalPayable = order.pricing?.finalPrice || order.pricing?.grandTotal || 0;
+          const totalPayable = isCod
+            ? (order.pricing?.finalPrice || order.pricing?.grandTotal || 0)
+            : (order.pricing?.grandTotal || 0);
           order.dueAmount = Math.max(0, totalPayable - capturedAmount);
           order.payment.status = isCod && order.dueAmount > 0 ? PAYMENT_STATUS.PARTIALLY_PAID : PAYMENT_STATUS.PAID;
           order.payment.paidAt = new Date();
@@ -255,6 +279,10 @@ class PaymentService {
             .catch(() => {});
 
           await order.save();
+
+          await couponService.recordCouponUsage(order).catch((err) => {
+            logger.warn({ err: err.message, orderNo: order.orderNo }, 'Failed to record coupon usage via webhook');
+          });
 
           eventBus.publish(EVENT_NAMES.ORDER_PLACED, {
             orderId: order._id,
@@ -327,12 +355,11 @@ class PaymentService {
    * Initializes or refreshes a Razorpay payment intent for an existing pending order (Continue Purchase flow)
    */
   async initializePaymentForOrder(orderNo, customerId = null) {
-    const s = String(orderNo || '').trim().toUpperCase();
-    const filter = { orderNo: s };
-    if (customerId) {
-      filter.customer = customerId;
+    if (!customerId) {
+      throw AppError.unauthorized('Authentication required to initialize payment');
     }
-    const order = await Order.findOne(filter);
+    const s = String(orderNo || '').trim().toUpperCase();
+    const order = await Order.findOne({ orderNo: s, customer: customerId });
     if (!order) {
       throw AppError.notFound(`Order ${s} not found`);
     }
@@ -385,7 +412,7 @@ class PaymentService {
       razorpayOrderId: rzpOrderId,
       amount: chargeAmount,
       currency: 'INR',
-      keyId: env.RAZORPAY_KEY_ID || 'rzp_test_nRkrV0ODyqs6co',
+      keyId: env.RAZORPAY_KEY_ID,
       customer: {
         name: order.guest?.name || order.shippingAddress?.name || '',
         email: order.guest?.email || '',

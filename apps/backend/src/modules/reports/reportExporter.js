@@ -21,6 +21,10 @@ function toCsv(rows, columns) {
           val = '';
         }
         val = String(val);
+        // Prevent CSV formula injection in spreadsheet applications
+        if (/^[=+\-@\t\r]/.test(val)) {
+          val = `'${val}`;
+        }
         // Escape quotes
         return `"${val.replace(/"/g, '""')}"`;
       })

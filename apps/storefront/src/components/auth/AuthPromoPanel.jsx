@@ -4,7 +4,7 @@ export function AuthPromoPanel({
   headingLine1 = 'Discover Your Style,',
   headingLine2 = 'Own Every Moment.',
   description = 'Experience curated luxury Indian haute couture, authentic handwoven silks, and bespoke atelier creations.',
-  imageUrl = 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=800&q=80',
+  imageUrl = 'https://i.pinimg.com/1200x/24/b3/5c/24b35c7a797bd3412c4b7e72d4bcb051.jpg',
 }) {
   return (
     <div className="relative w-full rounded-[24px] sm:rounded-[28px] bg-gradient-to-br from-[#FF5C26] via-[#F24E18] to-[#E03F08] text-white p-7 sm:p-9 flex flex-col justify-between overflow-hidden shadow-lg shrink-0 min-h-[460px] lg:min-h-[500px]">
@@ -50,7 +50,7 @@ export function AuthPromoPanel({
           className="w-full h-56 sm:h-64 lg:h-72 object-cover object-top drop-shadow-2xl"
           onError={(e) => {
             e.target.src =
-              'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80';
+              'https://i.pinimg.com/1200x/90/84/d4/9084d4de1cc92b0fcfcc96f8142177c6.jpg';
           }}
         />
         {/* Soft bottom vignette overlay */}

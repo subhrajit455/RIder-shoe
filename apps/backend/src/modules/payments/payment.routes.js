@@ -7,12 +7,14 @@ const paymentRouter = express.Router();
 
 paymentRouter.post(
   '/razorpay/initialize/:orderNo',
-  authenticate.optional(TOKEN_AUDIENCE.CUSTOMER),
+  authenticate(TOKEN_AUDIENCE.CUSTOMER),
   (req, res, next) => paymentController.initializePayment(req, res, next)
 );
 
-paymentRouter.post('/razorpay/verify', (req, res, next) =>
-  paymentController.verifyPayment(req, res, next)
+paymentRouter.post(
+  '/razorpay/verify',
+  authenticate(TOKEN_AUDIENCE.CUSTOMER),
+  (req, res, next) => paymentController.verifyPayment(req, res, next)
 );
 
 paymentRouter.post('/razorpay/webhook', (req, res, next) =>

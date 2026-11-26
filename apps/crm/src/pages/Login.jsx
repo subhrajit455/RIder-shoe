@@ -49,14 +49,16 @@ export function Login() {
   };
 
   const fillDemoSuperAdmin = () => {
-    setEmail('admin@younora.com');
-    setPassword('SuperAdmin@123456');
+    if (!import.meta.env.DEV) return;
+    setEmail(import.meta.env.VITE_DEV_ADMIN_EMAIL || 'admin@younora.com');
+    setPassword(import.meta.env.VITE_DEV_ADMIN_PASSWORD || 'SuperAdmin@123456');
     setError('');
   };
 
   const fillDemoStaff = () => {
-    setEmail('ops@younora.com');
-    setPassword('DemoPass@123');
+    if (!import.meta.env.DEV) return;
+    setEmail(import.meta.env.VITE_DEV_STAFF_EMAIL || 'ops@younora.com');
+    setPassword(import.meta.env.VITE_DEV_STAFF_PASSWORD || 'DemoPass@123');
     setError('');
   };
 
@@ -149,27 +151,29 @@ export function Login() {
           </Button>
         </form>
 
-        {/* Quick Demo Login Preset Helper */}
-        <div className="mt-8 pt-4 border-t border-slate-100 flex flex-col items-center gap-1.5">
-          <p className="text-[11px] text-slate-400 mb-1">Development Access Presets</p>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={fillDemoSuperAdmin}
-              className="text-xs text-[#001244] font-medium hover:text-[#D4AF37] transition-colors underline underline-offset-2"
-            >
-              Super Admin
-            </button>
-            <span className="text-slate-300">&bull;</span>
-            <button
-              type="button"
-              onClick={fillDemoStaff}
-              className="text-xs text-[#001244] font-medium hover:text-[#D4AF37] transition-colors underline underline-offset-2"
-            >
-              Operations Staff
-            </button>
+        {/* Quick Demo Login Preset Helper (Development Only) */}
+        {import.meta.env.DEV && (
+          <div className="mt-8 pt-4 border-t border-slate-100 flex flex-col items-center gap-1.5">
+            <p className="text-[11px] text-slate-400 mb-1">Development Access Presets</p>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={fillDemoSuperAdmin}
+                className="text-xs text-[#001244] font-medium hover:text-[#D4AF37] transition-colors underline underline-offset-2"
+              >
+                Super Admin
+              </button>
+              <span className="text-slate-300">&bull;</span>
+              <button
+                type="button"
+                onClick={fillDemoStaff}
+                className="text-xs text-[#001244] font-medium hover:text-[#D4AF37] transition-colors underline underline-offset-2"
+              >
+                Operations Staff
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Footer Info */}

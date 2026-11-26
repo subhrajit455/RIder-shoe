@@ -88,6 +88,25 @@ function parseEnv(envSource = process.env) {
       .join('\n');
     throw new Error(`Environment validation failed:\n${errorDetails}`);
   }
+  if (result.data.NODE_ENV === 'production') {
+    const insecureDefaults = [
+      ['JWT_ACCESS_SECRET', 'younora-super-secret-access-token-key-32chars-min!'],
+      ['JWT_REFRESH_SECRET', 'younora-super-secret-refresh-token-key-32chars-min!'],
+      ['SUPER_ADMIN_PASSWORD', 'SuperAdmin@123456'],
+      ['CLOUDINARY_API_SECRET', 'younora-cloudinary-secret-key-12345'],
+      ['RAZORPAY_KEY_SECRET', 'placeholder_secret'],
+      ['RAZORPAY_WEBHOOK_SECRET', 'placeholder_webhook_secret'],
+      ['BIGSHIP_WEBHOOK_SECRET', 'placeholder_bigship_webhook_secret'],
+    ];
+    const invalidProdVars = insecureDefaults
+      .filter(([key, defVal]) => !envSource[key] || result.data[key] === defVal)
+      .map(([key]) => `  - ${key}: must be explicitly set to a strong non-default value in production`);
+
+    if (invalidProdVars.length > 0) {
+      throw new Error(`Production environment security check failed:\n${invalidProdVars.join('\n')}`);
+    }
+  }
+
   return Object.freeze(result.data);
 }
 

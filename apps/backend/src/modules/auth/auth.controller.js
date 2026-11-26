@@ -30,7 +30,7 @@ class AuthController {
 
   static async logoutAdmin(req, res, next) {
     try {
-      const refreshToken = req.cookies?.[COOKIE_NAMES.ADMIN];
+      const refreshToken = req.cookies?.[COOKIE_NAMES.ADMIN] || req.body?.refreshToken;
       await AuthService.logoutAdmin({ refreshTokenRaw: refreshToken });
 
       clearRefreshTokenCookie(res, 'ADMIN');

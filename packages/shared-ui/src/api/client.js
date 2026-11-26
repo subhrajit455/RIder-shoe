@@ -87,10 +87,15 @@ export function createApiClient({
         isRefreshing = true;
 
         try {
-          // Attempt refresh using credentials (cookie) and fallback payload
+          // Attempt refresh using credentials (cookie) and endpoint-scoped fallback payload
+          const rtKey = refreshEndpoint.includes('admin')
+            ? 'ynr_admin_rt'
+            : refreshEndpoint.includes('customer')
+              ? 'ynr_cust_rt'
+              : null;
           const fallbackToken =
-            typeof window !== 'undefined'
-              ? window.localStorage?.getItem('ynr_admin_rt') || window.localStorage?.getItem('ynr_cust_rt')
+            typeof window !== 'undefined' && rtKey
+              ? window.localStorage?.getItem(rtKey)
               : null;
           const refreshRes = await client.post(
             refreshEndpoint,

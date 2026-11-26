@@ -167,6 +167,7 @@ export function CartProvider({ children }) {
 
   const cartRef = useRef(cart);
   const wishlistRef = useRef(wishlist);
+  const cartMutationSeqRef = useRef(0);
 
   useEffect(() => {
     cartRef.current = cart;
@@ -425,7 +426,8 @@ export function CartProvider({ children }) {
       }
     }
 
-    const previousCart = [...cart];
+    const previousCart = [...cartRef.current];
+    const seq = ++cartMutationSeqRef.current;
 
     setCart((prev) => {
       const idx = prev.findIndex((i) => {
@@ -492,15 +494,19 @@ export function CartProvider({ children }) {
           shareToken: itemToAdd.shareToken || null,
         })
         .then((res) => {
-          const serverItems = extractCartItems(res);
-          if (serverItems.length > 0) {
-            setCart(mapServerCartItems(serverItems));
+          if (seq === cartMutationSeqRef.current) {
+            const serverItems = extractCartItems(res);
+            if (serverItems.length > 0) {
+              setCart(mapServerCartItems(serverItems));
+            }
+            syncCouponFromResponse(res);
           }
-          syncCouponFromResponse(res);
           return res;
         })
         .catch((err) => {
-          setCart(previousCart);
+          if (seq === cartMutationSeqRef.current) {
+            setCart(previousCart);
+          }
           const errMsg = err?.response?.data?.message || err?.message || 'Failed to add item to bag';
           toast.error(errMsg);
           return Promise.reject(err);
@@ -537,7 +543,8 @@ export function CartProvider({ children }) {
     }
 
     const newQty = Math.max(1, Math.min(10, parseInt(qty, 10) || 1));
-    const previousCart = [...cart];
+    const previousCart = [...cartRef.current];
+    const seq = ++cartMutationSeqRef.current;
 
     setCart((prev) =>
       prev.map((i) =>
@@ -557,14 +564,18 @@ export function CartProvider({ children }) {
       storefrontService
         .updateCartQty(String(targetVariantId), newQty)
         .then((res) => {
-          const serverItems = extractCartItems(res);
-          if (serverItems.length > 0) {
-            setCart(mapServerCartItems(serverItems));
+          if (seq === cartMutationSeqRef.current) {
+            const serverItems = extractCartItems(res);
+            if (serverItems.length > 0) {
+              setCart(mapServerCartItems(serverItems));
+            }
+            syncCouponFromResponse(res);
           }
-          syncCouponFromResponse(res);
         })
         .catch((err) => {
-          setCart(previousCart);
+          if (seq === cartMutationSeqRef.current) {
+            setCart(previousCart);
+          }
           const errMsg = err?.response?.data?.message || err?.message || 'Failed to update quantity';
           toast.error(errMsg);
         });

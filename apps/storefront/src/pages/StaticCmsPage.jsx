@@ -5,6 +5,28 @@ import { storefrontService } from '../services/storefront.service';
 import { Skeleton } from '@younora/shared-ui';
 import { Seo } from '../components/common/Seo';
 
+function sanitizeCmsHtml(rawHtml) {
+  if (!rawHtml || typeof rawHtml !== 'string') return '';
+  if (typeof window === 'undefined' || !window.DOMParser) return rawHtml;
+  const doc = new window.DOMParser().parseFromString(rawHtml, 'text/html');
+  const blockedTags = ['script', 'iframe', 'object', 'embed', 'svg', 'style', 'link', 'meta'];
+  blockedTags.forEach((tag) => {
+    doc.querySelectorAll(tag).forEach((el) => el.remove());
+  });
+  doc.querySelectorAll('*').forEach((el) => {
+    Array.from(el.attributes).forEach((attr) => {
+      const name = attr.name.toLowerCase();
+      const val = attr.value.trim().toLowerCase();
+      if (name.startsWith('on')) {
+        el.removeAttribute(attr.name);
+      } else if ((name === 'href' || name === 'src') && (val.startsWith('javascript:') || val.startsWith('data:'))) {
+        el.removeAttribute(attr.name);
+      }
+    });
+  });
+  return doc.body.innerHTML;
+}
+
 export function StaticCmsPage() {
   const { slug } = useParams();
   const [page, setPage] = useState(null);
@@ -198,7 +220,7 @@ export function StaticCmsPage() {
             {/* Editorial Content */}
             <div
               className="prose prose-slate max-w-none prose-headings:  prose-headings:text-[#001244] prose-h3:text-lg prose-h3:font-bold prose-h3:mt-6 prose-p:text-xs prose-p:sm:text-sm prose-p:text-slate-600 prose-p:leading-relaxed"
-              dangerouslySetInnerHTML={{ __html: page?.content || '' }}
+              dangerouslySetInnerHTML={{ __html: sanitizeCmsHtml(page?.content || '') }}
             />
 
             {/* Back link */}

@@ -9,6 +9,7 @@ const Invoice = require('../orders/models/invoice.model');
 const Settings = require('../settings/models/settings.model');
 const AppError = require('../../core/errors/appError');
 const { generateResellerCode, generatePayoutNo } = require('../../core/utils/counters');
+const { escapeRegex } = require('../../core/utils/regex');
 const {
   encryptJson,
   decryptJson,
@@ -227,7 +228,7 @@ class ResellerService {
     }
 
     if (query.search) {
-      const regex = new RegExp(query.search.trim(), 'i');
+      const regex = new RegExp(escapeRegex(query.search.trim()), 'i');
       filter.$or = [
         { name: regex },
         { email: regex },
@@ -819,7 +820,8 @@ class ResellerService {
         }
       } else if (
         tx.type === WALLET_TRANSACTION_TYPE.ADJUSTMENT_DEBIT ||
-        tx.type === WALLET_TRANSACTION_TYPE.EARNING_RETURN
+        (tx.type === WALLET_TRANSACTION_TYPE.EARNING_RETURN &&
+          tx.status !== WALLET_TRANSACTION_STATUS.REVERSED)
       ) {
         settledDebits += tx.amount;
       }
@@ -959,52 +961,70 @@ class ResellerService {
       throw AppError.badRequest('Please add and verify payout details before requesting a withdrawal');
     }
 
-    // Guard: reject if open payout already exists
-    const existingOpen = await PayoutRequest.findOne({
-      reseller: customer._id,
-      status: { $in: [PAYOUT_STATUS.REQUESTED, PAYOUT_STATUS.APPROVED] },
-    });
-    if (existingOpen) {
-      throw AppError.badRequest(`You already have an open payout request (${existingOpen.payoutNo}) in ${existingOpen.status} status`);
+    // Atomic per-reseller lock to prevent concurrent TOCTOU payout requests
+    const lockStaleBefore = new Date(Date.now() - 30000);
+    const lockedCustomer = await Customer.findOneAndUpdate(
+      {
+        _id: customer._id,
+        $or: [{ _payoutLockAt: null }, { _payoutLockAt: { $exists: false } }, { _payoutLockAt: { $lt: lockStaleBefore } }],
+      },
+      { $set: { _payoutLockAt: new Date() } },
+      { new: true }
+    );
+    if (!lockedCustomer) {
+      throw AppError.conflict('A payout request is already being processed. Please try again.');
     }
 
-    const amt = parseInt(amount, 10);
-    if (!Number.isInteger(amt) || amt <= 0) {
-      throw AppError.badRequest('Payout amount must be a positive integer in paise');
+    try {
+      // Guard: reject if open payout already exists
+      const existingOpen = await PayoutRequest.findOne({
+        reseller: customer._id,
+        status: { $in: [PAYOUT_STATUS.REQUESTED, PAYOUT_STATUS.APPROVED] },
+      });
+      if (existingOpen) {
+        throw AppError.badRequest(`You already have an open payout request (${existingOpen.payoutNo}) in ${existingOpen.status} status`);
+      }
+
+      const amt = parseInt(amount, 10);
+      if (!Number.isInteger(amt) || amt <= 0) {
+        throw AppError.badRequest('Payout amount must be a positive integer in paise');
+      }
+
+      const settings = await Settings.getSettings();
+      const minPayout = settings.reselling?.minPayout ?? 50000;
+      if (amt < minPayout) {
+        throw AppError.badRequest(`Minimum payout withdrawal amount is ₹${(minPayout / 100).toFixed(2)}`);
+      }
+
+      const balances = await this.getWalletBalances(resellerId);
+      if (balances.availableBalance <= 0 || balances.withdrawableBalance < amt) {
+        throw AppError.badRequest(`Insufficient withdrawable balance (Available: ₹${(balances.withdrawableBalance / 100).toFixed(2)})`);
+      }
+
+      const decryptedPayoutDetails = decryptJson(customer.payoutDetails);
+      const maskedDetails = maskPayoutDetails(decryptedPayoutDetails);
+
+      const payoutNo = await generatePayoutNo();
+      const payout = await PayoutRequest.create({
+        payoutNo,
+        reseller: customer._id,
+        amount: amt,
+        status: PAYOUT_STATUS.REQUESTED,
+        accountSnapshot: maskedDetails,
+        adminNote: notes || '',
+      });
+
+      safeEventBus.publish(EVENT_NAMES.PAYOUT_REQUESTED, {
+        payoutId: payout._id,
+        payoutNo: payout.payoutNo,
+        resellerId: customer._id,
+        amount: amt,
+      });
+
+      return payout;
+    } finally {
+      await Customer.updateOne({ _id: customer._id }, { $unset: { _payoutLockAt: 1 } }).catch(() => {});
     }
-
-    const settings = await Settings.getSettings();
-    const minPayout = settings.reselling?.minPayout ?? 50000;
-    if (amt < minPayout) {
-      throw AppError.badRequest(`Minimum payout withdrawal amount is ₹${(minPayout / 100).toFixed(2)}`);
-    }
-
-    const balances = await this.getWalletBalances(resellerId);
-    if (balances.availableBalance <= 0 || balances.withdrawableBalance < amt) {
-      throw AppError.badRequest(`Insufficient withdrawable balance (Available: ₹${(balances.withdrawableBalance / 100).toFixed(2)})`);
-    }
-
-    const decryptedPayoutDetails = decryptJson(customer.payoutDetails);
-    const maskedDetails = maskPayoutDetails(decryptedPayoutDetails);
-
-    const payoutNo = await generatePayoutNo();
-    const payout = await PayoutRequest.create({
-      payoutNo,
-      reseller: customer._id,
-      amount: amt,
-      status: PAYOUT_STATUS.REQUESTED,
-      accountSnapshot: maskedDetails,
-      adminNote: notes || '',
-    });
-
-    safeEventBus.publish(EVENT_NAMES.PAYOUT_REQUESTED, {
-      payoutId: payout._id,
-      payoutNo: payout.payoutNo,
-      resellerId: customer._id,
-      amount: amt,
-    });
-
-    return payout;
   }
 
   /**
@@ -1087,17 +1107,23 @@ class ResellerService {
       const resellerDisplayName =
         p.reseller?.resellerBusinessName || p.reseller?.name || '';
 
+      const safeCsvCell = (raw) => {
+        let s = String(raw ?? '');
+        if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+        return `"${s.replace(/"/g, '""')}"`;
+      };
+
       return [
-        p.payoutNo,
-        p.reseller?.resellerCode || '',
-        `"${resellerDisplayName.replace(/"/g, '""')}"`,
-        p.reseller?.phone || '',
-        p.reseller?.email || '',
+        safeCsvCell(p.payoutNo),
+        safeCsvCell(p.reseller?.resellerCode || ''),
+        safeCsvCell(resellerDisplayName),
+        safeCsvCell(p.reseller?.phone || ''),
+        safeCsvCell(p.reseller?.email || ''),
         (p.amount / 100).toFixed(2),
-        p.status,
-        p.paymentMode || 'IMPS',
-        p.utr || '',
-        `"${bankDetails.replace(/"/g, '""')}"`,
+        safeCsvCell(p.status),
+        safeCsvCell(p.paymentMode || 'IMPS'),
+        safeCsvCell(p.utr || ''),
+        safeCsvCell(bankDetails),
         p.createdAt ? new Date(p.createdAt).toISOString() : '',
         p.settledAt ? new Date(p.settledAt).toISOString() : '',
       ].join(',');

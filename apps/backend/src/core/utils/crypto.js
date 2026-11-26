@@ -30,7 +30,12 @@ function generateTokenFamily() {
 }
 
 function getDerivedKey(secret = null) {
-  const source = secret || process.env.JWT_ACCESS_SECRET || 'younora-default-encryption-key-32bytes!';
+  const source = secret || process.env.JWT_ACCESS_SECRET || (
+    process.env.NODE_ENV === 'production' ? null : 'younora-default-encryption-key-32bytes!'
+  );
+  if (!source) {
+    throw new Error('Encryption key source (JWT_ACCESS_SECRET) must be configured in production');
+  }
   return crypto.createHash('sha256').update(source).digest();
 }
 

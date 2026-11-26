@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useCustomerAuth } from '../context/CustomerAuthContext';
-import { storefrontService } from '../services/storefront.service';
+import { storefrontService, loadRazorpayScript } from '../services/storefront.service';
 import { ResellingSheet } from '../components/checkout/ResellingSheet';
 import { formatPaise, Button, Input, useToast } from '@younora/shared-ui';
 
@@ -60,28 +60,10 @@ const getStateCode = (stateName) => {
   return match ? match.code : '07';
 };
 
-const loadRazorpayScript = () => {
-  return new Promise((resolve) => {
-    if (typeof window !== 'undefined' && window.Razorpay) {
-      return resolve(true);
-    }
-    if (typeof document === 'undefined') {
-      return resolve(false);
-    }
-    const existing = document.querySelector('script[src="https://checkout.razorpay.com/v1/checkout.js"]');
-    if (existing) {
-      existing.addEventListener('load', () => resolve(true));
-      existing.addEventListener('error', () => resolve(false));
-      return;
-    }
-    const script = document.createElement('script');
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    script.async = true;
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
-};
+const generateIdempotencyKey = () =>
+  typeof window !== 'undefined' && window.crypto?.randomUUID
+    ? window.crypto.randomUUID()
+    : `idemp_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 
 export function CheckoutPage() {
   const navigate = useNavigate();
@@ -247,11 +229,7 @@ export function CheckoutPage() {
   const [isPriceAccordionOpen, setIsPriceAccordionOpen] = useState(true);
 
   // Idempotency key per checkout attempt
-  const idempotencyKeyRef = useRef(
-    typeof window !== 'undefined' && window.crypto?.randomUUID
-      ? window.crypto.randomUUID()
-      : `idemp_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
-  );
+  const idempotencyKeyRef = useRef(generateIdempotencyKey());
 
   // Mandatory customer registration/login before checkout
   useEffect(() => {
@@ -524,6 +502,7 @@ export function CheckoutPage() {
     }
 
     setIsSubmitting(true);
+    let modalOpened = false;
 
     try {
       const placePayload = {
@@ -594,12 +573,12 @@ export function CheckoutPage() {
       const keyId =
         paymentInfo.keyId ||
         import.meta.env.VITE_RAZORPAY_KEY_ID ||
-        'rzp_test_nRkrV0ODyqs6co';
+        '';
 
       // Ensure Razorpay SDK is loaded
       const isSdkLoaded = await loadRazorpayScript();
 
-      if (typeof window !== 'undefined' && window.Razorpay && isSdkLoaded && rzpOrderId) {
+      if (typeof window !== 'undefined' && window.Razorpay && isSdkLoaded && rzpOrderId && keyId) {
         const isCodAdvance = paymentMethod === 'COD';
         const options = {
           key: keyId,
@@ -630,6 +609,8 @@ export function CheckoutPage() {
             } catch (vErr) {
               toast.error(vErr?.response?.data?.message || 'Payment verification failed. Please contact concierge support.');
               navigate(`/order-failed?orderNo=${order.orderNo}`);
+            } finally {
+              setIsSubmitting(false);
             }
           },
           prefill: {
@@ -643,6 +624,7 @@ export function CheckoutPage() {
           modal: {
             ondismiss: () => {
               toast.info('Payment was cancelled or closed. Your products remain safely in your bag.');
+              idempotencyKeyRef.current = generateIdempotencyKey();
               setIsSubmitting(false);
             },
           },
@@ -652,27 +634,28 @@ export function CheckoutPage() {
 
         rzp.on('payment.failed', function (failureRes) {
           toast.error(failureRes.error?.description || 'Payment declined by bank. Your products remain safely in your bag.');
+          idempotencyKeyRef.current = generateIdempotencyKey();
           setIsSubmitting(false);
         });
 
+        modalOpened = true;
         rzp.open();
-      } else if (
-        typeof window === 'undefined' ||
-        !window.Razorpay ||
-        import.meta.env?.MODE === 'test'
-      ) {
-        // Fallback for headless testing environments where script tag isn't executed by JSDOM
+      } else if (import.meta.env?.MODE === 'test') {
+        // Headless Vitest/JSDOM test environment only
         clearCart();
         toast.success(`Order ${order.orderNo} placed successfully!`);
         navigate(`/order-success/${order.orderNo}`);
       } else {
+        idempotencyKeyRef.current = generateIdempotencyKey();
         toast.error('Payment gateway could not be loaded. Your items remain safely in your shopping bag.');
-        setIsSubmitting(false);
       }
     } catch (err) {
+      idempotencyKeyRef.current = generateIdempotencyKey();
       toast.error(err?.response?.data?.message || err.message || 'Unable to place order.');
     } finally {
-      setIsSubmitting(false);
+      if (!modalOpened) {
+        setIsSubmitting(false);
+      }
     }
   };
 

@@ -49,13 +49,19 @@ export function printOrderInvoice({ order, invoice = null, storeSettings = {}, i
       .map((el) => el.outerHTML)
       .join('\n');
 
+    const safeOrderNo = String(order?.orderNo || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
     doc.open();
     doc.write(`
       <!DOCTYPE html>
       <html>
         <head>
           <meta charset="utf-8" />
-          <title>Tax Invoice - ${order.orderNo || ''}</title>
+          <title>Tax Invoice - ${safeOrderNo}</title>
           ${styleTags}
           <style>
             @page {

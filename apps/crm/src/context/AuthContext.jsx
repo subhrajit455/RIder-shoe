@@ -37,12 +37,21 @@ export function AuthProvider({ children }) {
     // Proactively refresh if token has expired to avoid 401
     if (isTokenExpired(existingToken)) {
       try {
-        const refreshRes = await authService.refreshToken?.() || await api.post('/auth/admin/refresh');
+        const fallbackRt =
+          typeof window !== 'undefined' ? window.localStorage?.getItem('ynr_admin_rt') : null;
+        const refreshRes = await api.post(
+          '/auth/admin/refresh',
+          fallbackRt ? { refreshToken: fallbackRt } : {}
+        );
         const nextToken = refreshRes?.data?.accessToken || refreshRes?.accessToken;
+        const nextRt = refreshRes?.data?.refreshToken || refreshRes?.refreshToken;
         if (nextToken) {
           existingToken = nextToken;
           setAdminToken(nextToken);
           setToken(nextToken);
+          if (nextRt && typeof window !== 'undefined') {
+            window.localStorage?.setItem('ynr_admin_rt', nextRt);
+          }
         } else {
           setUser(null);
           setToken(null);

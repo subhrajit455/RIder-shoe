@@ -353,7 +353,25 @@ function calculatePriceBreakup({
   // ---------------------------------------------------------------------------
   // If store settings do not require COD advance deposit, enforce 0% advance (100% Cash on Delivery)
   const isCodAdvanceRequired = settings.payments?.codAdvanceRequired !== false;
-  const effectiveCodAdvancePercent = isCodAdvanceRequired ? codAdvancePercent : null;
+  const allowedCodOptions =
+    Array.isArray(settings.payments?.codAdvanceOptions) && settings.payments.codAdvanceOptions.length > 0
+      ? settings.payments.codAdvanceOptions.map(Number)
+      : [20, 50, 80];
+
+  let effectiveCodAdvancePercent = null;
+  if (
+    isCodAdvanceRequired &&
+    paymentMethod === PAYMENT_METHOD.COD &&
+    codAdvancePercent !== undefined &&
+    codAdvancePercent !== null
+  ) {
+    if (!allowedCodOptions.includes(Number(codAdvancePercent))) {
+      throw AppError.badRequest(
+        `Invalid COD advance percentage. Allowed options: ${allowedCodOptions.join('%, ')}%`
+      );
+    }
+    effectiveCodAdvancePercent = Number(codAdvancePercent);
+  }
 
   let resellerMargin = 0;
   let resellerFinalPrice = null;

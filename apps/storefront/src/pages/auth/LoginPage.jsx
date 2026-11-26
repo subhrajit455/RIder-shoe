@@ -20,10 +20,14 @@ export function LoginPage() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
 
-  const redirectPath =
+  const rawRedirect =
     location.state?.from?.pathname ||
     searchParams.get('redirect') ||
     '/account';
+  const redirectPath =
+    typeof rawRedirect === 'string' && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
+      ? rawRedirect
+      : '/account';
 
   const pendingAction = getPendingAction();
 
@@ -84,7 +88,7 @@ export function LoginPage() {
             headingLine1="Discover Your Style,"
             headingLine2="Own Every Moment."
             description="Experience curated luxury Indian couture, authentic handwoven silks, and bespoke atelier creations."
-            imageUrl="https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=800&q=80"
+            imageUrl="https://i.pinimg.com/1200x/24/b3/5c/24b35c7a797bd3412c4b7e72d4bcb051.jpg"
           />
         </div>
 
@@ -107,7 +111,7 @@ export function LoginPage() {
                 YOUNORA
               </span>
               <span className="text-[9px] uppercase tracking-wider text-[#F25A24] font-bold">
-                Atelier
+                Luxury Fashion
               </span>
             </div>
           </div>

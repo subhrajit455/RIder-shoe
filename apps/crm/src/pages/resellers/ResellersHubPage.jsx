@@ -14,6 +14,8 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { Button, Badge, useToast } from '@younora/shared-ui';
+import { PERMISSIONS } from '@younora/shared-constants';
+import { useAuth } from '../../context/AuthContext';
 import { resellingService } from '../../services/reselling.service';
 import { ResellerListPage } from './ResellerListPage';
 import { ResellerOrderListPage } from './ResellerOrderListPage';
@@ -22,16 +24,20 @@ import { ResellerInvoiceListPage } from './ResellerInvoiceListPage';
 import { ResellerSettingsPage } from './ResellerSettingsPage';
 
 const TABS = [
-  { id: 'accounts', label: 'Partners', icon: Users, description: 'Accounts & KYC' },
-  { id: 'orders', label: 'Orders', icon: ShoppingBag, description: 'Sales & Margins' },
-  { id: 'payouts', label: 'Payouts', icon: CreditCard, description: 'Settlements' },
-  { id: 'invoices', label: 'Invoices', icon: FileText, description: 'Trade Invoices' },
-  { id: 'settings', label: 'Settings', icon: SettingsIcon, description: 'Rules & Caps' },
+  { id: 'accounts', label: 'Partners', icon: Users, description: 'Accounts & KYC', permission: PERMISSIONS.RESELLERS_MANAGE },
+  { id: 'orders', label: 'Orders', icon: ShoppingBag, description: 'Sales & Margins', permission: PERMISSIONS.RESELLERS_MANAGE },
+  { id: 'payouts', label: 'Payouts', icon: CreditCard, description: 'Settlements', permission: PERMISSIONS.PAYOUTS_MANAGE },
+  { id: 'invoices', label: 'Invoices', icon: FileText, description: 'Trade Invoices', permission: PERMISSIONS.RESELLING_INVOICES_READ },
+  { id: 'settings', label: 'Settings', icon: SettingsIcon, description: 'Rules & Caps', permission: PERMISSIONS.SETTINGS_MANAGE },
 ];
 
 export function ResellersHubPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = searchParams.get('tab') || 'accounts';
+  const { hasPermission } = useAuth();
+  const visibleTabs = TABS.filter((t) => !t.permission || hasPermission(t.permission));
+  const requestedTab = searchParams.get('tab') || 'accounts';
+  const activeTab = visibleTabs.some((t) => t.id === requestedTab) ? requestedTab : (visibleTabs[0]?.id || 'accounts');
+  const canManageSettings = hasPermission(PERMISSIONS.SETTINGS_MANAGE);
   const { addToast } = useToast();
   const queryClient = useQueryClient();
 
@@ -153,21 +159,23 @@ export function ResellersHubPage() {
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => toggleMutation.mutate(true)}
-            disabled={toggleMutation.isPending}
-            className="shrink-0 font-bold uppercase tracking-wider text-[11px] px-3 py-1.5 rounded bg-amber-600 text-white hover:bg-amber-700 transition-colors"
-          >
-            Turn On Now
-          </button>
+          {canManageSettings && (
+            <button
+              type="button"
+              onClick={() => toggleMutation.mutate(true)}
+              disabled={toggleMutation.isPending}
+              className="shrink-0 font-bold uppercase tracking-wider text-[11px] px-3 py-1.5 rounded bg-amber-600 text-white hover:bg-amber-700 transition-colors"
+            >
+              Turn On Now
+            </button>
+          )}
         </div>
       )}
 
       {/* Tabs Navigation Bar */}
       <div className="border-b border-border/60">
         <nav className="flex space-x-2 sm:space-x-4 overflow-x-auto pb-px" aria-label="Reseller Tabs">
-          {TABS.map((tab) => {
+          {visibleTabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             return (
@@ -192,9 +200,9 @@ export function ResellersHubPage() {
       <div className="pt-2">
         {activeTab === 'accounts' && <ResellerListPage isEmbedded />}
         {activeTab === 'orders' && <ResellerOrderListPage isEmbedded />}
-        {activeTab === 'payouts' && <PayoutListPage isEmbedded />}
-        {activeTab === 'invoices' && <ResellerInvoiceListPage isEmbedded />}
-        {activeTab === 'settings' && <ResellerSettingsPage isEmbedded />}
+        {activeTab === 'payouts' && hasPermission(PERMISSIONS.PAYOUTS_MANAGE) && <PayoutListPage isEmbedded />}
+        {activeTab === 'invoices' && hasPermission(PERMISSIONS.RESELLING_INVOICES_READ) && <ResellerInvoiceListPage isEmbedded />}
+        {activeTab === 'settings' && canManageSettings && <ResellerSettingsPage isEmbedded />}
       </div>
     </div>
   );

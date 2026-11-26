@@ -65,16 +65,18 @@ export function CustomerOrdersPage() {
     e.preventDefault();
     e.stopPropagation();
     const orderNo = targetOrder.orderNo;
+    let modalOpened = false;
     try {
       setPayingOrderNo(orderNo);
       toast.info(`Initializing secure payment gateway for ${orderNo}...`);
       const initRes = await storefrontService.initializeOrderPayment(orderNo);
       const data = initRes?.data || initRes;
       const isSdkLoaded = await loadRazorpayScript();
+      const keyId = data?.keyId || import.meta.env.VITE_RAZORPAY_KEY_ID || '';
 
-      if (typeof window !== 'undefined' && window.Razorpay && isSdkLoaded && data?.razorpayOrderId) {
+      if (typeof window !== 'undefined' && window.Razorpay && isSdkLoaded && data?.razorpayOrderId && keyId) {
         const options = {
-          key: data.keyId || 'rzp_test_nRkrV0ODyqs6co',
+          key: keyId,
           amount: data.amount,
           currency: data.currency || 'INR',
           name: 'YOUNORA LUXURY ATELIER',
@@ -94,6 +96,8 @@ export function CustomerOrdersPage() {
               loadOrders();
             } catch (vErr) {
               toast.error(vErr?.response?.data?.message || 'Payment verification failed.');
+            } finally {
+              setPayingOrderNo(null);
             }
           },
           prefill: {
@@ -113,14 +117,21 @@ export function CustomerOrdersPage() {
         };
 
         const rzp = new window.Razorpay(options);
+        rzp.on('payment.failed', (failureRes) => {
+          toast.error(failureRes?.error?.description || 'Payment declined by bank.');
+          setPayingOrderNo(null);
+        });
+        modalOpened = true;
         rzp.open();
       } else {
-        window.location.href = `/checkout?orderNo=${orderNo}`;
+        toast.error('Payment gateway could not be loaded. Please try again.');
       }
     } catch (err) {
       toast.error(err?.response?.data?.message || err?.message || 'Could not initialize payment gateway.');
     } finally {
-      setPayingOrderNo(null);
+      if (!modalOpened) {
+        setPayingOrderNo(null);
+      }
     }
   };
 

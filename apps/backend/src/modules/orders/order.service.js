@@ -137,8 +137,13 @@ class OrderService {
    * Get customer order details by orderNo (strictly excludes unpaid/unconfirmed orders)
    */
   async getCustomerOrderDetails(orderNo, customerId = null, _guestToken = null) {
+    if (!customerId) {
+      throw AppError.unauthorized('Authentication required to view order details');
+    }
+
     const filter = {
       orderNo: orderNo.trim().toUpperCase(),
+      customer: customerId,
       $nor: [
         {
           'payment.method': PAYMENT_METHOD.ONLINE,
@@ -151,9 +156,6 @@ class OrderService {
         },
       ],
     };
-    if (customerId) {
-      filter.customer = customerId;
-    }
 
     const order = await Order.findOne(filter).populate('invoices').lean();
     if (!order) {
@@ -231,8 +233,10 @@ class OrderService {
     if (customerId || customer) filter.customer = customerId || customer;
 
     if (search) {
-      const s = search.trim();
-      const cleanDigits = s.replace(/\D/g, '');
+      const { escapeRegex } = require('../../core/utils/regex');
+      const rawSearch = search.trim();
+      const s = escapeRegex(rawSearch);
+      const cleanDigits = rawSearch.replace(/\D/g, '');
 
       // Lookup matching registered customers by phone, email, or name
       let customerIds = [];

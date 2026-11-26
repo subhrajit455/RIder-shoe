@@ -13,10 +13,10 @@ orderRouter.get(
   (req, res, next) => orderController.getCustomerOrders(req, res, next)
 );
 
-// Order details: allows customer or guest with token
+// Order details: requires authenticated customer
 orderRouter.get(
   '/:orderNo',
-  authenticate.optional(TOKEN_AUDIENCE.CUSTOMER),
+  authenticate(TOKEN_AUDIENCE.CUSTOMER),
   (req, res, next) => orderController.getCustomerOrderDetails(req, res, next)
 );
 
@@ -29,14 +29,14 @@ orderRouter.post(
 // Download customer invoice
 orderRouter.get(
   '/:orderNo/invoices/:type',
-  authenticate.optional(TOKEN_AUDIENCE.CUSTOMER),
+  authenticate(TOKEN_AUDIENCE.CUSTOMER),
   (req, res, next) => orderController.downloadInvoice(req, res, next)
 );
 
 // Customer tracking details
 orderRouter.get(
   '/:orderNo/track',
-  authenticate.optional(TOKEN_AUDIENCE.CUSTOMER),
+  authenticate(TOKEN_AUDIENCE.CUSTOMER),
   (req, res, next) => shippingController.customerTrack(req, res, next)
 );
 

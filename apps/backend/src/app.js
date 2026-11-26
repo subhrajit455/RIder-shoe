@@ -3,7 +3,7 @@ const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
 const compression = require('compression');
-// const rateLimit = require('express-rate-limit');
+const rateLimit = require('express-rate-limit');
 const mongoSanitize = require('express-mongo-sanitize');
 const hpp = require('hpp');
 const cookieParser = require('cookie-parser');
@@ -121,14 +121,14 @@ app.use(
 );
 
 // Cross-Origin Resource Sharing
-const allowedOrigins = env.CORS_ORIGIN.split(',').map(origin => origin.trim());
+const allowedOrigins = env.CORS_ORIGIN.split(',')
+  .map(origin => origin.trim())
+  .filter(origin => origin && origin !== '*');
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (like mobile apps, curl, or same-origin), or Cloudflare Pages
-      const isCloudflarePages = typeof origin === 'string' && /\.pages\.dev(?::\d+)?$/i.test(origin);
-
-      if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*') || isCloudflarePages) {
+      // Allow requests with no origin (same-origin, mobile apps, webhooks) or explicitly whitelisted origins
+      if (!origin || allowedOrigins.includes(origin)) {
         callback(null, true);
       } else {
         callback(new AppError(403, ERROR_CODES.FORBIDDEN, 'CORS not allowed for this origin'));
@@ -150,17 +150,19 @@ app.use(
   })
 );
 
-// Rate limiting (Temporarily disabled for development per user request; re-activate for production)
-// const limiter = rateLimit({
-//   windowMs: env.RATE_LIMIT_WINDOW_MS,
-//   max: env.RATE_LIMIT_MAX,
-//   standardHeaders: true,
-//   legacyHeaders: false,
-//   handler: (req, res, next) => {
-//     next(new AppError(429, ERROR_CODES.RATE_LIMIT_EXCEEDED, 'Too many requests, please try again later'));
-//   },
-// });
-// app.use(limiter);
+// Global Rate Limiting (active outside automated test runs)
+if (env.NODE_ENV !== 'test') {
+  const limiter = rateLimit({
+    windowMs: env.RATE_LIMIT_WINDOW_MS,
+    max: env.RATE_LIMIT_MAX,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (req, res, next) => {
+      next(new AppError(429, ERROR_CODES.RATE_LIMIT_EXCEEDED, 'Too many requests, please try again later'));
+    },
+  });
+  app.use(limiter);
+}
 
 // Serve locally uploaded files (fallback when external Cloudinary is unconfigured)
 app.use('/uploads', express.static(path.join(__dirname, '../public/uploads')));

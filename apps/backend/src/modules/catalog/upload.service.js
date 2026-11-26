@@ -155,9 +155,13 @@ class UploadService {
     }
 
     if (publicId.startsWith('local/')) {
+      const relPath = publicId.replace(/^local\//, '');
+      const uploadsRoot = path.resolve(__dirname, '../../../public/uploads');
+      const fullPath = path.resolve(uploadsRoot, relPath);
+      if (fullPath !== uploadsRoot && !fullPath.startsWith(uploadsRoot + path.sep)) {
+        throw AppError.badRequest('Invalid local file path');
+      }
       try {
-        const relPath = publicId.replace(/^local\//, '');
-        const fullPath = path.join(__dirname, '../../../public/uploads', relPath);
         if (fs.existsSync(fullPath)) {
           await fs.promises.unlink(fullPath);
         }

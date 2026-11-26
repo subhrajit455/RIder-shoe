@@ -2,6 +2,7 @@ const Coupon = require('./models/coupon.model');
 const CouponUsage = require('./models/couponUsage.model');
 const AppError = require('../../core/errors/appError');
 const AuditLog = require('../audit/models/auditLog.model');
+const { escapeRegex } = require('../../core/utils/regex');
 const { COUPON_TYPE } = require('@younora/shared-constants');
 
 class CouponService {
@@ -118,7 +119,7 @@ class CouponService {
       filter.scope = scope;
     }
     if (search) {
-      filter.code = { $regex: search.trim().toUpperCase(), $options: 'i' };
+      filter.code = { $regex: escapeRegex(search.trim().toUpperCase()), $options: 'i' };
     }
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
@@ -325,6 +326,35 @@ class CouponService {
     }
 
     return coupon;
+  }
+
+  /**
+   * Atomically increments coupon usage and creates an idempotent CouponUsage ledger entry
+   * once an order is confirmed/paid.
+   */
+  async recordCouponUsage(order) {
+    const code = order?.pricing?.couponCode;
+    if (!code || !order?._id || !order?.customer) return null;
+
+    const cleanCode = String(code).trim().toUpperCase();
+    const existing = await CouponUsage.findOne({ order: order._id, couponCode: cleanCode });
+    if (existing) return existing;
+
+    const coupon = await Coupon.findOneAndUpdate(
+      { code: cleanCode },
+      { $inc: { usedCount: 1 } },
+      { new: true }
+    );
+    if (!coupon) return null;
+
+    return CouponUsage.create({
+      coupon: coupon._id,
+      couponCode: cleanCode,
+      customer: order.customer,
+      order: order._id,
+      discountAmount: order.pricing?.discount || 0,
+      usedAt: new Date(),
+    });
   }
 }
 

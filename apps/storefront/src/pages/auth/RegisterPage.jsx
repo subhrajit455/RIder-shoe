@@ -26,10 +26,14 @@ export function RegisterPage() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
 
-  const redirectPath =
+  const rawRedirect =
     location.state?.from?.pathname ||
     searchParams.get('redirect') ||
     '/account';
+  const redirectPath =
+    typeof rawRedirect === 'string' && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
+      ? rawRedirect
+      : '/account';
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -118,7 +122,7 @@ export function RegisterPage() {
             headingLine1="Discover Your Style,"
             headingLine2="Own Every Moment."
             description="Create your Younora account to unlock verified batch lineage, complimentary insured delivery, and bespoke styling privileges."
-            imageUrl="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80"
+            imageUrl="https://i.pinimg.com/1200x/90/84/d4/9084d4de1cc92b0fcfcc96f8142177c6.jpg"
           />
         </div>
 
@@ -141,7 +145,7 @@ export function RegisterPage() {
                 YOUNORA
               </span>
               <span className="text-[9px] uppercase tracking-wider text-[#F25A24] font-bold">
-                Atelier
+                Luxury Fashion
               </span>
             </div>
           </div>

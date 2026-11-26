@@ -51,6 +51,7 @@ export function ResellerOrdersPage() {
       document.body.appendChild(link);
       link.click();
       link.parentNode.removeChild(link);
+      window.URL.revokeObjectURL(url);
       toast.success(`Retail invoice downloaded for ${orderNo}`);
     } catch (err) {
       toast.error(err?.response?.data?.message || err?.message || 'Invoice not yet generated');

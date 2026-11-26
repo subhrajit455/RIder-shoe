@@ -12,45 +12,31 @@ import {
   Printer,
 } from 'lucide-react';
 import { storefrontService } from '../services/storefront.service';
-import { formatPaise, Button, Skeleton, printOrderInvoice } from '@younora/shared-ui';
+import { formatPaise, Skeleton, printOrderInvoice, useToast } from '@younora/shared-ui';
 
 export function OrderSuccessPage() {
   const { orderNo } = useParams();
+  const toast = useToast();
   const [order, setOrder] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   useEffect(() => {
     async function loadOrder() {
       setIsLoading(true);
+      setLoadError(null);
       try {
         const res = await storefrontService.getOrder(orderNo);
         const data = res?.data || res;
         setOrder(data);
-      } catch {
-        // Fallback default order shape for demo/test
-        setOrder({
-          orderNo: orderNo || 'YNR-2611-00001',
-          createdAt: new Date().toISOString(),
-          payment: { method: 'ONLINE', status: 'PAID' },
-          pricing: { grandTotal: 1999900 },
-          shippingAddress: {
-            name: 'Valued Patron',
-            phone: '9123456789',
-            line1: '42 Marine Drive',
-            city: 'Mumbai',
-            state: 'Maharashtra',
-            pincode: '400020',
-          },
-          items: [
-            {
-              name: 'Royal Chanderi Silk Anarkali',
-              size: 'M',
-              color: 'Emerald Green',
-              qty: 1,
-              sellingPrice: 1999900,
-            },
-          ],
-        });
+      } catch (err) {
+        setOrder(null);
+        setLoadError(
+          err?.response?.data?.message ||
+            err?.message ||
+            'Unable to retrieve your order details. Please check My Orders.'
+        );
       } finally {
         setIsLoading(false);
       }
@@ -59,12 +45,59 @@ export function OrderSuccessPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [orderNo]);
 
+  const handleDownloadInvoice = async () => {
+    const targetOrderNo = order?.orderNo || orderNo;
+    if (!targetOrderNo) return;
+    try {
+      setIsDownloading(true);
+      const invType = order?.reselling?.isResellerOrder ? 'reselling' : 'internal';
+      const blob = await storefrontService.downloadInvoice(targetOrderNo, invType);
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `Younora_Invoice_${targetOrderNo}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not download tax invoice.');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="bg-[#FAF7F2] min-h-screen py-16">
         <div className="max-w-3xl mx-auto px-4 space-y-6">
           <Skeleton className="h-40 w-full rounded-sm" />
           <Skeleton className="h-64 w-full rounded-sm" />
+        </div>
+      </div>
+    );
+  }
+
+  if (loadError || !order) {
+    return (
+      <div className="bg-[#FAF7F2] min-h-screen py-16 px-4">
+        <div className="max-w-lg mx-auto bg-white border border-[#E2E6EE] rounded-sm p-8 text-center space-y-4">
+          <h1 className="text-xl font-bold text-[#001244]">Order Details Unavailable</h1>
+          <p className="text-xs text-slate-600">{loadError || 'We could not load this order.'}</p>
+          <div className="flex justify-center gap-3 pt-2">
+            <Link
+              to="/account/orders"
+              className="px-5 py-2.5 bg-[#001244] text-[#FFE7A8] rounded-xs text-xs font-bold uppercase tracking-wider"
+            >
+              View My Orders
+            </Link>
+            <Link
+              to="/products"
+              className="px-5 py-2.5 border border-slate-300 text-slate-700 rounded-xs text-xs font-bold uppercase tracking-wider"
+            >
+              Continue Shopping
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -212,15 +245,15 @@ export function OrderSuccessPage() {
                 <span>Print Tax Invoice</span>
               </button>
 
-              <a
-                href={`/api/v1/orders/${order?.orderNo || orderNo}/invoices/${isResellerOrder ? 'reselling' : 'internal'}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-xs text-xs font-bold transition-colors"
+              <button
+                type="button"
+                onClick={handleDownloadInvoice}
+                disabled={isDownloading}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-xs text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Download className="w-4 h-4 text-[#9A6700]" />
-                <span>Download Official GST Tax Invoice (PDF)</span>
-              </a>
+                <span>{isDownloading ? 'Downloading...' : 'Download Official GST Tax Invoice (PDF)'}</span>
+              </button>
             </div>
 
             <Link

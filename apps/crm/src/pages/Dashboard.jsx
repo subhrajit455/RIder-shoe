@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { PERMISSIONS } from '@younora/shared-constants';
 import {
   Button,
   Skeleton,
@@ -38,7 +39,7 @@ import { marketingService } from '../services/marketing.service';
  * followed by Recent Orders, Low Stock Alerts, Customer Enquiries, and Operational Queues.
  */
 export function Dashboard() {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const navigate = useNavigate();
 
   const [isLoading, setIsLoading] = useState(true);
@@ -70,12 +71,24 @@ export function Dashboard() {
           enquiriesRes,
         ] = await Promise.all([
           dashboardService.getSummary({ period: '30d' }).catch(() => null),
-          orderService.listOrders({ limit: 5 }).catch(() => ({ data: [] })),
-          inventoryService.listLowStock({ limit: 5 }).catch(() => ({ data: [] })),
-          customerService.listCustomers({ limit: 1 }).catch(() => ({ meta: { total: 0 } })),
-          reviewService.listReviews({ status: 'PENDING', limit: 1 }).catch(() => ({ meta: { total: 0 } })),
-          returnService.listReturns({ limit: 1 }).catch(() => ({ meta: { total: 0 } })),
-          marketingService.listEnquiries({ limit: 5 }).catch(() => ({ data: [] })),
+          hasPermission(PERMISSIONS.ORDERS_READ)
+            ? orderService.listOrders({ limit: 5 }).catch(() => ({ data: [] }))
+            : Promise.resolve({ data: [] }),
+          hasPermission(PERMISSIONS.INVENTORY_READ)
+            ? inventoryService.listLowStock({ limit: 5 }).catch(() => ({ data: [] }))
+            : Promise.resolve({ data: [] }),
+          hasPermission(PERMISSIONS.CUSTOMERS_READ)
+            ? customerService.listCustomers({ limit: 1 }).catch(() => ({ meta: { total: 0 } }))
+            : Promise.resolve({ meta: { total: 0 } }),
+          hasPermission(PERMISSIONS.REVIEWS_MANAGE)
+            ? reviewService.listReviews({ status: 'PENDING', limit: 1 }).catch(() => ({ meta: { total: 0 } }))
+            : Promise.resolve({ meta: { total: 0 } }),
+          hasPermission(PERMISSIONS.RETURNS_MANAGE)
+            ? returnService.listReturns({ limit: 1 }).catch(() => ({ meta: { total: 0 } }))
+            : Promise.resolve({ meta: { total: 0 } }),
+          hasPermission(PERMISSIONS.CMS_MANAGE)
+            ? marketingService.listEnquiries({ limit: 5 }).catch(() => ({ data: [] }))
+            : Promise.resolve({ data: [] }),
         ]);
 
         if (isMounted) {

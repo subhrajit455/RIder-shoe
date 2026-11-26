@@ -87,9 +87,11 @@ class UsersService {
     }
 
     if (search) {
+      const { escapeRegex } = require('../../core/utils/regex');
+      const safeSearch = escapeRegex(search);
       filter.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } },
+        { name: { $regex: safeSearch, $options: 'i' } },
+        { email: { $regex: safeSearch, $options: 'i' } },
       ];
     }
 
