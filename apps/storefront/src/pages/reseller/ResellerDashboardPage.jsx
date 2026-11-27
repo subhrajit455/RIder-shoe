@@ -61,11 +61,13 @@ export function ResellerDashboardPage() {
     }
   };
 
-  const balances = wallet?.balances || {
-    availableBalance: 0,
-    pendingBalance: 0,
-    totalEarned: 0,
-    totalWithdrawn: 0,
+  const rawBalances = wallet?.balances || {};
+  const balances = {
+    availableBalance: rawBalances.availableBalance ?? 0,
+    withdrawableBalance: rawBalances.withdrawableBalance ?? rawBalances.availableBalance ?? 0,
+    pendingBalance: rawBalances.pendingBalance ?? 0,
+    totalEarned: rawBalances.lifetimeEarnings ?? rawBalances.totalEarned ?? 0,
+    totalWithdrawn: rawBalances.totalPaidOut ?? rawBalances.totalWithdrawn ?? 0,
   };
 
   const getMarginStatusChip = (status) => {
@@ -134,7 +136,7 @@ export function ResellerDashboardPage() {
               </div>
             </div>
             <div className="font-mono font-bold text-lg sm:text-2xl text-emerald-700 truncate">
-              {formatPaise(balances.availableBalance)}
+              {formatPaise(balances.withdrawableBalance)}
             </div>
           </div>
           <p className="text-[10px] sm:text-[11px] text-slate-400 mt-1.5 sm:mt-2 line-clamp-1">

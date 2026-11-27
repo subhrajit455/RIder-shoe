@@ -20,6 +20,12 @@ adminPayoutRouter.get(
   (req, res, next) => adminResellerController.exportPayoutsCsv(req, res, next)
 );
 
+adminPayoutRouter.get(
+  '/:id',
+  requirePermission(PERMISSIONS.PAYOUTS_MANAGE),
+  (req, res, next) => adminResellerController.getPayoutDetails(req, res, next)
+);
+
 adminPayoutRouter.post(
   '/:id/approve',
   requirePermission(PERMISSIONS.PAYOUTS_MANAGE),

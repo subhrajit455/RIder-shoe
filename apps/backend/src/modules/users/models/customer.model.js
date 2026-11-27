@@ -124,6 +124,11 @@ const customerSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.Mixed,
       default: {},
     },
+    _payoutLockAt: {
+      type: Date,
+      default: null,
+      select: false,
+    },
     // Tokens for email verification and password reset (stored hashed)
     emailVerificationTokenHash: {
       type: String,

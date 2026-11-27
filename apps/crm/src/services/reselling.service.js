@@ -52,6 +52,11 @@ export const resellingService = {
     return res;
   },
 
+  async getPayout(id) {
+    const res = await api.get(`/admin/payouts/${id}`);
+    return res;
+  },
+
   async exportPayoutsCsv(params = {}) {
     const res = await api.get('/admin/payouts/export', {
       params,

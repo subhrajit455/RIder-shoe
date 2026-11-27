@@ -599,6 +599,17 @@ describe('Phase F10: Customer Account, Reseller Portal, Reviews & Returns', () =
       storefrontService.getResellerPayouts.mockResolvedValue({
         data: [],
       });
+      storefrontService.getResellerProfile.mockResolvedValueOnce({
+        data: {
+          hasBankDetails: true,
+          hasUpiDetails: false,
+          payoutDetails: {
+            accountHolderName: 'Kavya Nair',
+            accountNumber: '******5566',
+            ifsc: 'SBIN0001234',
+          },
+        },
+      });
       storefrontService.requestResellerPayout.mockResolvedValueOnce({
         data: { payoutNo: 'PO-001', status: 'REQUESTED' },
       });
@@ -622,6 +633,7 @@ describe('Phase F10: Customer Account, Reseller Portal, Reviews & Returns', () =
       await waitFor(() => {
         expect(storefrontService.requestResellerPayout).toHaveBeenCalledWith({
           amount: 80000, // Converted to paise!
+          payoutMethod: 'BANK',
           notes: undefined,
         });
       });

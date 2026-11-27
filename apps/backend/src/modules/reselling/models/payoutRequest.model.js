@@ -30,9 +30,24 @@ const payoutRequestSchema = new mongoose.Schema(
       default: PAYOUT_STATUS.REQUESTED,
       index: true,
     },
+    payoutMethod: {
+      type: String,
+      enum: ['BANK', 'UPI'],
+      default: 'BANK',
+    },
     accountSnapshot: {
       type: mongoose.Schema.Types.Mixed,
       default: {},
+    },
+    encryptedAccountSnapshot: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+      select: false,
+    },
+    resellerNote: {
+      type: String,
+      trim: true,
+      default: '',
     },
     utr: {
       type: String,

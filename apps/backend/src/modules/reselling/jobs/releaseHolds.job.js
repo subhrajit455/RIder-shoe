@@ -1,5 +1,6 @@
 const WalletTransaction = require('../models/walletTransaction.model');
 const Order = require('../../orders/models/order.model');
+const ManualReturn = require('../../manualReturns/models/manualReturn.model');
 const safeEventBus = require('../../../core/events/eventBus');
 const {
   WALLET_TRANSACTION_TYPE,
@@ -38,7 +39,8 @@ async function releaseResellingHoldsHandler(payload = {}, _job = null) {
     const isCancelledOrReturned =
       order &&
       (order.status === ORDER_STATUS.CANCELLED ||
-        order.status === ORDER_STATUS.RTO);
+        order.status === ORDER_STATUS.RTO ||
+        order.status === ORDER_STATUS.RETURNED);
 
     if (isCancelledOrReturned) {
       tx.status = WALLET_TRANSACTION_STATUS.REVERSED;
@@ -50,7 +52,25 @@ async function releaseResellingHoldsHandler(payload = {}, _job = null) {
         });
       }
       reversedCount++;
+    } else if (
+      order &&
+      order.status !== ORDER_STATUS.DELIVERED &&
+      order.status !== ORDER_STATUS.COMPLETED
+    ) {
+      // Order has not completed delivery yet; keep earning pending
+      continue;
     } else {
+      // Guard: if a return request / manual return is still pending on this order, hold release
+      if (order) {
+        const hasPendingReturn = await ManualReturn.exists({
+          order: order._id || order,
+          status: { $in: ['PENDING', 'REQUESTED', 'OPEN'] },
+        });
+        if (hasPendingReturn) {
+          continue;
+        }
+      }
+
       tx.status = WALLET_TRANSACTION_STATUS.AVAILABLE;
       await tx.save();
       if (order) {

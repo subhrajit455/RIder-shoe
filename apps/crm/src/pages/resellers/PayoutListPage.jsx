@@ -20,6 +20,7 @@ import {
   CheckCircle2,
   Clock,
   DollarSign,
+  Eye,
 } from 'lucide-react';
 
 export function PayoutListPage({ isEmbedded = false } = {}) {
@@ -33,8 +34,13 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
 
   // Settlement Modals
   const [selectedPayout, setSelectedPayout] = useState(null);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
+  const [detailData, setDetailData] = useState(null);
+  const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+
   const [isMarkPaidModalOpen, setIsMarkPaidModalOpen] = useState(false);
   const [utrReference, setUtrReference] = useState('');
+  const [paymentMode, setPaymentMode] = useState('IMPS');
   const [settlementNote, setSettlementNote] = useState('');
 
   const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
@@ -55,13 +61,13 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
   const meta = data?.meta || { page: 1, totalPages: 1, total: payouts.length };
 
   // Calculate high-level summary KPIs
-  const pendingCount = payouts.filter((p) => p.status === 'PENDING').length;
+  const pendingCount = payouts.filter((p) => p.status === 'REQUESTED' || p.status === 'PENDING').length;
   const approvedCount = payouts.filter((p) => p.status === 'APPROVED').length;
   const totalPaidOutPaise = payouts
     .filter((p) => p.status === 'PAID')
     .reduce((acc, p) => acc + (p.amount || 0), 0);
   const totalPendingPaise = payouts
-    .filter((p) => p.status === 'PENDING' || p.status === 'APPROVED')
+    .filter((p) => p.status === 'REQUESTED' || p.status === 'PENDING' || p.status === 'APPROVED')
     .reduce((acc, p) => acc + (p.amount || 0), 0);
 
   // Approve Mutation
@@ -153,9 +159,29 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
     }
   };
 
+  const handleOpenDetail = async (payout) => {
+    setSelectedPayout(payout);
+    setDetailData(null);
+    setIsDetailModalOpen(true);
+    try {
+      setIsLoadingDetail(true);
+      const res = await resellingService.getPayout(payout._id);
+      setDetailData(res?.data || res);
+    } catch (err) {
+      addToast({
+        title: 'Failed to load payout details',
+        description: err?.response?.data?.message || err?.message || 'Could not fetch payout details.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoadingDetail(false);
+    }
+  };
+
   const handleOpenMarkPaid = (payout) => {
     setSelectedPayout(payout);
     setUtrReference('');
+    setPaymentMode(payout?.payoutMethod === 'UPI' ? 'UPI' : 'IMPS');
     setSettlementNote('');
     setIsMarkPaidModalOpen(true);
   };
@@ -307,8 +333,8 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
             className="w-full md:w-52"
           >
             <option value="">All Payout Statuses</option>
-            <option value="PENDING">Pending Review</option>
-            <option value="APPROVED">Approved (Pending Bank)</option>
+            <option value="REQUESTED">Pending Review</option>
+            <option value="APPROVED">Processing / Approved</option>
             <option value="PAID">Paid / Settled</option>
             <option value="REJECTED">Rejected</option>
           </Select>
@@ -357,6 +383,7 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
                 </tr>
               ) : (
                 payouts.map((payout) => {
+                  const snap = payout.accountSnapshot || payout.destinationAccount || {};
                   const partnerName =
                     payout.reseller?.businessName ||
                     payout.reseller?.name ||
@@ -403,24 +430,24 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
 
                       {/* Destination Coordinates */}
                       <td className="py-3.5 px-4 text-xs space-y-0.5">
-                        {payout.destinationAccount?.accountNumber ? (
+                        {snap.accountNumber ? (
                           <>
                             <div className="font-semibold text-foreground">
-                              {payout.destinationAccount.bankName || 'Bank Account'}
+                              {snap.bankName || snap.accountHolderName || 'Bank Account'}
                             </div>
                             <div className="font-mono text-muted-foreground">
-                              Acc: {payout.destinationAccount.accountNumber}
+                              Acc: {snap.accountNumber}
                             </div>
                             <div className="font-mono text-muted-foreground text-[11px]">
-                              IFSC: {payout.destinationAccount.ifscCode}
+                              IFSC: {snap.ifsc || snap.ifscCode}
                             </div>
                           </>
-                        ) : payout.destinationAccount?.upiId ? (
+                        ) : snap.upiId ? (
                           <div className="font-mono text-foreground font-semibold">
-                            UPI: {payout.destinationAccount.upiId}
+                            UPI: {snap.upiId}
                           </div>
                         ) : (
-                          <span className="text-muted-foreground">Bank Transfer</span>
+                          <span className="text-muted-foreground">{payout.payoutMethod || 'Bank Transfer'}</span>
                         )}
                       </td>
 
@@ -432,19 +459,21 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
                               ? 'success'
                               : payout.status === 'APPROVED'
                                 ? 'info'
-                                : payout.status === 'PENDING'
+                                : payout.status === 'REQUESTED' || payout.status === 'PENDING'
                                   ? 'warning'
                                   : 'destructive'
                           }
                           className="text-[11px]"
                         >
-                          {payout.status}
+                          {payout.status === 'REQUESTED' ? 'PENDING' : payout.status === 'APPROVED' ? 'PROCESSING' : payout.status}
                         </Badge>
                       </td>
 
                       {/* UTR */}
                       <td className="py-3.5 px-4 text-xs font-mono">
-                        {payout.utr || (
+                        {payout.utr ? (
+                          <span>{payout.utr}{payout.paymentMode ? ` (${payout.paymentMode})` : ''}</span>
+                        ) : (
                           <span className="text-muted-foreground italic">—</span>
                         )}
                       </td>
@@ -452,7 +481,16 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
                       {/* Actions */}
                       <td className="py-3.5 px-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
-                          {payout.status === 'PENDING' && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleOpenDetail(payout)}
+                            className="text-xs h-7 px-2 text-muted-foreground hover:text-foreground"
+                            title="View Payout Details"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                          </Button>
+                          {(payout.status === 'REQUESTED' || payout.status === 'PENDING') && (
                             <>
                               <Button
                                 size="sm"
@@ -462,6 +500,14 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
                                 className="text-xs h-7 text-blue-600 border-blue-500/30 hover:bg-blue-50"
                               >
                                 Approve
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="default"
+                                onClick={() => handleOpenMarkPaid(payout)}
+                                className="text-xs h-7 bg-emerald-600 hover:bg-emerald-700 text-white"
+                              >
+                                Mark Paid
                               </Button>
                               <Button
                                 size="sm"
@@ -563,11 +609,28 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
             <div className="flex justify-between">
               <span className="text-muted-foreground">Destination:</span>
               <span className="font-mono text-foreground">
-                {selectedPayout?.destinationAccount?.accountNumber ||
-                  selectedPayout?.destinationAccount?.upiId ||
+                {selectedPayout?.accountSnapshot?.accountNumber ||
+                  selectedPayout?.accountSnapshot?.upiId ||
+                  selectedPayout?.payoutMethod ||
                   'Bank Account'}
               </span>
             </div>
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-foreground block mb-1">
+              Payment Mode *
+            </label>
+            <Select
+              value={paymentMode}
+              onChange={(e) => setPaymentMode(e.target.value)}
+              className="w-full"
+            >
+              <option value="IMPS">IMPS</option>
+              <option value="NEFT">NEFT</option>
+              <option value="RTGS">RTGS</option>
+              <option value="UPI">UPI</option>
+            </Select>
           </div>
 
           <div>
@@ -583,7 +646,7 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
 
           <div>
             <label className="text-xs font-semibold text-foreground block mb-1">
-              Internal Settlement Note
+              Admin Comment / Settlement Note
             </label>
             <Input
               placeholder="e.g. Dispatched via HDFC NetBanking batch..."
@@ -604,7 +667,8 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
                   id: selectedPayout._id,
                   payload: {
                     utr: utrReference.trim(),
-                    note: settlementNote.trim() || undefined,
+                    paymentMode,
+                    adminNote: settlementNote.trim() || undefined,
                   },
                 })
               }
@@ -632,7 +696,7 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
               Rejection Reason *
             </label>
             <Input
-              placeholder="e.g. Bank IFSC invalid, account name mismatch, KYC re-verification required..."
+              placeholder="e.g. Bank IFSC invalid, account holder name mismatch, or UPI ID unreachable..."
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
             />
@@ -657,6 +721,100 @@ export function PayoutListPage({ isEmbedded = false } = {}) {
             </Button>
           </div>
         </div>
+      </Modal>
+
+      {/* Payout Detail Modal */}
+      <Modal
+        isOpen={isDetailModalOpen}
+        onClose={() => setIsDetailModalOpen(false)}
+        title={`Payout Request Details — ${selectedPayout?.payoutNo || ''}`}
+      >
+        {isLoadingDetail ? (
+          <div className="space-y-3 py-4">
+            <Skeleton className="h-5 w-48" />
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-24 w-full" />
+          </div>
+        ) : detailData ? (
+          <div className="space-y-4 text-xs">
+            <div className="p-3 rounded bg-muted/60 space-y-1">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Reseller:</span>
+                <span className="font-semibold text-foreground">
+                  {detailData.payout?.reseller?.resellerBusinessName || detailData.payout?.reseller?.name} (
+                  {detailData.payout?.reseller?.resellerCode || 'N/A'})
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Requested Amount:</span>
+                <span className="font-mono font-bold text-foreground">
+                  {formatPaise(detailData.payout?.amount || 0)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Available / Pending Wallet:</span>
+                <span className="font-mono text-foreground">
+                  {formatPaise(detailData.balances?.availableBalance || 0)} /{' '}
+                  {formatPaise(detailData.balances?.pendingBalance || 0)}
+                </span>
+              </div>
+            </div>
+
+            <div className="p-3 rounded border border-border/60 space-y-1">
+              <div className="font-semibold text-foreground uppercase tracking-wider text-[10px]">
+                Submitted Payout Snapshot ({detailData.payout?.payoutMethod || 'BANK'})
+                {!detailData.canViewSensitive && ' • Masked'}
+              </div>
+              {detailData.destinationDetails?.accountNumber && (
+                <>
+                  <div>Holder: {detailData.destinationDetails.accountHolderName || '—'}</div>
+                  <div className="font-mono">A/C: {detailData.destinationDetails.accountNumber}</div>
+                  <div className="font-mono">
+                    IFSC: {detailData.destinationDetails.ifsc || detailData.destinationDetails.ifscCode}
+                    {detailData.destinationDetails.bankName ? ` • ${detailData.destinationDetails.bankName}` : ''}
+                  </div>
+                </>
+              )}
+              {detailData.destinationDetails?.upiId && (
+                <div className="font-mono">UPI: {detailData.destinationDetails.upiId}</div>
+              )}
+            </div>
+
+            {Array.isArray(detailData.previousPayouts) && detailData.previousPayouts.length > 0 && (
+              <div className="space-y-1">
+                <div className="font-semibold text-foreground uppercase tracking-wider text-[10px]">
+                  Previous Payouts ({detailData.previousPayouts.length})
+                </div>
+                <div className="max-h-28 overflow-y-auto divide-y divide-border/40 border rounded">
+                  {detailData.previousPayouts.map((prev) => (
+                    <div key={prev._id} className="flex justify-between px-2.5 py-1.5">
+                      <span className="font-mono">{prev.payoutNo}</span>
+                      <span className="font-mono">{formatPaise(prev.amount || 0)}</span>
+                      <span>{prev.status}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {Array.isArray(detailData.recentTransactions) && detailData.recentTransactions.length > 0 && (
+              <div className="space-y-1">
+                <div className="font-semibold text-foreground uppercase tracking-wider text-[10px]">
+                  Recent Wallet Ledger ({detailData.recentTransactions.length})
+                </div>
+                <div className="max-h-28 overflow-y-auto divide-y divide-border/40 border rounded">
+                  {detailData.recentTransactions.map((tx) => (
+                    <div key={tx._id} className="flex justify-between px-2.5 py-1.5">
+                      <span className="font-mono">{tx.type}</span>
+                      <span className="truncate max-w-[160px] text-muted-foreground">{tx.note}</span>
+                      <span className="font-mono">{formatPaise(tx.amount || 0)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : null}
       </Modal>
     </div>
   );

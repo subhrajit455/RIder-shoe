@@ -22,6 +22,7 @@ const {
 } = require('./resellingView');
 const safeEventBus = require('../../core/events/eventBus');
 const AuditService = require('../audit/audit.service');
+const { withTransaction } = require('../../core/db/transaction');
 const {
   RESELLER_STATUS,
   PRODUCT_STATUS,
@@ -32,6 +33,107 @@ const {
   ORDER_STATUS,
   INVOICE_TYPE,
 } = require('@younora/shared-constants');
+
+const BANK_ACCOUNT_REGEX = /^\d{9,18}$/;
+const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+const UPI_REGEX = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z0-9.-]{2,64}$/;
+
+/**
+ * Validates, normalizes, and merges Bank / UPI payout details.
+ * Allows saving Bank, UPI, or both; requires at least one valid method.
+ */
+function validateAndNormalizePayoutDetails(incoming, existing = {}) {
+  if (!incoming || typeof incoming !== 'object') {
+    throw AppError.badRequest('Payout details (bank or UPI) are required');
+  }
+
+  const base = existing && typeof existing === 'object' ? { ...existing } : {};
+  const next = { ...base };
+
+  // Bank fields: update if any bank field is supplied
+  const hasBankInput =
+    incoming.accountHolderName !== undefined ||
+    incoming.accountNumber !== undefined ||
+    incoming.confirmAccountNumber !== undefined ||
+    incoming.ifsc !== undefined ||
+    incoming.ifscCode !== undefined ||
+    incoming.bankName !== undefined;
+
+  if (hasBankInput) {
+    const holder =
+      incoming.accountHolderName !== undefined
+        ? String(incoming.accountHolderName || '').trim()
+        : String(base.accountHolderName || '').trim();
+    const rawAcc =
+      incoming.accountNumber !== undefined
+        ? String(incoming.accountNumber || '').replace(/\s+/g, '')
+        : String(base.accountNumber || '').replace(/\s+/g, '');
+    const rawIfsc =
+      incoming.ifsc !== undefined || incoming.ifscCode !== undefined
+        ? String(incoming.ifsc ?? incoming.ifscCode ?? '').trim().toUpperCase()
+        : String(base.ifsc || base.ifscCode || '').trim().toUpperCase();
+    const bankName =
+      incoming.bankName !== undefined
+        ? String(incoming.bankName || '').trim()
+        : String(base.bankName || '').trim();
+
+    if (incoming.clearBank === true) {
+      delete next.accountHolderName;
+      delete next.accountNumber;
+      delete next.ifsc;
+      delete next.ifscCode;
+      delete next.bankName;
+    } else if (holder || rawAcc || rawIfsc) {
+      if (!holder || holder.length < 2) {
+        throw AppError.badRequest('Valid account holder name is required');
+      }
+      if (!BANK_ACCOUNT_REGEX.test(rawAcc)) {
+        throw AppError.badRequest('Bank account number must be 9 to 18 digits');
+      }
+      if (
+        incoming.confirmAccountNumber !== undefined &&
+        String(incoming.confirmAccountNumber || '').replace(/\s+/g, '') !== rawAcc
+      ) {
+        throw AppError.badRequest('Account number and confirm account number do not match');
+      }
+      if (!IFSC_REGEX.test(rawIfsc)) {
+        throw AppError.badRequest('Valid 11-character IFSC code is required (e.g., HDFC0001234)');
+      }
+      next.accountHolderName = holder;
+      next.accountNumber = rawAcc;
+      next.ifsc = rawIfsc;
+      next.ifscCode = rawIfsc;
+      if (bankName) {
+        next.bankName = bankName;
+      } else {
+        delete next.bankName;
+      }
+    }
+  }
+
+  // UPI field
+  if (incoming.clearUpi === true) {
+    delete next.upiId;
+  } else if (incoming.upiId !== undefined) {
+    const upi = String(incoming.upiId || '').trim();
+    if (upi) {
+      if (!UPI_REGEX.test(upi)) {
+        throw AppError.badRequest('Valid UPI ID is required (e.g., name@okhdfcbank)');
+      }
+      next.upiId = upi;
+    } else {
+      delete next.upiId;
+    }
+  }
+
+  const hasBank = Boolean(next.accountNumber && (next.ifsc || next.ifscCode));
+  const hasUpi = Boolean(next.upiId);
+  if (!hasBank && !hasUpi) {
+    throw AppError.badRequest('Please provide at least one valid payout method (Bank account or UPI ID)');
+  }
+
+  return next;
+}
 
 class ResellerService {
   /**
@@ -159,6 +261,8 @@ class ResellerService {
 
     const decrypted = decryptJson(customer.payoutDetails);
     const masked = maskPayoutDetails(decrypted);
+    const hasBankDetails = Boolean(decrypted?.accountNumber && (decrypted?.ifsc || decrypted?.ifscCode));
+    const hasUpiDetails = Boolean(decrypted?.upiId);
 
     // Compute basic share stats
     const [totalShares, activeShares] = await Promise.all([
@@ -176,6 +280,9 @@ class ResellerService {
       resellerCode: customer.resellerCode || null,
       resellerBusinessName: customer.resellerBusinessName || null,
       payoutDetails: masked,
+      hasBankDetails,
+      hasUpiDetails,
+      hasPayoutDetails: hasBankDetails || hasUpiDetails,
       stats: {
         totalShares,
         activeShares,
@@ -186,28 +293,40 @@ class ResellerService {
   /**
    * Update reseller profile details
    */
-  async updateResellerProfile(customerId, { businessName, payoutDetails }) {
+  async updateResellerProfile(customerId, { businessName, senderName, payoutDetails }) {
     const customer = await Customer.findById(customerId);
     if (!customer) {
       throw AppError.notFound('Customer not found');
     }
 
-    if (businessName) {
+    if (businessName !== undefined && typeof businessName === 'string' && businessName.trim()) {
       customer.resellerBusinessName = businessName.trim();
     }
 
+    if (senderName !== undefined && typeof senderName === 'string' && senderName.trim()) {
+      customer.senderName = senderName.trim();
+    }
+
     if (payoutDetails && typeof payoutDetails === 'object') {
-      customer.payoutDetails = encryptJson(payoutDetails);
+      const existingDecrypted = decryptJson(customer.payoutDetails) || {};
+      const normalized = validateAndNormalizePayoutDetails(payoutDetails, existingDecrypted);
+      customer.payoutDetails = encryptJson(normalized);
     }
 
     await customer.save();
 
     const decrypted = decryptJson(customer.payoutDetails);
+    const hasBankDetails = Boolean(decrypted?.accountNumber && (decrypted?.ifsc || decrypted?.ifscCode));
+    const hasUpiDetails = Boolean(decrypted?.upiId);
     return {
       resellerStatus: customer.resellerStatus,
       resellerCode: customer.resellerCode,
       resellerBusinessName: customer.resellerBusinessName,
+      senderName: customer.senderName || null,
       payoutDetails: maskPayoutDetails(decrypted),
+      hasBankDetails,
+      hasUpiDetails,
+      hasPayoutDetails: hasBankDetails || hasUpiDetails,
     };
   }
 
@@ -785,18 +904,27 @@ class ResellerService {
   /**
    * Computes dynamic wallet balances for a reseller without any stored mutable balance fields
    */
-  async getWalletBalances(resellerId) {
-    const transactions = await WalletTransaction.find({ reseller: resellerId }).lean();
-    const pendingPayoutRequests = await PayoutRequest.find({
+  async getWalletBalances(resellerId, session = null) {
+    const txQuery = WalletTransaction.find({ reseller: resellerId });
+    const payoutQuery = PayoutRequest.find({
       reseller: resellerId,
       status: { $in: [PAYOUT_STATUS.REQUESTED, PAYOUT_STATUS.APPROVED] },
-    }).lean();
+    });
+    if (session) {
+      txQuery.session(session);
+      payoutQuery.session(session);
+    }
+    const [transactions, pendingPayoutRequests] = await Promise.all([
+      txQuery.lean(),
+      payoutQuery.lean(),
+    ]);
 
     let pendingBalance = 0;
     let availableCredits = 0;
     let settledDebits = 0;
     let lifetimeEarnings = 0;
     let totalPaidOut = 0;
+    let reversedEarnings = 0;
 
     for (const tx of transactions) {
       if (tx.type === WALLET_TRANSACTION_TYPE.EARNING) {
@@ -808,6 +936,8 @@ class ResellerService {
           lifetimeEarnings += tx.amount;
         } else if (tx.status === WALLET_TRANSACTION_STATUS.PAID) {
           lifetimeEarnings += tx.amount;
+        } else if (tx.status === WALLET_TRANSACTION_STATUS.REVERSED) {
+          reversedEarnings += tx.amount;
         }
       } else if (tx.type === WALLET_TRANSACTION_TYPE.ADJUSTMENT_CREDIT) {
         if (tx.status === WALLET_TRANSACTION_STATUS.AVAILABLE) {
@@ -818,12 +948,13 @@ class ResellerService {
           settledDebits += tx.amount;
           totalPaidOut += tx.amount;
         }
-      } else if (
-        tx.type === WALLET_TRANSACTION_TYPE.ADJUSTMENT_DEBIT ||
-        (tx.type === WALLET_TRANSACTION_TYPE.EARNING_RETURN &&
-          tx.status !== WALLET_TRANSACTION_STATUS.REVERSED)
-      ) {
+      } else if (tx.type === WALLET_TRANSACTION_TYPE.ADJUSTMENT_DEBIT) {
         settledDebits += tx.amount;
+      } else if (tx.type === WALLET_TRANSACTION_TYPE.EARNING_RETURN) {
+        reversedEarnings += tx.amount;
+        if (tx.status !== WALLET_TRANSACTION_STATUS.REVERSED) {
+          settledDebits += tx.amount;
+        }
       }
     }
 
@@ -837,10 +968,14 @@ class ResellerService {
     return {
       pendingBalance,
       availableBalance,
+      reservedBalance: requestedPayoutsBalance,
       withdrawableBalance,
       requestedPayoutsBalance,
       lifetimeEarnings,
       totalPaidOut,
+      reversedEarnings,
+      totalEarned: lifetimeEarnings,
+      totalWithdrawn: totalPaidOut,
     };
   }
 
@@ -940,9 +1075,9 @@ class ResellerService {
   }
 
   /**
-   * Reseller creates a payout request
+   * Reseller creates a payout request (no KYC required; Bank or UPI required)
    */
-  async requestPayout(resellerId, { amount, notes }) {
+  async requestPayout(resellerId, { amount, payoutMethod, notes }) {
     const customer = await Customer.findById(resellerId);
     if (!customer) {
       throw AppError.notFound('Customer not found');
@@ -952,14 +1087,47 @@ class ResellerService {
       throw AppError.forbidden('Only approved resellers can request payouts');
     }
 
-    // KYC check (PAN + Bank/UPI verified)
-    if (customer.kyc?.status !== 'VERIFIED') {
-      throw AppError.badRequest('KYC verification (PAN + Bank/UPI) is required before requesting a payout');
+    const decryptedPayoutDetails = decryptJson(customer.payoutDetails);
+    const hasBank = Boolean(
+      decryptedPayoutDetails?.accountNumber &&
+        (decryptedPayoutDetails?.ifsc || decryptedPayoutDetails?.ifscCode)
+    );
+    const hasUpi = Boolean(decryptedPayoutDetails?.upiId);
+
+    if (!hasBank && !hasUpi) {
+      throw AppError.badRequest('Please add bank account or UPI payout details before requesting a withdrawal');
     }
 
-    if (!customer.payoutDetails || Object.keys(customer.payoutDetails).length === 0) {
-      throw AppError.badRequest('Please add and verify payout details before requesting a withdrawal');
+    let selectedMethod = payoutMethod ? String(payoutMethod).trim().toUpperCase() : null;
+    if (selectedMethod) {
+      if (selectedMethod !== 'BANK' && selectedMethod !== 'UPI') {
+        throw AppError.badRequest('payoutMethod must be BANK or UPI');
+      }
+      if (selectedMethod === 'BANK' && !hasBank) {
+        throw AppError.badRequest('Bank account details are not configured on your profile');
+      }
+      if (selectedMethod === 'UPI' && !hasUpi) {
+        throw AppError.badRequest('UPI ID is not configured on your profile');
+      }
+    } else {
+      selectedMethod = hasBank ? 'BANK' : 'UPI';
     }
+
+    const selectedRawSnapshot =
+      selectedMethod === 'BANK'
+        ? {
+            accountHolderName: decryptedPayoutDetails.accountHolderName || customer.name,
+            accountNumber: decryptedPayoutDetails.accountNumber,
+            ifsc: decryptedPayoutDetails.ifsc || decryptedPayoutDetails.ifscCode,
+            ifscCode: decryptedPayoutDetails.ifsc || decryptedPayoutDetails.ifscCode,
+            ...(decryptedPayoutDetails.bankName ? { bankName: decryptedPayoutDetails.bankName } : {}),
+          }
+        : {
+            upiId: decryptedPayoutDetails.upiId,
+          };
+
+    const maskedDetails = maskPayoutDetails(selectedRawSnapshot);
+    const encryptedSnapshot = encryptJson(selectedRawSnapshot);
 
     // Atomic per-reseller lock to prevent concurrent TOCTOU payout requests
     const lockStaleBefore = new Date(Date.now() - 30000);
@@ -976,15 +1144,6 @@ class ResellerService {
     }
 
     try {
-      // Guard: reject if open payout already exists
-      const existingOpen = await PayoutRequest.findOne({
-        reseller: customer._id,
-        status: { $in: [PAYOUT_STATUS.REQUESTED, PAYOUT_STATUS.APPROVED] },
-      });
-      if (existingOpen) {
-        throw AppError.badRequest(`You already have an open payout request (${existingOpen.payoutNo}) in ${existingOpen.status} status`);
-      }
-
       const amt = parseInt(amount, 10);
       if (!Number.isInteger(amt) || amt <= 0) {
         throw AppError.badRequest('Payout amount must be a positive integer in paise');
@@ -996,22 +1155,32 @@ class ResellerService {
         throw AppError.badRequest(`Minimum payout withdrawal amount is ₹${(minPayout / 100).toFixed(2)}`);
       }
 
-      const balances = await this.getWalletBalances(resellerId);
-      if (balances.availableBalance <= 0 || balances.withdrawableBalance < amt) {
-        throw AppError.badRequest(`Insufficient withdrawable balance (Available: ₹${(balances.withdrawableBalance / 100).toFixed(2)})`);
-      }
+      const payout = await withTransaction(async (session) => {
+        const balances = await this.getWalletBalances(resellerId, session);
+        if (balances.availableBalance <= 0 || balances.withdrawableBalance < amt) {
+          throw AppError.badRequest(
+            `Insufficient withdrawable balance (Available: ₹${(balances.withdrawableBalance / 100).toFixed(2)})`
+          );
+        }
 
-      const decryptedPayoutDetails = decryptJson(customer.payoutDetails);
-      const maskedDetails = maskPayoutDetails(decryptedPayoutDetails);
-
-      const payoutNo = await generatePayoutNo();
-      const payout = await PayoutRequest.create({
-        payoutNo,
-        reseller: customer._id,
-        amount: amt,
-        status: PAYOUT_STATUS.REQUESTED,
-        accountSnapshot: maskedDetails,
-        adminNote: notes || '',
+        const payoutNo = await generatePayoutNo();
+        const created = await PayoutRequest.create(
+          [
+            {
+              payoutNo,
+              reseller: customer._id,
+              amount: amt,
+              status: PAYOUT_STATUS.REQUESTED,
+              payoutMethod: selectedMethod,
+              accountSnapshot: maskedDetails,
+              encryptedAccountSnapshot: encryptedSnapshot,
+              resellerNote: notes ? String(notes).trim() : '',
+              adminNote: '',
+            },
+          ],
+          { session }
+        );
+        return created[0];
       });
 
       safeEventBus.publish(EVENT_NAMES.PAYOUT_REQUESTED, {
@@ -1019,6 +1188,7 @@ class ResellerService {
         payoutNo: payout.payoutNo,
         resellerId: customer._id,
         amount: amt,
+        payoutMethod: selectedMethod,
       });
 
       return payout;
@@ -1271,35 +1441,124 @@ class ResellerService {
   }
 
   /**
-   * Admin marks payout request as paid (settled offline)
+   * Admin: get full payout request details with RBAC-gated destination snapshot & audit log
    */
-  async markPayoutPaid(adminUserId, payoutId, { utr, paymentMode = 'IMPS', adminNote }) {
-    const payout = await PayoutRequest.findById(payoutId);
+  async getPayoutDetailsForAdmin(adminUser, payoutId, canViewSensitive = false) {
+    const payout = await PayoutRequest.findById(payoutId)
+      .select('+encryptedAccountSnapshot')
+      .populate('reseller', 'name email phone resellerCode resellerBusinessName resellerStatus')
+      .populate('processedBy', 'name email')
+      .lean();
+
     if (!payout) {
       throw AppError.notFound('Payout request not found');
     }
 
-    if (payout.status !== PAYOUT_STATUS.REQUESTED && payout.status !== PAYOUT_STATUS.APPROVED) {
-      throw AppError.badRequest(`Payout request is already ${payout.status}`);
+    const resellerId = payout.reseller?._id || payout.reseller;
+    let destinationDetails = payout.accountSnapshot || {};
+    if (canViewSensitive && payout.encryptedAccountSnapshot) {
+      const decrypted = decryptJson(payout.encryptedAccountSnapshot);
+      if (decrypted) {
+        destinationDetails = decrypted;
+      }
     }
 
-    payout.status = PAYOUT_STATUS.PAID;
-    payout.utr = utr ? String(utr).trim() : null;
-    payout.paymentMode = paymentMode || 'IMPS';
-    payout.settledAt = new Date();
-    payout.processedBy = adminUserId;
-    if (adminNote) payout.adminNote = adminNote;
-    await payout.save();
+    const [balances, previousPayouts, recentTransactions] = await Promise.all([
+      this.getWalletBalances(resellerId),
+      PayoutRequest.find({ reseller: resellerId, _id: { $ne: payout._id } })
+        .sort({ createdAt: -1 })
+        .limit(10)
+        .lean(),
+      WalletTransaction.find({ reseller: resellerId })
+        .populate('order', 'orderNo status')
+        .populate('payoutRequest', 'payoutNo status')
+        .sort({ createdAt: -1 })
+        .limit(15)
+        .lean(),
+    ]);
 
-    // Write negative payout ledger entry
-    await WalletTransaction.create({
-      reseller: payout.reseller,
-      type: WALLET_TRANSACTION_TYPE.PAYOUT,
-      amount: payout.amount,
-      status: WALLET_TRANSACTION_STATUS.PAID,
-      payoutRequest: payout._id,
-      note: `Payout settled ${payout.payoutNo} (UTR: ${payout.utr || 'OFFLINE'})`,
-      actor: adminUserId,
+    if (adminUser) {
+      await AuditService.record({
+        actor: adminUser,
+        action: 'PAYOUT_DETAIL_VIEWED',
+        entity: 'PayoutRequest',
+        entityId: payout._id,
+        after: {
+          payoutNo: payout.payoutNo,
+          resellerId,
+          sensitiveViewed: Boolean(canViewSensitive),
+        },
+      });
+    }
+
+    const { encryptedAccountSnapshot: _enc, ...safePayout } = payout;
+    return {
+      payout: safePayout,
+      destinationDetails,
+      canViewSensitive: Boolean(canViewSensitive),
+      balances,
+      previousPayouts,
+      recentTransactions,
+    };
+  }
+
+  /**
+   * Admin marks payout request as paid (settled offline)
+   */
+  async markPayoutPaid(
+    adminUserId,
+    payoutId,
+    { utr, transactionId, utrNumber, paymentMode = 'IMPS', adminNote, adminComment, note }
+  ) {
+    const effectiveUtr = String(utr || transactionId || utrNumber || '').trim();
+    if (!effectiveUtr) {
+      throw AppError.badRequest('Transaction ID / UTR reference is required before marking payout as paid');
+    }
+
+    const normalizedMode = String(paymentMode || 'IMPS').trim().toUpperCase();
+    const allowedModes = ['IMPS', 'NEFT', 'RTGS', 'UPI'];
+    if (!allowedModes.includes(normalizedMode)) {
+      throw AppError.badRequest(`Invalid paymentMode. Allowed values: ${allowedModes.join(', ')}`);
+    }
+
+    const effectiveNote = String(adminNote || adminComment || note || '').trim();
+
+    const payout = await withTransaction(async (session) => {
+      const doc = await PayoutRequest.findById(payoutId).session(session);
+      if (!doc) {
+        throw AppError.notFound('Payout request not found');
+      }
+
+      if (doc.status !== PAYOUT_STATUS.REQUESTED && doc.status !== PAYOUT_STATUS.APPROVED) {
+        throw AppError.badRequest(`Payout request is already ${doc.status}`);
+      }
+
+      doc.status = PAYOUT_STATUS.PAID;
+      doc.utr = effectiveUtr;
+      doc.paymentMode = normalizedMode;
+      doc.settledAt = new Date();
+      doc.processedBy = adminUserId;
+      if (effectiveNote) doc.adminNote = effectiveNote;
+      await doc.save({ session });
+
+      await WalletTransaction.findOneAndUpdate(
+        { idempotencyKey: `payout-${doc._id}` },
+        {
+          $setOnInsert: {
+            reseller: doc.reseller,
+            type: WALLET_TRANSACTION_TYPE.PAYOUT,
+            amount: doc.amount,
+            status: WALLET_TRANSACTION_STATUS.PAID,
+            payoutRequest: doc._id,
+            note: `Payout settled ${doc.payoutNo} (${normalizedMode} UTR: ${effectiveUtr})`,
+            idempotencyKey: `payout-${doc._id}`,
+            actor: adminUserId,
+          },
+        },
+        { upsert: true, new: true, session }
+      );
+
+      return doc;
     });
 
     safeEventBus.publish(EVENT_NAMES.PAYOUT_PAID, {
@@ -1308,6 +1567,7 @@ class ResellerService {
       resellerId: payout.reseller,
       amount: payout.amount,
       utr: payout.utr,
+      paymentMode: payout.paymentMode,
     });
 
     if (adminUserId) {
@@ -1321,6 +1581,8 @@ class ResellerService {
           resellerId: payout.reseller,
           amount: payout.amount,
           utr: payout.utr,
+          paymentMode: payout.paymentMode,
+          adminNote: payout.adminNote,
           status: payout.status,
         },
       });
@@ -1332,21 +1594,29 @@ class ResellerService {
   /**
    * Admin rejects payout request
    */
-  async rejectPayout(adminUserId, payoutId, { reason }) {
-    const payout = await PayoutRequest.findById(payoutId);
-    if (!payout) {
-      throw AppError.notFound('Payout request not found');
+  async rejectPayout(adminUserId, payoutId, { reason, adminComment, adminNote, note } = {}) {
+    const effectiveReason = String(reason || adminComment || adminNote || note || '').trim();
+    if (!effectiveReason) {
+      throw AppError.badRequest('A rejection reason is required');
     }
 
-    if (payout.status !== PAYOUT_STATUS.REQUESTED && payout.status !== PAYOUT_STATUS.APPROVED) {
-      throw AppError.badRequest(`Payout request is already ${payout.status}`);
-    }
+    const payout = await withTransaction(async (session) => {
+      const doc = await PayoutRequest.findById(payoutId).session(session);
+      if (!doc) {
+        throw AppError.notFound('Payout request not found');
+      }
 
-    payout.status = PAYOUT_STATUS.REJECTED;
-    payout.adminNote = reason || 'Rejected by administrator';
-    payout.processedBy = adminUserId;
-    payout.settledAt = new Date();
-    await payout.save();
+      if (doc.status !== PAYOUT_STATUS.REQUESTED && doc.status !== PAYOUT_STATUS.APPROVED) {
+        throw AppError.badRequest(`Payout request is already ${doc.status}`);
+      }
+
+      doc.status = PAYOUT_STATUS.REJECTED;
+      doc.adminNote = effectiveReason;
+      doc.processedBy = adminUserId;
+      doc.settledAt = new Date();
+      await doc.save({ session });
+      return doc;
+    });
 
     safeEventBus.publish(EVENT_NAMES.PAYOUT_REJECTED, {
       payoutId: payout._id,

@@ -325,7 +325,8 @@ describe('Phase F6: CRM Reselling Ecosystem', () => {
       await waitFor(() => {
         expect(resellingService.markPayoutPaid).toHaveBeenCalledWith('pay-001', {
           utr: 'UTR9876543210',
-          note: undefined,
+          paymentMode: 'IMPS',
+          adminNote: undefined,
         });
       });
     });

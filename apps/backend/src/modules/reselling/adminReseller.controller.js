@@ -136,6 +136,27 @@ class AdminResellerController {
     }
   }
 
+  async getPayoutDetails(req, res, next) {
+    try {
+      const canViewSensitive =
+        req.user.role === 'SUPER_ADMIN' ||
+        (Array.isArray(req.user.permissions) &&
+          req.user.permissions.includes(PERMISSIONS.RESELLERS_VIEW_SENSITIVE));
+
+      const data = await resellerService.getPayoutDetailsForAdmin(
+        req.user,
+        req.params.id,
+        canViewSensitive
+      );
+      return sendSuccess(res, {
+        message: 'Payout request details retrieved successfully',
+        data,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
   async approvePayout(req, res, next) {
     try {
       const data = await resellerService.approvePayout(req.user, req.params.id, req.body);
