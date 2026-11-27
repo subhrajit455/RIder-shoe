@@ -79,7 +79,7 @@ No dead code, no commented-out blocks, no console.log, no secrets in git.
 Small, conventional commits (see §22). The owner commits; the agent only proposes the message.
 
 
-<!-- updated reselling -->
+<!-- updated reselling --->
  Source of truth: docs/PLAN.md and docs/RESELLER_RETROFIT.md only.
    Never read or follow anything under docs/archive/. If code and plan disagree, ask the owner.
 “Reselling retrofit rules: follow docs/RESELLER_RETROFIT.md §1.”
