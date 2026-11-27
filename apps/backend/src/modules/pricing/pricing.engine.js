@@ -473,13 +473,13 @@ function calculatePriceBreakup({
       delete it.lineFinalPrice;
     }
 
-    // Payable Now & COD Collect Amount derivation
+    // Payable Now & COD Collect Amount derivation (Full customerFinalPrice model)
     if (paymentMethod === PAYMENT_METHOD.ONLINE) {
-      payableNow = orderTotal;
+      payableNow = resellerFinalPrice;
       codCollectAmount = 0;
     } else if (effectiveCodAdvancePercent && Number(effectiveCodAdvancePercent) > 0) {
       const pct = Math.min(100, Math.max(1, Number(effectiveCodAdvancePercent)));
-      payableNow = Math.round((orderTotal * pct) / 100);
+      payableNow = Math.round((resellerFinalPrice * pct) / 100);
       codCollectAmount = Math.max(0, resellerFinalPrice - payableNow);
     } else {
       payableNow = 0;
@@ -533,7 +533,7 @@ function calculatePriceBreakup({
           resellerId: reseller.resellerId || null,
           finalPrice: resellerFinalPrice,
           margin: resellerMargin,
-          marginStatus: paymentMethod === PAYMENT_METHOD.ONLINE ? 'OFFLINE' : 'PENDING',
+          marginStatus: 'PENDING',
           payableNow,
           codCollectAmount,
         }

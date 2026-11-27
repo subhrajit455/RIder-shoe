@@ -82,10 +82,10 @@ describe('Phase R2: Meesho-Style Reselling Pricing Engine Golden Tests (≥ 25 T
     // Margin: 40000 - 34500 = 5500 (₹55)
     expect(res.margin).toBe(5500);
 
-    // Online order: Reseller pays base 34500 now, courier collects 0
-    expect(res.payableNow).toBe(34500);
+    // Online order: Customer pays complete finalPrice 40000 now, marginStatus is PENDING for delayed withdrawal
+    expect(res.payableNow).toBe(40000);
     expect(res.codCollectAmount).toBe(0);
-    expect(res.reseller.marginStatus).toBe('OFFLINE');
+    expect(res.reseller.marginStatus).toBe('PENDING');
     expect(res.items[0].resalePrice).toBe(40000); // customer resale price = finalPrice
   });
 
@@ -173,8 +173,25 @@ describe('Phase R2: Meesho-Style Reselling Pricing Engine Golden Tests (≥ 25 T
     // Base: 37800 - 3780 = 34020. Margin: 50000 - 34020 = 15980.
     expect(onlineRes.orderTotal).toBe(34020);
     expect(onlineRes.margin).toBe(15980); // Margin expanded by prepaid saving + waived COD fee
-    expect(onlineRes.payableNow).toBe(34020);
+    expect(onlineRes.payableNow).toBe(50000);
     expect(onlineRes.codCollectAmount).toBe(0);
+    expect(onlineRes.reseller.marginStatus).toBe('PENDING');
+
+    // Partial COD Advance (20% of customerFinalPrice 50000 = 10000; courier collects 40000)
+    const codAdvanceRes = calculatePriceBreakup({
+      items: [sampleItem],
+      reseller: resellerInput,
+      paymentMethod: PAYMENT_METHOD.COD,
+      codAdvancePercent: 20,
+      deliveryAddress: defaultDelivery,
+      settings: {
+        ...settingsWithDiscount,
+        payments: { ...settingsWithDiscount.payments, codAdvanceRequired: true, codAdvanceOptions: [20, 50, 80] },
+      },
+    });
+    expect(codAdvanceRes.payableNow).toBe(10000);
+    expect(codAdvanceRes.codCollectAmount).toBe(40000);
+    expect(codAdvanceRes.reseller.marginStatus).toBe('PENDING');
   });
 
   // ---------------------------------------------------------------------------

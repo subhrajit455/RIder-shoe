@@ -62,9 +62,7 @@ class PaymentService {
     const isCod = order.payment?.method === PAYMENT_METHOD.COD;
     const capturedAmount = order.pricing?.payableNow || order.pricing?.grandTotal || 0;
     order.paidAmount = capturedAmount;
-    const totalPayable = isCod
-      ? (order.pricing?.finalPrice || order.pricing?.grandTotal || 0)
-      : (order.pricing?.grandTotal || 0);
+    const totalPayable = order.pricing?.finalPrice || order.pricing?.grandTotal || 0;
     order.dueAmount = Math.max(0, totalPayable - capturedAmount);
     order.payment.status = isCod && order.dueAmount > 0 ? PAYMENT_STATUS.PARTIALLY_PAID : PAYMENT_STATUS.PAID;
     order.payment.paidAt = new Date();
@@ -218,9 +216,7 @@ class PaymentService {
           const isCod = order.payment?.method === PAYMENT_METHOD.COD;
           const capturedAmount = order.pricing?.payableNow || order.pricing?.grandTotal || 0;
           order.paidAmount = capturedAmount;
-          const totalPayable = isCod
-            ? (order.pricing?.finalPrice || order.pricing?.grandTotal || 0)
-            : (order.pricing?.grandTotal || 0);
+          const totalPayable = order.pricing?.finalPrice || order.pricing?.grandTotal || 0;
           order.dueAmount = Math.max(0, totalPayable - capturedAmount);
           order.payment.status = isCod && order.dueAmount > 0 ? PAYMENT_STATUS.PARTIALLY_PAID : PAYMENT_STATUS.PAID;
           order.payment.paidAt = new Date();

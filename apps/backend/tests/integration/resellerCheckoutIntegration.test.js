@@ -216,7 +216,7 @@ describe('Phase R3: Meesho-Style Reseller Checkout & Order Integration', () => {
       expect(pricing.itemsTotal).toBe(40000);
       expect(pricing.prepaidDiscount).toBe(4000);
       expect(pricing.grandTotal).toBe(36000);
-      expect(pricing.payableNow).toBe(36000);
+      expect(pricing.payableNow).toBe(50000);
       expect(pricing.codCollectAmount).toBe(0);
       expect(pricing.margin).toBe(14000);
       expect(pricing.finalPrice).toBe(50000);
@@ -261,7 +261,7 @@ describe('Phase R3: Meesho-Style Reseller Checkout & Order Integration', () => {
   });
 
   describe('3. Order Placement Integration (Online & COD)', () => {
-    it('places Online Reseller Order: Razorpay amount is payableNow (₹360), NOT finalPrice (₹500)', async () => {
+    it('places Online Reseller Order: Razorpay amount is complete customer finalPrice (₹500), marginStatus is PENDING', async () => {
       const res = await request(app)
         .post('/api/v1/checkout/place')
         .set('Authorization', `Bearer ${resellerToken}`)
@@ -288,16 +288,16 @@ describe('Phase R3: Meesho-Style Reseller Checkout & Order Integration', () => {
       expect(res.body.success).toBe(true);
       const { order, payment } = res.body.data;
 
-      // Online payment intent must charge wholesale payableNow (₹360 / 36,000 paise)
+      // Online payment intent must charge complete customer finalPrice (₹500 / 50,000 paise)
       expect(payment.provider).toBe('RAZORPAY');
-      expect(payment.amount).toBe(36000);
+      expect(payment.amount).toBe(50000);
 
       // Verify DB Order record
       const orderInDb = await Order.findById(order._id);
       expect(orderInDb.pricing.itemsTotal).toBe(40000);
       expect(orderInDb.pricing.prepaidDiscount).toBe(4000);
       expect(orderInDb.pricing.grandTotal).toBe(36000);
-      expect(orderInDb.pricing.payableNow).toBe(36000);
+      expect(orderInDb.pricing.payableNow).toBe(50000);
       expect(orderInDb.pricing.finalPrice).toBe(50000);
       expect(orderInDb.pricing.codCollectAmount).toBe(0);
 
@@ -306,14 +306,14 @@ describe('Phase R3: Meesho-Style Reseller Checkout & Order Integration', () => {
       expect(orderInDb.reselling.reseller.toString()).toBe(resellerCustomer._id.toString());
       expect(orderInDb.reselling.marginTotal).toBe(14000);
       expect(orderInDb.reselling.buyerAmount).toBe(50000);
-      expect(orderInDb.reselling.marginStatus).toBe('OFFLINE');
+      expect(orderInDb.reselling.marginStatus).toBe('PENDING');
 
       // Line item resalePrice snapshot
       expect(orderInDb.items[0].resalePrice).toBe(50000);
 
       // Payment table record check
       const paymentLog = await Payment.findOne({ order: orderInDb._id });
-      expect(paymentLog.amount).toBe(36000);
+      expect(paymentLog.amount).toBe(50000);
     });
 
     it('places COD Reseller Order: Payment log stores codCollectAmount (₹500)', async () => {

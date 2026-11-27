@@ -681,7 +681,7 @@ class CheckoutService {
       },
       paidAmount: 0,
       dueAmount: isOnline
-        ? pricing.grandTotal
+        ? (pricing.finalPrice || pricing.grandTotal)
         : (requiresOnlinePayment
             ? (pricing.finalPrice || pricing.grandTotal)
             : (pricing.codCollectAmount ?? pricing.grandTotal)),

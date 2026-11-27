@@ -442,15 +442,45 @@ export function CheckoutPage() {
   const shippingFeePaise = preview.shippingFee !== undefined
     ? preview.shippingFee
     : (subtotalPaise >= 500000 || subtotalPaise === 0 ? 0 : 15000);
-  const orderTotalPaise = preview.grandTotal || Math.max(0, subtotalPaise - couponDiscountPaise + shippingFeePaise);
-  const payableNowPaise = preview.payableNow !== undefined
-    ? preview.payableNow
-    : (paymentMethod === 'ONLINE' ? orderTotalPaise : (isCodAdvanceRequired ? Math.round((orderTotalPaise * codAdvancePercent) / 100) : 0));
-  const codCollectAmountPaise = preview.codCollectAmount !== undefined
-    ? preview.codCollectAmount
-    : (paymentMethod === 'COD' ? (resellerConfig.enabled ? resellerConfig.finalPrice : (orderTotalPaise - payableNowPaise)) : 0);
-  const finalPricePaise = resellerConfig.enabled ? resellerConfig.finalPrice : orderTotalPaise;
-  const earnedMarginPaise = resellerConfig.enabled ? Math.max(0, (resellerConfig.finalPrice || 0) - orderTotalPaise) : 0;
+  const orderTotalPaise =
+    preview.grandTotal !== undefined
+      ? preview.grandTotal
+      : Math.max(
+          0,
+          subtotalPaise -
+            couponDiscountPaise -
+            prepaidDiscountPaise +
+            shippingFeePaise +
+            (isTaxInclusive ? 0 : gstAmountPaise)
+        );
+  const finalPricePaise =
+    preview.finalPrice !== undefined && preview.finalPrice !== null
+      ? preview.finalPrice
+      : resellerConfig.enabled
+      ? resellerConfig.finalPrice
+      : orderTotalPaise;
+  const payableNowPaise =
+    preview.payableNow !== undefined
+      ? preview.payableNow
+      : paymentMethod === 'ONLINE'
+      ? finalPricePaise
+      : isCodAdvanceRequired
+      ? Math.round((finalPricePaise * codAdvancePercent) / 100)
+      : 0;
+  const codCollectAmountPaise =
+    preview.codCollectAmount !== undefined
+      ? preview.codCollectAmount
+      : paymentMethod === 'COD'
+      ? Math.max(0, finalPricePaise - payableNowPaise)
+      : 0;
+  const earnedMarginPaise =
+    resellerConfig.enabled
+      ? preview.margin !== undefined
+        ? preview.margin
+        : Math.max(0, (finalPricePaise || 0) - orderTotalPaise)
+      : 0;
+  const onlineCardPayablePaise =
+    paymentMethod === 'ONLINE' ? payableNowPaise : orderTotalPaise;
 
   // Place Order Submission
   const handlePlaceOrder = async (e) => {
@@ -1083,7 +1113,7 @@ export function CheckoutPage() {
                   <div className="mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-slate-200/80 flex items-center justify-between text-[10px] sm:text-[11px] text-slate-500">
                     <span>Payable Online:</span>
                     <span className="font-bold text-xs sm:text-sm text-[#001244]">
-                      {formatPaise(Math.max(0, subtotalPaise - couponDiscountPaise + shippingFeePaise))}
+                      {formatPaise(onlineCardPayablePaise)}
                     </span>
                   </div>
                 </div>
@@ -1288,13 +1318,19 @@ export function CheckoutPage() {
                   <div className="pt-2 sm:pt-3 border-t border-[#E2E6EE] space-y-1">
                     <div className="flex justify-between items-baseline">
                       <span className="  font-bold text-xs sm:text-sm text-[#001244]">
-                        {paymentMethod === 'COD' && isCodAdvanceRequired ? 'Amount Payable Now' : 'Total Amount'}
+                        Total Amount
                       </span>
                       <span className="  font-bold text-base sm:text-xl text-[#001244]">
-                        {formatPaise(paymentMethod === 'COD' && isCodAdvanceRequired ? payableNowPaise : orderTotalPaise)}
+                        {formatPaise(finalPricePaise)}
                       </span>
                     </div>
-                    {paymentMethod === 'COD' && isCodAdvanceRequired && codCollectAmountPaise > 0 && (
+                    {paymentMethod === 'COD' && isCodAdvanceRequired && payableNowPaise > 0 && (
+                      <div className="flex justify-between text-[10px] sm:text-xs text-[#001244] font-medium">
+                        <span>{`Amount Payable Now (${codAdvancePercent}% Advance):`}</span>
+                        <strong className="font-mono">{formatPaise(payableNowPaise)}</strong>
+                      </div>
+                    )}
+                    {paymentMethod === 'COD' && codCollectAmountPaise > 0 && (
                       <div className="flex justify-between text-[10px] sm:text-xs text-amber-800 font-mono">
                         <span>Due on Delivery (Courier Cash):</span>
                         <strong>{formatPaise(codCollectAmountPaise)}</strong>
