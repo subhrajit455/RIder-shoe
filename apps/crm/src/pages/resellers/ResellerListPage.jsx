@@ -42,15 +42,25 @@ export function ResellerListPage({ isEmbedded = false } = {}) {
 
   const resellers = Array.isArray(data?.data) ? data.data : [];
   const meta = data?.meta || { page: 1, totalPages: 1, total: resellers.length };
+  const stats = meta.stats || {};
 
-  // Calculate high-level summary KPIs
-  const pendingCount = resellers.filter((r) => r.resellerStatus === 'PENDING').length;
-  const activeCount = resellers.filter((r) => r.resellerStatus === 'APPROVED').length;
-  const suspendedCount = resellers.filter((r) => r.resellerStatus === 'SUSPENDED').length;
-  const totalLifetimeEarnings = resellers.reduce(
-    (acc, r) => acc + (r.wallet?.lifetimeEarnings || r.stats?.lifetimeEarnings || 0),
-    0
-  );
+  // Calculate high-level summary KPIs (prefer backend global stats)
+  const totalPartners = stats.totalPartners ?? meta.total ?? resellers.length;
+  const pendingCount = stats.pendingCount ?? resellers.filter((r) => r.resellerStatus === 'PENDING').length;
+  const activeCount = stats.activeCount ?? resellers.filter((r) => r.resellerStatus === 'APPROVED').length;
+  const suspendedCount = stats.suspendedCount ?? resellers.filter((r) => r.resellerStatus === 'SUSPENDED').length;
+  const totalLifetimeEarnings =
+    stats.cumulativeMarginEarned ??
+    resellers.reduce(
+      (acc, r) => acc + (r.wallet?.lifetimeEarnings || r.stats?.lifetimeEarnings || 0),
+      0
+    );
+  const totalExpectedMargin =
+    stats.cumulativeExpectedMargin ??
+    resellers.reduce(
+      (acc, r) => acc + (r.wallet?.expectedMargin || 0),
+      0
+    );
 
   return (
     <div className={isEmbedded ? "space-y-6" : "space-y-6 p-6"}>
@@ -63,7 +73,7 @@ export function ResellerListPage({ isEmbedded = false } = {}) {
               Atelier Reseller Partners
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Manage affiliate luxury partners, onboard trade resellers, verify KYC documents, and audit partner margins.
+              Manage affiliate luxury partners, onboard trade resellers, and audit partner margins.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -91,7 +101,7 @@ export function ResellerListPage({ isEmbedded = false } = {}) {
             <Users className="w-4 h-4 text-primary" />
           </div>
           <div className="text-2xl font-bold   text-foreground mt-2">
-            {meta.total}
+            {totalPartners}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Enrolled trade & affiliate resellers</p>
         </div>
@@ -134,7 +144,9 @@ export function ResellerListPage({ isEmbedded = false } = {}) {
           <div className="text-2xl font-bold   text-foreground mt-2">
             {formatPaise(totalLifetimeEarnings)}
           </div>
-          <p className="text-xs text-muted-foreground mt-1">Accrued partner commissions</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            Accrued commissions{totalExpectedMargin > 0 ? ` (+${formatPaise(totalExpectedMargin)} expected)` : ''}
+          </p>
         </div>
       </div>
 
@@ -180,8 +192,8 @@ export function ResellerListPage({ isEmbedded = false } = {}) {
                 <th className="py-3.5 px-4">Partner Identity</th>
                 <th className="py-3.5 px-4">Reseller Code</th>
                 <th className="py-3.5 px-4">Contact Coordinates</th>
-                <th className="py-3.5 px-4 text-center">KYC State</th>
                 <th className="py-3.5 px-4 text-center">Status</th>
+                <th className="py-3.5 px-4 text-right">Expected Margin</th>
                 <th className="py-3.5 px-4 text-right">Lifetime Margin</th>
                 <th className="py-3.5 px-4 text-right">Withdrawable Balance</th>
                 <th className="py-3.5 px-4 text-right">Actions</th>
@@ -214,7 +226,7 @@ export function ResellerListPage({ isEmbedded = false } = {}) {
               ) : (
                 resellers.map((reseller) => {
                   const initial = (reseller.businessName || reseller.name || 'R').charAt(0).toUpperCase();
-                  const kycStatus = reseller.kyc?.status || 'PENDING';
+                  const expectedMargin = reseller.wallet?.expectedMargin || 0;
                   const lifetimeMargin = reseller.wallet?.lifetimeEarnings || reseller.stats?.lifetimeEarnings || 0;
                   const withdrawable = reseller.wallet?.withdrawableBalance || 0;
 
@@ -260,22 +272,6 @@ export function ResellerListPage({ isEmbedded = false } = {}) {
                         </div>
                       </td>
 
-                      {/* KYC State */}
-                      <td className="py-3.5 px-4 text-center">
-                        <Badge
-                          variant={
-                            kycStatus === 'VERIFIED'
-                              ? 'success'
-                              : kycStatus === 'REJECTED'
-                                ? 'destructive'
-                                : 'warning'
-                          }
-                          className="text-[11px] capitalize"
-                        >
-                          {kycStatus.toLowerCase()}
-                        </Badge>
-                      </td>
-
                       {/* Account Status */}
                       <td className="py-3.5 px-4 text-center">
                         {reseller.resellerStatus === 'APPROVED' ? (
@@ -295,6 +291,11 @@ export function ResellerListPage({ isEmbedded = false } = {}) {
                             {reseller.resellerStatus || 'None'}
                           </Badge>
                         )}
+                      </td>
+
+                      {/* Expected Margin */}
+                      <td className="py-3.5 px-4 text-right   font-semibold text-blue-600 dark:text-blue-400">
+                        {formatPaise(expectedMargin)}
                       </td>
 
                       {/* Lifetime Margin */}

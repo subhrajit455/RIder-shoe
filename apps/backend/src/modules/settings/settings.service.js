@@ -54,6 +54,7 @@ class SettingsService {
       reselling: {
         enabled: Boolean(s.reselling?.enabled ?? s.features?.reseller),
         senderNameEnabled: Boolean(s.reselling?.senderNameEnabled),
+        couponsAllowedOnResellerOrders: Boolean(s.reselling?.couponsAllowedOnResellerOrders),
       },
     };
   }

@@ -84,6 +84,44 @@ class OrderService {
     } else if (order.dueAmount === undefined || order.dueAmount === null) {
       order.dueAmount = isPaid ? 0 : Math.max(0, grandTotal - (order.paidAmount || 0));
     }
+
+    if (order.reselling && (order.reselling.isResellerOrder || order.reselling.reseller)) {
+      const resellerObj =
+        order.reselling.reseller && typeof order.reselling.reseller === 'object'
+          ? order.reselling.reseller
+          : null;
+      const wholesaleTotal =
+        order.reselling.wholesaleTotal ??
+        order.reselling.baseAmount ??
+        pricing.grandTotal ??
+        null;
+      const resellerMarginTotal =
+        order.reselling.resellerMarginTotal ??
+        order.reselling.marginTotal ??
+        null;
+      const customerFinalPrice =
+        order.reselling.customerFinalPrice ??
+        order.reselling.buyerAmount ??
+        pricing.finalPrice ??
+        null;
+
+      order.reselling = {
+        ...order.reselling,
+        resellerBusinessName:
+          order.reselling.resellerBusinessName ||
+          resellerObj?.resellerBusinessName ||
+          resellerObj?.name ||
+          null,
+        resellerCode:
+          order.reselling.resellerCode ||
+          resellerObj?.resellerCode ||
+          null,
+        wholesaleTotal,
+        resellerMarginTotal,
+        customerFinalPrice,
+      };
+    }
+
     return order;
   }
 
@@ -340,6 +378,7 @@ class OrderService {
 
     const order = await Order.findOne(query)
       .populate('customer', 'name email phone resellerStatus')
+      .populate('reselling.reseller', 'name email phone resellerCode resellerBusinessName')
       .populate('invoices')
       .populate('items.product', 'name slug brand fabric')
       .populate('items.variant', 'sku color size mrp sellingPrice costPrice')

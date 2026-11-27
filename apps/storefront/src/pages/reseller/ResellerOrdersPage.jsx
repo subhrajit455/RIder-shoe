@@ -102,7 +102,7 @@ export function ResellerOrdersPage() {
   };
 
   const filteredOrders = orders.filter((ord) => {
-    const status = ord.marginStatus || ord.resellerMarginStatus || 'EXPECTED';
+    const status = ord.marginStatus || ord.reselling?.marginStatus || ord.resellerMarginStatus || 'EXPECTED';
     if (activeTab !== 'ALL' && status !== activeTab) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -192,10 +192,25 @@ export function ResellerOrdersPage() {
             <div className="divide-y divide-slate-100 md:hidden border border-[#E2E6EE] rounded-xl overflow-hidden">
               {filteredOrders.map((ord) => {
                 const orderNo = ord.orderNo || ord._id;
-                const wholesale = ord.wholesalePrice || ord.subtotal || 0;
-                const finalPrice = ord.finalPrice || ord.grandTotal || 0;
-                const margin = ord.resellerMargin || (finalPrice > wholesale ? finalPrice - wholesale : 0);
-                const status = ord.marginStatus || ord.resellerMarginStatus || 'EXPECTED';
+                const wholesale =
+                  ord.wholesaleTotal ??
+                  ord.wholesalePrice ??
+                  ord.pricing?.wholesaleTotal ??
+                  ord.pricing?.orderTotal ??
+                  ord.subtotal ??
+                  0;
+                const finalPrice =
+                  ord.finalPrice ??
+                  ord.pricing?.finalPrice ??
+                  ord.reselling?.buyerAmount ??
+                  ord.grandTotal ??
+                  0;
+                const margin =
+                  ord.resellerMargin ??
+                  ord.reselling?.marginTotal ??
+                  (wholesale > 0 && finalPrice > wholesale ? finalPrice - wholesale : 0);
+                const status =
+                  ord.marginStatus || ord.reselling?.marginStatus || ord.resellerMarginStatus || 'EXPECTED';
                 const dateStr = ord.createdAt
                   ? new Date(ord.createdAt).toLocaleDateString('en-IN', {
                     day: 'numeric',
@@ -285,10 +300,25 @@ export function ResellerOrdersPage() {
                 <tbody className="divide-y divide-slate-100 bg-white">
                   {filteredOrders.map((ord) => {
                     const orderNo = ord.orderNo || ord._id;
-                    const wholesale = ord.wholesalePrice || ord.subtotal || 0;
-                    const finalPrice = ord.finalPrice || ord.grandTotal || 0;
-                    const margin = ord.resellerMargin || (finalPrice > wholesale ? finalPrice - wholesale : 0);
-                    const status = ord.marginStatus || ord.resellerMarginStatus || 'EXPECTED';
+                    const wholesale =
+                      ord.wholesaleTotal ??
+                      ord.wholesalePrice ??
+                      ord.pricing?.wholesaleTotal ??
+                      ord.pricing?.orderTotal ??
+                      ord.subtotal ??
+                      0;
+                    const finalPrice =
+                      ord.finalPrice ??
+                      ord.pricing?.finalPrice ??
+                      ord.reselling?.buyerAmount ??
+                      ord.grandTotal ??
+                      0;
+                    const margin =
+                      ord.resellerMargin ??
+                      ord.reselling?.marginTotal ??
+                      (wholesale > 0 && finalPrice > wholesale ? finalPrice - wholesale : 0);
+                    const status =
+                      ord.marginStatus || ord.reselling?.marginStatus || ord.resellerMarginStatus || 'EXPECTED';
 
                     return (
                       <tr key={orderNo} className="hover:bg-slate-50/70 transition-colors">

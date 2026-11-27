@@ -172,6 +172,7 @@ export function CheckoutPage() {
 
   // Step 3: Reselling Sheet state
   const [isResellerProgrammeEnabled, setIsResellerProgrammeEnabled] = useState(false);
+  const [couponsAllowedOnResellerOrders, setCouponsAllowedOnResellerOrders] = useState(false);
   const [isResellingSheetOpen, setIsResellingSheetOpen] = useState(false);
   const [resellerConfig, setResellerConfig] = useState({ enabled: false, finalPrice: undefined });
 
@@ -186,6 +187,7 @@ export function CheckoutPage() {
           const s = res?.data || res || {};
           const enabled = Boolean(s?.features?.reseller ?? s?.reselling?.enabled);
           setIsResellerProgrammeEnabled(enabled);
+          setCouponsAllowedOnResellerOrders(Boolean(s?.reselling?.couponsAllowedOnResellerOrders));
 
           const codOn = s?.payments?.codEnabled !== false;
           setIsCodStoreEnabled(codOn);
@@ -325,12 +327,38 @@ export function CheckoutPage() {
     } catch (err) {
       // If server returns validation or mock fallback
       const errorMsg = err?.response?.data?.message || err?.message || null;
+      if (
+        resellerToUse?.enabled &&
+        couponToUse &&
+        typeof errorMsg === 'string' &&
+        errorMsg.toLowerCase().includes('coupons cannot be applied')
+      ) {
+        setCouponCode('');
+        setCouponInput('');
+        if (typeof removeCartCoupon === 'function') {
+          removeCartCoupon().catch(() => {});
+        }
+        toast.info(
+          `Promo coupon "${couponToUse}" was removed because coupons cannot be combined with reseller orders.`
+        );
+        return fetchCheckoutPreview(
+          methodToUse,
+          resellerToUse,
+          '',
+          codPercentToUse,
+          options
+        );
+      }
+
       setPreviewError(errorMsg);
       if (errorMsg && typeof errorMsg === 'string' && errorMsg.includes('Reseller account') && resellerToUse?.enabled) {
         setResellerConfig({ enabled: false, finalPrice: undefined });
       }
       if (options.throwOnCouponWarning) {
         throw err;
+      }
+      if (errorMsg) {
+        toast.error(errorMsg);
       }
       return null;
     } finally {
@@ -368,12 +396,24 @@ export function CheckoutPage() {
   // Reseller Sheet confirmation handler
   const handleResellerConfirm = (config) => {
     setResellerConfig(config);
+    let nextCouponCode = couponCode;
+    if (config.enabled && couponCode && !couponsAllowedOnResellerOrders) {
+      nextCouponCode = '';
+      setCouponCode('');
+      setCouponInput('');
+      if (typeof removeCartCoupon === 'function') {
+        removeCartCoupon().catch(() => {});
+      }
+      toast.info(
+        `Promo coupon "${couponCode}" was removed because coupons cannot be combined with reseller orders.`
+      );
+    }
     if (config.enabled) {
       toast.success('Reseller pricing applied! Margin will be tracked in your wallet.');
     } else {
       toast.info('Personal order mode restored.');
     }
-    fetchCheckoutPreview(paymentMethod, config, couponCode);
+    fetchCheckoutPreview(paymentMethod, config, nextCouponCode);
   };
 
   // Coupon handling
@@ -381,11 +421,17 @@ export function CheckoutPage() {
     e.preventDefault();
     const clean = couponInput.trim().toUpperCase();
     if (!clean) return;
+    if (resellerConfig.enabled && !couponsAllowedOnResellerOrders) {
+      toast.error('Coupons cannot be applied to reseller orders.');
+      return;
+    }
     setIsApplyingCoupon(true);
+    let appliedToCart = false;
     try {
       let cartDiscount = 0;
       if (typeof applyCartCoupon === 'function') {
         const applied = await applyCartCoupon(clean);
+        appliedToCart = true;
         cartDiscount = applied?.discountPaise || 0;
       }
       const previewData = await fetchCheckoutPreview(
@@ -413,6 +459,9 @@ export function CheckoutPage() {
         err?.message ||
         `Coupon "${clean}" is invalid or expired.`;
       setCouponCode('');
+      if (appliedToCart && typeof removeCartCoupon === 'function') {
+        removeCartCoupon().catch(() => {});
+      }
       toast.error(msg);
     } finally {
       setIsApplyingCoupon(false);
@@ -430,37 +479,43 @@ export function CheckoutPage() {
 
   // Computed amounts (using server preview if available, with Rule 7 fallbacks)
   const preview = pricingPreview || {};
+  const effectiveSubtotalPaise = preview.itemsTotal ?? subtotalPaise;
   const couponDiscountPaise = preview.discount ?? preview.couponDiscount ?? (couponCode ? cartCouponDiscountPaise : 0) ?? 0;
   const prepaidDiscountPaise = preview.prepaidDiscount ?? 0;
   const gstTotalObj = preview.gstTotal || {};
   const gstAmountPaise = gstTotalObj.total ?? 0;
   const isTaxInclusive = preview.pricesInclusiveOfTax !== false;
-  const gstRatesList = Array.isArray(preview.items)
-    ? [...new Set(preview.items.map((it) => Number(it.gstPercent ?? 0)).filter((r) => !Number.isNaN(r)))]
-    : [];
-  const gstRateLabel = gstRatesList.length > 0 ? gstRatesList.map((r) => `${r}%`).join(', ') : '0%';
   const shippingFeePaise = preview.shippingFee !== undefined
     ? preview.shippingFee
-    : (subtotalPaise >= 500000 || subtotalPaise === 0 ? 0 : 15000);
+    : (effectiveSubtotalPaise >= 500000 || effectiveSubtotalPaise === 0 ? 0 : 15000);
   const orderTotalPaise =
     preview.grandTotal !== undefined
       ? preview.grandTotal
       : Math.max(
           0,
-          subtotalPaise -
+          effectiveSubtotalPaise -
             couponDiscountPaise -
             prepaidDiscountPaise +
             shippingFeePaise +
             (isTaxInclusive ? 0 : gstAmountPaise)
         );
+  const hasServerResellerPreview =
+    Boolean(preview.reseller?.isResellerOrder) ||
+    (preview.finalPrice !== undefined && preview.finalPrice !== null);
   const finalPricePaise =
-    preview.finalPrice !== undefined && preview.finalPrice !== null
+    hasServerResellerPreview && preview.finalPrice !== undefined && preview.finalPrice !== null
       ? preview.finalPrice
       : resellerConfig.enabled
       ? resellerConfig.finalPrice
       : orderTotalPaise;
   const payableNowPaise =
-    preview.payableNow !== undefined
+    resellerConfig.enabled && !hasServerResellerPreview
+      ? paymentMethod === 'ONLINE'
+        ? finalPricePaise
+        : isCodAdvanceRequired
+        ? Math.round((finalPricePaise * codAdvancePercent) / 100)
+        : 0
+      : preview.payableNow !== undefined
       ? preview.payableNow
       : paymentMethod === 'ONLINE'
       ? finalPricePaise
@@ -468,17 +523,25 @@ export function CheckoutPage() {
       ? Math.round((finalPricePaise * codAdvancePercent) / 100)
       : 0;
   const codCollectAmountPaise =
-    preview.codCollectAmount !== undefined
+    resellerConfig.enabled && !hasServerResellerPreview
+      ? paymentMethod === 'COD'
+        ? Math.max(0, finalPricePaise - payableNowPaise)
+        : 0
+      : preview.codCollectAmount !== undefined
       ? preview.codCollectAmount
       : paymentMethod === 'COD'
       ? Math.max(0, finalPricePaise - payableNowPaise)
       : 0;
   const earnedMarginPaise =
     resellerConfig.enabled
-      ? preview.margin !== undefined
+      ? hasServerResellerPreview && preview.margin !== undefined
         ? preview.margin
         : Math.max(0, (finalPricePaise || 0) - orderTotalPaise)
       : 0;
+  const resellerSheetBaseTotalPaise =
+    couponCode && !couponsAllowedOnResellerOrders
+      ? orderTotalPaise + couponDiscountPaise
+      : orderTotalPaise;
   const onlineCardPayablePaise =
     paymentMethod === 'ONLINE' ? payableNowPaise : orderTotalPaise;
 
@@ -1248,8 +1311,8 @@ export function CheckoutPage() {
               {isPriceAccordionOpen && (
                 <div className="space-y-2 sm:space-y-3 text-[11px] sm:text-xs animate-in fade-in duration-200">
                   <div className="flex justify-between text-slate-600">
-                    <span>Product Price (Wholesale)</span>
-                    <span className="font-mono font-medium text-[#001244]">{formatPaise(subtotalPaise)}</span>
+                    <span>{resellerConfig.enabled ? 'Product Price (Wholesale)' : 'Product Price'}</span>
+                    <span className="font-mono font-medium text-[#001244]">{formatPaise(effectiveSubtotalPaise)}</span>
                   </div>
 
                   {couponCode && (
@@ -1265,22 +1328,6 @@ export function CheckoutPage() {
                     <div className="flex justify-between text-emerald-700 font-medium">
                       <span>Prepaid Discount</span>
                       <span className="font-mono">-{formatPaise(prepaidDiscountPaise)}</span>
-                    </div>
-                  )}
-
-                  {pricingPreview && (
-                    <div className="flex justify-between text-slate-600">
-                      <span>
-                        GST ({gstRateLabel})
-                        {gstAmountPaise > 0 && isTaxInclusive && (
-                          <span className="text-[10px] text-slate-400 ml-1">(Incl. in price)</span>
-                        )}
-                      </span>
-                      <span className="font-mono font-medium text-[#001244]">
-                        {gstAmountPaise > 0 && !isTaxInclusive
-                          ? `+${formatPaise(gstAmountPaise)}`
-                          : formatPaise(gstAmountPaise)}
-                      </span>
                     </div>
                   )}
 
@@ -1372,6 +1419,12 @@ export function CheckoutPage() {
                 )}
               </div>
 
+              {previewError && (
+                <div className="p-2 sm:p-2.5 bg-rose-50 border border-rose-200 rounded-xs text-[10px] sm:text-xs text-rose-700 font-medium">
+                  {previewError}
+                </div>
+              )}
+
               {/* Place Order CTA */}
               <Button
                 variant="dark"
@@ -1404,7 +1457,7 @@ export function CheckoutPage() {
       <ResellingSheet
         isOpen={isResellingSheetOpen}
         onClose={() => setIsResellingSheetOpen(false)}
-        orderTotalPaise={orderTotalPaise}
+        orderTotalPaise={resellerSheetBaseTotalPaise}
         initialConfig={{
           enabled: resellerConfig.enabled,
           finalPricePaise: resellerConfig.finalPrice,

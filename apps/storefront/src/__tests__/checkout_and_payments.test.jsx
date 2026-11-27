@@ -431,4 +431,149 @@ describe('Phase F9: Cart, Checkout, Reselling Sheet & Payments', () => {
     expect(screen.getByRole('button', { name: /retry payment/i })).toBeDefined();
     expect(screen.getByRole('button', { name: /view shopping bag/i })).toBeDefined();
   });
+
+  it('removes incompatible coupon when reseller mode is activated and displays accurate non-zero reseller margin and payable online', async () => {
+    window.localStorage.setItem('ynr_cust_at', 'dummy-token');
+    window.localStorage.setItem(
+      'ynr_cust_profile',
+      JSON.stringify({
+        id: 'cust-01',
+        name: 'Gopal Doe',
+        email: 'gopal@domain.com',
+        phone: '8765432109',
+        isReseller: true,
+        resellerStatus: 'APPROVED',
+      })
+    );
+
+    storefrontService.getSettings.mockResolvedValue({
+      data: {
+        features: { reseller: true },
+        reselling: { enabled: true, couponsAllowedOnResellerOrders: false },
+        payments: { codEnabled: true, codAdvanceRequired: true },
+      },
+    });
+
+    storefrontService.previewCheckout.mockImplementation(async (payload) => {
+      if (payload.reseller?.enabled && payload.couponCode) {
+        const err = new Error('Coupons cannot be applied to reseller orders');
+        err.response = { data: { message: 'Coupons cannot be applied to reseller orders' } };
+        throw err;
+      }
+      if (payload.reseller?.enabled) {
+        const finalPrice = payload.reseller.finalPrice;
+        const orderTotal = 1999900;
+        const margin = finalPrice - orderTotal;
+        return {
+          pricing: {
+            itemsTotal: 1999900,
+            discount: 0,
+            prepaidDiscount: 0,
+            shippingFee: 0,
+            codFee: 0,
+            grandTotal: orderTotal,
+            orderTotal,
+            finalPrice,
+            margin,
+            payableNow: finalPrice,
+            codCollectAmount: 0,
+            reseller: {
+              isResellerOrder: true,
+              finalPrice,
+              margin,
+              marginStatus: 'PENDING',
+              payableNow: finalPrice,
+              codCollectAmount: 0,
+            },
+          },
+          paymentMethod: 'ONLINE',
+          warnings: [],
+        };
+      }
+      if (payload.couponCode === 'SA20') {
+        return {
+          pricing: {
+            itemsTotal: 1999900,
+            discount: 60000,
+            prepaidDiscount: 0,
+            shippingFee: 0,
+            codFee: 0,
+            grandTotal: 1939900,
+            orderTotal: 1939900,
+            finalPrice: null,
+            margin: 0,
+            payableNow: 1939900,
+            codCollectAmount: 0,
+            reseller: null,
+          },
+          paymentMethod: 'ONLINE',
+          warnings: [],
+        };
+      }
+      return {
+        pricing: {
+          itemsTotal: 1999900,
+          discount: 0,
+          prepaidDiscount: 0,
+          shippingFee: 0,
+          codFee: 0,
+          grandTotal: 1999900,
+          orderTotal: 1999900,
+          finalPrice: null,
+          margin: 0,
+          payableNow: 1999900,
+          codCollectAmount: 0,
+          reseller: null,
+        },
+        paymentMethod: 'ONLINE',
+        warnings: [],
+      };
+    });
+
+    function ResellerCouponCheckout() {
+      const { addToCart } = useCart();
+      return (
+        <div>
+          <button type="button" onClick={() => addToCart(mockCartItem)}>
+            Populate Cart
+          </button>
+          <CheckoutPage />
+        </div>
+      );
+    }
+
+    renderWithAllProviders(<ResellerCouponCheckout />);
+
+    fireEvent.click(screen.getByRole('button', { name: /populate cart/i }));
+
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText('Coupon Code')).toBeDefined();
+    });
+
+    fireEvent.change(screen.getByPlaceholderText('Coupon Code'), { target: { value: 'SA20' } });
+    fireEvent.click(screen.getByRole('button', { name: /^apply$/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Promo Coupon (SA20)')).toBeDefined();
+    });
+
+    // Open ResellingSheet and enable reselling
+    fireEvent.click(screen.getByRole('button', { name: /yes|activate|set margin|resell/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Reselling This Order\?/i)).toBeDefined();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Yes \(Reseller Order\)/i }));
+    fireEvent.change(screen.getByLabelText(/Customer Collection Price/i), {
+      target: { value: '20999' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Confirm & Continue/i }));
+
+    await waitFor(() => {
+      expect(screen.queryByText('Promo Coupon (SA20)')).toBeNull();
+      expect(screen.getByText('+₹1,000')).toBeDefined();
+      expect(screen.getAllByText('₹20,999').length).toBeGreaterThan(0);
+    });
+  });
 });

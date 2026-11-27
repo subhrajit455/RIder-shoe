@@ -598,7 +598,7 @@ function generateResellingInvoicePdf(order, invoice, storeSettings = {}) {
           { width: 250, lineBreak: false }
         );
         doc.fontSize(6.5).font('Helvetica').fillColor('#64748B').text(
-          `Color: ${colorName || 'Default'}`,
+          `Color: ${colorName || 'Default'}${item.hsnCode ? `  |  HSN: ${item.hsnCode}` : ''}`,
           leftMargin + 24,
           currentY + 10
         );
@@ -625,7 +625,11 @@ function generateResellingInvoicePdf(order, invoice, storeSettings = {}) {
       currentY += 16;
 
       const grandTotalPaise =
-        order.pricing?.finalPrice || invoice.totals?.grandTotal || order.pricing?.grandTotal || 0;
+        invoice?.totals?.grandTotal ||
+        order.pricing?.finalPrice ||
+        order.reselling?.buyerAmount ||
+        order.pricing?.grandTotal ||
+        0;
 
       // Words & Payable Box
       doc.fontSize(7).font('Helvetica-Bold').fillColor('#64748B').text('TOTAL AMOUNT IN WORDS:', leftMargin, currentY);
@@ -633,13 +637,30 @@ function generateResellingInvoicePdf(order, invoice, storeSettings = {}) {
 
       const summaryWidth = 200;
       const summaryX = leftMargin + pageWidth - summaryWidth;
+      let summaryY = currentY;
 
-      doc.roundedRect(summaryX, currentY - 4, summaryWidth, 26, 3).fillAndStroke('#001244', '#001244');
-      doc.fontSize(9).font('Helvetica-Bold').fillColor('#D4AF37').text('AMOUNT PAYABLE:', summaryX + 8, currentY + 4);
-      doc.fontSize(10).font('Helvetica-Bold').fillColor('#FFFFFF').text(formatPaise(grandTotalPaise), summaryX + 90, currentY + 3, { width: summaryWidth - 98, align: 'right' });
+      if (invoice?.totals && (invoice.totals.totalGst > 0 || invoice.totals.taxableAmount > 0)) {
+        doc.fontSize(7.5).font('Helvetica').fillColor('#475569').text('Taxable Value:', summaryX, summaryY);
+        doc.fontSize(7.5).font('Helvetica').fillColor('#0F172A').text(formatPaise(invoice.totals.taxableAmount || 0), summaryX + 90, summaryY, { width: summaryWidth - 90, align: 'right' });
+        summaryY += 12;
+        if ((invoice.totals.cgst || 0) > 0 || (invoice.totals.sgst || 0) > 0) {
+          doc.fontSize(7.5).font('Helvetica').fillColor('#475569').text('CGST + SGST (Incl.):', summaryX, summaryY);
+          doc.fontSize(7.5).font('Helvetica').fillColor('#0F172A').text(formatPaise((invoice.totals.cgst || 0) + (invoice.totals.sgst || 0)), summaryX + 90, summaryY, { width: summaryWidth - 90, align: 'right' });
+          summaryY += 12;
+        } else if ((invoice.totals.igst || 0) > 0) {
+          doc.fontSize(7.5).font('Helvetica').fillColor('#475569').text('IGST (Incl.):', summaryX, summaryY);
+          doc.fontSize(7.5).font('Helvetica').fillColor('#0F172A').text(formatPaise(invoice.totals.igst || 0), summaryX + 90, summaryY, { width: summaryWidth - 90, align: 'right' });
+          summaryY += 12;
+        }
+        summaryY += 4;
+      }
+
+      doc.roundedRect(summaryX, summaryY - 4, summaryWidth, 26, 3).fillAndStroke('#001244', '#001244');
+      doc.fontSize(9).font('Helvetica-Bold').fillColor('#D4AF37').text('AMOUNT PAYABLE:', summaryX + 8, summaryY + 4);
+      doc.fontSize(10).font('Helvetica-Bold').fillColor('#FFFFFF').text(formatPaise(grandTotalPaise), summaryX + 90, summaryY + 3, { width: summaryWidth - 98, align: 'right' });
 
       if ((order.paidAmount !== undefined && order.paidAmount > 0) || (order.dueAmount !== undefined && order.dueAmount > 0)) {
-        let rY = currentY + 28;
+        let rY = summaryY + 28;
         doc.fontSize(8).font('Helvetica-Bold').fillColor('#166534').text('Amount Paid:', summaryX + 8, rY);
         doc.fontSize(8).font('Helvetica-Bold').fillColor('#166534').text(
           formatPaise(order.paidAmount || 0),

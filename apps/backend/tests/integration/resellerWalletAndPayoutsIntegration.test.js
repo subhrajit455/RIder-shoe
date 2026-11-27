@@ -780,4 +780,301 @@ describe('Phase R5: Reseller Margin Lifecycle, Wallet & Payouts Integration', ()
       expect(res.body.data[0]).toHaveProperty('utr');
     });
   });
+
+  describe('8. End-to-End ₹2,999 Wholesale / ₹3,999 Final / ₹1,000 Margin & CRM Sync', () => {
+    let exampleOrder;
+
+    beforeAll(async () => {
+      exampleOrder = await Order.create({
+        orderNo: 'YNR-2611-2999',
+        customer: approvedReseller._id,
+        items: [
+          {
+            product: product._id,
+            variant: variant._id,
+            name: product.name,
+            sku: variant.sku,
+            color: { name: 'Crimson' },
+            size: 'M',
+            batchNo: 'YNR-2611-R8-0001',
+            mrp: 450000,
+            qty: 1,
+            baseSellingPrice: 299900,
+            sellingPrice: 299900,
+            resalePrice: 399900,
+            marginPerUnit: 100000,
+            taxableValue: 267768,
+            gstAmount: 32132,
+            lineTotal: 299900,
+            itemStatus: 'ACTIVE',
+          },
+        ],
+        shippingAddress: {
+          name: 'Priya Client',
+          phone: '9876543211',
+          line1: '12 Park Street',
+          city: 'Kolkata',
+          state: 'West Bengal',
+          stateCode: '19',
+          pincode: '700016',
+        },
+        billingAddress: {
+          name: 'Priya Client',
+          phone: '9876543211',
+          line1: '12 Park Street',
+          city: 'Kolkata',
+          state: 'West Bengal',
+          stateCode: '19',
+          pincode: '700016',
+        },
+        pricing: {
+          itemsTotal: 299900,
+          taxableAmount: 267768,
+          grandTotal: 299900,
+          finalPrice: 399900,
+          payableNow: 399900,
+        },
+        payment: { method: 'ONLINE', status: 'PAID', paidAt: new Date() },
+        status: ORDER_STATUS.DELIVERED,
+        reselling: {
+          isResellerOrder: true,
+          reseller: approvedReseller._id,
+          baseAmount: 299900,
+          marginTotal: 100000,
+          buyerAmount: 399900,
+          marginStatus: 'PENDING',
+        },
+      });
+
+      await resellerService.recordOrderDeliveryEarnings(exampleOrder._id);
+      await resellerService.recordOrderDeliveryEarnings(exampleOrder._id); // Idempotency check
+    });
+
+    it('returns exact ₹2,999 wholesale, ₹3,999 final, and ₹1,000 margin in GET /api/v1/reseller/orders', async () => {
+      const res = await request(app)
+        .get('/api/v1/reseller/orders')
+        .set('Authorization', `Bearer ${approvedResellerToken}`);
+
+      expect(res.status).toBe(200);
+      const found = res.body.data.find((o) => o.orderNo === 'YNR-2611-2999');
+      expect(found).toBeDefined();
+      expect(found.wholesaleTotal).toBe(299900);
+      expect(found.wholesalePrice).toBe(299900);
+      expect(found.finalPrice).toBe(399900);
+      expect(found.resellerMargin).toBe(100000);
+    });
+
+    it('returns enriched wallet stats and balances in GET /api/v1/admin/resellers', async () => {
+      const res = await request(app)
+        .get('/api/v1/admin/resellers')
+        .set('Authorization', `Bearer ${staffWithPayoutsToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.meta.stats).toBeDefined();
+      expect(res.body.meta.stats.cumulativeMarginEarned).toBeGreaterThanOrEqual(100000);
+
+      const partner = res.body.data.find((r) => r._id.toString() === approvedReseller._id.toString());
+      expect(partner).toBeDefined();
+      expect(partner.wallet).toBeDefined();
+      expect(partner.wallet.lifetimeEarnings).toBeGreaterThanOrEqual(94000);
+      expect(partner.wallet.pendingBalance).toBeGreaterThanOrEqual(100000);
+    });
+
+    it('returns wallet, ledger, orders, and payouts in GET /api/v1/admin/resellers/:id', async () => {
+      const res = await request(app)
+        .get(`/api/v1/admin/resellers/${approvedReseller._id}`)
+        .set('Authorization', `Bearer ${staffWithPayoutsToken}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.wallet).toBeDefined();
+      expect(res.body.data.wallet.pendingBalance).toBeGreaterThanOrEqual(100000);
+      expect(res.body.data.ledger.length).toBeGreaterThan(0);
+      expect(res.body.data.orders.some((o) => o.orderNo === 'YNR-2611-2999')).toBe(true);
+      expect(res.body.data.payouts.length).toBeGreaterThan(0);
+
+      const orderRow = res.body.data.orders.find((o) => o.orderNo === 'YNR-2611-2999');
+      expect(orderRow.resellerMarginTotal).toBe(100000);
+      expect(orderRow.wholesaleTotal).toBe(299900);
+    });
+
+    it('returns normalized margin and reseller info in GET /api/v1/admin/reselling/orders', async () => {
+      const res = await request(app)
+        .get('/api/v1/admin/reselling/orders')
+        .set('Authorization', `Bearer ${staffWithPayoutsToken}`);
+
+      expect(res.status).toBe(200);
+      const orderRow = res.body.data.find((o) => o.orderNo === 'YNR-2611-2999');
+      expect(orderRow).toBeDefined();
+      expect(orderRow.resellerMarginTotal).toBe(100000);
+      expect(orderRow.wholesaleTotal).toBe(299900);
+      expect(orderRow.reseller).toBeDefined();
+      expect(orderRow.reseller.resellerCode).toBe(approvedReseller.resellerCode);
+    });
+
+    it('tracks in-transit order (₹88,997 wholesale / ₹89,997 final / ₹1,000 margin) as expectedMargin without inflating withdrawableBalance', async () => {
+      await Order.create({
+        orderNo: 'YNR-2611-00059',
+        customer: approvedReseller._id,
+        items: [
+          {
+            product: product._id,
+            variant: variant._id,
+            name: product.name,
+            sku: variant.sku,
+            color: { name: 'Gold' },
+            size: 'M',
+            batchNo: 'YNR-2611-R8-0059',
+            mrp: 9500000,
+            qty: 1,
+            baseSellingPrice: 8899700,
+            sellingPrice: 8899700,
+            resalePrice: 8999700,
+            marginPerUnit: 100000,
+            taxableValue: 7946161,
+            gstAmount: 953539,
+            lineTotal: 8899700,
+            itemStatus: 'ACTIVE',
+          },
+        ],
+        shippingAddress: {
+          name: 'Gopal',
+          phone: '8765432109',
+          line1: '12 Park Street',
+          city: 'Kolkata',
+          state: 'West Bengal',
+          stateCode: '19',
+          pincode: '700016',
+        },
+        billingAddress: {
+          name: 'Gopal',
+          phone: '8765432109',
+          line1: '12 Park Street',
+          city: 'Kolkata',
+          state: 'West Bengal',
+          stateCode: '19',
+          pincode: '700016',
+        },
+        pricing: {
+          itemsTotal: 8899700,
+          taxableAmount: 7946161,
+          grandTotal: 8899700,
+          finalPrice: 8999700,
+          payableNow: 8999700,
+        },
+        payment: { method: 'ONLINE', status: 'PAID', paidAt: new Date() },
+        status: ORDER_STATUS.CONFIRMED,
+        reselling: {
+          isResellerOrder: true,
+          reseller: approvedReseller._id,
+          baseAmount: 8899700,
+          marginTotal: 100000,
+          buyerAmount: 8999700,
+          marginStatus: 'PENDING',
+        },
+      });
+
+      const walletRes = await request(app)
+        .get('/api/v1/reseller/wallet')
+        .set('Authorization', `Bearer ${approvedResellerToken}`);
+
+      expect(walletRes.status).toBe(200);
+      expect(walletRes.body.data.balances.expectedMargin).toBe(100000);
+      expect(walletRes.body.data.balances.withdrawableBalance).toBeLessThan(100000);
+
+      const adminRes = await request(app)
+        .get(`/api/v1/admin/resellers/${approvedReseller._id}`)
+        .set('Authorization', `Bearer ${staffWithPayoutsToken}`);
+
+      expect(adminRes.status).toBe(200);
+      expect(adminRes.body.data.wallet.expectedMargin).toBe(100000);
+
+      const orderService = require('../../src/modules/orders/order.service');
+      const orderDetail = await orderService.getAdminOrderDetails('YNR-2611-00059');
+
+      expect(orderDetail).toBeDefined();
+      expect(orderDetail.reselling.reseller).toBeDefined();
+      expect(orderDetail.reselling.resellerBusinessName).toBe(
+        approvedReseller.resellerBusinessName || approvedReseller.name
+      );
+      expect(orderDetail.reselling.resellerCode).toBe(approvedReseller.resellerCode);
+      expect(orderDetail.reselling.resellerMarginTotal).toBe(100000);
+      expect(orderDetail.reselling.customerFinalPrice).toBe(8999700);
+      expect(orderDetail.reselling.wholesaleTotal).toBe(8899700);
+
+      const invoiceService = require('../../src/modules/orders/invoice.service');
+      const { generateResellingInvoicePdf } = require('../../src/modules/orders/pdf/invoicePdf');
+      const fullOrder = await Order.findOne({ orderNo: 'YNR-2611-00059' });
+      const generatedInvoices = await invoiceService.generateInvoicesForOrder(fullOrder);
+      expect(generatedInvoices.length).toBe(2);
+
+      const resellingInv = generatedInvoices.find((inv) => inv.type === 'RESELLING');
+      const internalInv = generatedInvoices.find((inv) => inv.type === 'INTERNAL');
+      expect(internalInv.totals.grandTotal).toBe(8899700);
+      expect(resellingInv.totals.grandTotal).toBe(8999700);
+      expect(resellingInv.totals.taxableAmount + resellingInv.totals.totalGst).toBe(8999700);
+
+      const listed = await resellerService.listResellingInvoices({ orderNo: 'YNR-2611-00059' });
+      expect(listed.invoices.length).toBe(1);
+      expect(listed.invoices[0].amount).toBe(8999700);
+      expect(listed.invoices[0].resellerCode).toBe(approvedReseller.resellerCode);
+      expect(listed.invoices[0].buyerName).toBe('Gopal');
+
+      const pdfBuf = await generateResellingInvoicePdf(fullOrder.toObject(), resellingInv.toObject(), {});
+      expect(Buffer.isBuffer(pdfBuf)).toBe(true);
+      expect(pdfBuf.subarray(0, 5).toString('ascii')).toBe('%PDF-');
+      expect(pdfBuf.length).toBeGreaterThan(1000);
+
+      // Reconcile historical zero-total invoice without creating duplicates
+      resellingInv.totals.grandTotal = 0;
+      await resellingInv.save();
+      const rec = await invoiceService.reconcileZeroResellingInvoices();
+      expect(rec.reconciledCount).toBe(1);
+      const refreshed = await resellerService.listResellingInvoices({ orderNo: 'YNR-2611-00059' });
+      expect(refreshed.invoices.length).toBe(1);
+      expect(refreshed.invoices[0].amount).toBe(8999700);
+    });
+
+    it('reconciles lifetimeEarnings = ₹3,750 on screenshot ledger (+2000, -1000 EARNING_RETURN, +2000, +600 REVERSED, +750 PENDING, -1000 PAID)', async () => {
+      const regReseller = await Customer.create({
+        name: 'Regression Reseller',
+        email: 'reg.reseller@test.younora.com',
+        phone: '9800009999',
+        resellerStatus: 'APPROVED',
+        resellerCode: 'RSL-REG-001',
+      });
+      const regToken = jwt.sign(
+        { sub: regReseller._id.toString(), aud: TOKEN_AUDIENCE.CUSTOMER },
+        env.JWT_ACCESS_SECRET,
+        { expiresIn: '1h' }
+      );
+
+      await WalletTransaction.create([
+        { reseller: regReseller._id, type: WALLET_TRANSACTION_TYPE.EARNING, amount: 200000, status: WALLET_TRANSACTION_STATUS.AVAILABLE, note: 'Order A' },
+        { reseller: regReseller._id, type: WALLET_TRANSACTION_TYPE.EARNING_RETURN, amount: 100000, status: WALLET_TRANSACTION_STATUS.AVAILABLE, note: 'Partial return on Order A' },
+        { reseller: regReseller._id, type: WALLET_TRANSACTION_TYPE.EARNING, amount: 200000, status: WALLET_TRANSACTION_STATUS.AVAILABLE, note: 'Order B' },
+        { reseller: regReseller._id, type: WALLET_TRANSACTION_TYPE.EARNING, amount: 60000, status: WALLET_TRANSACTION_STATUS.REVERSED, note: 'RTO Order C' },
+        { reseller: regReseller._id, type: WALLET_TRANSACTION_TYPE.EARNING, amount: 75000, status: WALLET_TRANSACTION_STATUS.PENDING, note: 'Hold Order D' },
+        { reseller: regReseller._id, type: WALLET_TRANSACTION_TYPE.PAYOUT, amount: 100000, status: WALLET_TRANSACTION_STATUS.PAID, note: 'Settled payout' },
+      ]);
+
+      const [sfRes, crmRes] = await Promise.all([
+        request(app).get('/api/v1/reseller/wallet').set('Authorization', `Bearer ${regToken}`),
+        request(app).get(`/api/v1/admin/resellers/${regReseller._id}`).set('Authorization', `Bearer ${staffWithPayoutsToken}`),
+      ]);
+
+      expect(sfRes.status).toBe(200);
+      expect(crmRes.status).toBe(200);
+
+      const sfBal = sfRes.body.data.balances;
+      const crmBal = crmRes.body.data.wallet;
+
+      expect(sfBal).toEqual(crmBal);
+      expect(sfBal.pendingBalance).toBe(75000);
+      expect(sfBal.availableBalance).toBe(200000);
+      expect(sfBal.withdrawableBalance).toBe(200000);
+      expect(sfBal.lifetimeEarnings).toBe(375000);
+      expect(sfBal.totalPaidOut).toBe(100000);
+      expect(sfBal.reversedEarnings).toBe(160000);
+    });
+  });
 });

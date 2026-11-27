@@ -846,24 +846,60 @@ export function OrderDetailPage() {
       </div>
 
       {/* Reseller Programme Card (if Reseller Order) */}
-      {isReseller ? (
-        <div className="p-5 rounded-xl bg-purple-50/70 border border-purple-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <span className="text-xs font-bold text-purple-900 uppercase tracking-wider block">
-              Affiliate Reseller Order Architecture
-            </span>
-            <p className="text-xs text-purple-800">
-              Reseller: <strong>{order.reselling.resellerBusinessName || order.reselling.reseller?.name || 'Affiliate Partner'}</strong>
-              {' '}&bull; Settlement Status: <strong className="font-mono">{order.reselling.marginStatus || 'PENDING_HOLD'}</strong>
-            </p>
-          </div>
+      {isReseller ? (() => {
+        const resellerObj =
+          order.reselling.reseller && typeof order.reselling.reseller === 'object'
+            ? order.reselling.reseller
+            : null;
+        const resellerName =
+          order.reselling.resellerBusinessName ||
+          resellerObj?.resellerBusinessName ||
+          resellerObj?.name ||
+          'Unavailable';
+        const resellerCode = order.reselling.resellerCode || resellerObj?.resellerCode || null;
+        const marginAmount = order.reselling.resellerMarginTotal ?? order.reselling.marginTotal;
+        const printedPrice =
+          order.reselling.customerFinalPrice ??
+          order.reselling.buyerAmount ??
+          order.pricing?.finalPrice;
+        const wholesaleBase =
+          order.reselling.wholesaleTotal ??
+          order.reselling.baseAmount ??
+          order.pricing?.grandTotal;
 
-          <div className="text-right font-mono text-xs text-purple-900">
-            <div>Reseller Margin: <strong className="text-sm font-bold text-emerald-700">{formatPaise(order.reselling.resellerMarginTotal || 0)}</strong></div>
-            <div className="text-[11px] text-purple-700">Customer Printed Price: {formatPaise(order.reselling.customerFinalPrice || 0)}</div>
+        return (
+          <div className="p-5 rounded-xl bg-purple-50/70 border border-purple-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <span className="text-xs font-bold text-purple-900 uppercase tracking-wider block">
+                Affiliate Reseller Order Architecture
+              </span>
+              <p className="text-xs text-purple-800">
+                Reseller: <strong>{resellerName}</strong>
+                {resellerCode ? <span className="font-mono text-[11px] ml-1.5 text-purple-700">({resellerCode})</span> : null}
+                {' '}&bull; Settlement Status: <strong className="font-mono">{order.reselling.marginStatus || 'PENDING'}</strong>
+              </p>
+            </div>
+
+            <div className="text-right font-mono text-xs text-purple-900 space-y-0.5">
+              <div>
+                Reseller Margin:{' '}
+                <strong className="text-sm font-bold text-emerald-700">
+                  {typeof marginAmount === 'number' ? formatPaise(marginAmount) : 'Unavailable'}
+                </strong>
+              </div>
+              <div className="text-[11px] text-purple-700">
+                Customer Printed Price:{' '}
+                {typeof printedPrice === 'number' ? formatPaise(printedPrice) : 'Unavailable'}
+              </div>
+              {typeof wholesaleBase === 'number' ? (
+                <div className="text-[11px] text-purple-700">
+                  Wholesale Base: {formatPaise(wholesaleBase)}
+                </div>
+              ) : null}
+            </div>
           </div>
-        </div>
-      ) : null}
+        );
+      })() : null}
 
       {/* Line Items Table with FIFO Batch Lineage */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">

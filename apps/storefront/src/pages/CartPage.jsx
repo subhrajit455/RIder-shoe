@@ -39,31 +39,30 @@ export function CartPage() {
   const [couponInput, setCouponInput] = useState('');
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
 
-  // Free shipping progress calculations
-  const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD_PAISE - subtotalPaise);
-
   // Server-backed pricing breakdown (falls back cleanly if cartPricing is unavailable)
   const pricing = cartPricing || {};
+  const effectiveSubtotalPaise =
+    pricing.itemsTotal !== undefined && subtotalPaise > 0 ? pricing.itemsTotal : subtotalPaise;
+
+  // Free shipping progress calculations
+  const remainingForFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD_PAISE - effectiveSubtotalPaise);
+
   const effectiveCouponDiscountPaise =
     pricing.couponDiscount ?? pricing.discount ?? couponDiscountPaise ?? 0;
   const deliveryFeePaise =
     pricing.shippingFee !== undefined
       ? pricing.shippingFee
-      : remainingForFreeShipping === 0 || subtotalPaise === 0
+      : remainingForFreeShipping === 0 || effectiveSubtotalPaise === 0
       ? 0
       : 15000;
   const gstAmountPaise = pricing.gstTotal?.total ?? 0;
   const isTaxInclusive = pricing.pricesInclusiveOfTax !== false;
-  const gstRatesList = Array.isArray(pricing.items)
-    ? [...new Set(pricing.items.map((it) => Number(it.gstPercent ?? 0)).filter((r) => !Number.isNaN(r)))]
-    : [];
-  const gstRateLabel = gstRatesList.length > 0 ? gstRatesList.map((r) => `${r}%`).join(', ') : '0%';
   const grandTotalPaise =
-    pricing.grandTotal !== undefined && subtotalPaise > 0
+    pricing.grandTotal !== undefined && effectiveSubtotalPaise > 0
       ? pricing.grandTotal
       : Math.max(
           0,
-          subtotalPaise -
+          effectiveSubtotalPaise -
             effectiveCouponDiscountPaise +
             deliveryFeePaise +
             (isTaxInclusive ? 0 : gstAmountPaise)
@@ -389,7 +388,7 @@ export function CartPage() {
 
                 <div className="flex justify-between text-slate-500">
                   <span>Sub Total</span>
-                  <span className="font-medium text-slate-900">{formatPaise(subtotalPaise)}</span>
+                  <span className="font-medium text-slate-900">{formatPaise(effectiveSubtotalPaise)}</span>
                 </div>
 
                 <div className="flex justify-between text-slate-500">
@@ -402,22 +401,6 @@ export function CartPage() {
                     )}
                   </span>
                 </div>
-
-                {(gstAmountPaise > 0 || cartPricing) && (
-                  <div className="flex justify-between text-slate-500">
-                    <span>
-                      GST ({gstRateLabel})
-                      {gstAmountPaise > 0 && isTaxInclusive && (
-                        <span className="text-[10px] text-slate-400 ml-1">(Incl. in price)</span>
-                      )}
-                    </span>
-                    <span className="font-medium text-slate-900">
-                      {gstAmountPaise > 0 && !isTaxInclusive
-                        ? `+${formatPaise(gstAmountPaise)}`
-                        : formatPaise(gstAmountPaise)}
-                    </span>
-                  </div>
-                )}
 
                 {effectiveCouponDiscountPaise > 0 && (
                   <div className="flex justify-between text-emerald-700 font-medium">

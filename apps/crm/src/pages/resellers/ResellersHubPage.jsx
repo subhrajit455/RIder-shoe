@@ -24,7 +24,7 @@ import { ResellerInvoiceListPage } from './ResellerInvoiceListPage';
 import { ResellerSettingsPage } from './ResellerSettingsPage';
 
 const TABS = [
-  { id: 'accounts', label: 'Partners', icon: Users, description: 'Accounts & KYC', permission: PERMISSIONS.RESELLERS_MANAGE },
+  { id: 'accounts', label: 'Partners', icon: Users, description: 'Partner Accounts', permission: PERMISSIONS.RESELLERS_MANAGE },
   { id: 'orders', label: 'Orders', icon: ShoppingBag, description: 'Sales & Margins', permission: PERMISSIONS.RESELLERS_MANAGE },
   { id: 'payouts', label: 'Payouts', icon: CreditCard, description: 'Settlements', permission: PERMISSIONS.PAYOUTS_MANAGE },
   { id: 'invoices', label: 'Invoices', icon: FileText, description: 'Trade Invoices', permission: PERMISSIONS.RESELLING_INVOICES_READ },

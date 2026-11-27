@@ -41,11 +41,11 @@ export function ResellerOrderListPage({ isEmbedded = false } = {}) {
   const meta = data?.meta || { page: 1, totalPages: 1, total: orders.length };
 
   const totalMarginAll = orders.reduce(
-    (acc, o) => acc + (o.resellerMarginTotal || o.marginPaise || 0),
+    (acc, o) => acc + (o.resellerMarginTotal ?? o.reselling?.marginTotal ?? o.marginPaise ?? 0),
     0
   );
   const totalVolumeAll = orders.reduce(
-    (acc, o) => acc + (o.pricing?.grandTotal || o.totalAmount || 0),
+    (acc, o) => acc + (o.pricing?.finalPrice || o.reselling?.buyerAmount || o.pricing?.grandTotal || o.totalAmount || 0),
     0
   );
 
@@ -196,14 +196,23 @@ export function ResellerOrderListPage({ isEmbedded = false } = {}) {
                 </tr>
               ) : (
                 orders.map((ord) => {
+                  const resellerObj = ord.reseller || ord.reselling?.reseller;
                   const partnerName =
-                    ord.reseller?.businessName ||
-                    ord.reseller?.name ||
+                    resellerObj?.resellerBusinessName ||
+                    resellerObj?.businessName ||
+                    resellerObj?.name ||
                     ord.resellerBusinessName ||
                     'Trade Partner';
-                  const partnerCode = ord.reseller?.resellerCode || ord.resellerCode || 'RSL';
-                  const marginAmount = ord.resellerMarginTotal || ord.marginPaise || 0;
-                  const total = ord.pricing?.grandTotal || ord.totalAmount || 0;
+                  const partnerCode = resellerObj?.resellerCode || ord.resellerCode || 'RSL';
+                  const marginAmount = ord.resellerMarginTotal ?? ord.reselling?.marginTotal ?? ord.marginPaise ?? 0;
+                  const total =
+                    ord.pricing?.finalPrice ||
+                    ord.reselling?.buyerAmount ||
+                    ord.pricing?.grandTotal ||
+                    ord.totalAmount ||
+                    0;
+                  const orderStatus = ord.orderStatus || ord.status || 'CONFIRMED';
+                  const marginStatus = ord.marginStatus || ord.reselling?.marginStatus || 'PENDING';
 
                   return (
                     <tr
@@ -244,22 +253,22 @@ export function ResellerOrderListPage({ isEmbedded = false } = {}) {
 
                       <td className="py-3.5 px-4 text-center">
                         <Badge variant="outline" className="text-xs">
-                          {ord.orderStatus || 'CONFIRMED'}
+                          {orderStatus}
                         </Badge>
                       </td>
 
                       <td className="py-3.5 px-4 text-center">
                         <Badge
                           variant={
-                            ord.marginStatus === 'AVAILABLE'
+                            marginStatus === 'AVAILABLE'
                               ? 'success'
-                              : ord.marginStatus === 'REVERSED'
+                              : marginStatus === 'REVERSED' || marginStatus === 'CANCELLED'
                                 ? 'destructive'
                                 : 'warning'
                           }
                           className="text-[11px]"
                         >
-                          {ord.marginStatus || 'PENDING'}
+                          {marginStatus}
                         </Badge>
                       </td>
 

@@ -72,7 +72,6 @@ class InvoiceService {
         let resellingTotals;
         if (invoiceMode === 'FINAL_PRICE' && order.pricing.finalPrice) {
           const isIntraState = order.pricing.gstTotal?.isIntraState ?? true;
-          let calculatedTaxable = 0;
           let calculatedGst = 0;
 
           for (const item of order.items) {
@@ -82,7 +81,6 @@ class InvoiceService {
             const lineTaxable = Math.round(lineTotal / (1 + gstRate / 100));
             const lineGst = lineTotal - lineTaxable;
 
-            calculatedTaxable += lineTaxable;
             calculatedGst += lineGst;
           }
 
@@ -98,7 +96,7 @@ class InvoiceService {
           }
 
           resellingTotals = {
-            taxableAmount: calculatedTaxable,
+            taxableAmount: order.pricing.finalPrice - calculatedGst,
             cgst,
             sgst,
             igst,
@@ -151,6 +149,77 @@ class InvoiceService {
 
     logger.info({ orderNo: order.orderNo, count: invoices.length }, 'Invoices generated for order');
     return invoices;
+  }
+
+  /**
+   * Safe, idempotent reconciliation for historical zero-total RESELLING invoices.
+   * Preserves invoice numbers and order references; records audit trail on update.
+   */
+  async reconcileZeroResellingInvoices(actor = null) {
+    const zeroInvoices = await Invoice.find({
+      type: INVOICE_TYPE.RESELLING,
+      $or: [{ 'totals.grandTotal': { $lte: 0 } }, { 'totals.grandTotal': null }],
+    }).populate('order');
+
+    let reconciledCount = 0;
+    const manualReview = [];
+
+    for (const inv of zeroInvoices) {
+      const ord = inv.order;
+      const targetFinal =
+        ord?.pricing?.finalPrice ||
+        ord?.reselling?.buyerAmount ||
+        ord?.pricing?.grandTotal ||
+        0;
+
+      if (!ord || targetFinal <= 0) {
+        manualReview.push({ invoiceNumber: inv.number, orderNo: inv.orderNo });
+        continue;
+      }
+
+      const isIntraState = ord.pricing?.gstTotal?.isIntraState ?? true;
+      let calculatedGst = 0;
+      for (const item of ord.items || []) {
+        const unitPrice = item.resalePrice || item.sellingPrice || 0;
+        const lineTotal = unitPrice * (item.qty || 1);
+        const gstRate = item.gstPercent ?? 0;
+        const lineTaxable = Math.round(lineTotal / (1 + gstRate / 100));
+        calculatedGst += lineTotal - lineTaxable;
+      }
+
+      const cgst = isIntraState ? Math.floor(calculatedGst / 2) : 0;
+      const sgst = isIntraState ? calculatedGst - cgst : 0;
+      const igst = isIntraState ? 0 : calculatedGst;
+
+      const beforeGrandTotal = inv.totals?.grandTotal ?? 0;
+      inv.totals = {
+        ...(inv.totals || {}),
+        taxableAmount: targetFinal - calculatedGst,
+        cgst,
+        sgst,
+        igst,
+        totalGst: calculatedGst,
+        grandTotal: targetFinal,
+      };
+      await inv.save();
+      reconciledCount += 1;
+
+      try {
+        const AuditService = require('../audit/audit.service');
+        await AuditService.record({
+          actor: actor?._id || null,
+          action: 'RESELLING_INVOICE_RECONCILED',
+          entity: 'Invoice',
+          entityId: inv._id,
+          before: { grandTotal: beforeGrandTotal },
+          after: { grandTotal: targetFinal, number: inv.number, orderNo: inv.orderNo },
+        });
+      } catch {
+        // Non-blocking audit log
+      }
+    }
+
+    return { reconciledCount, manualReview };
   }
 }
 

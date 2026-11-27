@@ -185,9 +185,21 @@ function serializeOrderForReseller(order) {
   }));
 
   const calculatedItemsTotal = safeItems.reduce((sum, item) => sum + (item.lineTotal || 0), 0);
-  const wholesaleTotal = raw.pricing?.grandTotal || raw.pricing?.orderTotal || calculatedItemsTotal;
+  const wholesaleTotal = raw.pricing?.grandTotal || raw.pricing?.orderTotal || raw.reselling?.baseAmount || calculatedItemsTotal;
   const buyerTotal = raw.pricing?.finalPrice || raw.reselling?.buyerAmount || wholesaleTotal;
   const displayTotal = buyerTotal || wholesaleTotal;
+  const resellerMargin =
+    raw.reselling?.marginTotal !== undefined && raw.reselling?.marginTotal !== null
+      ? raw.reselling.marginTotal
+      : Math.max(0, buyerTotal - wholesaleTotal);
+  const rawMarginStatus = raw.reselling?.marginStatus || 'NONE';
+  const isDelivered = raw.status === 'DELIVERED' || raw.status === 'COMPLETED';
+  const effectiveMarginStatus =
+    !isDelivered && rawMarginStatus === 'PENDING' && !raw.reselling?.holdUntil
+      ? 'EXPECTED'
+      : rawMarginStatus === 'NONE'
+      ? 'EXPECTED'
+      : rawMarginStatus;
 
   const isPaid = (raw.payment?.status || raw.paymentStatus) === 'PAID' || raw.status === 'DELIVERED';
   const paidAmount = raw.paidAmount && raw.paidAmount > 0
@@ -211,6 +223,10 @@ function serializeOrderForReseller(order) {
     grandTotal: displayTotal,
     totalAmount: displayTotal,
     wholesaleTotal,
+    wholesalePrice: wholesaleTotal,
+    finalPrice: buyerTotal,
+    resellerMargin,
+    marginStatus: effectiveMarginStatus,
     paidAmount,
     dueAmount,
     pricing: {
@@ -225,9 +241,9 @@ function serializeOrderForReseller(order) {
     },
     reselling: {
       isResellerOrder: true,
-      marginTotal: raw.reselling?.marginTotal || 0,
+      marginTotal: resellerMargin,
       buyerAmount: raw.reselling?.buyerAmount || buyerTotal,
-      marginStatus: raw.reselling?.marginStatus || 'NONE',
+      marginStatus: effectiveMarginStatus,
       holdUntil: raw.reselling?.holdUntil || null,
     },
   };

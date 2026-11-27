@@ -94,7 +94,7 @@ export function ResellerLayout() {
     { label: 'Overview & KPIs', path: '/reseller', icon: LayoutDashboard, end: true },
     { label: 'Reseller Orders', path: '/reseller/orders', icon: ShoppingBag },
     { label: 'Wallet & Payouts', path: '/reseller/wallet', icon: Wallet },
-    { label: 'Onboarding & KYC', path: '/reseller/activate', icon: Settings },
+    { label: 'Profile & Payout Setup', path: '/reseller/activate', icon: Settings },
   ];
 
   const resellerCode = resellerProfile?.resellerCode || customer?.resellerCode || '';

@@ -25,7 +25,6 @@ import {
   CreditCard,
   DollarSign,
   ShieldCheck,
-  SlidersHorizontal,
   Plus,
   ShoppingBag,
   ExternalLink,
@@ -50,10 +49,6 @@ export function ResellerDetailPage() {
   const [adjustAmountRupees, setAdjustAmountRupees] = useState('');
   const [adjustType, setAdjustType] = useState('ADJUSTMENT_CREDIT');
   const [adjustNote, setAdjustNote] = useState('');
-
-  const [isKycModalOpen, setIsKycModalOpen] = useState(false);
-  const [kycStatus, setKycStatus] = useState('VERIFIED');
-  const [kycReason, setKycReason] = useState('');
 
   // Fetch reseller details
   const { data, isLoading } = useQuery({
@@ -151,28 +146,6 @@ export function ResellerDetailPage() {
       addToast({
         title: 'Reactivation Failed',
         description: err?.response?.data?.message || err?.message || 'Could not reactivate reseller.',
-        variant: 'destructive',
-      });
-    },
-  });
-
-  // KYC Mutation
-  const kycMutation = useMutation({
-    mutationFn: (payload) => resellingService.updateKyc(id, payload),
-    onSuccess: (res) => {
-      addToast({
-        title: 'KYC Updated',
-        description: res?.message || 'Reseller KYC status updated.',
-        variant: 'success',
-      });
-      setIsKycModalOpen(false);
-      setKycReason('');
-      queryClient.invalidateQueries(['adminReseller', id]);
-    },
-    onError: (err) => {
-      addToast({
-        title: 'KYC Update Failed',
-        description: err?.response?.data?.message || err?.message || 'Could not update KYC status.',
         variant: 'destructive',
       });
     },
@@ -372,7 +345,20 @@ export function ResellerDetailPage() {
       </div>
 
       {/* KPI Financial Overview Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="bg-card border border-border/60 rounded-lg p-4 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+              Expected Margin
+            </span>
+            <ShoppingBag className="w-4 h-4 text-blue-500" />
+          </div>
+          <div className="text-2xl font-bold   text-blue-600 dark:text-blue-400 mt-2">
+            {formatPaise(wallet.expectedMargin || 0)}
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">In-transit orders awaiting delivery</p>
+        </div>
+
         <div className="bg-card border border-border/60 rounded-lg p-4 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
@@ -523,71 +509,6 @@ export function ResellerDetailPage() {
                   {reseller.payoutDetails?.upiId || '—'}
                 </span>
               </div>
-            </div>
-          </div>
-
-          {/* KYC Review Card */}
-          <div className="bg-card border border-border/60 rounded-xl p-5 shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-border/40 pb-3">
-              <h3 className="  font-bold text-base text-foreground flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-ynr-gold-500" />
-                Trade KYC Verification
-              </h3>
-              <Badge
-                variant={
-                  reseller.kyc?.status === 'VERIFIED'
-                    ? 'success'
-                    : reseller.kyc?.status === 'REJECTED'
-                      ? 'destructive'
-                      : 'warning'
-                }
-                className="text-[10px] capitalize"
-              >
-                {reseller.kyc?.status?.toLowerCase() || 'pending'}
-              </Badge>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="flex justify-between items-center py-1 border-b border-border/20">
-                <span className="text-muted-foreground">PAN / Tax ID:</span>
-                <span className="font-mono font-bold text-foreground">
-                  {reseller.kyc?.panNumber || reseller.kyc?.idNumber || '—'}
-                </span>
-              </div>
-
-              <div className="flex justify-between items-center py-1 border-b border-border/20">
-                <span className="text-muted-foreground">Document Type:</span>
-                <span className="font-semibold text-foreground">
-                  {reseller.kyc?.documentType || 'PAN_CARD'}
-                </span>
-              </div>
-
-              {reseller.kyc?.verifiedAt && (
-                <div className="flex justify-between items-center py-1 border-b border-border/20">
-                  <span className="text-muted-foreground">Verified On:</span>
-                  <span className="text-foreground">
-                    {new Date(reseller.kyc.verifiedAt).toLocaleDateString('en-IN')}
-                  </span>
-                </div>
-              )}
-
-              {reseller.kyc?.rejectionReason && (
-                <div className="p-2 bg-destructive/10 text-destructive rounded text-xs">
-                  <strong>Rejection Reason:</strong> {reseller.kyc.rejectionReason}
-                </div>
-              )}
-            </div>
-
-            <div className="pt-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsKycModalOpen(true)}
-                className="w-full flex items-center justify-center gap-1.5"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                Audit & Update KYC Status
-              </Button>
             </div>
           </div>
         </div>
@@ -743,14 +664,14 @@ export function ResellerDetailPage() {
                         {ord.shippingAddress?.city || '—'}
                       </td>
                       <td className="py-3 px-4 text-right   font-semibold text-foreground">
-                        {formatPaise(ord.pricing?.grandTotal || ord.totalAmount || 0)}
+                        {formatPaise(ord.pricing?.finalPrice || ord.reselling?.buyerAmount || ord.pricing?.grandTotal || ord.totalAmount || 0)}
                       </td>
                       <td className="py-3 px-4 text-right   font-bold text-ynr-gold-600 dark:text-ynr-gold-400">
-                        {formatPaise(ord.resellerMarginTotal || ord.marginPaise || 0)}
+                        {formatPaise(ord.resellerMarginTotal ?? ord.reselling?.marginTotal ?? ord.marginPaise ?? 0)}
                       </td>
                       <td className="py-3 px-4 text-center">
                         <Badge variant="outline" className="text-xs">
-                          {ord.marginStatus || 'PENDING'}
+                          {ord.marginStatus || ord.reselling?.marginStatus || 'PENDING'}
                         </Badge>
                       </td>
                       <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
@@ -894,61 +815,6 @@ export function ResellerDetailPage() {
               onClick={() => suspendMutation.mutate({ reason: suspendReason })}
             >
               Confirm Suspension
-            </Button>
-          </div>
-        </div>
-      </Modal>
-
-      {/* KYC Modal */}
-      <Modal
-        isOpen={isKycModalOpen}
-        onClose={() => setIsKycModalOpen(false)}
-        title="Update Trade KYC Status"
-      >
-        <div className="space-y-4">
-          <div>
-            <label className="text-xs font-semibold text-foreground block mb-1">
-              Select Decision
-            </label>
-            <Select
-              value={kycStatus}
-              onChange={(e) => setKycStatus(e.target.value)}
-              className="w-full"
-            >
-              <option value="VERIFIED">Verify & Mark Compliant</option>
-              <option value="REJECTED">Reject KYC Documents</option>
-              <option value="PENDING">Reset to Pending Review</option>
-            </Select>
-          </div>
-
-          {kycStatus === 'REJECTED' && (
-            <div>
-              <label className="text-xs font-semibold text-foreground block mb-1">
-                Rejection Reason *
-              </label>
-              <Input
-                placeholder="e.g., PAN image unreadable, mismatch with bank account..."
-                value={kycReason}
-                onChange={(e) => setKycReason(e.target.value)}
-              />
-            </div>
-          )}
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" size="sm" onClick={() => setIsKycModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              disabled={kycMutation.isPending}
-              onClick={() =>
-                kycMutation.mutate({
-                  status: kycStatus,
-                  rejectionReason: kycStatus === 'REJECTED' ? kycReason : undefined,
-                })
-              }
-            >
-              Update KYC Status
             </Button>
           </div>
         </div>

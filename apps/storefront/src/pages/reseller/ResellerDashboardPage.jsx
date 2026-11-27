@@ -17,6 +17,7 @@ import { formatPaise, useToast } from '@younora/shared-ui';
 export function ResellerDashboardPage() {
   const [wallet, setWallet] = useState(null);
   const [recentOrders, setRecentOrders] = useState([]);
+  const [holdDays, setHoldDays] = useState(10);
   const [isLoading, setIsLoading] = useState(true);
   const toast = useToast();
 
@@ -24,9 +25,10 @@ export function ResellerDashboardPage() {
     async function loadDashboard() {
       try {
         setIsLoading(true);
-        const [walletRes, ordersRes] = await Promise.all([
+        const [walletRes, ordersRes, settingsRes] = await Promise.all([
           Promise.resolve(storefrontService.getResellerWallet?.()).catch(() => null),
           Promise.resolve(storefrontService.getResellerOrders?.({ limit: 5 })).catch(() => null),
+          Promise.resolve(storefrontService.getResellerSettings?.()).catch(() => null),
         ]);
 
         if (walletRes) {
@@ -35,6 +37,10 @@ export function ResellerDashboardPage() {
         if (ordersRes) {
           const ordList = ordersRes?.data || ordersRes?.orders || ordersRes || [];
           setRecentOrders(Array.isArray(ordList) ? ordList : []);
+        }
+        const s = settingsRes?.data || settingsRes;
+        if (s && typeof s === 'object' && s.holdDays !== undefined) {
+          setHoldDays(s.holdDays);
         }
       } finally {
         setIsLoading(false);
@@ -63,6 +69,7 @@ export function ResellerDashboardPage() {
 
   const rawBalances = wallet?.balances || {};
   const balances = {
+    expectedMargin: rawBalances.expectedMargin ?? rawBalances.expectedBalance ?? 0,
     availableBalance: rawBalances.availableBalance ?? 0,
     withdrawableBalance: rawBalances.withdrawableBalance ?? rawBalances.availableBalance ?? 0,
     pendingBalance: rawBalances.pendingBalance ?? 0,
@@ -122,9 +129,49 @@ export function ResellerDashboardPage() {
 
   return (
     <div className="space-y-4 sm:space-y-8">
-      {/* 4 Primary Financial KPI Cards (2x2 Grid on Mobile, 4 Columns on Desktop) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-        {/* Available Balance */}
+      {/* 5 Primary Financial KPI Cards (2x3 Grid on Mobile, 5 Columns on Desktop) */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-4">
+        {/* Expected Margin (In Transit) */}
+        <div className="bg-white rounded-xl border border-[#E2E6EE] p-3 sm:p-5 shadow-2xs relative overflow-hidden flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-1.5 sm:mb-2">
+              <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-slate-500 font-bold truncate">
+                Expected Margin
+              </span>
+              <div className="p-1.5 sm:p-2 rounded-full bg-blue-50 text-blue-600 shrink-0">
+                <ShoppingBag className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              </div>
+            </div>
+            <div className="font-mono font-bold text-lg sm:text-2xl text-blue-700 truncate">
+              {formatPaise(balances.expectedMargin)}
+            </div>
+          </div>
+          <p className="text-[10px] sm:text-[11px] text-slate-400 mt-1.5 sm:mt-2 line-clamp-1">
+            Orders awaiting delivery
+          </p>
+        </div>
+
+        {/* Pending Hold */}
+        <div className="bg-white rounded-xl border border-[#E2E6EE] p-3 sm:p-5 shadow-2xs relative overflow-hidden flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-1.5 sm:mb-2">
+              <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-slate-500 font-bold truncate">
+                Pending Margin
+              </span>
+              <div className="p-1.5 sm:p-2 rounded-full bg-amber-50 text-amber-600 shrink-0">
+                <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              </div>
+            </div>
+            <div className="font-mono font-bold text-lg sm:text-2xl text-amber-700 truncate">
+              {formatPaise(balances.pendingBalance)}
+            </div>
+          </div>
+          <p className="text-[10px] sm:text-[11px] text-slate-400 mt-1.5 sm:mt-2 line-clamp-1">
+            {holdDays}-day return hold
+          </p>
+        </div>
+
+        {/* Available Payout */}
         <div className="bg-white rounded-xl border border-[#E2E6EE] p-3 sm:p-5 shadow-2xs relative overflow-hidden flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-1.5 sm:mb-2">
@@ -144,32 +191,12 @@ export function ResellerDashboardPage() {
           </p>
         </div>
 
-        {/* Pending 7-Day Hold */}
+        {/* Total Margin Earned */}
         <div className="bg-white rounded-xl border border-[#E2E6EE] p-3 sm:p-5 shadow-2xs relative overflow-hidden flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-1.5 sm:mb-2">
               <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-slate-500 font-bold truncate">
-                7-Day Hold
-              </span>
-              <div className="p-1.5 sm:p-2 rounded-full bg-amber-50 text-amber-600 shrink-0">
-                <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              </div>
-            </div>
-            <div className="font-mono font-bold text-lg sm:text-2xl text-amber-700 truncate">
-              {formatPaise(balances.pendingBalance)}
-            </div>
-          </div>
-          <p className="text-[10px] sm:text-[11px] text-slate-400 mt-1.5 sm:mt-2 line-clamp-1">
-            In inspection hold window
-          </p>
-        </div>
-
-        {/* Total Lifetime Earnings */}
-        <div className="bg-white rounded-xl border border-[#E2E6EE] p-3 sm:p-5 shadow-2xs relative overflow-hidden flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-1.5 sm:mb-2">
-              <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-slate-500 font-bold truncate">
-                Total Margins
+                Total Margin Earned
               </span>
               <div className="p-1.5 sm:p-2 rounded-full bg-indigo-50 text-indigo-600 shrink-0">
                 <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -185,11 +212,11 @@ export function ResellerDashboardPage() {
         </div>
 
         {/* Total Withdrawn */}
-        <div className="bg-white rounded-xl border border-[#E2E6EE] p-3 sm:p-5 shadow-2xs relative overflow-hidden flex flex-col justify-between">
+        <div className="col-span-2 lg:col-span-1 bg-white rounded-xl border border-[#E2E6EE] p-3 sm:p-5 shadow-2xs relative overflow-hidden flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-1.5 sm:mb-2">
               <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-slate-500 font-bold truncate">
-                Withdrawn
+                Total Withdrawn
               </span>
               <div className="p-1.5 sm:p-2 rounded-full bg-purple-50 text-purple-600 shrink-0">
                 <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -264,9 +291,23 @@ export function ResellerDashboardPage() {
             <div className="divide-y divide-slate-100 md:hidden">
               {recentOrders.map((ord) => {
                 const orderNo = ord.orderNo || ord._id;
-                const wholesale = ord.wholesalePrice || ord.subtotal || 0;
-                const finalPrice = ord.finalPrice || ord.grandTotal || 0;
-                const margin = ord.resellerMargin || (finalPrice > wholesale ? finalPrice - wholesale : 0);
+                const wholesale =
+                  ord.wholesaleTotal ??
+                  ord.wholesalePrice ??
+                  ord.pricing?.wholesaleTotal ??
+                  ord.pricing?.orderTotal ??
+                  ord.subtotal ??
+                  0;
+                const finalPrice =
+                  ord.finalPrice ??
+                  ord.pricing?.finalPrice ??
+                  ord.reselling?.buyerAmount ??
+                  ord.grandTotal ??
+                  0;
+                const margin =
+                  ord.resellerMargin ??
+                  ord.reselling?.marginTotal ??
+                  (wholesale > 0 && finalPrice > wholesale ? finalPrice - wholesale : 0);
                 const dateStr = ord.createdAt
                   ? new Date(ord.createdAt).toLocaleDateString('en-IN', {
                     day: 'numeric',
@@ -286,7 +327,7 @@ export function ResellerDashboardPage() {
                         </Link>
                         <span className="text-[10px] text-slate-400 block">{dateStr}</span>
                       </div>
-                      {getMarginStatusChip(ord.marginStatus || ord.resellerMarginStatus)}
+                      {getMarginStatusChip(ord.marginStatus || ord.reselling?.marginStatus || ord.resellerMarginStatus)}
                     </div>
 
                     <div className="grid grid-cols-3 gap-2 py-2 px-2.5 bg-slate-50 rounded-lg text-center">
@@ -345,9 +386,23 @@ export function ResellerDashboardPage() {
                 <tbody className="divide-y divide-slate-100">
                   {recentOrders.map((ord) => {
                     const orderNo = ord.orderNo || ord._id;
-                    const wholesale = ord.wholesalePrice || ord.subtotal || 0;
-                    const finalPrice = ord.finalPrice || ord.grandTotal || 0;
-                    const margin = ord.resellerMargin || (finalPrice > wholesale ? finalPrice - wholesale : 0);
+                    const wholesale =
+                      ord.wholesaleTotal ??
+                      ord.wholesalePrice ??
+                      ord.pricing?.wholesaleTotal ??
+                      ord.pricing?.orderTotal ??
+                      ord.subtotal ??
+                      0;
+                    const finalPrice =
+                      ord.finalPrice ??
+                      ord.pricing?.finalPrice ??
+                      ord.reselling?.buyerAmount ??
+                      ord.grandTotal ??
+                      0;
+                    const margin =
+                      ord.resellerMargin ??
+                      ord.reselling?.marginTotal ??
+                      (wholesale > 0 && finalPrice > wholesale ? finalPrice - wholesale : 0);
 
                     return (
                       <tr key={orderNo} className="hover:bg-slate-50/60 transition-colors">
@@ -374,7 +429,7 @@ export function ResellerDashboardPage() {
                           +{formatPaise(margin)}
                         </td>
                         <td className="py-3.5 px-4">
-                          {getMarginStatusChip(ord.marginStatus || ord.resellerMarginStatus)}
+                          {getMarginStatusChip(ord.marginStatus || ord.reselling?.marginStatus || ord.resellerMarginStatus)}
                         </td>
                         <td className="py-3.5 px-4 text-right">
                           <button

@@ -357,7 +357,9 @@ class ResellerService {
       ];
     }
 
-    const [customers, total] = await Promise.all([
+    const baseResellerFilter = { resellerStatus: { $ne: RESELLER_STATUS.NONE } };
+
+    const [customers, total, totalPartners, pendingCount, activeCount, suspendedCount, earningsAgg, earningReturnAgg, expectedOrdersAgg] = await Promise.all([
       Customer.find(filter)
         .select('name email phone resellerStatus resellerCode resellerBusinessName createdAt')
         .sort({ createdAt: -1 })
@@ -365,15 +367,91 @@ class ResellerService {
         .limit(limit)
         .lean(),
       Customer.countDocuments(filter),
+      Customer.countDocuments(baseResellerFilter),
+      Customer.countDocuments({ resellerStatus: RESELLER_STATUS.PENDING }),
+      Customer.countDocuments({ resellerStatus: RESELLER_STATUS.APPROVED }),
+      Customer.countDocuments({ resellerStatus: RESELLER_STATUS.SUSPENDED }),
+      WalletTransaction.aggregate([
+        {
+          $match: {
+            type: WALLET_TRANSACTION_TYPE.EARNING,
+            status: {
+              $in: [
+                WALLET_TRANSACTION_STATUS.PENDING,
+                WALLET_TRANSACTION_STATUS.AVAILABLE,
+                WALLET_TRANSACTION_STATUS.PAID,
+              ],
+            },
+          },
+        },
+        { $group: { _id: null, total: { $sum: '$amount' } } },
+      ]),
+      WalletTransaction.aggregate([
+        {
+          $match: {
+            type: WALLET_TRANSACTION_TYPE.EARNING_RETURN,
+            status: { $ne: WALLET_TRANSACTION_STATUS.REVERSED },
+          },
+        },
+        { $group: { _id: null, total: { $sum: '$amount' } } },
+      ]),
+      Order.aggregate([
+        {
+          $match: {
+            'reselling.reseller': { $ne: null },
+            status: {
+              $nin: [
+                ORDER_STATUS.PENDING_PAYMENT,
+                ORDER_STATUS.CANCELLED,
+                ORDER_STATUS.RTO,
+                ORDER_STATUS.RETURNED,
+                ORDER_STATUS.DELIVERED,
+                ORDER_STATUS.COMPLETED,
+              ],
+            },
+            $nor: [
+              {
+                'payment.method': 'ONLINE',
+                'payment.status': { $in: ['PENDING', 'FAILED'] },
+              },
+            ],
+            'reselling.marginStatus': {
+              $nin: ['AVAILABLE', 'PAID', 'REVERSED', 'CANCELLED', 'OFFLINE'],
+            },
+          },
+        },
+        { $group: { _id: null, total: { $sum: '$reselling.marginTotal' } } },
+      ]),
     ]);
 
+    const walletList = await Promise.all(
+      customers.map((c) => this.getWalletBalances(c._id))
+    );
+
+    const enrichedResellers = customers.map((c, idx) => ({
+      ...c,
+      businessName: c.resellerBusinessName || c.name,
+      wallet: walletList[idx],
+    }));
+
     return {
-      resellers: customers,
+      resellers: enrichedResellers,
       meta: {
         total,
         page,
         limit,
         totalPages: Math.ceil(total / limit),
+        stats: {
+          totalPartners,
+          pendingCount,
+          activeCount,
+          suspendedCount,
+          cumulativeMarginEarned: Math.max(
+            0,
+            (earningsAgg[0]?.total || 0) - (earningReturnAgg[0]?.total || 0)
+          ),
+          cumulativeExpectedMargin: expectedOrdersAgg[0]?.total || 0,
+        },
       },
     };
   }
@@ -390,6 +468,45 @@ class ResellerService {
     const decrypted = decryptJson(customer.payoutDetails);
     const payoutDetails = canViewSensitive ? decrypted : maskPayoutDetails(decrypted);
 
+    const [wallet, rawLedger, rawOrders, payouts] = await Promise.all([
+      this.getWalletBalances(customer._id),
+      WalletTransaction.find({ reseller: customer._id })
+        .populate('order', 'orderNo')
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .lean(),
+      Order.find({
+        'reselling.reseller': customer._id,
+        status: { $ne: 'PENDING_PAYMENT' },
+        $nor: [
+          {
+            'payment.method': 'ONLINE',
+            'payment.status': { $in: ['PENDING', 'FAILED'] },
+          },
+        ],
+      })
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .lean(),
+      PayoutRequest.find({ reseller: customer._id })
+        .sort({ createdAt: -1 })
+        .limit(50)
+        .lean(),
+    ]);
+
+    const ledger = rawLedger.map((tx) => ({
+      ...tx,
+      orderNo: tx.order?.orderNo || null,
+    }));
+
+    const orders = rawOrders.map((ord) => ({
+      ...ord,
+      orderStatus: ord.status,
+      wholesaleTotal: ord.pricing?.grandTotal || ord.reselling?.baseAmount || 0,
+      resellerMarginTotal: ord.reselling?.marginTotal || 0,
+      marginStatus: ord.reselling?.marginStatus || 'PENDING',
+    }));
+
     return {
       _id: customer._id,
       name: customer.name,
@@ -398,8 +515,14 @@ class ResellerService {
       resellerStatus: customer.resellerStatus,
       resellerCode: customer.resellerCode,
       resellerBusinessName: customer.resellerBusinessName,
+      businessName: customer.resellerBusinessName || customer.name,
+      kyc: customer.kyc || { status: 'PENDING' },
       payoutDetails,
       createdAt: customer.createdAt,
+      wallet,
+      ledger,
+      orders,
+      payouts,
     };
   }
 
@@ -902,6 +1025,50 @@ class ResellerService {
   }
 
   /**
+   * Idempotent reconciliation for eligible delivered reseller orders missing an EARNING wallet transaction
+   */
+  async reconcileMissingDeliveryEarnings(resellerId = null, actor = null) {
+    const filter = {
+      'reselling.isResellerOrder': true,
+      'reselling.reseller': resellerId ? resellerId : { $ne: null },
+      'reselling.marginTotal': { $gt: 0 },
+      'reselling.marginStatus': { $nin: ['OFFLINE', 'REVERSED', 'CANCELLED'] },
+      status: { $in: [ORDER_STATUS.DELIVERED, ORDER_STATUS.COMPLETED] },
+    };
+
+    const deliveredOrders = await Order.find(filter).select('_id orderNo reselling payment status').lean();
+    let reconciledCount = 0;
+
+    for (const ord of deliveredOrders) {
+      const idempotencyKey = `earning-${ord._id}`;
+      const exists = await WalletTransaction.exists({ idempotencyKey });
+      if (exists) continue;
+
+      if (ord.payment?.method === 'COD' && ord.payment?.status === 'COD_PENDING') {
+        continue;
+      }
+
+      const created = await this.recordOrderDeliveryEarnings(ord._id);
+      if (created && created.length > 0) {
+        reconciledCount += 1;
+        await AuditService.record({
+          actor: actor?._id || null,
+          action: 'RESELLER_EARNING_RECONCILED',
+          entity: 'Order',
+          entityId: ord._id,
+          after: {
+            orderNo: ord.orderNo,
+            resellerId: ord.reselling.reseller,
+            amount: ord.reselling.marginTotal,
+          },
+        }).catch(() => {});
+      }
+    }
+
+    return { reconciledCount };
+  }
+
+  /**
    * Computes dynamic wallet balances for a reseller without any stored mutable balance fields
    */
   async getWalletBalances(resellerId, session = null) {
@@ -910,14 +1077,50 @@ class ResellerService {
       reseller: resellerId,
       status: { $in: [PAYOUT_STATUS.REQUESTED, PAYOUT_STATUS.APPROVED] },
     });
+    const expectedOrderQuery = Order.find({
+      'reselling.reseller': resellerId,
+      status: {
+        $nin: [
+          ORDER_STATUS.PENDING_PAYMENT,
+          ORDER_STATUS.CANCELLED,
+          ORDER_STATUS.RTO,
+          ORDER_STATUS.RETURNED,
+          ORDER_STATUS.DELIVERED,
+          ORDER_STATUS.COMPLETED,
+        ],
+      },
+      $nor: [
+        {
+          'payment.method': 'ONLINE',
+          'payment.status': { $in: ['PENDING', 'FAILED'] },
+        },
+      ],
+      'reselling.marginStatus': {
+        $nin: ['AVAILABLE', 'PAID', 'REVERSED', 'CANCELLED', 'OFFLINE'],
+      },
+    }).select('reselling.marginTotal');
+
     if (session) {
       txQuery.session(session);
       payoutQuery.session(session);
+      expectedOrderQuery.session(session);
     }
-    const [transactions, pendingPayoutRequests] = await Promise.all([
+    const [transactions, pendingPayoutRequests, expectedOrders] = await Promise.all([
       txQuery.lean(),
       payoutQuery.lean(),
+      expectedOrderQuery.lean(),
     ]);
+
+    const earningOrderIds = new Set(
+      transactions
+        .filter((t) => t.type === WALLET_TRANSACTION_TYPE.EARNING && t.order)
+        .map((t) => String(t.order))
+    );
+
+    const expectedMargin = expectedOrders.reduce((sum, ord) => {
+      if (earningOrderIds.has(String(ord._id))) return sum;
+      return sum + (ord.reselling?.marginTotal || 0);
+    }, 0);
 
     let pendingBalance = 0;
     let availableCredits = 0;
@@ -954,9 +1157,12 @@ class ResellerService {
         reversedEarnings += tx.amount;
         if (tx.status !== WALLET_TRANSACTION_STATUS.REVERSED) {
           settledDebits += tx.amount;
+          lifetimeEarnings -= tx.amount;
         }
       }
     }
+
+    lifetimeEarnings = Math.max(0, lifetimeEarnings);
 
     const availableBalance = availableCredits - settledDebits;
     const requestedPayoutsBalance = pendingPayoutRequests.reduce(
@@ -966,6 +1172,8 @@ class ResellerService {
     const withdrawableBalance = Math.max(0, availableBalance - requestedPayoutsBalance);
 
     return {
+      expectedMargin,
+      expectedBalance: expectedMargin,
       pendingBalance,
       availableBalance,
       reservedBalance: requestedPayoutsBalance,
@@ -1696,7 +1904,10 @@ class ResellerService {
     const skip = (page - 1) * limit;
 
     const filter = {
-      'reselling.isResellerOrder': true,
+      $or: [
+        { 'reselling.isResellerOrder': true },
+        { 'reselling.reseller': { $ne: null } },
+      ],
       status: { $ne: 'PENDING_PAYMENT' },
       $nor: [
         {
@@ -1706,9 +1917,22 @@ class ResellerService {
       ],
     };
     if (query.status) filter.status = query.status;
+    if (query.marginStatus) filter['reselling.marginStatus'] = query.marginStatus;
     if (query.resellerId) filter['reselling.reseller'] = query.resellerId;
+    if (query.search && String(query.search).trim()) {
+      const regex = new RegExp(escapeRegex(String(query.search).trim()), 'i');
+      filter.$and = [
+        {
+          $or: [
+            { orderNo: regex },
+            { 'shippingAddress.name': regex },
+            { 'shippingAddress.city': regex },
+          ],
+        },
+      ];
+    }
 
-    const [orders, total] = await Promise.all([
+    const [rawOrders, total] = await Promise.all([
       Order.find(filter)
         .populate('reselling.reseller', 'name email phone resellerCode resellerBusinessName')
         .sort({ createdAt: -1 })
@@ -1717,6 +1941,15 @@ class ResellerService {
         .lean(),
       Order.countDocuments(filter),
     ]);
+
+    const orders = rawOrders.map((ord) => ({
+      ...ord,
+      orderStatus: ord.status,
+      reseller: ord.reselling?.reseller || null,
+      wholesaleTotal: ord.pricing?.grandTotal || ord.reselling?.baseAmount || 0,
+      resellerMarginTotal: ord.reselling?.marginTotal || 0,
+      marginStatus: ord.reselling?.marginStatus || 'PENDING',
+    }));
 
     return {
       orders,
@@ -1739,16 +1972,61 @@ class ResellerService {
 
     const filter = { type: INVOICE_TYPE.RESELLING };
     if (query.orderNo) filter.orderNo = query.orderNo;
+    if (query.search && String(query.search).trim()) {
+      const regex = new RegExp(escapeRegex(String(query.search).trim()), 'i');
+      filter.$or = [
+        { number: regex },
+        { orderNo: regex },
+        { 'issuedTo.name': regex },
+      ];
+    }
 
-    const [invoices, total] = await Promise.all([
+    const [rawInvoices, total] = await Promise.all([
       Invoice.find(filter)
-        .populate('order', 'orderNo status reselling')
+        .populate({
+          path: 'order',
+          select: 'orderNo status pricing shippingAddress reselling',
+          populate: {
+            path: 'reselling.reseller',
+            select: 'name email phone resellerCode resellerBusinessName',
+          },
+        })
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
         .lean(),
       Invoice.countDocuments(filter),
     ]);
+
+    const invoices = rawInvoices.map((inv) => {
+      const resellerDoc =
+        inv.order?.reselling?.reseller && typeof inv.order.reselling.reseller === 'object'
+          ? inv.order.reselling.reseller
+          : null;
+      const amount =
+        inv.totals?.grandTotal && inv.totals.grandTotal > 0
+          ? inv.totals.grandTotal
+          : inv.order?.pricing?.finalPrice ||
+            inv.order?.reselling?.buyerAmount ||
+            inv.order?.pricing?.grandTotal ||
+            0;
+
+      return {
+        ...inv,
+        amount,
+        grandTotal: amount,
+        reseller: resellerDoc
+          ? {
+              ...resellerDoc,
+              businessName: resellerDoc.resellerBusinessName || resellerDoc.name,
+            }
+          : null,
+        resellerName: resellerDoc?.resellerBusinessName || resellerDoc?.name || null,
+        resellerCode: resellerDoc?.resellerCode || null,
+        buyerName: inv.issuedTo?.name || inv.order?.shippingAddress?.name || 'Customer',
+        buyer: inv.issuedTo || inv.order?.shippingAddress || null,
+      };
+    });
 
     return {
       invoices,

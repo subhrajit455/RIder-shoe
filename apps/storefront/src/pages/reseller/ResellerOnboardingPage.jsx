@@ -22,7 +22,6 @@ export function ResellerOnboardingPage() {
   const [formData, setFormData] = useState({
     businessName: customer?.resellerBusinessName || customer?.name || '',
     senderName: customer?.senderName || customer?.resellerBusinessName || customer?.name || '',
-    pan: '',
     payoutMethod: 'BANK', // 'BANK' | 'UPI'
     bankName: '',
     accountNumber: '',
@@ -101,7 +100,6 @@ export function ResellerOnboardingPage() {
       setIsSubmitting(true);
       const payoutDetails = {
         method: formData.payoutMethod,
-        pan: formData.pan.trim().toUpperCase() || undefined,
         accountHolder: formData.accountHolder.trim(),
         ...(formData.payoutMethod === 'BANK'
           ? {
@@ -146,7 +144,7 @@ export function ResellerOnboardingPage() {
           <div>
             <h2 className="  text-base sm:text-lg font-bold text-[#001244] flex items-center gap-2">
               <Briefcase className="w-4 h-4 sm:w-5 sm:h-5 text-[#9A6700]" />
-              <span>Reseller Verification & Payout Settings</span>
+              <span>Reseller Profile & Payout Settings</span>
             </h2>
             <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
               Configure your store branding and banking credentials to receive commission payouts.
@@ -157,7 +155,7 @@ export function ResellerOnboardingPage() {
             {resellerStatus === 'APPROVED' ? (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold uppercase bg-emerald-100 text-emerald-800">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                VERIFIED & ACTIVE
+                ACTIVE PARTNER
               </span>
             ) : resellerStatus === 'PENDING' ? (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold uppercase bg-amber-100 text-amber-800">
@@ -251,39 +249,11 @@ export function ResellerOnboardingPage() {
             </div>
           </div>
 
-          {/* Section 2: Tax PAN */}
-          <div className="pt-2 border-t border-slate-100">
-            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-3">
-              2. Tax & Compliance
-            </h3>
-            <div className="max-w-xs">
-              <label
-                htmlFor="onb-pan"
-                className="block text-xs font-semibold text-slate-700 uppercase mb-1"
-              >
-                PAN Number (Optional)
-              </label>
-              <input
-                id="onb-pan"
-                name="pan"
-                type="text"
-                maxLength={10}
-                value={formData.pan}
-                onChange={handleChange}
-                placeholder="ABCDE1234F"
-                className="w-full px-3 py-2 text-xs font-mono uppercase rounded border border-slate-300 focus:outline-none focus:border-[#001244]"
-              />
-              <p className="text-[10px] text-slate-400 mt-1">
-                Required for Section 194-O TDS compliance on payouts exceeding ₹50,000.
-              </p>
-            </div>
-          </div>
-
-          {/* Section 3: Payout Destination */}
+          {/* Section 2: Payout Destination */}
           <div className="pt-2 border-t border-slate-100">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                3. Payout Destination (Bank or UPI)
+                2. Payout Destination (Bank or UPI)
               </h3>
               <div className="flex items-center gap-3 text-xs">
                 <label className="flex items-center gap-1.5 cursor-pointer">

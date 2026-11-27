@@ -561,10 +561,12 @@ class ShippingService {
             orderNo: order.orderNo,
             awb: shipment.awb,
           });
-          const resellerService = require('../reselling/reseller.service');
-          await resellerService.recordOrderDeliveryEarnings(order._id).catch((err) => {
-            logger.error({ err: err.message, orderNo: order.orderNo }, 'Failed to record reselling earnings on delivery');
-          });
+          if (order.payment?.method !== 'COD' || codContext.codCollected !== false) {
+            const resellerService = require('../reselling/reseller.service');
+            await resellerService.recordOrderDeliveryEarnings(order._id).catch((err) => {
+              logger.error({ err: err.message, orderNo: order.orderNo }, 'Failed to record reselling earnings on delivery');
+            });
+          }
         } else if (targetOrderStatus === ORDER_STATUS.RTO) {
           if (order.reselling?.isResellerOrder) {
             order.reselling.marginStatus = 'CANCELLED';

@@ -9,6 +9,8 @@
     "start": "node src/server.js",
     "seed:admin": "cross-env NODE_ENV=development node src/seed/admin.seed.js",
     "seed:demo": "cross-env NODE_ENV=development node src/scripts/demo.seed.js",
+    "seed:reseller": "cross-env NODE_ENV=development node src/scripts/resellerWorkflow.seed.js",
+    "seed:reseller:clean": "cross-env NODE_ENV=development node src/scripts/resellerWorkflow.seed.js --cleanup",
     "test": "cross-env NODE_ENV=test jest --runInBand --detectOpenHandles",
     "test:watch": "cross-env NODE_ENV=test jest --watch",
     "test:coverage": "cross-env NODE_ENV=test jest --coverage"

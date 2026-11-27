@@ -146,12 +146,23 @@ export function ResellerInvoiceListPage({ isEmbedded = false } = {}) {
                 invoices.map((inv) => {
                   const partnerName =
                     inv.reseller?.businessName ||
+                    inv.reseller?.resellerBusinessName ||
                     inv.reseller?.name ||
                     inv.resellerName ||
                     'Trade Reseller';
                   const partnerCode = inv.reseller?.resellerCode || inv.resellerCode || 'RSL';
-                  const buyerName = inv.buyer?.name || inv.buyerName || inv.shippingAddress?.name || 'Customer';
-                  const amount = inv.amount || inv.grandTotal || inv.pricing?.grandTotal || 0;
+                  const buyerName =
+                    inv.buyerName ||
+                    inv.issuedTo?.name ||
+                    inv.buyer?.name ||
+                    inv.shippingAddress?.name ||
+                    'Customer';
+                  const amount =
+                    inv.amount ??
+                    inv.totals?.grandTotal ??
+                    inv.grandTotal ??
+                    inv.pricing?.grandTotal ??
+                    0;
 
                   return (
                     <tr key={inv._id} className="hover:bg-muted/30 transition-colors">
