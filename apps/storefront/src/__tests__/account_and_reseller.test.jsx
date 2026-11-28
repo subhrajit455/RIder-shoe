@@ -428,7 +428,10 @@ describe('Phase F10: Customer Account, Reseller Portal, Reviews & Returns', () =
         },
       });
       storefrontService.getOrderTrack.mockResolvedValueOnce({
-        data: { courier: 'BigShip Direct (Draft)' },
+        data: {
+          courier: 'BigShip Direct (Draft)',
+          trackingUrl: 'https://api.bigship.direct/api/outbound/track-order?CustomGlobalOrderId=679718869',
+        },
       });
       storefrontService.getSettings = vi.fn().mockResolvedValueOnce({
         data: {
@@ -449,10 +452,15 @@ describe('Phase F10: Customer Account, Reseller Portal, Reviews & Returns', () =
         expect(screen.getByText('Order YNR-2611-00051')).toBeDefined();
       });
 
-      // Cancel Order, Concierge Return, and Lodge Online must not exist
+      // Cancel Order, Concierge Return, Lodge Online, and Live Tracking must not exist
       expect(screen.queryByRole('button', { name: /cancel order/i })).toBeNull();
       expect(screen.queryByRole('link', { name: /concierge return/i })).toBeNull();
       expect(screen.queryByRole('link', { name: /lodge online/i })).toBeNull();
+      expect(screen.queryByRole('link', { name: /live tracking/i })).toBeNull();
+
+      // Courier info and progress timeline remain visible
+      expect(screen.getByText(/BigShip Direct \(Draft\)/i)).toBeDefined();
+      expect(screen.getByText('Consignment Journey')).toBeDefined();
 
       // Print Invoice & Tax Invoice (PDF) remain available
       expect(screen.getByRole('button', { name: /print invoice/i })).toBeDefined();

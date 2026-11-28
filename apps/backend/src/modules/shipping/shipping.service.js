@@ -486,13 +486,50 @@ class ShippingService {
 
     const shipment = await Shipment.findOne({ order: order._id, type: 'FORWARD' });
 
+    if (
+      shipment &&
+      shipment.provider === 'BIGSHIP' &&
+      (shipment.bigshipOrderId || shipment.awb) &&
+      shipment.status !== 'DELIVERED' &&
+      typeof this.provider?.track === 'function'
+    ) {
+      try {
+        const liveTrack = await this.provider.track({
+          awb: shipment.awb,
+          bigshipOrderId: shipment.bigshipOrderId,
+        });
+        if (liveTrack) {
+          if (liveTrack.status) shipment.status = liveTrack.status;
+          if (liveTrack.rawStatus) shipment.rawStatus = liveTrack.rawStatus;
+          if (liveTrack.deliveredAt) shipment.deliveredAt = liveTrack.deliveredAt;
+          if (liveTrack.pickedUpAt) shipment.pickedUpAt = liveTrack.pickedUpAt;
+          if (Array.isArray(liveTrack.trackingEvents) && liveTrack.trackingEvents.length > 0) {
+            shipment.trackingEvents = liveTrack.trackingEvents;
+          }
+          shipment.lastSyncedAt = new Date();
+          await shipment.save().catch(() => {});
+        }
+      } catch (err) {
+        logger.warn(
+          { err: err.message, orderNo: order.orderNo },
+          'Live Bigship tracking lookup failed; serving stored shipment tracking'
+        );
+      }
+    }
+
+    const rawTrackingUrl = order.shipping?.trackingUrl || shipment?.trackingUrl || null;
+    const safeTrackingUrl =
+      rawTrackingUrl && !String(rawTrackingUrl).includes('/api/outbound/')
+        ? rawTrackingUrl
+        : null;
+
     return {
       orderNo: order.orderNo,
       orderStatus: order.status,
       courier: order.shipping?.courier || shipment?.courier || null,
       awb: order.shipping?.awb || shipment?.awb || null,
       shipmentStatus: shipment?.status || (order.status === 'SHIPPED' ? 'IN_TRANSIT' : order.status),
-      trackingUrl: order.shipping?.trackingUrl || shipment?.trackingUrl || null,
+      trackingUrl: safeTrackingUrl,
       trackingEvents: shipment?.trackingEvents || [],
       deliveredAt: shipment?.deliveredAt || null,
     };

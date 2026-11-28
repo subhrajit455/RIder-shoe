@@ -23,6 +23,8 @@ class BigshipClient {
 
     this.token = null;
     this.tokenExpiresAt = null;
+    this.tokenExpiringAtRaw = null;
+    this._authPromise = null;
     this.walletInfo = null;
     this.lastInteraction = null;
 
@@ -51,19 +53,42 @@ class BigshipClient {
     const sanitized = { ...obj };
     if (sanitized.password) sanitized.password = '***REDACTED***';
     if (sanitized.access_key) sanitized.access_key = '***REDACTED***';
+    if (sanitized.token) sanitized.token = '***REDACTED***';
+    if (sanitized.access_token) sanitized.access_token = '***REDACTED***';
+    if (sanitized.authorization) sanitized.authorization = '***REDACTED***';
+    if (sanitized.Authorization) sanitized.Authorization = '***REDACTED***';
     return sanitized;
   }
 
   /**
-   * Acquires or reuses cached authentication bearer token
+   * Acquires or reuses cached authentication bearer token.
+   * Deduplicates concurrent login requests via _authPromise.
+   * @param {boolean} [forceRefresh=false]
    * @returns {Promise<string>}
    */
-  async getAuthToken() {
+  async getAuthToken(forceRefresh = false) {
     const now = Date.now();
-    if (this.token && this.tokenExpiresAt && this.tokenExpiresAt > now + 60000) {
+    if (!forceRefresh && this.token && this.tokenExpiresAt && this.tokenExpiresAt > now + 60000) {
       return this.token;
     }
 
+    if (this._authPromise) {
+      return this._authPromise;
+    }
+
+    this._authPromise = this._authenticate().finally(() => {
+      this._authPromise = null;
+    });
+
+    return this._authPromise;
+  }
+
+  /**
+   * Performs POST api/outbound/login and caches token + tokenExpiringAt
+   * @returns {Promise<string>}
+   */
+  async _authenticate() {
+    const now = Date.now();
     try {
       logger.info(
         { baseUrl: this.baseUrl, userName: this.userName },
@@ -123,10 +148,10 @@ class BigshipClient {
       }
 
       const data = response.data;
-      if (data && data.status === false && data.success === false) {
+      if (data && (data.status === false || data.success === false)) {
         throw new BigshipApiError(
-          data.message || 'BigShip authentication failed: Invalid Credentials',
-          data.status_code || 401,
+          data.error || data.message || 'BigShip authentication failed: Invalid Credentials',
+          Number(data.status_code) || 401,
           { endpoint: loginPath, providerResponse: data }
         );
       }
@@ -144,10 +169,12 @@ class BigshipClient {
       this.walletInfo = data?.data?.userWallet || null;
 
       const expiryStr = data?.data?.tokenExpiringAt;
-      if (expiryStr) {
-        this.tokenExpiresAt = new Date(expiryStr).getTime();
+      this.tokenExpiringAtRaw = expiryStr || null;
+      const parsedExpiry = expiryStr ? Date.parse(expiryStr) : NaN;
+      if (Number.isFinite(parsedExpiry) && parsedExpiry > now) {
+        this.tokenExpiresAt = parsedExpiry;
       } else {
-        const expiresInSeconds = data.expires_in || 23 * 3600;
+        const expiresInSeconds = Number(data?.expires_in) || 23 * 3600;
         this.tokenExpiresAt = now + expiresInSeconds * 1000;
       }
 
@@ -164,6 +191,7 @@ class BigshipClient {
     } catch (err) {
       this.token = null;
       this.tokenExpiresAt = null;
+      this.tokenExpiringAtRaw = null;
       const normErr = this._normalizeError(err, 'Bigship Authentication Failed', {
         method: 'POST',
         url: 'api/outbound/login',
@@ -193,8 +221,9 @@ class BigshipClient {
     const reqMethod = method.toUpperCase();
     const safePayload = this._sanitize(data);
 
+    let usedToken = null;
     try {
-      const token = await this.getAuthToken();
+      usedToken = await this.getAuthToken();
       if (process.env.NODE_ENV !== 'production') {
         console.log(`\n================== 🚚 [BIGSHIP REQUEST] ==================`);
         console.log(`Endpoint: ${reqMethod} ${this.baseUrl}${cleanUrl}`);
@@ -219,9 +248,27 @@ class BigshipClient {
         params,
         headers: {
           ...headers,
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${usedToken}`,
         },
       });
+
+      // Handle Bigship 200-status Unauthenticated payloads (status: false, status_code: 401)
+      if (response.data && response.data.status === false && Number(response.data.status_code) === 401) {
+        if (retryOn401) {
+          logger.warn('⚠️ [BIGSHIP] Provider returned status_code 401 in body, refreshing token and retrying once...');
+          if (this.token === usedToken) {
+            this.token = null;
+            this.tokenExpiresAt = null;
+          }
+          await this.getAuthToken(true);
+          return this.request({ method, url: cleanUrl, data, params, headers, retryOn401: false });
+        }
+        throw new BigshipApiError(
+          response.data.error || response.data.message || 'Unauthenticated',
+          401,
+          { endpoint: cleanUrl, providerResponse: response.data }
+        );
+      }
 
       this.lastInteraction = {
         timestamp: new Date().toISOString(),
@@ -248,11 +295,14 @@ class BigshipClient {
 
       return response.data;
     } catch (err) {
-      // 401 Handling: clear token and retry once
+      // 401 Handling: clear token (if not already refreshed by a concurrent request) and retry once
       if (err.response && err.response.status === 401 && retryOn401) {
         logger.warn('⚠️ [BIGSHIP] Token rejected with 401, refreshing token and retrying request...');
-        this.token = null;
-        this.tokenExpiresAt = null;
+        if (this.token === usedToken) {
+          this.token = null;
+          this.tokenExpiresAt = null;
+        }
+        await this.getAuthToken(true);
         return this.request({ method, url: cleanUrl, data, params, headers, retryOn401: false });
       }
 

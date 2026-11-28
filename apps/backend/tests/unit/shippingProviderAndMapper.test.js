@@ -223,6 +223,95 @@ describe('Slice 1: Shipping Provider, Mapper, Client & Models', () => {
       expect(normalized.statusCode).toBe(400);
       expect(normalized.message).toBe('Invalid delivery pincode');
     });
+
+    it('deduplicates concurrent getAuthToken() calls and extracts data.token + data.tokenExpiringAt', async () => {
+      const client = new BigshipClient({
+        baseUrl: 'https://api.bigship.direct/',
+        userName: 'test_user',
+        password: 'test_password',
+        accessKey: 'test_key',
+      });
+
+      const futureIso = new Date(Date.now() + 3600 * 1000).toISOString();
+      client.http.post = jest.fn().mockResolvedValue({
+        data: {
+          status: true,
+          data: {
+            token: 'nested-bigship-token',
+            tokenExpiringAt: futureIso,
+          },
+        },
+      });
+
+      const [t1, t2, t3] = await Promise.all([
+        client.getAuthToken(),
+        client.getAuthToken(),
+        client.getAuthToken(),
+      ]);
+
+      expect(t1).toBe('nested-bigship-token');
+      expect(t2).toBe('nested-bigship-token');
+      expect(t3).toBe('nested-bigship-token');
+      expect(client.http.post).toHaveBeenCalledTimes(1);
+      expect(client.tokenExpiresAt).toBe(Date.parse(futureIso));
+    });
+
+    it('recovers once when Bigship returns HTTP 200 with status_code 401 and does not loop on repeated 401', async () => {
+      const client = new BigshipClient();
+      client.token = 'stale-token';
+      client.tokenExpiresAt = Date.now() + 100000;
+      client.getAuthToken = jest.fn().mockResolvedValue('fresh-token');
+
+      let calls = 0;
+      client.http.request = jest.fn().mockImplementation(() => {
+        calls += 1;
+        if (calls === 1) {
+          return Promise.resolve({
+            status: 200,
+            data: { status: false, status_code: 401, message: 'Unauthenticated', error: 'Invalid token or session expired.' },
+          });
+        }
+        return Promise.resolve({ status: 200, data: { status: true, data: { order_status: 'IN_TRANSIT' } } });
+      });
+
+      const res = await client.get('api/outbound/track-order', { CustomGlobalOrderId: '679718869' });
+      expect(res.data.order_status).toBe('IN_TRANSIT');
+      expect(calls).toBe(2);
+
+      // Repeated 401 must fail without infinite retries
+      client.http.request = jest.fn().mockResolvedValue({
+        status: 200,
+        data: { status: false, status_code: 401, message: 'Unauthenticated', error: 'Invalid token or session expired.' },
+      });
+      await expect(
+        client.get('api/outbound/track-order', { CustomGlobalOrderId: '679718869' })
+      ).rejects.toThrow(/Invalid token or session expired/i);
+      expect(client.http.request).toHaveBeenCalledTimes(2);
+    });
+
+    it('sends Authorization Bearer token and CustomGlobalOrderId / TrackingNumber for track-order', async () => {
+      const client = new BigshipClient();
+      client.token = 'valid-token-abc';
+      client.tokenExpiresAt = Date.now() + 120000;
+      client.http.request = jest.fn().mockResolvedValue({
+        status: 200,
+        data: { status: true, data: { order_status: 'DELIVERED', tracking_histories: [] } },
+      });
+
+      const provider = new BigshipProvider(client);
+      await provider.track({ bigshipOrderId: '679718869', awb: 'AWB998877' });
+
+      expect(client.http.request).toHaveBeenCalledWith(
+        expect.objectContaining({
+          method: 'get',
+          url: 'api/outbound/track-order',
+          params: { CustomGlobalOrderId: '679718869', TrackingNumber: 'AWB998877' },
+          headers: expect.objectContaining({
+            Authorization: 'Bearer valid-token-abc',
+          }),
+        })
+      );
+    });
   });
 
   describe('BigshipProvider Methods', () => {

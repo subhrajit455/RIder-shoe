@@ -14,7 +14,6 @@ import {
   X,
   Loader2,
   AlertTriangle,
-  ExternalLink,
   Printer,
   Phone,
 } from 'lucide-react';
@@ -500,29 +499,6 @@ export function CustomerOrderDetailPage() {
                     </span>
                   )}
                 </div>
-                {(() => {
-                  const rawTrackUrl = order.shipping?.trackingUrl || tracking?.trackingUrl;
-                  let isSafeTrackUrl = false;
-                  if (rawTrackUrl) {
-                    try {
-                      const parsed = new window.URL(rawTrackUrl);
-                      isSafeTrackUrl = parsed.protocol === 'https:' || parsed.protocol === 'http:';
-                    } catch {
-                      isSafeTrackUrl = false;
-                    }
-                  }
-                  return isSafeTrackUrl ? (
-                    <a
-                      href={rawTrackUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-semibold text-[#001244] hover:underline flex items-center gap-1 shrink-0 text-[11px] sm:text-xs"
-                    >
-                      <span>Live Tracking</span>
-                      <ExternalLink className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                    </a>
-                  ) : null;
-                })()}
               </div>
             )}
           </div>

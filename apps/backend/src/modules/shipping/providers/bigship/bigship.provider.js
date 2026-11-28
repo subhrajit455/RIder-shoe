@@ -255,7 +255,7 @@ class BigshipProvider extends ShippingProviderInterface {
       courierCompanyId: String(data?.courier_partner_id || data?.courier_id || data?.courierId || ''),
       labelUrl: data?.label_url || null,
       manifestUrl: data?.manifest_url || null,
-      trackingUrl: data?.tracking_url || `https://api.bigship.direct/api/outbound/track-order?CustomGlobalOrderId=${customOrderId}`,
+      trackingUrl: data?.tracking_url || null,
       charges: {
         freightCharge: freightPaise,
         codCharges: codPaise,
