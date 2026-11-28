@@ -394,6 +394,84 @@ describe('Phase F10: Customer Account, Reseller Portal, Reviews & Returns', () =
       });
     });
 
+    it('hides Cancel Order and Concierge Return actions and displays support guidance with verified phone from settings', async () => {
+      storefrontService.getOrder.mockResolvedValueOnce({
+        data: {
+          _id: 'ord-confirmed-1',
+          orderNo: 'YNR-2611-00051',
+          orderStatus: 'CONFIRMED',
+          paymentStatus: 'PAID',
+          paymentMethod: 'ONLINE',
+          createdAt: new Date().toISOString(),
+          grandTotal: 1500000,
+          paidAmount: 1500000,
+          dueAmount: 0,
+          shippingAddress: {
+            name: 'Meera Nair',
+            line1: '12 Heritage Lane',
+            city: 'Jaipur',
+            state: 'Rajasthan',
+            pincode: '302001',
+            phone: '9876500000',
+          },
+          items: [
+            {
+              _id: 'item-1',
+              productId: 'prod-001',
+              title: 'Royal Chanderi Silk Anarkali',
+              qty: 1,
+              size: 'M',
+              color: { name: 'Emerald' },
+              lineTotal: 1500000,
+            },
+          ],
+        },
+      });
+      storefrontService.getOrderTrack.mockResolvedValueOnce({
+        data: { courier: 'BigShip Direct (Draft)' },
+      });
+      storefrontService.getSettings = vi.fn().mockResolvedValueOnce({
+        data: {
+          store: {
+            supportPhone: '+91 98765 43210',
+          },
+        },
+      });
+
+      renderWithProviders(
+        <Routes>
+          <Route path="/account/orders/:orderNo" element={<CustomerOrderDetailPage />} />
+        </Routes>,
+        { route: '/account/orders/YNR-2611-00051' }
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('Order YNR-2611-00051')).toBeDefined();
+      });
+
+      // Cancel Order, Concierge Return, and Lodge Online must not exist
+      expect(screen.queryByRole('button', { name: /cancel order/i })).toBeNull();
+      expect(screen.queryByRole('link', { name: /concierge return/i })).toBeNull();
+      expect(screen.queryByRole('link', { name: /lodge online/i })).toBeNull();
+
+      // Print Invoice & Tax Invoice (PDF) remain available
+      expect(screen.getByRole('button', { name: /print invoice/i })).toBeDefined();
+      expect(screen.getByRole('button', { name: /tax invoice \(pdf\)/i })).toBeDefined();
+
+      // Support guidance & clickable tel: link from settings
+      expect(
+        screen.getAllByText(
+          /Need help with your order\? For cancellation or return assistance, please contact our customer support team\./i
+        ).length
+      ).toBeGreaterThan(0);
+
+      await waitFor(() => {
+        const telLinks = screen.getAllByRole('link', { name: /\+91 98765 43210/i });
+        expect(telLinks.length).toBeGreaterThan(0);
+        expect(telLinks[0].getAttribute('href')).toBe('tel:+919876543210');
+      });
+    });
+
     it('renders customer wishlist and supports moving item to bag', async () => {
       storefrontService.getWishlist.mockResolvedValueOnce({
         data: [
