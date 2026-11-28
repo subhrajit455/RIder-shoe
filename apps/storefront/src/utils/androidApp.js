@@ -63,3 +63,44 @@ export function initAndroidAppEnvironment() {
 
   return active;
 }
+
+const DEFAULT_PUBLIC_STOREFRONT_URL = 'https://younora.com';
+
+/**
+ * Builds a valid public HTTPS share URL for the current page.
+ * Strips Android-container query flags (?app=true, ?isApp=true, ?mode=true)
+ * and replaces non-public WebView origins (localhost, capacitor://, file://)
+ * with the configured public storefront URL.
+ *
+ * @returns {string}
+ */
+export function getPublicShareUrl() {
+  const configuredOrigin =
+    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_STOREFRONT_URL) ||
+    DEFAULT_PUBLIC_STOREFRONT_URL;
+  const fallbackOrigin = String(configuredOrigin).replace(/\/+$/, '');
+
+  if (typeof window === 'undefined') {
+    return fallbackOrigin;
+  }
+
+  const { protocol, hostname, origin, pathname, search } = window.location;
+  const isLocalHost =
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname === '10.0.2.2' ||
+    hostname === '';
+  const isHttp = protocol === 'https:' || protocol === 'http:';
+
+  const baseOrigin = isHttp && !isLocalHost ? origin : fallbackOrigin;
+
+  const params = new window.URLSearchParams(search || '');
+  params.delete('app');
+  params.delete('isApp');
+  params.delete('mode');
+  const cleanQuery = params.toString();
+
+  const cleanPath = pathname && pathname.startsWith('/') ? pathname : `/${pathname || ''}`;
+  return `${baseOrigin}${cleanPath}${cleanQuery ? `?${cleanQuery}` : ''}`;
+}
+

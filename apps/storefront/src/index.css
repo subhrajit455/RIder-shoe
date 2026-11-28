@@ -75,13 +75,22 @@ html.android-app main#main-content.ynr-bottom-nav-hidden {
   padding-bottom: calc(2.5rem + var(--safe-area-bottom, 0px));
 }
 
-html.android-app .ynr-mobile-bottom-nav,
-html.android-app .ynr-pdp-bottom-bar {
+html.android-app .ynr-mobile-bottom-nav {
   bottom: var(--safe-area-bottom, 0px);
+  padding-bottom: 0.375rem !important;
+}
+
+html.android-app .ynr-pdp-bottom-bar {
+  bottom: max(var(--safe-area-bottom, 0px), 48px);
 }
 
 html.android-app .ynr-bottom-sheet {
   padding-bottom: var(--safe-area-bottom, 0px);
+}
+
+html.android-app .ynr-size-sheet-footer,
+html.android-app .ynr-bottom-sheet-footer {
+  padding-bottom: calc(0.75rem + max(var(--safe-area-bottom, 0px), 48px)) !important;
 }
 
 html.android-app .ynr-toast-container {
@@ -91,10 +100,10 @@ html.android-app .ynr-toast-container {
 html.android-app iframe.razorpay-checkout-frame,
 html.android-app .razorpay-container,
 html.android-app .razorpay-checkout-frame {
-  height: calc(100% - var(--safe-area-top, 0px) - var(--safe-area-bottom, 0px)) !important;
+  height: calc(100% - var(--safe-area-top, 0px) - max(var(--safe-area-bottom, 0px), 48px)) !important;
   top: var(--safe-area-top, 0px) !important;
-  bottom: var(--safe-area-bottom, 0px) !important;
-  max-height: calc(100% - var(--safe-area-top, 0px) - var(--safe-area-bottom, 0px)) !important;
+  bottom: max(var(--safe-area-bottom, 0px), 48px) !important;
+  max-height: calc(100% - var(--safe-area-top, 0px) - max(var(--safe-area-bottom, 0px), 48px)) !important;
 }
 
 /* Luxury Royal Text Selection Highlight */

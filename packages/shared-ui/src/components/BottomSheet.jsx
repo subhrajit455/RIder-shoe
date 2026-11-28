@@ -89,7 +89,7 @@ export function BottomSheet({
 
         {/* Optional Sticky Footer */}
         {footer ? (
-          <div className="border-t border-[#E7DCC8] bg-[#F8F1E4]/50 px-5 py-3 safe-area-bottom">
+          <div className="ynr-bottom-sheet-footer border-t border-[#E7DCC8] bg-[#F8F1E4]/50 px-5 py-3 safe-area-bottom">
             {footer}
           </div>
         ) : null}

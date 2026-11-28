@@ -233,7 +233,7 @@ export function SizeSelectionModal({
           </div>
 
           {/* Action Footer */}
-          <div className="p-3 sm:p-4 bg-slate-50 border-t border-slate-100 shrink-0">
+          <div className="ynr-size-sheet-footer p-3 sm:p-4 bg-slate-50 border-t border-slate-100 shrink-0">
             <Button
               type="button"
               onClick={handleProceed}

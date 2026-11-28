@@ -28,6 +28,7 @@ import { SizeSelectionModal } from '../components/catalog/SizeSelectionModal';
 import { ConfettiPop } from '../components/common/ConfettiPop';
 import { formatPaise, Button, Skeleton, useToast } from '@younora/shared-ui';
 import { Seo } from '../components/common/Seo';
+import { getPublicShareUrl } from '../utils/androidApp';
 import { analytics } from '../services/analytics.service';
 
 // Helper functions for Color matching and derivation
@@ -787,24 +788,40 @@ export function ProductDetailPage() {
   }
 
   // Share handlers
+  async function copyShareLink(url) {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        throw new Error('Clipboard API unavailable');
+      }
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    }
+    setShareSuccess(true);
+    setTimeout(() => setShareSuccess(false), 3000);
+    toast.success('Product link copied to clipboard!');
+  }
+
   function handleShare() {
-    const shareUrl = window.location.href;
-    const shareText = `Explore "${productName}" by Younora Atelier — ${formatPaise(sellingPrice)}. Pure Handloom Luxury:`;
+    const shareUrl = getPublicShareUrl();
+    const shareText = `Explore "${productName}" by Younora Atelier — ${formatPaise(sellingPrice)}. Pure Handloom Luxury`;
 
     if (navigator.share) {
-      navigator.share({ title: productName, text: shareText, url: shareUrl }).catch(() => {
-        if (navigator.clipboard) {
-          navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
-          setShareSuccess(true);
-          setTimeout(() => setShareSuccess(false), 3000);
-          toast.success('Product link copied to clipboard!');
-        }
+      navigator.share({ title: productName, text: shareText, url: shareUrl }).catch((err) => {
+        if (err?.name === 'AbortError') return;
+        copyShareLink(shareUrl);
       });
-    } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
-      setShareSuccess(true);
-      setTimeout(() => setShareSuccess(false), 3000);
-      toast.success('Product link copied to clipboard!');
+    } else {
+      copyShareLink(shareUrl);
     }
   }
 

@@ -6,7 +6,7 @@ import { ToastProvider } from '@younora/shared-ui';
 import { CustomerAuthProvider } from '../context/CustomerAuthContext';
 import { CartProvider } from '../context/CartContext';
 import { StorefrontLayout } from '../layouts/StorefrontLayout';
-import { isAndroidApp, initAndroidAppEnvironment } from '../utils/androidApp';
+import { isAndroidApp, initAndroidAppEnvironment, getPublicShareUrl } from '../utils/androidApp';
 
 describe('Android App Compatibility & Safe Area', () => {
   beforeEach(() => {
@@ -69,5 +69,11 @@ describe('Android App Compatibility & Safe Area', () => {
     // Direct link with no in-app history falls back to /products
     fireEvent.click(screen.getByRole('button', { name: /go back/i }));
     expect(screen.getByText('Products Catalog Fallback')).toBeDefined();
+  });
+
+  it('builds a valid public HTTPS share URL without localhost or ?app=true flags', () => {
+    window.history.pushState({}, '', '/products/royal-silk-saree?app=true&ref=RSL-101');
+    const url = getPublicShareUrl();
+    expect(url).toBe('https://younora.com/products/royal-silk-saree?ref=RSL-101');
   });
 });
