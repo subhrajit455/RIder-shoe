@@ -124,7 +124,7 @@ export function CartPage() {
             <div className="mt-8">
               <Link to="/products">
                 <Button className="bg-[#2C1810] hover:bg-[#1E110B] text-white text-xs font-bold uppercase tracking-wider px-8 py-3.5 rounded-md shadow-sm">
-                  Explore Haute Couture
+                  Explore LUXURY FASHION
                 </Button>
               </Link>
             </div>

@@ -29,11 +29,11 @@ export function RegisterPage() {
   const rawRedirect =
     location.state?.from?.pathname ||
     searchParams.get('redirect') ||
-    '/account';
+    '/';
   const redirectPath =
     typeof rawRedirect === 'string' && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
       ? rawRedirect
-      : '/account';
+      : '/';
 
   const handleChange = (e) => {
     const { name, value } = e.target;

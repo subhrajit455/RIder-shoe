@@ -69,7 +69,7 @@ export function DesignShowcase() {
                 YOUNORA
               </span>
               <span className="text-[9px] uppercase tracking-[0.25em] text-ynr-gold-600 font-semibold mt-1 block">
-                Luxury Indian Haute Couture
+                Indian LUXURY FASHION
               </span>
             </div>
           </div>

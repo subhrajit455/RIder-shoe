@@ -100,7 +100,10 @@ export function getPublicShareUrl() {
   params.delete('mode');
   const cleanQuery = params.toString();
 
-  const cleanPath = pathname && pathname.startsWith('/') ? pathname : `/${pathname || ''}`;
+  let cleanPath = pathname && pathname.startsWith('/') ? pathname : `/${pathname || ''}`;
+  if (cleanPath.endsWith('/index.html')) {
+    cleanPath = cleanPath.slice(0, -'/index.html'.length) || '/';
+  }
   return `${baseOrigin}${cleanPath}${cleanQuery ? `?${cleanQuery}` : ''}`;
 }
 

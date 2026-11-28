@@ -527,33 +527,33 @@ export function HomePage() {
         onMouseEnter={() => setIsHeroPaused(true)}
         onMouseLeave={() => setIsHeroPaused(false)}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-10 pb-0">
-          <div className="grid grid-cols-12 gap-3 sm:gap-6 lg:gap-8 items-center">
+        <div className="max-w-7xl mx-auto px-0 sm:px-6 lg:px-8 pt-0 sm:pt-10 pb-0">
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 sm:gap-6 lg:gap-8 items-center">
             {/* Left Column: Typography, Dual CTAs & Customer Social Proof */}
-            <div className="col-span-7 sm:col-span-6 lg:col-span-6 xl:col-span-5 space-y-2.5 sm:space-y-4 lg:space-y-5 z-10 pb-6 sm:pb-8 lg:pb-12 pr-1 sm:pr-0">
-              <span className="block text-[9px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.2em] font-bold text-[#E84E1B]">
+            <div className="order-2 sm:order-1 sm:col-span-6 lg:col-span-6 xl:col-span-5 space-y-2.5 sm:space-y-4 lg:space-y-5 z-10 px-4 sm:px-0 pb-8 lg:pb-12 text-center sm:text-left">
+              <span className="inline-block text-[10px] sm:text-[11px] uppercase tracking-[0.2em] font-bold text-[#E84E1B]">
                 {currentHero.tag}
               </span>
 
-              <h1 className="font-sans font-extrabold text-2xl xs:text-3xl sm:text-4xl md:text-5xl lg:text-[46px] xl:text-[52px] text-slate-950 tracking-tight leading-[1.24] sm:leading-[1.2] lg:leading-[1.18] max-w-xl whitespace-pre-line">
+              <h1 className="font-sans font-extrabold text-[28px] sm:text-4xl md:text-5xl lg:text-[46px] xl:text-[52px] text-slate-950 tracking-tight leading-[1.15] sm:leading-[1.2] lg:leading-[1.18] max-w-xl mx-auto sm:mx-0 whitespace-pre-line">
                 {currentHero.title || `${currentHero.titleLine1 || ''} ${currentHero.titleLine2 || ''}`.trim()}
               </h1>
 
-              <p className="text-[11px] sm:text-xs md:text-sm lg:text-base text-slate-600 font-normal leading-snug sm:leading-relaxed max-w-md line-clamp-3 sm:line-clamp-none">
+              <p className="text-xs md:text-sm lg:text-base text-slate-600 font-normal leading-relaxed max-w-md mx-auto sm:mx-0">
                 {currentHero.subtitle}
               </p>
 
-              <div className="flex flex-wrap items-center gap-2 sm:gap-3.5 pt-1 sm:pt-2">
-                <Link to={currentHero.link || '/products'}>
-                  <Button className="bg-[#E84E1B] hover:bg-[#D14112] text-white px-3.5 sm:px-5 lg:px-6 py-2 sm:py-2.5 lg:py-3 rounded-lg text-[10px] sm:text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-all">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3.5 pt-1 sm:pt-2 max-w-sm mx-auto sm:max-w-none sm:mx-0">
+                <Link to={currentHero.link || '/products'} className="w-full sm:w-auto">
+                  <Button className="w-full sm:w-auto justify-center bg-[#E84E1B] hover:bg-[#D14112] text-white px-4 sm:px-5 lg:px-6 py-2.5 lg:py-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-all">
                     <span>{currentHero.ctaText || 'Shop Now'}</span>
-                    <ArrowRight className="w-3 h-3 sm:w-4 sm:h-4" />
+                    <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </Button>
                 </Link>
-                <Link to="/products">
+                <Link to="/products" className="w-full sm:w-auto">
                   <Button
                     variant="outline"
-                    className="bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 px-3 sm:px-4 lg:px-6 py-2 sm:py-2.5 lg:py-3 rounded-lg text-[10px] sm:text-xs font-semibold transition-all"
+                    className="w-full sm:w-auto justify-center bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 px-3 sm:px-4 lg:px-6 py-2.5 lg:py-3 rounded-lg text-xs font-semibold transition-all"
                   >
                     {currentHero.secondaryCtaText || 'Explore Collection'}
                   </Button>
@@ -563,16 +563,16 @@ export function HomePage() {
             </div>
 
             {/* Right Column: Seamless Hero Photo & Floating Product Cards */}
-            <div className="col-span-5 sm:col-span-6 lg:col-span-6 xl:col-span-7 relative flex items-end justify-center min-h-[220px] sm:min-h-[340px] md:min-h-[400px] lg:min-h-[480px]">
-              {/* Organic Coral/Orange Studio Chair Shape Behind Hero Photo */}
-              <div className="w-[140px] h-[120px] xs:w-[160px] xs:h-[135px] sm:w-[260px] sm:h-[190px] md:w-[320px] md:h-[230px] lg:w-[440px] lg:h-[300px] rounded-[60px] sm:rounded-[90px] lg:rounded-[120px] bg-gradient-to-br from-[#F05A36] via-[#E13D1D] to-[#B8280E] shadow-xl sm:shadow-2xl transform -rotate-12 translate-y-3 sm:translate-y-6 pointer-events-none absolute bottom-2 sm:bottom-4 z-0" />
+            <div className="order-1 sm:order-2 sm:col-span-6 lg:col-span-6 xl:col-span-7 relative flex items-end justify-center w-full sm:min-h-[340px] md:min-h-[400px] lg:min-h-[480px]">
+              {/* Organic Coral/Orange Studio Chair Shape Behind Hero Photo (Desktop/Tablet) */}
+              <div className="hidden sm:block sm:w-[260px] sm:h-[190px] md:w-[320px] md:h-[230px] lg:w-[440px] lg:h-[300px] sm:rounded-[90px] lg:rounded-[120px] bg-gradient-to-br from-[#F05A36] via-[#E13D1D] to-[#B8280E] shadow-2xl transform -rotate-12 sm:translate-y-6 pointer-events-none absolute bottom-4 z-0" />
 
               {/* Main Hero Image */}
               <img
                 key={currentHero.image}
                 src={currentHero.image}
                 alt={currentHero.titleLine1}
-                className="relative z-10 w-36 xs:w-44 sm:w-64 md:w-72 lg:w-[380px] xl:w-[430px] h-[210px] xs:h-[240px] sm:h-[320px] md:h-[380px] lg:h-[440px] xl:h-[460px] object-cover object-top rounded-t-[70px] xs:rounded-t-[80px] sm:rounded-t-[100px] lg:rounded-t-[140px] transition-all duration-700 select-none"
+                className="relative z-10 w-full h-[340px] rounded-none sm:w-64 md:w-72 lg:w-[380px] xl:w-[430px] sm:h-[320px] md:h-[380px] lg:h-[440px] xl:h-[460px] object-cover object-top sm:rounded-t-[100px] lg:rounded-t-[140px] transition-all duration-700 select-none"
                 onError={(e) => {
                   e.currentTarget.onerror = null;
                   e.currentTarget.src =

@@ -86,10 +86,8 @@ export function Header() {
   const mobileSearchContainerRef = useRef(null);
   const mobileSearchInputRef = useRef(null);
 
-  // Smart Header Scroll State (Hide on scroll down, Show on scroll up)
-  const [isHeaderVisible, setIsHeaderVisible] = useState(true);
+  // Header Scroll Shadow State (Always pinned/visible at top)
   const [isScrolled, setIsScrolled] = useState(false);
-  const lastScrollY = useRef(0);
 
   // Focus mobile search input when opened
   useEffect(() => {
@@ -100,56 +98,20 @@ export function Header() {
     }
   }, [isMobileSearchOpen]);
 
-  // Close mobile search and ensure header is visible on route change
+  // Close mobile search on route change
   useEffect(() => {
-    setIsHeaderVisible(true);
     setIsMobileSearchOpen(false);
   }, [location.pathname]);
 
-  // Scroll listener for smart hide on scroll-down and show on scroll-up
+  // Scroll listener for subtle shadow when scrolled past top
   useEffect(() => {
     const handleScroll = () => {
-      if (isMobileNavOpen) {
-        setIsHeaderVisible(true);
-        return;
-      }
-
-      const currentScrollY = window.scrollY;
-
-      // Track if page is scrolled past top threshold
-      setIsScrolled(currentScrollY > 20);
-
-      // Always show when near top or rubber-banded at top
-      if (currentScrollY <= 60) {
-        setIsHeaderVisible(true);
-        lastScrollY.current = currentScrollY <= 0 ? 0 : currentScrollY;
-        return;
-      }
-
-      const scrollDelta = currentScrollY - lastScrollY.current;
-
-      // Small jitter threshold to avoid flicker
-      if (Math.abs(scrollDelta) < 8) {
-        return;
-      }
-
-      if (scrollDelta > 0) {
-        // Scrolling down -> hide navbar (scrolls up out of view)
-        setIsHeaderVisible(false);
-        setActiveMegaMenu(null);
-        setIsSearchOpen(false);
-        setIsMobileSearchOpen(false);
-      } else {
-        // Scrolling up (pulling down) -> show navbar
-        setIsHeaderVisible(true);
-      }
-
-      lastScrollY.current = currentScrollY;
+      setIsScrolled(window.scrollY > 20);
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [isMobileNavOpen]);
+  }, []);
 
   // Fetch Store Menu
   useEffect(() => {
@@ -304,10 +266,8 @@ export function Header() {
   return (
     <>
       <header
-        className={`ynr-site-header sticky top-0 z-40 relative bg-white border-b border-slate-200/80 transition-transform duration-300 ease-in-out ${
-          isHeaderVisible
-            ? `translate-y-0 ${isScrolled ? 'shadow-sm' : ''}`
-            : '-translate-y-full shadow-none pointer-events-none'
+        className={`ynr-site-header sticky top-0 z-40 relative bg-white border-b border-slate-200/80 transition-shadow duration-200 ${
+          isScrolled ? 'shadow-sm' : ''
         }`}
       >
         {/* Top Luxury Announcement Bar (compact) */}
@@ -353,7 +313,7 @@ export function Header() {
                   YOUNORA
                 </span>
                 <span className="text-[7px] sm:text-[8px] uppercase tracking-[0.18em] text-slate-400 font-semibold block mt-0.5">
-                  Haute Couture
+                  Luxury Fashion
                 </span>
               </div>
             </Link>

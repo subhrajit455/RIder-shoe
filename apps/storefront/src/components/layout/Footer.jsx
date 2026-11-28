@@ -141,7 +141,7 @@ export function Footer() {
                   YOUNORA
                 </span>
                 <span className="text-[8px] sm:text-[9px] uppercase tracking-[0.2em] sm:tracking-[0.22em] text-[#C85A32] font-semibold block mt-0.5 sm:mt-1">
-                  Haute Couture
+                  LUXURY FASHION
                 </span>
               </div>
             </Link>

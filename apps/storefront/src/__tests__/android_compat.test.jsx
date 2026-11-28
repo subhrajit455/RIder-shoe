@@ -76,4 +76,29 @@ describe('Android App Compatibility & Safe Area', () => {
     const url = getPublicShareUrl();
     expect(url).toBe('https://younora.com/products/royal-silk-saree?ref=RSL-101');
   });
+
+  it('renders Shop in MobileBottomNav right after Home', () => {
+    const { container } = render(
+      <ToastProvider>
+        <CustomerAuthProvider>
+          <CartProvider>
+            <MemoryRouter initialEntries={['/']}>
+              <Routes>
+                <Route element={<StorefrontLayout />}>
+                  <Route path="/" element={<div>Home</div>} />
+                </Route>
+              </Routes>
+            </MemoryRouter>
+          </CartProvider>
+        </CustomerAuthProvider>
+      </ToastProvider>
+    );
+
+    const nav = container.querySelector('nav[aria-label="Mobile bottom navigation"]');
+    expect(nav).not.toBeNull();
+    const labels = Array.from(nav.querySelectorAll('a')).map((a) => a.textContent.trim());
+    expect(labels).toEqual(['Home', 'Shop', 'Wishlist', 'Bag', 'Account']);
+    const shopLink = nav.querySelector('a[href="/products"]');
+    expect(shopLink).not.toBeNull();
+  });
 });

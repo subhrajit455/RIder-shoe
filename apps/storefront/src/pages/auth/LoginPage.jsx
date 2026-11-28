@@ -23,11 +23,11 @@ export function LoginPage() {
   const rawRedirect =
     location.state?.from?.pathname ||
     searchParams.get('redirect') ||
-    '/account';
+    '/';
   const redirectPath =
     typeof rawRedirect === 'string' && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
       ? rawRedirect
-      : '/account';
+      : '/';
 
   const pendingAction = getPendingAction();
 
@@ -46,7 +46,7 @@ export function LoginPage() {
       if (user?.mustChangePassword) {
         toast.info('Temporary password detected. Please update your password in Profile.');
       } else {
-        toast.success('Welcome bacK');
+        toast.success('Welcome back');
       }
 
       // Automatically execute pending cart or wishlist action initiated before login

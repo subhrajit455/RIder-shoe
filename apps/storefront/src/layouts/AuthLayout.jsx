@@ -24,7 +24,7 @@ export function AuthLayout() {
                 YOUNORA
               </span>
               <span className="text-[7.5px] uppercase tracking-[0.2em] text-[#F25A24] font-bold block mt-0.5">
-                Haute Couture
+                LUXURY FASHION
               </span>
             </div>
           </Link>

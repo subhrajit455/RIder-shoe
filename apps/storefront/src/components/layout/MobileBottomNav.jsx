@@ -35,6 +35,14 @@ export function MobileBottomNav() {
       icon: Home,
       isActive: location.pathname === '/',
     },
+    {
+      label: 'Shop',
+      to: '/products',
+      icon: Compass,
+      isActive:
+        location.pathname === '/products' ||
+        location.pathname.startsWith('/category/'),
+    },
 
     {
       label: 'Wishlist',
