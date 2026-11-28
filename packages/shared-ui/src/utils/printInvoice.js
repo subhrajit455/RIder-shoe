@@ -13,7 +13,13 @@ import { TaxInvoiceView } from '../components/TaxInvoiceView';
  * @param {Object} [options.storeSettings] - Store branding and GST settings
  * @param {boolean} [options.isReseller] - Whether this is a reseller buyer invoice
  */
-export function printOrderInvoice({ order, invoice = null, storeSettings = {}, isReseller = false }) {
+export function printOrderInvoice({
+  order,
+  invoice = null,
+  type = null,
+  storeSettings = {},
+  isReseller = false,
+}) {
   if (!order) return;
 
   try {
@@ -21,6 +27,7 @@ export function printOrderInvoice({ order, invoice = null, storeSettings = {}, i
       React.createElement(TaxInvoiceView, {
         order,
         invoice,
+        type,
         storeSettings,
         isReseller,
         containerId: 'tax-invoice-printable',
@@ -30,10 +37,10 @@ export function printOrderInvoice({ order, invoice = null, storeSettings = {}, i
 
     const iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
+    iframe.style.left = '-9999px';
+    iframe.style.top = '0';
+    iframe.style.width = '794px';
+    iframe.style.height = '1123px';
     iframe.style.border = '0';
     iframe.style.visibility = 'hidden';
     document.body.appendChild(iframe);
@@ -66,8 +73,10 @@ export function printOrderInvoice({ order, invoice = null, storeSettings = {}, i
           <style>
             @page {
               size: A4 portrait;
-              margin: 8mm;
+              margin: 10mm;
             }
+            thead { display: table-header-group; }
+            tr, .break-inside-avoid { break-inside: avoid; page-break-inside: avoid; }
             *, *::before, *::after {
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
@@ -75,9 +84,12 @@ export function printOrderInvoice({ order, invoice = null, storeSettings = {}, i
             }
             html, body {
               background: #ffffff !important;
-              color: #0f172a !important;
+              color: #000000 !important;
               margin: 0 !important;
               padding: 0 !important;
+              min-height: 0 !important;
+              height: auto !important;
+              overflow: visible !important;
               font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
             }
             #tax-invoice-printable {

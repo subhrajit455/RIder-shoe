@@ -2,8 +2,23 @@
  * Younora Core Shared Constants and Enums (ESM Entry)
  */
 import { PERMISSIONS, ALL_PERMISSIONS } from './permissions.mjs';
+import {
+  buildInvoiceViewModel,
+  formatPaiseINR,
+  formatNumberINR,
+  amountInWords,
+  getGstStateCode,
+} from './invoiceViewModel.mjs';
 
-export { PERMISSIONS, ALL_PERMISSIONS };
+export {
+  PERMISSIONS,
+  ALL_PERMISSIONS,
+  buildInvoiceViewModel,
+  formatPaiseINR,
+  formatNumberINR,
+  amountInWords,
+  getGstStateCode,
+};
 
 export const ROLES = Object.freeze({
   SUPER_ADMIN: 'SUPER_ADMIN',

@@ -44,6 +44,10 @@ export function OrderDetailPage() {
 
   const canWriteOrders = isSuperAdmin || hasPermission(PERMISSIONS.ORDERS_WRITE);
   const canManageShipping = isSuperAdmin || hasPermission(PERMISSIONS.SHIPPING_MANAGE);
+  const canViewInternalResellerInvoice =
+    isSuperAdmin ||
+    hasPermission(PERMISSIONS.RESELLERS_VIEW_SENSITIVE) ||
+    hasPermission(PERMISSIONS.RESELLING_INVOICES_READ);
 
   const [order, setOrder] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -505,46 +509,54 @@ export function OrderDetailPage() {
             variant="outline"
             size="sm"
             onClick={() => {
-              printOrderInvoice({ order, isReseller: Boolean(order.reselling?.isResellerOrder) });
+              printOrderInvoice({
+                order,
+                type: isReseller ? 'RESELLING' : 'TAX',
+                isReseller,
+              });
             }}
-            className="bg-[#FAF7F2] border-[#D4AF37] text-[#001244] hover:bg-[#F3EAD8] font-semibold cursor-pointer"
+            className="bg-white border-black text-black hover:bg-slate-100 font-semibold cursor-pointer"
           >
-            <Printer className="h-3.5 w-3.5 mr-1 text-[#9A6700]" />
-            Print Invoice
+            <Printer className="h-3.5 w-3.5 mr-1 text-black" />
+            {isReseller ? 'Print Buyer Invoice' : 'Print Tax Invoice'}
           </Button>
 
-          {/* Invoice PDF Buttons */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => handleDownloadInvoice('INTERNAL')}
-            className="bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
-          >
-            <FileText className="h-3.5 w-3.5 mr-1 text-slate-400" />
-            Internal Invoice
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => handleDownloadInvoice('TAX')}
-            className="bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
-          >
-            <FileText className="h-3.5 w-3.5 mr-1 text-slate-400" />
-            Tax Invoice (GST)
-          </Button>
-
-          {isReseller ? (
+          {/* Simplified Invoice PDF Buttons */}
+          {!isReseller ? (
             <Button
               variant="outline"
               size="sm"
-              onClick={() => handleDownloadInvoice('RESELLING')}
-              className="bg-purple-50 border-purple-200 text-purple-700 hover:bg-purple-100"
+              onClick={() => handleDownloadInvoice('TAX')}
+              className="bg-white border-slate-300 text-slate-800 hover:bg-slate-50"
             >
-              <FileText className="h-3.5 w-3.5 mr-1 text-purple-500" />
-              Reseller Invoice
+              <FileText className="h-3.5 w-3.5 mr-1 text-slate-600" />
+              Download Tax Invoice (PDF)
             </Button>
-          ) : null}
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleDownloadInvoice('RESELLING')}
+                className="bg-white border-slate-300 text-slate-800 hover:bg-slate-50"
+              >
+                <FileText className="h-3.5 w-3.5 mr-1 text-slate-600" />
+                Download Buyer Invoice (PDF)
+              </Button>
+
+              {canViewInternalResellerInvoice ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleDownloadInvoice('INTERNAL')}
+                  className="bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
+                >
+                  <FileText className="h-3.5 w-3.5 mr-1 text-slate-500" />
+                  Download Internal Wholesale Invoice (PDF)
+                </Button>
+              ) : null}
+            </>
+          )}
 
           {/* Status Progression Button (with Delivered Lock per Spec §2.3) */}
           {canWriteOrders && (

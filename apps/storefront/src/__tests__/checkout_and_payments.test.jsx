@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
-import { ToastProvider } from '@younora/shared-ui';
+import { ToastProvider, TaxInvoiceView } from '@younora/shared-ui';
 import { CartProvider, useCart } from '../context/CartContext';
 import { CustomerAuthProvider } from '../context/CustomerAuthContext';
 import { CartPage } from '../pages/CartPage';
@@ -575,5 +575,123 @@ describe('Phase F9: Cart, Checkout, Reselling Sheet & Payments', () => {
       expect(screen.getByText('+₹1,000')).toBeDefined();
       expect(screen.getAllByText('₹20,999').length).toBeGreaterThan(0);
     });
+  });
+});
+
+describe('Storefront TaxInvoiceView Print Layout & Payment Gateway Details', () => {
+  it('renders COD order with Cash on Delivery label, omits Gateway Ref, and keeps print grid/flex classes', () => {
+    const codOrder = {
+      orderNo: 'YNR-2611-00101',
+      createdAt: '2026-11-27T10:00:00.000Z',
+      shippingAddress: {
+        name: 'Vikram Mehta',
+        phone: '9123456789',
+        line1: '42 Marine Drive',
+        city: 'Mumbai',
+        state: 'Maharashtra',
+        pincode: '400020',
+      },
+      payment: {
+        method: 'COD',
+        status: 'COD_PENDING',
+        paidPaise: 0,
+        duePaise: 1999900,
+      },
+      pricing: {
+        itemsTotal: 1999900,
+        taxableAmount: 1785625,
+        gstTotal: 214275,
+        shippingFee: 0,
+        grandTotal: 1999900,
+        paidAmount: 0,
+        dueAmount: 1999900,
+      },
+      items: [
+        {
+          sku: 'YNR-ANR-001-M',
+          name: 'Royal Chanderi Silk Anarkali',
+          color: 'Emerald Green',
+          size: 'M',
+          qty: 1,
+          unitPrice: 1999900,
+          lineTotal: 1999900,
+          gstRate: 12,
+          gstAmount: 214275,
+          hsnCode: '6204',
+        },
+      ],
+    };
+
+    const { container } = render(<TaxInvoiceView order={codOrder} type="TAX" />);
+    expect(screen.getByText(/Cash on Delivery \(COD\)/i)).toBeDefined();
+    expect(screen.queryByText(/Gateway Ref:/i)).toBeNull();
+    expect(container.querySelector('.print\\:grid-cols-12')).not.toBeNull();
+    expect(container.querySelector('.print\\:flex-row')).not.toBeNull();
+  });
+
+  it('renders reseller online order as RETAIL INVOICE with Razorpay ref, customer final price, and no wholesale/margin leakage', () => {
+    const resellerOrder = {
+      orderNo: 'YNR-2611-00102',
+      createdAt: '2026-11-27T11:00:00.000Z',
+      shippingAddress: {
+        name: 'Aarti Sharma',
+        phone: '9876543210',
+        line1: '14 Park Street',
+        city: 'Kolkata',
+        state: 'West Bengal',
+        pincode: '700016',
+      },
+      payment: {
+        method: 'ONLINE',
+        status: 'PAID',
+        razorpayPaymentId: 'pay_U5S88DTsTqerfJ',
+        paidPaise: 2499900,
+        duePaise: 0,
+      },
+      reselling: {
+        isResellerOrder: true,
+        senderName: 'Ananya Silk Atelier',
+        baseAmount: 1999900,
+        buyerAmount: 2499900,
+        marginTotal: 500000,
+      },
+      pricing: {
+        itemsTotal: 1999900,
+        taxableAmount: 2232054,
+        gstTotal: 267846,
+        shippingFee: 0,
+        grandTotal: 1999900,
+        finalPrice: 2499900,
+        paidAmount: 2499900,
+        dueAmount: 0,
+      },
+      items: [
+        {
+          sku: 'YNR-ANR-001-M',
+          name: 'Royal Chanderi Silk Anarkali',
+          color: 'Emerald Green',
+          size: 'M',
+          qty: 1,
+          baseSellingPrice: 1999900,
+          sellingPrice: 1999900,
+          resalePrice: 2499900,
+          marginPerUnit: 500000,
+          lineTotal: 1999900,
+          gstPercent: 12,
+          gstAmount: 267846,
+          hsnCode: '6204',
+        },
+      ],
+    };
+
+    const { container } = render(<TaxInvoiceView order={resellerOrder} type="RESELLING" />);
+    expect(screen.getByText(/RETAIL INVOICE/i)).toBeDefined();
+    expect(screen.getByText(/ONLINE \(Razorpay\)/i)).toBeDefined();
+    expect(screen.getByText(/Gateway Ref:/i)).toBeDefined();
+    expect(screen.getByText('pay_U5S88DTsTqerfJ')).toBeDefined();
+    expect(screen.getAllByText('INR 24,999.00').length).toBeGreaterThan(0);
+    // Zero wholesale or reseller margin leakage on buyer-facing invoice
+    expect(container.textContent).not.toContain('19,999');
+    expect(container.textContent).not.toContain('5,000');
   });
 });

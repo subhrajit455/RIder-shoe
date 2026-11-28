@@ -311,7 +311,7 @@ export function Header() {
         }`}
       >
         {/* Top Luxury Announcement Bar (compact) */}
-        <div className="bg-[#1A100B] text-[#F8F1E4] text-[10px] py-1 px-4 font-mono tracking-wider flex items-center justify-between">
+        {/* <div className="bg-[#1A100B] text-[#F8F1E4] text-[10px] py-1 px-4 font-mono tracking-wider flex items-center justify-between">
           <div className="hidden sm:flex items-center gap-2">
             <Sparkles className="w-3 h-3 text-[#D9A441]" />
             <span>Complimentary Insured Pan-India Dispatch on Orders Above ₹5,000</span>
@@ -324,7 +324,7 @@ export function Header() {
               Concierge: +91 83273 23942
             </span>
           </div>
-        </div>
+        </div> */}
 
         {/* Main Header Bar (Matching Reference Image Navbar) */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-6 xl:px-12 py-2.5 sm:py-3.5 h-16 sm:h-20 flex items-center justify-between gap-3 sm:gap-4 xl:gap-6">

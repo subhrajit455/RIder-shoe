@@ -2,6 +2,13 @@
  * Younora Core Shared Constants and Enums
  */
 const { PERMISSIONS, ALL_PERMISSIONS } = require('./permissions');
+const {
+  buildInvoiceViewModel,
+  formatPaiseINR,
+  formatNumberINR,
+  amountInWords,
+  getGstStateCode,
+} = require('./invoiceViewModel');
 
 const ROLES = Object.freeze({
   SUPER_ADMIN: 'SUPER_ADMIN',
@@ -357,4 +364,9 @@ module.exports = {
   FIT_FEEDBACK,
   REVIEW_STATUS,
   MODERATION_MODE,
+  buildInvoiceViewModel,
+  formatPaiseINR,
+  formatNumberINR,
+  amountInWords,
+  getGstStateCode,
 };

@@ -408,15 +408,23 @@ export function CustomerOrderDetailPage() {
               <>
                 <button
                   type="button"
-                  onClick={() => printOrderInvoice({ order })}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded border border-[#D4AF37] text-[#001244] bg-[#FAF7F2] hover:bg-[#F3EAD8] text-[11px] sm:text-xs font-semibold transition-colors shadow-xs cursor-pointer"
+                  onClick={() =>
+                    printOrderInvoice({
+                      order,
+                      type: order.reselling?.isResellerOrder ? 'RESELLING' : 'TAX',
+                      isReseller: Boolean(order.reselling?.isResellerOrder),
+                    })
+                  }
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded border border-black text-black bg-white hover:bg-slate-100 text-[11px] sm:text-xs font-semibold transition-colors shadow-xs cursor-pointer"
                 >
-                  <Printer className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#9A6700]" />
+                  <Printer className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-black" />
                   <span>Print Invoice</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleDownloadInvoice('TAX')}
+                  onClick={() =>
+                    handleDownloadInvoice(order.reselling?.isResellerOrder ? 'RESELLING' : 'TAX')
+                  }
                   disabled={isDownloadingInvoice}
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded border border-slate-200 text-slate-700 hover:bg-slate-50 text-[11px] sm:text-xs font-semibold transition-colors"
                 >
