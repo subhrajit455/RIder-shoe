@@ -57,6 +57,13 @@ export function initAndroidAppEnvironment() {
     if (metaTheme) {
       metaTheme.setAttribute('content', '#001244');
     }
+    const metaViewport = document.querySelector('meta[name="viewport"]');
+    if (metaViewport) {
+      metaViewport.setAttribute(
+        'content',
+        'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'
+      );
+    }
   } else {
     document.documentElement.classList.remove('android-app');
   }

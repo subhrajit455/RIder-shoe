@@ -29,19 +29,26 @@ describe('Android App Compatibility & Safe Area', () => {
     expect(document.documentElement.classList.contains('android-app')).toBe(false);
   });
 
-  it('detects Android WebView / wrapper globals and applies android-app class + #001244 theme-color', () => {
+  it('detects Android WebView / wrapper globals and applies android-app class + #001244 theme-color + no-zoom viewport', () => {
     const meta = document.createElement('meta');
     meta.name = 'theme-color';
     meta.content = '#ffffff';
     document.head.appendChild(meta);
+
+    const viewportMeta = document.createElement('meta');
+    viewportMeta.name = 'viewport';
+    viewportMeta.content = 'width=device-width, initial-scale=1.0, viewport-fit=cover';
+    document.head.appendChild(viewportMeta);
 
     window.Android = {};
     expect(isAndroidApp()).toBe(true);
     expect(initAndroidAppEnvironment()).toBe(true);
     expect(document.documentElement.classList.contains('android-app')).toBe(true);
     expect(meta.getAttribute('content')).toBe('#001244');
+    expect(viewportMeta.getAttribute('content')).toContain('user-scalable=no');
 
     meta.remove();
+    viewportMeta.remove();
   });
 
   it('renders StorefrontLayout with ynr-site-footer and nested Android back button with direct-link fallback', () => {
