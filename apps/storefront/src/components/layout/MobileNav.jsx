@@ -22,7 +22,7 @@ export function MobileNav({ isOpen, onClose, menu = [] }) {
         aria-hidden="true"
       />
 
-      <div className="fixed inset-y-0 left-0 w-4/5 max-w-sm bg-white shadow-2xl flex flex-col animate-in slide-in-from-left duration-300">
+      <div className="ynr-mobile-drawer fixed inset-y-0 left-0 w-4/5 max-w-sm bg-white shadow-2xl flex flex-col animate-in slide-in-from-left duration-300">
         {/* Header */}
         <div className="h-16 px-5 bg-[#1A100B] text-white flex items-center justify-between border-b border-[#D9A441]/30">
           <div>

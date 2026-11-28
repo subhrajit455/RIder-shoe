@@ -29,7 +29,7 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={{ addToast, removeToast }}>
       {children}
       {/* Toast Render Container - Top-Right Side with Fixed Width */}
-      <div className="fixed top-4 sm:top-6 right-4 sm:right-6 z-[100] flex flex-col items-end gap-2.5 pointer-events-none">
+      <div className="ynr-toast-container fixed top-4 sm:top-6 right-4 sm:right-6 z-[100] flex flex-col items-end gap-2.5 pointer-events-none">
         {toasts.map(toast => (
           <ToastItem key={toast.id} toast={toast} onClose={() => removeToast(toast.id)} />
         ))}

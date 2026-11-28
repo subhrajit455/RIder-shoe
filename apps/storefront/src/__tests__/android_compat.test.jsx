@@ -1,0 +1,73 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import React from 'react';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { ToastProvider } from '@younora/shared-ui';
+import { CustomerAuthProvider } from '../context/CustomerAuthContext';
+import { CartProvider } from '../context/CartContext';
+import { StorefrontLayout } from '../layouts/StorefrontLayout';
+import { isAndroidApp, initAndroidAppEnvironment } from '../utils/androidApp';
+
+describe('Android App Compatibility & Safe Area', () => {
+  beforeEach(() => {
+    document.documentElement.classList.remove('android-app');
+    window.sessionStorage.clear();
+    delete window.Android;
+    delete window.AndroidInterface;
+    delete window.isNativeApp;
+    Object.defineProperty(window, 'innerWidth', { writable: true, configurable: true, value: 375 });
+    Object.defineProperty(navigator, 'userAgent', {
+      writable: true,
+      configurable: true,
+      value: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36',
+    });
+  });
+
+  it('does NOT detect normal mobile browser (innerWidth 375) as Android App', () => {
+    expect(isAndroidApp()).toBe(false);
+    expect(initAndroidAppEnvironment()).toBe(false);
+    expect(document.documentElement.classList.contains('android-app')).toBe(false);
+  });
+
+  it('detects Android WebView / wrapper globals and applies android-app class + #001244 theme-color', () => {
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.content = '#ffffff';
+    document.head.appendChild(meta);
+
+    window.Android = {};
+    expect(isAndroidApp()).toBe(true);
+    expect(initAndroidAppEnvironment()).toBe(true);
+    expect(document.documentElement.classList.contains('android-app')).toBe(true);
+    expect(meta.getAttribute('content')).toBe('#001244');
+
+    meta.remove();
+  });
+
+  it('renders StorefrontLayout with ynr-site-footer and nested Android back button with direct-link fallback', () => {
+    const { container } = render(
+      <ToastProvider>
+        <CustomerAuthProvider>
+          <CartProvider>
+            <MemoryRouter initialEntries={['/products/royal-silk-saree']}>
+              <Routes>
+                <Route element={<StorefrontLayout />}>
+                  <Route path="/products" element={<div>Products Catalog Fallback</div>} />
+                  <Route path="/products/:slug" element={<div>Product Details Page</div>} />
+                </Route>
+              </Routes>
+            </MemoryRouter>
+          </CartProvider>
+        </CustomerAuthProvider>
+      </ToastProvider>
+    );
+
+    expect(container.querySelector('footer.ynr-site-footer')).not.toBeNull();
+    const backWrapper = container.querySelector('.android-app-back-button');
+    expect(backWrapper).not.toBeNull();
+
+    // Direct link with no in-app history falls back to /products
+    fireEvent.click(screen.getByRole('button', { name: /go back/i }));
+    expect(screen.getByText('Products Catalog Fallback')).toBeDefined();
+  });
+});

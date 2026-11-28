@@ -55,7 +55,7 @@ export function Footer() {
   };
 
   return (
-    <footer className="bg-[#FAF7F2] text-[#2B231F] border-t border-stone-200/90 pt-6 sm:pt-10 pb-20 md:pb-0">
+    <footer className="ynr-site-footer bg-[#FAF7F2] text-[#2B231F] border-t border-stone-200/90 pt-6 sm:pt-10 pb-20 md:pb-0">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Newsletter Bar (Compact on Mobile, Full on Desktop) */}
         <div className="bg-[#121915] rounded-xl md:rounded-full px-3.5 py-3 sm:px-7 sm:py-5 shadow-md md:shadow-lg border border-stone-800/80 mb-6 sm:mb-12">

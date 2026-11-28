@@ -304,7 +304,7 @@ export function Header() {
   return (
     <>
       <header
-        className={`sticky top-0 z-40 relative bg-white border-b border-slate-200/80 transition-transform duration-300 ease-in-out ${
+        className={`ynr-site-header sticky top-0 z-40 relative bg-white border-b border-slate-200/80 transition-transform duration-300 ease-in-out ${
           isHeaderVisible
             ? `translate-y-0 ${isScrolled ? 'shadow-sm' : ''}`
             : '-translate-y-full shadow-none pointer-events-none'

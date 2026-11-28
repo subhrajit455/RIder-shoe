@@ -1623,7 +1623,7 @@ export function ProductDetailPage() {
       )}
 
       {/* Sticky Bottom Action Bar (Only shows when mobile responsive) */}
-      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#EDE8DF] shadow-[0_-4px_20px_rgba(0,0,0,0.08)] py-2 px-3">
+      <div className="ynr-pdp-bottom-bar md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#EDE8DF] shadow-[0_-4px_20px_rgba(0,0,0,0.08)] py-2 px-3">
         <div className="flex items-center justify-between gap-2 max-w-md mx-auto">
           {/* Garment Summary: Thumbnail + Title + Price */}
           <div className="flex items-center gap-2 min-w-0 flex-1">

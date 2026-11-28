@@ -55,7 +55,7 @@ export function BottomSheet({
       {/* Sheet Content Panel */}
       <div
         className={cn(
-          'relative w-full rounded-t-2xl bg-white shadow-2xl transition-transform duration-300 ease-out border-t border-[#E7DCC8] flex flex-col',
+          'ynr-bottom-sheet relative w-full rounded-t-2xl bg-white shadow-2xl transition-transform duration-300 ease-out border-t border-[#E7DCC8] flex flex-col',
           maxHeight,
           className
         )}
