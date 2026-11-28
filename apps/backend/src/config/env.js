@@ -1,10 +1,21 @@
+
 const path = require('path');
 const dotenv = require('dotenv');
 const { z } = require('zod');
 
-// Load .env only if not already loaded or in test environment
-if (process.env.NODE_ENV !== 'production') {
-  dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+// Load the backend .env file in all environments.
+// Existing system/PM2 environment variables take precedence.
+const envPath = path.resolve(__dirname, '../../.env');
+
+const dotenvResult = dotenv.config({
+  path: envPath,
+  override: false,
+});
+
+if (dotenvResult.error) {
+  throw new Error(
+    `Failed to load environment file: ${envPath}. ${dotenvResult.error.message}`
+  );
 }
 
 const envSchema = z.object({
@@ -21,7 +32,7 @@ const envSchema = z.object({
     ),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(900000),
-  RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
+  RATE_LIMIT_MAX: z.coerce.number().int().positive().default(1000),
 
   // Auth & Security
   JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters').default('younora-super-secret-access-token-key-32chars-min!'),
@@ -82,12 +93,15 @@ const envSchema = z.object({
 
 function parseEnv(envSource = process.env) {
   const result = envSchema.safeParse(envSource);
+
   if (!result.success) {
     const errorDetails = result.error.issues
       .map(issue => `  - ${issue.path.join('.')}: ${issue.message}`)
       .join('\n');
+
     throw new Error(`Environment validation failed:\n${errorDetails}`);
   }
+
   if (result.data.NODE_ENV === 'production') {
     const insecureDefaults = [
       ['JWT_ACCESS_SECRET', 'younora-super-secret-access-token-key-32chars-min!'],
@@ -98,12 +112,24 @@ function parseEnv(envSource = process.env) {
       ['RAZORPAY_WEBHOOK_SECRET', 'placeholder_webhook_secret'],
       ['BIGSHIP_WEBHOOK_SECRET', 'placeholder_bigship_webhook_secret'],
     ];
+
     const invalidProdVars = insecureDefaults
-      .filter(([key, defVal]) => !envSource[key] || result.data[key] === defVal)
-      .map(([key]) => `  - ${key}: must be explicitly set to a strong non-default value in production`);
+      .filter(([key, defaultValue]) => {
+        const actualValue = envSource[key];
+        return (
+          !actualValue ||
+          actualValue === defaultValue ||
+          result.data[key] === defaultValue
+        );
+      })
+      .map(([key]) =>
+        `  - ${key}: must be explicitly set to a strong non-default value in production`
+      );
 
     if (invalidProdVars.length > 0) {
-      throw new Error(`Production environment security check failed:\n${invalidProdVars.join('\n')}`);
+      throw new Error(
+        `Production environment security check failed:\n${invalidProdVars.join('\n')}`
+      );
     }
   }
 
@@ -117,4 +143,3 @@ module.exports = {
   parseEnv,
   envSchema,
 };
-

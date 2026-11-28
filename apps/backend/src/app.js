@@ -73,6 +73,9 @@ const ERROR_CODES = require('./core/errors/errorCodes');
 
 const app = express();
 
+// Trust first reverse proxy (Nginx / Cloudflare) so rate limiters key on real client IP
+app.set('trust proxy', 1);
+
 // Request ID propagation
 app.use(requestIdMiddleware);
 
