@@ -1091,9 +1091,9 @@ export function CheckoutPage() {
               <div className="bg-white rounded-md sm:rounded-sm border border-[#E2E6EE] p-3 sm:p-5 shadow-xs">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                   <div className="flex items-start sm:items-center gap-2.5 sm:gap-3">
-                    <div className="p-1.5 sm:p-2 bg-[#D4AF37]/15 rounded-full text-[#9A6700] shrink-0">
+                    {/* <div className="p-1.5 sm:p-2 bg-[#D4AF37]/15 rounded-full text-[#9A6700] shrink-0">
                       <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
-                    </div>
+                    </div> */}
                     <div>
                       <div className="flex items-center gap-1.5">
                         <h3 className="  font-bold text-xs sm:text-base text-[#001244]">

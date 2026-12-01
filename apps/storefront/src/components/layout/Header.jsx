@@ -293,7 +293,7 @@ export function Header() {
             <button
               type="button"
               onClick={() => setIsMobileNavOpen(true)}
-              className="lg:hidden p-1.5 -ml-1 text-slate-900 hover:text-[#E84E1B] focus:outline-none"
+              className="ynr-hamburger-btn lg:hidden p-1.5 -ml-1 text-slate-900 hover:text-[#E84E1B] focus:outline-none"
               aria-label="Open mobile navigation"
             >
               <Menu className="w-5 h-5 sm:w-6 sm:h-6" />

@@ -61,8 +61,18 @@ html.android-app .ynr-mobile-drawer {
   bottom: var(--safe-area-bottom, 0px);
 }
 
-html.android-app .ynr-site-footer {
+html.android-app .ynr-site-footer,
+html.android-app .ynr-hamburger-btn,
+html.android-app .ynr-account-mobile-tabs {
   display: none !important;
+}
+
+.android-app-only {
+  display: none !important;
+}
+
+html.android-app .android-app-only {
+  display: block !important;
 }
 
 .android-app-back-button {

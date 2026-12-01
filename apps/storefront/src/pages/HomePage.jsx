@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   ChevronLeft,
@@ -12,6 +12,7 @@ import {
   ShoppingBag,
   Tag,
   Sparkles,
+  Search,
 } from 'lucide-react';
 import { storefrontService } from '../services/storefront.service';
 import { ProductCard } from '../components/catalog/ProductCard';
@@ -21,6 +22,8 @@ import { Seo } from '../components/common/Seo';
 import { resolveImageUrl } from '../utils/imageUrl';
 
 export function HomePage() {
+  const navigate = useNavigate();
+  const [appSearchQuery, setAppSearchQuery] = useState('');
   const [banners, setBanners] = useState([]);
   const [sections, setSections] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -514,46 +517,67 @@ export function HomePage() {
   }, [categories]);
 
   return (
-    <div className="space-y-10 sm:space-y-16 pb-20 bg-white overflow-x-hidden w-full">
+    <div className="space-y-6 sm:space-y-16 pb-20 bg-white overflow-x-hidden w-full">
       <Seo
         title="Own Your Signature Style | Younora Haute Couture"
         description="Timeless pieces. Modern silhouettes. Made for the way you live. Explore our new season arrivals and verified batch lineage."
         canonicalUrl="/"
       />
 
+      {/* Android App Quick Search Bar */}
+      <div className="android-app-only !mt-0 bg-white border-b border-slate-100 px-4 py-2.5">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const q = appSearchQuery.trim();
+            navigate(q ? `/products?search=${encodeURIComponent(q)}` : '/products');
+          }}
+          className="relative flex items-center"
+        >
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
+          <input
+            type="search"
+            value={appSearchQuery}
+            onChange={(e) => setAppSearchQuery(e.target.value)}
+            placeholder="Search sarees, lehengas, kurtas..."
+            className="w-full pl-10 pr-4 py-2 text-xs rounded-full bg-[#FAF7F2] border border-[#EDE8DF] text-[#001244] placeholder:text-slate-400 focus:outline-none focus:border-[#001244]"
+          />
+        </form>
+      </div>
+
       {/* 1. Hero Section (Matching Reference Image with 5-6 CRM Banners Infinite Carousel) */}
       <section
-        className="w-full bg-gradient-to-r from-[#F9F9F9] via-[#F4F4F4] to-[#EFEFEF] overflow-hidden relative"
+        className="!mt-0 w-full bg-gradient-to-r from-[#F9F9F9] via-[#F4F4F4] to-[#EFEFEF] overflow-hidden relative"
         onMouseEnter={() => setIsHeroPaused(true)}
         onMouseLeave={() => setIsHeroPaused(false)}
       >
-        <div className="max-w-7xl mx-auto px-0 sm:px-6 lg:px-8 pt-0 sm:pt-10 pb-0">
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 sm:gap-6 lg:gap-8 items-center">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-10 pb-0">
+          <div className="grid grid-cols-12 gap-3 sm:gap-6 lg:gap-8 items-center">
             {/* Left Column: Typography, Dual CTAs & Customer Social Proof */}
-            <div className="order-2 sm:order-1 sm:col-span-6 lg:col-span-6 xl:col-span-5 space-y-2.5 sm:space-y-4 lg:space-y-5 z-10 px-4 sm:px-0 pb-8 lg:pb-12 text-center sm:text-left">
-              <span className="inline-block text-[10px] sm:text-[11px] uppercase tracking-[0.2em] font-bold text-[#E84E1B]">
+            <div className="col-span-7 sm:col-span-6 lg:col-span-6 xl:col-span-5 space-y-2.5 sm:space-y-4 lg:space-y-5 z-10 pb-6 sm:pb-8 lg:pb-12 pr-1 sm:pr-0">
+              <span className="block text-[9px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.2em] font-bold text-[#E84E1B]">
                 {currentHero.tag}
               </span>
 
-              <h1 className="font-sans font-extrabold text-[28px] sm:text-4xl md:text-5xl lg:text-[46px] xl:text-[52px] text-slate-950 tracking-tight leading-[1.15] sm:leading-[1.2] lg:leading-[1.18] max-w-xl mx-auto sm:mx-0 whitespace-pre-line">
+              <h1 className="font-sans font-extrabold text-2xl xs:text-3xl sm:text-4xl md:text-5xl lg:text-[46px] xl:text-[52px] text-slate-950 tracking-tight leading-[1.24] sm:leading-[1.2] lg:leading-[1.18] max-w-xl whitespace-pre-line">
                 {currentHero.title || `${currentHero.titleLine1 || ''} ${currentHero.titleLine2 || ''}`.trim()}
               </h1>
 
-              <p className="text-xs md:text-sm lg:text-base text-slate-600 font-normal leading-relaxed max-w-md mx-auto sm:mx-0">
+              <p className="text-[11px] sm:text-xs md:text-sm lg:text-base text-slate-600 font-normal leading-snug sm:leading-relaxed max-w-md line-clamp-3 sm:line-clamp-none">
                 {currentHero.subtitle}
               </p>
 
-              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3.5 pt-1 sm:pt-2 max-w-sm mx-auto sm:max-w-none sm:mx-0">
-                <Link to={currentHero.link || '/products'} className="w-full sm:w-auto">
-                  <Button className="w-full sm:w-auto justify-center bg-[#E84E1B] hover:bg-[#D14112] text-white px-4 sm:px-5 lg:px-6 py-2.5 lg:py-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-all">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3.5 pt-1 sm:pt-2">
+                <Link to={currentHero.link || '/products'}>
+                  <Button className="bg-[#E84E1B] hover:bg-[#D14112] text-white px-3.5 sm:px-5 lg:px-6 py-2 sm:py-2.5 lg:py-3 rounded-lg text-[10px] sm:text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-all">
                     <span>{currentHero.ctaText || 'Shop Now'}</span>
-                    <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    <ArrowRight className="w-3 h-3 sm:w-4 sm:h-4" />
                   </Button>
                 </Link>
-                <Link to="/products" className="w-full sm:w-auto">
+                <Link to="/products">
                   <Button
                     variant="outline"
-                    className="w-full sm:w-auto justify-center bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 px-3 sm:px-4 lg:px-6 py-2.5 lg:py-3 rounded-lg text-xs font-semibold transition-all"
+                    className="bg-white hover:bg-slate-50 text-slate-900 border border-slate-200 px-3 sm:px-4 lg:px-6 py-2 sm:py-2.5 lg:py-3 rounded-lg text-[10px] sm:text-xs font-semibold transition-all"
                   >
                     {currentHero.secondaryCtaText || 'Explore Collection'}
                   </Button>
@@ -563,16 +587,16 @@ export function HomePage() {
             </div>
 
             {/* Right Column: Seamless Hero Photo & Floating Product Cards */}
-            <div className="order-1 sm:order-2 sm:col-span-6 lg:col-span-6 xl:col-span-7 relative flex items-end justify-center w-full sm:min-h-[340px] md:min-h-[400px] lg:min-h-[480px]">
-              {/* Organic Coral/Orange Studio Chair Shape Behind Hero Photo (Desktop/Tablet) */}
-              <div className="hidden sm:block sm:w-[260px] sm:h-[190px] md:w-[320px] md:h-[230px] lg:w-[440px] lg:h-[300px] sm:rounded-[90px] lg:rounded-[120px] bg-gradient-to-br from-[#F05A36] via-[#E13D1D] to-[#B8280E] shadow-2xl transform -rotate-12 sm:translate-y-6 pointer-events-none absolute bottom-4 z-0" />
+            <div className="col-span-5 sm:col-span-6 lg:col-span-6 xl:col-span-7 relative flex items-end justify-center min-h-[220px] sm:min-h-[340px] md:min-h-[400px] lg:min-h-[480px]">
+              {/* Organic Coral/Orange Studio Chair Shape Behind Hero Photo */}
+              <div className="w-[140px] h-[120px] xs:w-[160px] xs:h-[135px] sm:w-[260px] sm:h-[190px] md:w-[320px] md:h-[230px] lg:w-[440px] lg:h-[300px] rounded-[60px] sm:rounded-[90px] lg:rounded-[120px] bg-gradient-to-br from-[#F05A36] via-[#E13D1D] to-[#B8280E] shadow-xl sm:shadow-2xl transform -rotate-12 translate-y-3 sm:translate-y-6 pointer-events-none absolute bottom-2 sm:bottom-4 z-0" />
 
               {/* Main Hero Image */}
               <img
                 key={currentHero.image}
                 src={currentHero.image}
                 alt={currentHero.titleLine1}
-                className="relative z-10 w-full h-[340px] rounded-none sm:w-64 md:w-72 lg:w-[380px] xl:w-[430px] sm:h-[320px] md:h-[380px] lg:h-[440px] xl:h-[460px] object-cover object-top sm:rounded-t-[100px] lg:rounded-t-[140px] transition-all duration-700 select-none"
+                className="relative z-10 w-36 xs:w-44 sm:w-64 md:w-72 lg:w-[380px] xl:w-[430px] h-[210px] xs:h-[240px] sm:h-[320px] md:h-[380px] lg:h-[440px] xl:h-[460px] object-cover object-top rounded-t-[70px] xs:rounded-t-[80px] sm:rounded-t-[100px] lg:rounded-t-[140px] transition-all duration-700 select-none"
                 onError={(e) => {
                   e.currentTarget.onerror = null;
                   e.currentTarget.src =
@@ -689,7 +713,7 @@ export function HomePage() {
       </section>
 
       {/* 2. Benefits / Trust Pillars Stripe (Desktop: 4-Column Single Line, Mobile & Tablet: Infinite Single-Line Marquee) */}
-      <section className="w-full border-b border-slate-100 bg-white overflow-hidden">
+      <section className="!mt-0 w-full border-t border-b border-slate-100 bg-white overflow-hidden">
         {/* Desktop View: Single Horizontal Line Evenly Distributed (md: 768px+) */}
         <div className="hidden md:grid md:grid-cols-4 items-center justify-items-center max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-3.5">
           <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
@@ -826,7 +850,7 @@ export function HomePage() {
             </p> */}
           </div>
           <Link
-            to="/products"
+            to="/categories"
             className="border border-slate-200 hover:border-slate-400 rounded-md px-2.5 sm:px-3.5 py-1 text-[11px] sm:text-xs font-semibold text-slate-700 flex items-center gap-1 sm:gap-1.5 transition-colors shrink-0"
           >
             <span>VIEW ALL</span>
@@ -834,15 +858,15 @@ export function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-4 lg:gap-5">
+        <div className="flex sm:grid sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-4 lg:gap-5 overflow-x-auto sm:overflow-visible no-scrollbar snap-x snap-mandatory -mx-4 px-4 sm:mx-0 sm:px-0 pb-1 sm:pb-0">
           {displayCategories.map((cat, idx) => (
             <Link
               key={cat._id || cat.slug || idx}
               to={`/products?category=${cat.slug || cat._id}`}
-              className="group relative flex flex-col bg-white hover:bg-slate-50/80 rounded-2xl p-2 border border-slate-100 hover:border-slate-300 shadow-2xs hover:shadow-xs hover:-translate-y-0.5 transition-all duration-300 overflow-hidden cursor-pointer"
+              className="group relative flex flex-col shrink-0 w-[108px] snap-start sm:w-auto bg-white hover:bg-slate-50/80 rounded-xl sm:rounded-2xl p-1.5 sm:p-2 border border-slate-100 hover:border-slate-300 shadow-2xs hover:shadow-xs hover:-translate-y-0.5 transition-all duration-300 overflow-hidden cursor-pointer"
             >
-              {/* Compact Image Container (aspect-[4/3] keeps cards compact and prevents giant vertical stretching) */}
-              <div className="aspect-[4/3] w-full rounded-xl overflow-hidden bg-[#F6F4F0] relative mb-1.5">
+              {/* Compact Image Container */}
+              <div className="aspect-square sm:aspect-[4/3] w-full rounded-lg sm:rounded-xl overflow-hidden bg-[#F6F4F0] relative mb-1.5">
                 <img
                   src={cat.imageUrl}
                   alt={cat.name}
@@ -855,13 +879,13 @@ export function HomePage() {
                 />
               </div>
 
-              {/* Compact Content Directly Below Image - No Empty Gap */}
-              <div className="px-1 pb-0.5">
-                <h3 className="font-sans font-semibold text-xs sm:text-sm text-slate-900 group-hover:text-[#B33924] transition-colors leading-tight line-clamp-1">
+              {/* Compact Content Directly Below Image */}
+              <div className="px-0.5 sm:px-1 pb-0.5 text-center sm:text-left">
+                <h3 className="font-sans font-semibold text-[11px] sm:text-sm text-slate-900 group-hover:text-[#B33924] transition-colors leading-tight line-clamp-1">
                   {cat.name}
                 </h3>
 
-                <div className="flex items-center justify-between text-[10px] sm:text-[11px] font-medium text-slate-500 group-hover:text-slate-800 mt-0.5 transition-colors">
+                <div className="hidden sm:flex items-center justify-between text-[11px] font-medium text-slate-500 group-hover:text-slate-800 mt-0.5 transition-colors">
                   <span>Explore Edit</span>
                   <ArrowRight className="w-3 h-3 transition-transform duration-200 group-hover:translate-x-0.5 text-slate-400 group-hover:text-slate-700" />
                 </div>

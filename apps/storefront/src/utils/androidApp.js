@@ -71,7 +71,7 @@ export function initAndroidAppEnvironment() {
   return active;
 }
 
-const DEFAULT_PUBLIC_STOREFRONT_URL = 'https://younora.com';
+// const DEFAULT_PUBLIC_STOREFRONT_URL = 'https://younora.in';
 
 /**
  * Builds a valid public HTTPS share URL for the current page.
@@ -81,36 +81,26 @@ const DEFAULT_PUBLIC_STOREFRONT_URL = 'https://younora.com';
  *
  * @returns {string}
  */
+// utils/androidApp.js
+const PUBLIC_ORIGIN = String(import.meta.env.VITE_STOREFRONT_URL || '').replace(/\/+$/, '');
+
 export function getPublicShareUrl() {
-  const configuredOrigin =
-    (typeof import.meta !== 'undefined' && import.meta.env?.VITE_STOREFRONT_URL) ||
-    DEFAULT_PUBLIC_STOREFRONT_URL;
-  const fallbackOrigin = String(configuredOrigin).replace(/\/+$/, '');
-
-  if (typeof window === 'undefined') {
-    return fallbackOrigin;
+  if (!/^https:\/\/[^/]+$/i.test(PUBLIC_ORIGIN)) {
+    throw new Error('VITE_STOREFRONT_URL must be your public https domain');
   }
+  if (typeof window === 'undefined') return PUBLIC_ORIGIN;
 
-  const { protocol, hostname, origin, pathname, search } = window.location;
-  const isLocalHost =
-    hostname === 'localhost' ||
-    hostname === '127.0.0.1' ||
-    hostname === '10.0.2.2' ||
-    hostname === '';
-  const isHttp = protocol === 'https:' || protocol === 'http:';
-
-  const baseOrigin = isHttp && !isLocalHost ? origin : fallbackOrigin;
-
-  const params = new window.URLSearchParams(search || '');
-  params.delete('app');
-  params.delete('isApp');
-  params.delete('mode');
-  const cleanQuery = params.toString();
-
-  let cleanPath = pathname && pathname.startsWith('/') ? pathname : `/${pathname || ''}`;
-  if (cleanPath.endsWith('/index.html')) {
-    cleanPath = cleanPath.slice(0, -'/index.html'.length) || '/';
+  const { pathname, search, hash } = window.location;
+  let path = pathname;
+  let query = search;
+  if (hash.startsWith('#/')) {            // hash-router support
+    const [p, q = ''] = hash.slice(1).split('?');
+    path = p;
+    query = q ? `?${q}` : '';
   }
-  return `${baseOrigin}${cleanPath}${cleanQuery ? `?${cleanQuery}` : ''}`;
+  const params = new URLSearchParams(query);
+  ['app', 'isApp', 'mode'].forEach((k) => params.delete(k));
+  const qs = params.toString();
+  const cleanPath = (path.replace(/\/index\.html$/, '') || '/');
+  return `${PUBLIC_ORIGIN}${cleanPath}${qs ? `?${qs}` : ''}`;
 }
-

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { NavLink, Outlet, Navigate, useLocation } from 'react-router-dom';
+import { NavLink, Link, Outlet, Navigate, useLocation } from 'react-router-dom';
 import {
   User,
   MapPin,
@@ -83,48 +83,50 @@ export function AccountLayout() {
                   </span>
                 )}
               </div>
-              <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span className="truncate max-w-[190px] sm:max-w-none">{customer?.email}</span>
+              <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-x-2 gap-y-0.5">
+                <span className="truncate max-w-[210px] sm:max-w-none">{customer?.email}</span>
                 {customer?.phone && (
                   <>
                     <span className="text-slate-300 hidden sm:inline">&bull;</span>
-                    <span className="shrink-0">+91 {customer.phone}</span>
+                    <span className="shrink-0 font-mono text-[10.5px] sm:text-xs text-slate-500">+91 {customer.phone}</span>
                   </>
                 )}
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+          <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-3 w-full sm:w-auto pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
             {isResellerProgrammeEnabled && (
               <NavLink
                 to={isReseller ? '/reseller' : '/reseller/activate'}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-2 text-[11px] sm:text-xs font-semibold rounded border transition-colors ${isReseller
-                    ? 'border-[#D4AF37] text-[#9A6700] bg-white hover:bg-[#FFE7A8]/20'
+                className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-[11px] sm:text-xs font-semibold rounded-lg sm:rounded border transition-colors ${isReseller
+                    ? 'border-[#D4AF37] text-[#9A6700] bg-[#FAF7F2] sm:bg-white hover:bg-[#FFE7A8]/20'
                     : 'border-[#D4AF37] text-[#001244] bg-[#FFE7A8] hover:bg-[#f6d78a]'
                   }`}
               >
                 {isReseller ? (
-                  <Briefcase className="w-3.5 h-3.5 text-[#9A6700]" />
+                  <Briefcase className="w-3.5 h-3.5 text-[#9A6700] shrink-0" />
                 ) : (
-                  <Sparkles className="w-3.5 h-3.5 text-[#9A6700]" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#9A6700] shrink-0" />
                 )}
-                <span>{isReseller ? 'Reseller Hub' : 'Apply as Reseller'}</span>
+                <span className="truncate">{isReseller ? 'Reseller Hub' : 'Apply as Reseller'}</span>
               </NavLink>
             )}
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-2 text-[11px] sm:text-xs font-semibold rounded border border-slate-200 text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+              className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 text-[11px] sm:text-xs font-semibold rounded-lg sm:rounded border border-slate-200 text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer ${
+                !isResellerProgrammeEnabled ? 'col-span-2 sm:col-span-1' : ''
+              }`}
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
               <span>Sign Out</span>
             </button>
           </div>
         </div>
 
-        {/* Mobile Horizontal Sub-Navigation Tabs (Visible only on mobile/tablet < lg) */}
-        <div className="lg:hidden mb-4 overflow-x-auto no-scrollbar -mx-3.5 px-3.5 sm:mx-0 sm:px-0">
+        {/* Mobile Horizontal Sub-Navigation Tabs (Browser mobile/tablet only) */}
+        <div className="ynr-account-mobile-tabs lg:hidden mb-4 overflow-x-auto no-scrollbar -mx-3.5 px-3.5 sm:mx-0 sm:px-0">
           <div className="flex items-center gap-1.5 min-w-max pb-1">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -250,8 +252,98 @@ export function AccountLayout() {
           </aside>
 
           {/* Right Main Page Outlet */}
-          <main className="col-span-1 lg:col-span-3">
+          <main className="col-span-1 lg:col-span-3 space-y-4">
+            {/* Android App Native Account Menu on /account index */}
+            {location.pathname === '/account' && (
+              <div className="android-app-only space-y-4">
+                <div className="bg-white rounded-xl border border-[#E2E6EE] shadow-xs overflow-hidden">
+                  <div className="px-4 py-2.5 bg-[#FAF7F2] border-b border-[#EDE8DF]">
+                    <span className="text-[10px] font-mono uppercase tracking-widest text-[#9A6700] font-bold">
+                      My Activity
+                    </span>
+                  </div>
+                  <div className="divide-y divide-slate-100 text-xs">
+                    {navItems.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <Link
+                          key={item.path}
+                          to={item.path}
+                          className="flex items-center justify-between px-4 py-3.5 text-[#001244] font-medium hover:bg-slate-50"
+                        >
+                          <span className="flex items-center gap-3">
+                            <Icon className="w-4 h-4 text-[#B27D31] shrink-0" />
+                            <span>{item.label}</span>
+                          </span>
+                          <ChevronRight className="w-4 h-4 text-slate-400" />
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {isResellerProgrammeEnabled && (
+                  <div className="bg-white rounded-xl border border-[#E2E6EE] shadow-xs overflow-hidden">
+                    <div className="px-4 py-2.5 bg-[#FAF7F2] border-b border-[#EDE8DF]">
+                      <span className="text-[10px] font-mono uppercase tracking-widest text-[#9A6700] font-bold">
+                        Reseller &amp; Earnings
+                      </span>
+                    </div>
+                    <Link
+                      to={isReseller ? '/reseller' : '/reseller/activate'}
+                      className="flex items-center justify-between px-4 py-3.5 text-xs text-[#001244] font-semibold hover:bg-slate-50"
+                    >
+                      <span className="flex items-center gap-3">
+                        <Briefcase className="w-4 h-4 text-[#D4AF37] shrink-0" />
+                        <span>{isReseller ? 'Open Reseller Hub' : 'Become a Reseller'}</span>
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-slate-400" />
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
+
             <Outlet />
+
+            {/* Android App Only: Atelier Info & Policies */}
+            <div className="android-app-only bg-white rounded-xl border border-[#E2E6EE] shadow-xs overflow-hidden">
+              <div className="px-4 py-2.5 bg-[#FAF7F2] border-b border-[#EDE8DF]">
+                <span className="text-[10px] font-mono uppercase tracking-widest text-[#9A6700] font-bold">
+                  Younora Atelier &amp; Policies
+                </span>
+              </div>
+              <div className="divide-y divide-slate-100 text-xs">
+                <Link
+                  to="/products"
+                  className="flex items-center justify-between px-4 py-3 text-[#001244] font-semibold hover:bg-slate-50"
+                >
+                  <span>Explore All Garments</span>
+                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                </Link>
+                <Link
+                  to="/pages/about-us"
+                  className="flex items-center justify-between px-4 py-3 text-slate-700 hover:bg-slate-50"
+                >
+                  <span>Atelier Heritage &amp; Craftsmanship</span>
+                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                </Link>
+                <Link
+                  to="/pages/shipping-returns"
+                  className="flex items-center justify-between px-4 py-3 text-slate-700 hover:bg-slate-50"
+                >
+                  <span>Complimentary Shipping &amp; Returns</span>
+                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                </Link>
+                <Link
+                  to="/contact"
+                  className="flex items-center justify-between px-4 py-3 text-slate-700 hover:bg-slate-50"
+                >
+                  <span>Contact &amp; Concierge Support</span>
+                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                </Link>
+              </div>
+            </div>
           </main>
         </div>
       </div>

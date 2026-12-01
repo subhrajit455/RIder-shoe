@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from '@younora/shared-ui';
@@ -9,51 +9,60 @@ import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { PublicOnlyRoute } from './components/auth/PublicOnlyRoute';
 import { PermissionGuard } from './components/auth/PermissionGuard';
 import { AppLayout } from './layouts/AppLayout';
-
 import { Login } from './pages/Login';
-import { Dashboard } from './pages/Dashboard';
-import { StaffManagement } from './pages/StaffManagement';
-import { Profile } from './pages/Profile';
-import { DesignShowcase } from './pages/DesignShowcase';
-import { ProductListPage } from './pages/catalog/ProductListPage';
-import { ProductDetailPage } from './pages/catalog/ProductDetailPage';
-import { ProductFormPage } from './pages/catalog/ProductFormPage';
-import { TaxonomyPage } from './pages/catalog/TaxonomyPage';
-import { BatchListPage } from './pages/inventory/BatchListPage';
-import { BatchDetailPage } from './pages/inventory/BatchDetailPage';
-import { ReceiveStockPage } from './pages/inventory/ReceiveStockPage';
-import { StockAdjustmentsPage } from './pages/inventory/StockAdjustmentsPage';
-import { MovementLedgerPage } from './pages/inventory/MovementLedgerPage';
-import { LowStockPage } from './pages/inventory/LowStockPage';
-import { OrderListPage } from './pages/orders/OrderListPage';
-import { OrderDetailPage } from './pages/orders/OrderDetailPage';
-import { ManualOrderPage } from './pages/orders/ManualOrderPage';
-import { ShipmentListPage } from './pages/shipping/ShipmentListPage';
-import { PincodeShippingPage } from './pages/shipping/PincodeShippingPage';
-import { CartListPage } from './pages/marketing/CartListPage';
-import { WishlistListPage } from './pages/marketing/WishlistListPage';
-import { ReturnListPage } from './pages/returns/ReturnListPage';
-import { ReturnDetailPage } from './pages/returns/ReturnDetailPage';
-import { ReviewListPage } from './pages/reviews/ReviewListPage';
-import { CustomerListPage } from './pages/customers/CustomerListPage';
-import { CustomerDetailPage } from './pages/customers/CustomerDetailPage';
-import { ResellersHubPage } from './pages/resellers/ResellersHubPage';
-import { ResellerListPage } from './pages/resellers/ResellerListPage';
-import { ResellerDetailPage } from './pages/resellers/ResellerDetailPage';
-import { PayoutListPage } from './pages/resellers/PayoutListPage';
-import { ResellerOrderListPage } from './pages/resellers/ResellerOrderListPage';
-import { ResellerInvoiceListPage } from './pages/resellers/ResellerInvoiceListPage';
-import { ResellerSettingsPage } from './pages/resellers/ResellerSettingsPage';
-import { CouponListPage } from './pages/marketing/CouponListPage';
-import { HomePageCms } from './pages/marketing/HomePageCms';
-import { BannerListPage } from './pages/marketing/BannerListPage';
-import { HomeSectionsPage } from './pages/marketing/HomeSectionsPage';
-import { StaticPagesPage } from './pages/marketing/StaticPagesPage';
-import { EnquiryListPage } from './pages/marketing/EnquiryListPage';
-import { SettingsPage } from './pages/settings/SettingsPage';
-import { ReportsPage } from './pages/reports/ReportsPage';
-import { AuditLogPage } from './pages/audit/AuditLogPage';
-import { NotFound } from './pages/NotFound';
+
+const lazyNamed = (loader, name) =>
+  React.lazy(() => loader().then((mod) => ({ default: mod[name] })));
+
+const RouteFallback = () => (
+  <div className="min-h-[50vh] flex items-center justify-center">
+    <div className="w-7 h-7 rounded-full border-2 border-[#C8A464]/30 border-t-[#14233C] animate-spin" />
+  </div>
+);
+
+const Dashboard = lazyNamed(() => import('./pages/Dashboard'), 'Dashboard');
+const StaffManagement = lazyNamed(() => import('./pages/StaffManagement'), 'StaffManagement');
+const Profile = lazyNamed(() => import('./pages/Profile'), 'Profile');
+const DesignShowcase = lazyNamed(() => import('./pages/DesignShowcase'), 'DesignShowcase');
+const ProductListPage = lazyNamed(() => import('./pages/catalog/ProductListPage'), 'ProductListPage');
+const ProductDetailPage = lazyNamed(() => import('./pages/catalog/ProductDetailPage'), 'ProductDetailPage');
+const ProductFormPage = lazyNamed(() => import('./pages/catalog/ProductFormPage'), 'ProductFormPage');
+const TaxonomyPage = lazyNamed(() => import('./pages/catalog/TaxonomyPage'), 'TaxonomyPage');
+const BatchListPage = lazyNamed(() => import('./pages/inventory/BatchListPage'), 'BatchListPage');
+const BatchDetailPage = lazyNamed(() => import('./pages/inventory/BatchDetailPage'), 'BatchDetailPage');
+const ReceiveStockPage = lazyNamed(() => import('./pages/inventory/ReceiveStockPage'), 'ReceiveStockPage');
+const StockAdjustmentsPage = lazyNamed(() => import('./pages/inventory/StockAdjustmentsPage'), 'StockAdjustmentsPage');
+const MovementLedgerPage = lazyNamed(() => import('./pages/inventory/MovementLedgerPage'), 'MovementLedgerPage');
+const LowStockPage = lazyNamed(() => import('./pages/inventory/LowStockPage'), 'LowStockPage');
+const OrderListPage = lazyNamed(() => import('./pages/orders/OrderListPage'), 'OrderListPage');
+const OrderDetailPage = lazyNamed(() => import('./pages/orders/OrderDetailPage'), 'OrderDetailPage');
+const ManualOrderPage = lazyNamed(() => import('./pages/orders/ManualOrderPage'), 'ManualOrderPage');
+const ShipmentListPage = lazyNamed(() => import('./pages/shipping/ShipmentListPage'), 'ShipmentListPage');
+const PincodeShippingPage = lazyNamed(() => import('./pages/shipping/PincodeShippingPage'), 'PincodeShippingPage');
+const CartListPage = lazyNamed(() => import('./pages/marketing/CartListPage'), 'CartListPage');
+const WishlistListPage = lazyNamed(() => import('./pages/marketing/WishlistListPage'), 'WishlistListPage');
+const ReturnListPage = lazyNamed(() => import('./pages/returns/ReturnListPage'), 'ReturnListPage');
+const ReturnDetailPage = lazyNamed(() => import('./pages/returns/ReturnDetailPage'), 'ReturnDetailPage');
+const ReviewListPage = lazyNamed(() => import('./pages/reviews/ReviewListPage'), 'ReviewListPage');
+const CustomerListPage = lazyNamed(() => import('./pages/customers/CustomerListPage'), 'CustomerListPage');
+const CustomerDetailPage = lazyNamed(() => import('./pages/customers/CustomerDetailPage'), 'CustomerDetailPage');
+const ResellersHubPage = lazyNamed(() => import('./pages/resellers/ResellersHubPage'), 'ResellersHubPage');
+const ResellerListPage = lazyNamed(() => import('./pages/resellers/ResellerListPage'), 'ResellerListPage');
+const ResellerDetailPage = lazyNamed(() => import('./pages/resellers/ResellerDetailPage'), 'ResellerDetailPage');
+const PayoutListPage = lazyNamed(() => import('./pages/resellers/PayoutListPage'), 'PayoutListPage');
+const ResellerOrderListPage = lazyNamed(() => import('./pages/resellers/ResellerOrderListPage'), 'ResellerOrderListPage');
+const ResellerInvoiceListPage = lazyNamed(() => import('./pages/resellers/ResellerInvoiceListPage'), 'ResellerInvoiceListPage');
+const ResellerSettingsPage = lazyNamed(() => import('./pages/resellers/ResellerSettingsPage'), 'ResellerSettingsPage');
+const CouponListPage = lazyNamed(() => import('./pages/marketing/CouponListPage'), 'CouponListPage');
+const HomePageCms = lazyNamed(() => import('./pages/marketing/HomePageCms'), 'HomePageCms');
+const BannerListPage = lazyNamed(() => import('./pages/marketing/BannerListPage'), 'BannerListPage');
+const HomeSectionsPage = lazyNamed(() => import('./pages/marketing/HomeSectionsPage'), 'HomeSectionsPage');
+const StaticPagesPage = lazyNamed(() => import('./pages/marketing/StaticPagesPage'), 'StaticPagesPage');
+const EnquiryListPage = lazyNamed(() => import('./pages/marketing/EnquiryListPage'), 'EnquiryListPage');
+const SettingsPage = lazyNamed(() => import('./pages/settings/SettingsPage'), 'SettingsPage');
+const ReportsPage = lazyNamed(() => import('./pages/reports/ReportsPage'), 'ReportsPage');
+const AuditLogPage = lazyNamed(() => import('./pages/audit/AuditLogPage'), 'AuditLogPage');
+const NotFound = lazyNamed(() => import('./pages/NotFound'), 'NotFound');
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -76,7 +85,8 @@ export function App() {
               v7_relativeSplatPath: true,
             }}
           >
-            <Routes>
+            <Suspense fallback={<RouteFallback />}>
+              <Routes>
               {/* Public Authentication Route */}
               <Route
                 path="/login"
@@ -404,6 +414,7 @@ export function App() {
                 <Route path="*" element={<NotFound />} />
               </Route>
             </Routes>
+            </Suspense>
           </BrowserRouter>
         </AuthProvider>
       </ToastProvider>

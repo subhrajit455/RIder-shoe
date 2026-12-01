@@ -179,7 +179,7 @@ export function Footer() {
               >
                 <TwitterIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
               </a>
-              <a
+              {/* <a
                 href="https://pinterest.com"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -187,7 +187,7 @@ export function Footer() {
                 aria-label="Pinterest"
               >
                 <PinterestIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-              </a>
+              </a> */}
             </div>
           </div>
 
@@ -288,7 +288,7 @@ export function Footer() {
               <div className="flex items-start gap-2 sm:gap-2.5">
                 <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-stone-700 shrink-0 mt-0.5" />
                 <span className="leading-snug sm:leading-relaxed">
-                  JL No - 41, Dag No - 2775, Chakla, P.O - Chakla, P.S - Deganga, Subarnapur, North 24 Parganas, West Bengal - 743424
+                  Chakla, P.O - Chakla, P.S - Deganga, Subarnapur, North 24 Parganas, West Bengal - 743424
                 </span>
               </div>
             </div>

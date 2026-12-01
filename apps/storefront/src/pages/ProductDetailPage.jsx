@@ -59,7 +59,7 @@ export function ProductDetailPage() {
   const location = useLocation();
   const toast = useToast();
   const { isAuthenticated } = useCustomerAuth();
-  const { addToCart, toggleWishlist, isInWishlist, cart } = useCart();
+  const { addToCart, updateQty, toggleWishlist, isInWishlist, cart } = useCart();
 
   // Product & UI State
   const [product, setProduct] = useState(null);
@@ -296,6 +296,45 @@ export function ProductDetailPage() {
     (colorVariants.length > 0
       ? colorVariants.find((v) => (v.stockQuantity ?? v.stock ?? 0) > 0) || colorVariants[0]
       : (!selectedColor && variants.length > 0 ? variants[0] : null));
+
+  const { activeCartItem, inCartQty } = React.useMemo(() => {
+    if (!product || !Array.isArray(cart) || cart.length === 0) {
+      return { activeCartItem: null, inCartQty: 0 };
+    }
+    const prodId = String(product._id || product.id || '');
+    const matchingItems = cart.filter((item) => {
+      const itemProdId = String(item.productId || item._id || item.id || '');
+      if (prodId && itemProdId === prodId) return true;
+      if (product.slug && item.slug && item.slug === product.slug) return true;
+      return false;
+    });
+    if (matchingItems.length === 0) {
+      return { activeCartItem: null, inCartQty: 0 };
+    }
+
+    if (selectedSize) {
+      const selectedSizeUpper = String(selectedSize).toUpperCase();
+      const variantMatch = matchingItems.filter((item) => {
+        if (matchingVariant?._id && item.variantId && String(item.variantId) === String(matchingVariant._id)) {
+          return true;
+        }
+        const sizeMatch = String(item.size || '').toUpperCase() === selectedSizeUpper;
+        const colorMatch = !selectedColor || !item.color || isSameColor(item.color, selectedColor);
+        return sizeMatch && colorMatch;
+      });
+      return {
+        activeCartItem: variantMatch[0] || null,
+        inCartQty: variantMatch.reduce((sum, item) => sum + (Number(item.qty) || 1), 0),
+      };
+    }
+
+    return {
+      activeCartItem: matchingItems[0] || null,
+      inCartQty: matchingItems.reduce((sum, item) => sum + (Number(item.qty) || 1), 0),
+    };
+  }, [product, cart, selectedSize, selectedColor, matchingVariant]);
+  const isInCart = inCartQty > 0;
+  const displayedQty = isInCart ? inCartQty : quantity;
 
   const colorTotalStock = variants.length === 0
     ? (product?.stock ?? 15)
@@ -812,7 +851,7 @@ export function ProductDetailPage() {
   }
 
   function handleShare() {
-    const shareUrl = getPublicShareUrl();
+    const shareUrl = getPublicShareUrl({ color: getColorName(selectedColor) });
     const shareText = `Explore "${productName}" by Younora Atelier — ${formatPaise(sellingPrice)}. Pure Handloom Luxury`;
 
     if (navigator.share) {
@@ -1181,28 +1220,38 @@ export function ProductDetailPage() {
               </div>
             </div>
 
-            {/* Quantity Stepper & Add to Cart / Buy Now (Matching Image 1) */}
+            {/* Quantity Stepper & Add to Cart / Buy Now */}
             <div className="flex items-center gap-2 sm:gap-3 pt-1 sm:pt-2">
-              {/* Stepper (- 1 +) */}
+              {/* Stepper (- qty +) synced with cart when already in bag */}
               <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden h-9 sm:h-12 bg-white shrink-0">
                 <button
                   type="button"
-                  disabled={quantity <= 1}
-                  onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
+                  disabled={!isInCart && quantity <= 1}
+                  onClick={() => {
+                    if (isInCart && activeCartItem) {
+                      updateQty(activeCartItem.variantId || activeCartItem.sku, inCartQty - 1);
+                      return;
+                    }
+                    setQuantity((prev) => Math.max(1, prev - 1));
+                  }}
                   className="px-2.5 sm:px-3.5 h-full text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                   aria-label="Decrease quantity"
                 >
                   <Minus className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                 </button>
                 <span className="w-7 sm:w-10 text-center text-xs font-bold text-[#001244]">
-                  {quantity}
+                  {displayedQty}
                 </span>
                 <button
                   type="button"
-                  disabled={currentStock > 0 && quantity >= currentStock}
+                  disabled={currentStock > 0 && displayedQty >= currentStock}
                   onClick={() => {
-                    if (currentStock > 0 && quantity >= currentStock) {
+                    if (currentStock > 0 && displayedQty >= currentStock) {
                       toast.info(`Only ${currentStock} ${currentStock === 1 ? 'unit is' : 'units are'} available in stock.`);
+                      return;
+                    }
+                    if (isInCart && activeCartItem) {
+                      updateQty(activeCartItem.variantId || activeCartItem.sku, inCartQty + 1);
                       return;
                     }
                     setQuantity((prev) => prev + 1);
@@ -1214,16 +1263,24 @@ export function ProductDetailPage() {
                 </button>
               </div>
 
-              {/* Add To Cart Button with Confetti Pop */}
+              {/* Add To Cart / Go to Bag Button with Confetti Pop */}
               <div className="relative flex-1 min-w-0">
                 <Button
-                  onClick={() => handleAddToBag()}
-                  disabled={isOutOfStock || addToBagState === 'loading'}
+                  onClick={() => {
+                    if (isInCart && addToBagState === 'idle') {
+                      navigate('/cart');
+                      return;
+                    }
+                    handleAddToBag();
+                  }}
+                  disabled={(!isInCart && isOutOfStock) || addToBagState === 'loading'}
                   className={`w-full h-9 sm:h-12 text-white text-[10px] sm:text-xs font-bold uppercase tracking-wider rounded-lg shadow-xs transition-all duration-300 px-2 sm:px-4 flex items-center justify-center gap-1.5 relative overflow-visible ${addToBagState === 'added'
                     ? 'bg-emerald-700 hover:bg-emerald-800 scale-102 shadow-emerald-500/20'
-                    : addToBagState === 'loading'
-                      ? 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] scale-95 opacity-90'
-                      : 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105'
+                    : isInCart && addToBagState === 'idle'
+                      ? 'bg-[#001244] hover:bg-[#001A5E] text-[#FFE7A8]'
+                      : addToBagState === 'loading'
+                        ? 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] scale-95 opacity-90'
+                        : 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105'
                     }`}
                 >
                   <ConfettiPop active={addToBagState === 'added'} />
@@ -1234,6 +1291,11 @@ export function ProductDetailPage() {
                     <>
                       <Check className="w-4 h-4 shrink-0 text-white" />
                       <span>Added!</span>
+                    </>
+                  ) : isInCart ? (
+                    <>
+                      <ShoppingBag className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                      <span>Go to Bag</span>
                     </>
                   ) : isOutOfStock ? (
                     'Out of Stock'
@@ -1670,13 +1732,21 @@ export function ProductDetailPage() {
           <div className="flex items-center gap-1.5 shrink-0">
             <div className="relative">
               <Button
-                onClick={() => handleAddToBag()}
-                disabled={isOutOfStock || addToBagState === 'loading'}
+                onClick={() => {
+                  if (isInCart && addToBagState === 'idle') {
+                    navigate('/cart');
+                    return;
+                  }
+                  handleAddToBag();
+                }}
+                disabled={(!isInCart && isOutOfStock) || addToBagState === 'loading'}
                 className={`h-8.5 px-2.5 text-white text-[10px] font-bold uppercase tracking-wider rounded-md shadow-xs transition-all duration-300 flex items-center justify-center gap-1 relative overflow-visible ${addToBagState === 'added'
                   ? 'bg-emerald-700 hover:bg-emerald-800 scale-102'
-                  : addToBagState === 'loading'
-                    ? 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] scale-95 opacity-90'
-                    : 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105'
+                  : isInCart && addToBagState === 'idle'
+                    ? 'bg-[#001244] hover:bg-[#001A5E] text-[#FFE7A8]'
+                    : addToBagState === 'loading'
+                      ? 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] scale-95 opacity-90'
+                      : 'bg-gradient-to-r from-[#D8A243] via-[#CA9338] to-[#B37B2B] hover:brightness-105'
                   }`}
               >
                 <ConfettiPop active={addToBagState === 'added'} />
@@ -1687,6 +1757,11 @@ export function ProductDetailPage() {
                   <>
                     <Check className="w-3 h-3 shrink-0 text-white" />
                     <span>Added!</span>
+                  </>
+                ) : isInCart ? (
+                  <>
+                    <ShoppingBag className="w-3 h-3 shrink-0" />
+                    <span>Go to Bag ({inCartQty})</span>
                   </>
                 ) : (
                   <>

@@ -417,7 +417,7 @@ export function CustomerOrdersPage() {
                   </div>
 
                   {/* Card Actions Footer */}
-                  <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 text-xs">
                     <span className="text-[11px] sm:text-xs text-slate-500">
                       Payment:{' '}
                       <strong className="text-slate-700 uppercase">
@@ -425,13 +425,13 @@ export function CustomerOrdersPage() {
                       </strong>
                     </span>
 
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
                       {isPaymentPending ? (
                         <button
                           type="button"
                           onClick={(e) => handleContinuePurchase(e, order)}
                           disabled={payingOrderNo === orderNo}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-gradient-to-r from-[#E5C05B] via-[#D4AF37] to-[#B27D31] text-[#001244] hover:brightness-105 font-bold shadow-xs transition-all"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-gradient-to-r from-[#E5C05B] via-[#D4AF37] to-[#B27D31] text-[#001244] hover:brightness-105 text-[11px] sm:text-xs font-bold shadow-xs transition-all"
                         >
                           {payingOrderNo === orderNo ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin text-[#001244]" />
@@ -449,7 +449,7 @@ export function CustomerOrdersPage() {
                               e.stopPropagation();
                               printOrderInvoice({ order });
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#D4AF37] text-[#001244] bg-[#FAF7F2] hover:bg-[#F3EAD8] text-xs font-semibold transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#D4AF37] text-[#001244] bg-[#FAF7F2] hover:bg-[#F3EAD8] text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer"
                           >
                             <Printer className="w-3.5 h-3.5 text-[#9A6700]" />
                             <span>Print</span>
@@ -458,7 +458,7 @@ export function CustomerOrdersPage() {
                             type="button"
                             onClick={(e) => handleDownloadInvoice(e, orderNo)}
                             disabled={downloadingOrderNo === orderNo}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-slate-200 text-slate-700 hover:bg-slate-50 text-[11px] sm:text-xs transition-colors"
                           >
                             {downloadingOrderNo === orderNo ? (
                               <Loader2 className="w-3.5 h-3.5 animate-spin text-[#001244]" />
@@ -472,7 +472,7 @@ export function CustomerOrdersPage() {
 
                       <Link
                         to={`/account/orders/${orderNo}`}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-[#001244] text-white hover:bg-[#001b66] transition-colors font-medium"
+                        className="inline-flex items-center gap-1 sm:gap-1.5 px-3 sm:px-3.5 py-1.5 rounded bg-[#001244] text-white hover:bg-[#001b66] transition-colors text-[11px] sm:text-xs font-medium ml-auto sm:ml-0"
                       >
                         <span>Details & Tracking</span>
                         <ArrowRight className="w-3.5 h-3.5 text-[#D4AF37]" />
