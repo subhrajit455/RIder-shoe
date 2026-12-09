@@ -20,9 +20,10 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
+        target: 'https://server2.vais.co.in/riderShoe',
         // target: process.env.VITE_BACKEND_URL || 'http://localhost:5000',
         // target: process.env.VITE_BACKEND_URL || 'https://younora.onrender.com',
-        target: process.env.VITE_BACKEND_URL || 'https://collage.vaisacademy.com/younora',
+        // target: process.env.VITE_BACKEND_URL || 'https://collage.vaisacademy.com/younora',
         changeOrigin: true,
       },
       '/uploads': {
