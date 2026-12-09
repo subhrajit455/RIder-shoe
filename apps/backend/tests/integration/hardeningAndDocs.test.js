@@ -81,7 +81,7 @@ describe('Phase B13: Hardening, Security, Docs & Stock Reconciliation', () => {
       expect(res.status).toBe(200);
       expect(res.header['content-type']).toMatch(/application\/json/);
       expect(res.body.openapi).toBe('3.0.3');
-      expect(res.body.info.title).toContain('Younora Luxury Fashion Backend API');
+      expect(res.body.info.title).toContain('Rider Shoe and Fashion Backend API');
       expect(res.body.paths['/health']).toBeDefined();
       expect(res.body.paths['/checkout/place']).toBeDefined();
       expect(res.body.paths['/auth/customer/register']).toBeDefined();

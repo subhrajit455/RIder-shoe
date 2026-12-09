@@ -78,7 +78,7 @@ export function MobileNav({ isOpen, onClose, menu = [] }) {
           <div className="flex items-center gap-3">
             <img
               src="/logo-circle.png"
-              alt="Younora"
+              alt="Rider Shoe and Fashion"
               className="w-9 h-9 rounded-full object-contain border border-[#D4AF37]/60 bg-white p-0.5 shrink-0"
               onError={(e) => {
                 e.target.onerror = null;
@@ -87,10 +87,10 @@ export function MobileNav({ isOpen, onClose, menu = [] }) {
             />
             <div>
               <span className="font-bold text-base tracking-[0.18em] block leading-none text-white">
-                YOUNORA
+                RIDER
               </span>
               <span className="text-[9px] uppercase tracking-[0.22em] text-[#FFE7A8] font-semibold block mt-1">
-               LUXURY FASHION
+               SHOE & FASHION
               </span>
             </div>
           </div>

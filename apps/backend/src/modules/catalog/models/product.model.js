@@ -141,8 +141,20 @@ const productSchema = new mongoose.Schema(
     },
     brand: {
       type: String,
-      default: 'Younora',
+      default: 'Rider Shoe and Fashion',
       trim: true,
+    },
+    specifications: {
+      type: [
+        new mongoose.Schema(
+          {
+            key: { type: String, required: true, trim: true },
+            value: { type: String, required: true, trim: true },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
     },
     fabric: {
       type: String,
@@ -246,7 +258,7 @@ const productSchema = new mongoose.Schema(
     },
     resellingEnabled: {
       type: Boolean,
-      default: true,
+      default: false,
       index: true,
     },
     maxResellerMarginPercent: {

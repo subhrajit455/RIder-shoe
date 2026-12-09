@@ -14,7 +14,7 @@ const invoiceService = require('../orders/invoice.service');
 const jobRunner = require('../../core/jobs');
 const { generateOrderNo } = require('../../core/utils/counters');
 const { escapeRegex } = require('../../core/utils/regex');
-const { env } = require('../../config/env');
+const { env, isThirdPartyShippingEnabled } = require('../../config/env');
 const eventBus = require('../../core/events/eventBus');
 const AppError = require('../../core/errors/appError');
 const logger = require('../../core/logger');
@@ -794,15 +794,17 @@ class CheckoutService {
     // orders enqueue shipment creation only after payment capture.
     // ===========================================================================
     if (!requiresOnlinePayment) {
-      await jobRunner
-        .enqueue({
-          type: 'CREATE_FORWARD_SHIPMENT',
-          payload: { orderId: orderDoc._id, orderNo: orderDoc.orderNo },
-          idempotencyKey: `shipment-${orderDoc.orderNo}`,
-        })
-        .catch((err) => {
-          logger.error({ err, orderNo }, 'Failed to enqueue shipment job for order');
-        });
+      if (isThirdPartyShippingEnabled()) {
+        await jobRunner
+          .enqueue({
+            type: 'CREATE_FORWARD_SHIPMENT',
+            payload: { orderId: orderDoc._id, orderNo: orderDoc.orderNo },
+            idempotencyKey: `shipment-${orderDoc.orderNo}`,
+          })
+          .catch((err) => {
+            logger.error({ err, orderNo }, 'Failed to enqueue shipment job for order');
+          });
+      }
 
       // Atomically record coupon usage and CouponUsage ledger entry
       if (validatedCoupon) {

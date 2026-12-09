@@ -98,9 +98,10 @@ export function getPublicShareUrl() {
     path = p;
     query = q ? `?${q}` : '';
   }
-  const params = new URLSearchParams(query);
+  const cleanPath = (path.replace(/\/index\.html$/, '') || '/');
+  if (typeof window === 'undefined') return `${PUBLIC_ORIGIN}${cleanPath}`;
+  const params = new window.URLSearchParams(query);
   ['app', 'isApp', 'mode'].forEach((k) => params.delete(k));
   const qs = params.toString();
-  const cleanPath = (path.replace(/\/index\.html$/, '') || '/');
   return `${PUBLIC_ORIGIN}${cleanPath}${qs ? `?${qs}` : ''}`;
 }

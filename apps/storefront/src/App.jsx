@@ -94,7 +94,6 @@ export function App() {
                   <Route path="/checkout" element={<CheckoutPage />} />
                   <Route path="/order-success/:orderNo" element={<OrderSuccessPage />} />
                   <Route path="/order-failed" element={<OrderFailedPage />} />
-                  <Route path="/batches" element={<BatchLookupPage />} />
                   <Route path="/contact" element={<ContactPage />} />
                   <Route path="/pages/contact" element={<ContactPage />} />
                   <Route path="/pages/:slug" element={<StaticCmsPage />} />
@@ -114,15 +113,6 @@ export function App() {
                     <Route path="orders/:orderNo" element={<CustomerOrderDetailPage />} />
                     <Route path="wishlist" element={<WishlistPage />} />
                     <Route path="notifications" element={<CustomerNotificationsPage />} />
-                  </Route>
-
-                  {/* Dedicated Reseller Partner Portal */}
-                  <Route path="/reseller" element={<ResellerLayout />}>
-                    <Route index element={<ResellerDashboardPage />} />
-                    <Route path="orders" element={<ResellerOrdersPage />} />
-                    <Route path="wallet" element={<ResellerWalletPage />} />
-                    <Route path="activate" element={<ResellerOnboardingPage />} />
-                    <Route path="onboarding" element={<ResellerOnboardingPage />} />
                   </Route>
                 </Route>
 

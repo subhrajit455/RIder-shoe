@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 
-const DEFAULT_TITLE = 'Younora | Luxury Indian Ethnic & Contemporary Haute Couture';
+const DEFAULT_TITLE = 'Rider Shoe and Fashion | Footwear, Watches & Accessories';
 const DEFAULT_DESC =
-  'Bespoke Indian ethnic and contemporary bridal haute couture, handcrafted Chanderi and Banarasi silks, and verified atomic batch provenance.';
-const DEFAULT_IMAGE = 'https://younora.com/logo-circle.png';
-const SITE_URL = 'https://younora.com';
+  'Shop stylish shoes, watches, bags, polarized sunglasses, crocs & sliders, belts, men’s wallets, socks, and perfumes at Rider Shoe and Fashion.';
+const DEFAULT_IMAGE = 'https://ridershoeandfashion.com/logo-circle.png';
+const SITE_URL = 'https://ridershoeandfashion.com';
 
 export function Seo({
   title,
@@ -15,7 +15,7 @@ export function Seo({
   productSchema,
   breadcrumbs,
 }) {
-  const fullTitle = title ? `${title} | Younora Atelier` : DEFAULT_TITLE;
+  const fullTitle = title ? `${title} | Rider Shoe and Fashion` : DEFAULT_TITLE;
   const canonical = canonicalUrl ? `${SITE_URL}${canonicalUrl}` : undefined;
 
   useEffect(() => {
@@ -57,7 +57,7 @@ export function Seo({
     setMetaTag('property', 'og:description', description);
     setMetaTag('property', 'og:type', type);
     setMetaTag('property', 'og:image', image);
-    setMetaTag('property', 'og:site_name', 'Younora Atelier');
+    setMetaTag('property', 'og:site_name', 'Rider Shoe and Fashion');
     if (canonical) {
       setMetaTag('property', 'og:url', canonical);
     }
@@ -83,15 +83,15 @@ export function Seo({
       {
         '@context': 'https://schema.org',
         '@type': 'Organization',
-        name: 'Younora Luxury Atelier',
+        name: 'Rider Shoe and Fashion',
         url: SITE_URL,
         logo: DEFAULT_IMAGE,
-        sameAs: ['https://instagram.com/younora', 'https://facebook.com/younora'],
+        sameAs: ['https://instagram.com', 'https://facebook.com'],
         contactPoint: {
           '@type': 'ContactPoint',
           telephone: '+91-83273-23942',
-          email: 'younoraecom@gmail.com',
-          contactType: 'customer concierge',
+          email: 'support@ridershoeandfashion.com',
+          contactType: 'customer support',
           areaServed: 'IN',
           availableLanguage: ['en', 'hi'],
         },
@@ -108,7 +108,7 @@ export function Seo({
         description: productSchema.description || description,
         brand: {
           '@type': 'Brand',
-          name: productSchema.brand || 'Younora',
+          name: productSchema.brand || 'Rider Shoe and Fashion',
         },
         sku: productSchema.sku,
         offers: {
@@ -121,7 +121,7 @@ export function Seo({
               : 'https://schema.org/OutOfStock',
           seller: {
             '@type': 'Organization',
-            name: 'Younora Atelier',
+            name: 'Rider Shoe and Fashion',
           },
         },
       });

@@ -5,11 +5,11 @@ const { env } = require('./env');
 const swaggerDefinition = {
   openapi: '3.0.3',
   info: {
-    title: 'Younora Luxury Fashion Backend API',
+    title: 'Rider Shoe and Fashion Backend API',
     version: '1.0.0-rc.1',
     description: `
 ## Overview
-Production-grade RESTful API for **Younora** luxury Indian fashion e-commerce platform.
+Production-grade RESTful API for **Rider Shoe and Fashion** accessories and footwear e-commerce platform.
 
 ### Golden Engineering Rules
 1. **Rule 7 (Paise for Money):** All monetary values are strictly represented in **integer paise** (₹1 = 100 paise; e.g. ₹1,499.00 is represented as \`149900\`).
@@ -18,8 +18,8 @@ Production-grade RESTful API for **Younora** luxury Indian fashion e-commerce pl
 4. **Timezone:** All daily financial and operational boundaries evaluate Indian Standard Time (IST, UTC+05:30).
     `,
     contact: {
-      name: 'Younora Engineering Team',
-      email: 'tech@younora.com',
+      name: 'Rider Shoe and Fashion Engineering Team',
+      email: 'tech@ridershoeandfashion.com',
     },
   },
   servers: [
@@ -32,7 +32,7 @@ Production-grade RESTful API for **Younora** luxury Indian fashion e-commerce pl
       description: 'Local Development Server',
     },
     {
-      url: `https://api.younora.com${env.API_PREFIX}`,
+      url: `https://api.ridershoeandfashion.com${env.API_PREFIX}`,
       description: 'Production API Server',
     },
   ],
@@ -47,13 +47,11 @@ Production-grade RESTful API for **Younora** luxury Indian fashion e-commerce pl
     { name: 'Pricing & Coupons', description: 'Core pricing engine, GST tax breakdown, and coupon discount validation' },
     { name: 'Checkout & Orders', description: 'Atomic order placement, tracking, cancellation, and internal GST tax invoices' },
     { name: 'Payments', description: 'Razorpay online checkout integration, webhook payment verification, and manual transactions' },
-    { name: 'Shipping', description: 'Bigship courier rate calculation, forward shipment dispatch, and automated tracking sync' },
-    { name: 'Reselling', description: 'Reseller onboarding, custom markup share links, wallet ledger, and payout requests' },
     { name: 'Returns & Refunds', description: 'Manual returns register, FIFO batch restocking vs damage write-offs, and refund processing' },
     { name: 'Reviews', description: 'Verified customer review submission, ratings recalculation, customer upvotes, and CRM moderation' },
     { name: 'CMS & Enquiries', description: 'Storefront promotional banners, static pages, dynamic home sections, and concierge enquiries' },
     { name: 'Dashboard', description: 'Executive sales KPIs, order distribution, payment splits, inventory health, and IST sales trends' },
-    { name: 'Reports', description: 'Auditing and accounting reports (Sales, GST Invoices, Batch Inventory, Returns, Reselling, Customers) with CSV export' },
+    { name: 'Reports', description: 'Auditing and accounting reports (Sales, GST Invoices, Batch Inventory, Returns, Customers) with CSV export' },
     { name: 'Settings', description: 'Administrative and public storefront system settings' },
     { name: 'Audit', description: 'Staff action audit trail logging and security inspection' },
   ],
@@ -209,6 +207,27 @@ const swaggerOptions = {
 };
 
 const swaggerSpec = swaggerJsdoc(swaggerOptions);
+
+const dormantPathPrefixes = [
+  '/reseller',
+  '/resellers',
+  '/admin/resellers',
+  '/admin/payouts',
+  '/admin/reselling',
+  '/admin/reports/reseller',
+  '/admin/reports/reselling',
+  '/admin/shipments',
+  '/admin/orders/{orderNo}/shipment',
+  '/store/share',
+  '/webhooks/bigship',
+];
+
+swaggerSpec.paths = Object.fromEntries(
+  Object.entries(swaggerSpec.paths).filter(
+    ([pathName]) =>
+      !dormantPathPrefixes.some(prefix => pathName === prefix || pathName.startsWith(`${prefix}/`))
+  )
+);
 
 module.exports = {
   swaggerSpec,

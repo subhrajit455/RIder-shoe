@@ -49,7 +49,7 @@ export function SettingsPage() {
   // 2. Payments
   const [onlineEnabled, setOnlineEnabled] = useState(true);
   const [codEnabled, setCodEnabled] = useState(true);
-  const [codAdvanceRequired, setCodAdvanceRequired] = useState(true);
+  const [codAdvanceRequired, setCodAdvanceRequired] = useState(false);
   const [codMinRupees, setCodMinRupees] = useState('');
   const [codMaxRupees, setCodMaxRupees] = useState('');
   const [codFeeRupees, setCodFeeRupees] = useState('');
@@ -87,7 +87,7 @@ export function SettingsPage() {
       if (settings.payments) {
         setOnlineEnabled(Boolean(settings.payments.onlineEnabled));
         setCodEnabled(Boolean(settings.payments.codEnabled));
-        setCodAdvanceRequired(settings.payments.codAdvanceRequired !== false);
+        setCodAdvanceRequired(Boolean(settings.payments.codAdvanceRequired));
         setCodMinRupees(settings.payments.codMinOrder ? Math.round(settings.payments.codMinOrder / 100) : '');
         setCodMaxRupees(settings.payments.codMaxOrder ? Math.round(settings.payments.codMaxOrder / 100) : '');
         setCodFeeRupees(settings.payments.codFee ? Math.round(settings.payments.codFee / 100) : '');

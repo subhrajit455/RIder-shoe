@@ -124,31 +124,33 @@ export function Header() {
         // Fallback static taxonomy
         setMenu([
           {
-            _id: 'wmn',
-            name: 'Women',
-            slug: 'women',
-            categories: [
-              { _id: 'anarkali', name: 'Anarkali Suits', slug: 'anarkali-suits' },
-              { _id: 'lehenga', name: 'Bridal Lehengas', slug: 'bridal-lehengas' },
-              { _id: 'sarees', name: 'Banarasi Sarees', slug: 'banarasi-sarees' },
-            ],
-          },
-          {
             _id: 'men',
             name: 'Men',
             slug: 'men',
             categories: [
-              { _id: 'sherwani', name: 'Royal Sherwanis', slug: 'royal-sherwanis' },
-              { _id: 'kurta', name: 'Silk Kurta Sets', slug: 'silk-kurta-sets' },
+              { _id: 'shoes', name: 'Shoes', slug: 'shoes' },
+              { _id: 'belts', name: 'Belts', slug: 'belts' },
+              { _id: 'mens-wallets', name: "Men's Wallets", slug: 'mens-wallets' },
             ],
           },
           {
-            _id: 'bridal',
-            name: 'Bridal Couture',
-            slug: 'bridal-couture',
+            _id: 'unisex',
+            name: 'Accessories',
+            slug: 'unisex',
             categories: [
-              { _id: 'trousseau', name: 'Wedding Trousseau', slug: 'wedding-trousseau' },
-              { _id: 'dupatta', name: 'Artisanal Dupattas', slug: 'artisanal-dupattas' },
+              { _id: 'watches', name: 'Watches', slug: 'watches' },
+              { _id: 'bags', name: 'Bags', slug: 'bags' },
+              { _id: 'goggles-sunglasses', name: 'Goggles & Sunglasses', slug: 'goggles-sunglasses' },
+            ],
+          },
+          {
+            _id: 'lifestyle',
+            name: 'Everyday & Grooming',
+            slug: 'unisex',
+            categories: [
+              { _id: 'crocs-sliders', name: 'Crocs & Sliders', slug: 'crocs-sliders' },
+              { _id: 'socks', name: 'Socks', slug: 'socks' },
+              { _id: 'perfumes', name: 'Perfumes', slug: 'perfumes' },
             ],
           },
         ]);
@@ -302,7 +304,7 @@ export function Header() {
             <Link to="/" className="flex items-center gap-2 sm:gap-2.5 shrink-0">
               <img
                 src="/logo.png"
-                alt="Younora"
+                alt="Rider Shoe and Fashion"
                 className="h-9 w-9 sm:h-10 sm:w-10 xl:h-12 xl:w-12 object-contain rounded-full shadow-2xs ring-1 ring-slate-200"
                 onError={(e) => {
                   e.target.style.display = 'none';
@@ -310,10 +312,10 @@ export function Header() {
               />
               <div>
                 <span className="font-sans font-extrabold text-base sm:text-lg xl:text-xl tracking-tight text-slate-900 block leading-none">
-                  YOUNORA
+                  RIDER
                 </span>
                 <span className="text-[7px] sm:text-[8px] uppercase tracking-[0.18em] text-slate-400 font-semibold block mt-0.5">
-                  Luxury Fashion
+                  Shoe & Fashion
                 </span>
               </div>
             </Link>

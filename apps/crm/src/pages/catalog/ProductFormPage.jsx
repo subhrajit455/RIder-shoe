@@ -27,7 +27,8 @@ import {
   Sparkles,
   Flame,
   Star,
-  Shirt,
+  Plus,
+  Trash2,
   Layers,
   Info,
 } from 'lucide-react';
@@ -36,7 +37,7 @@ const STEPS = [
   { id: 1, title: 'Basics' },
   { id: 2, title: 'Colors & Media' },
   { id: 3, title: 'Variant Matrix' },
-  { id: 4, title: 'Reselling & SEO' },
+  { id: 4, title: 'Merchandising & SEO' },
   { id: 5, title: 'Review & Publish' },
 ];
 
@@ -60,7 +61,8 @@ export function ProductFormPage() {
     audience: '',
     category: '',
     subcategory: '',
-    brand: 'Younora Atelier',
+    brand: 'Rider Shoe and Fashion',
+    specifications: [],
     fabric: '',
     fit: '',
     pattern: '',
@@ -77,7 +79,7 @@ export function ProductFormPage() {
     isFeatured: false,
     isBestSeller: false,
     isNewArrival: true,
-    resellingEnabled: true,
+    resellingEnabled: false,
     maxResellerMarginPercent: 40,
     tags: '',
     seoTitle: '',
@@ -105,11 +107,6 @@ export function ProductFormPage() {
       }),
   });
 
-  const { data: sizeChartsData } = useQuery({
-    queryKey: ['sizeCharts'],
-    queryFn: () => catalogService.listSizeCharts({ limit: 100 }),
-  });
-
   // Load existing product if edit mode
   const { data: existingProductData, isLoading: isLoadingProduct } = useQuery({
     queryKey: ['product', id],
@@ -126,7 +123,8 @@ export function ProductFormPage() {
         audience: p.audience?._id || p.audience || '',
         category: p.category?._id || p.category || '',
         subcategory: p.subcategory?._id || p.subcategory || '',
-        brand: p.brand || 'Younora Atelier',
+        brand: p.brand || 'Rider Shoe and Fashion',
+        specifications: Array.isArray(p.specifications) ? p.specifications : [],
         fabric: p.fabric || '',
         fit: p.fit || '',
         pattern: p.pattern || '',
@@ -143,7 +141,7 @@ export function ProductFormPage() {
         isFeatured: Boolean(p.isFeatured),
         isBestSeller: Boolean(p.isBestSeller),
         isNewArrival: p.isNewArrival !== undefined ? Boolean(p.isNewArrival) : true,
-        resellingEnabled: p.resellingEnabled !== false,
+        resellingEnabled: Boolean(p.resellingEnabled),
         maxResellerMarginPercent: p.maxResellerMarginPercent ?? 40,
         tags: Array.isArray(p.tags) ? p.tags.join(', ') : '',
         seoTitle: p.seo?.title || '',
@@ -358,8 +356,9 @@ export function ProductFormPage() {
       const colorBatch = parentColor?.batchNo || '';
 
       return {
+        ...(v._id || v.id ? { id: v._id || v.id } : {}),
         sku: v.sku?.trim().toUpperCase(),
-        size: v.size,
+        size: v.size?.trim() ? v.size.trim().toUpperCase() : 'FREE SIZE',
         color: {
           name: v.color?.name || v.color,
           hex: v.color?.hex || v.color?.code || parentColor?.hex || '#000000',
@@ -373,13 +372,18 @@ export function ProductFormPage() {
       };
     });
 
+    const sanitizedSpecs = (formData.specifications || [])
+      .map((s) => ({ key: s.key?.trim() || '', value: s.value?.trim() || '' }))
+      .filter((s) => s.key && s.value);
+
     const payload = {
       name: formData.name.trim(),
       slug: formData.slug.trim(),
       audience: formData.audience,
       category: formData.category,
       subcategory: formData.subcategory || null,
-      brand: formData.brand?.trim() || 'Younora Atelier',
+      brand: formData.brand?.trim() || 'Rider Shoe and Fashion',
+      specifications: sanitizedSpecs,
       fabric: formData.fabric?.trim() || '',
       fit: formData.fit?.trim() || '',
       pattern: formData.pattern?.trim() || '',
@@ -426,8 +430,6 @@ export function ProductFormPage() {
   const audiences = Array.isArray(audiencesData) ? audiencesData : audiencesData?.data || [];
   const categories = Array.isArray(categoriesData) ? categoriesData : categoriesData?.data || [];
   const subcategories = Array.isArray(subcategoriesData) ? subcategoriesData : subcategoriesData?.data || [];
-  const sizeCharts = Array.isArray(sizeChartsData) ? sizeChartsData : sizeChartsData?.data || [];
-
   return (
     <div className="space-y-8 max-w-7xl mx-auto pb-16">
       {/* Header */}
@@ -442,7 +444,7 @@ export function ProductFormPage() {
             <ArrowLeft className="w-4 h-4 mr-1" /> Back
           </Button>
           <h1 className="text-2xl   font-bold text-[#0F172A]">
-            {isEdit ? 'Edit Luxury Garment' : 'Create New Luxury Garment'}
+            {isEdit ? 'Edit Product' : 'Create New Product'}
           </h1>
         </div>
         <div className="flex items-center gap-2">
@@ -521,21 +523,21 @@ export function ProductFormPage() {
 
       {/* Step Contents */}
       <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 md:p-8 shadow-sm">
-        {/* Step 1: Garment Basics */}
+        {/* Step 1: Product Basics */}
         {currentStep === 1 && (
           <div className="space-y-6">
             <div className="border-b border-[#F1F5F9] pb-4">
-              <h3 className="text-base font-semibold text-[#0F172A]">Garment Basics</h3>
+              <h3 className="text-base font-semibold text-[#0F172A]">Product Basics</h3>
               <p className="text-xs text-[#64748B]">Core identification, taxonomy, and tax compliance details.</p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="md:col-span-2">
                 <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#001244] mb-1.5">
-                  Garment Title *
+                  Product Title *
                 </label>
                 <Input
-                  placeholder="e.g. Royal Zardozi Silk Bridal Lehenga"
+                  placeholder="e.g. Rider Street Runner Sneakers"
                   value={formData.name}
                   onChange={(e) => handleNameChange(e.target.value)}
                   error={errors.name}
@@ -547,7 +549,7 @@ export function ProductFormPage() {
                   URL Slug *
                 </label>
                 <Input
-                  placeholder="royal-zardozi-silk-bridal-lehenga"
+                  placeholder="rider-street-runner-sneakers"
                   value={formData.slug}
                   onChange={(e) => {
                     setFormData({ ...formData, slug: e.target.value });
@@ -672,11 +674,11 @@ export function ProductFormPage() {
 
               <div className="md:col-span-2">
                 <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#001244] mb-1.5">
-                  Garment Description *
+                  Product Description *
                 </label>
                 <textarea
                   rows={3}
-                  placeholder="Describe the fabric weave, embroidery craftsmanship, silhouette, and artisanal details..."
+                  placeholder="Describe the material, fit, sizing, or key features..."
                   value={formData.description}
                   onChange={(e) => {
                     setFormData({ ...formData, description: e.target.value });
@@ -693,84 +695,24 @@ export function ProductFormPage() {
               </div>
             </div>
 
-            {/* Garment Craftsmanship & Taxonomy Specifications */}
+            {/* Accessories & Footwear Specifications */}
             <div className="pt-6 border-t border-[#F1F5F9] space-y-4">
               <div>
                 <h4 className="text-sm font-semibold text-[#001244] flex items-center gap-2">
-                  <Shirt className="w-4 h-4 text-[#D4AF37]" /> Garment Craftsmanship & Technical Details
+                  <Layers className="w-4 h-4 text-[#D4AF37]" /> Brand, Origin & Specifications
                 </h4>
                 <p className="text-xs text-[#64748B]">
-                  Artisanal luxury attributes displayed on the storefront product showcase and detail pages.
+                  Add key-value specifications (e.g. Dial Size: 42mm, Sole Material: Rubber, Volume: 100ML).
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#475569] mb-1">Brand Atelier</label>
+                  <label className="block text-xs font-medium text-[#475569] mb-1">Brand</label>
                   <Input
-                    placeholder="Younora Atelier"
+                    placeholder="Rider Shoe and Fashion"
                     value={formData.brand}
                     onChange={(e) => setFormData({ ...formData, brand: e.target.value })}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-[#475569] mb-1">Fabric & Material</label>
-                  <Input
-                    placeholder="e.g. Pure Mulberry Silk 100g, Chanderi Silk"
-                    value={formData.fabric}
-                    onChange={(e) => setFormData({ ...formData, fabric: e.target.value })}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-[#475569] mb-1">Silhouette & Fit</label>
-                  <Input
-                    placeholder="e.g. Flared Anarkali Silhouette, Tailored Straight"
-                    value={formData.fit}
-                    onChange={(e) => setFormData({ ...formData, fit: e.target.value })}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-[#475569] mb-1">Pattern & Weave</label>
-                  <Input
-                    placeholder="e.g. Handwoven Zari, Zardozi Dabka Work"
-                    value={formData.pattern}
-                    onChange={(e) => setFormData({ ...formData, pattern: e.target.value })}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-[#475569] mb-1">Occasion</label>
-                  <Input
-                    placeholder="e.g. Bridal Trousseau, Royal Wedding, Festive Gala"
-                    value={formData.occasion}
-                    onChange={(e) => setFormData({ ...formData, occasion: e.target.value })}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-[#475569] mb-1">Brand Size Chart</label>
-                  <Select
-                    value={formData.sizeChart}
-                    onChange={(e) => setFormData({ ...formData, sizeChart: e.target.value })}
-                  >
-                    <option value="">No linked size chart (Standalone)</option>
-                    {sizeCharts.map((sc) => (
-                      <option key={sc._id} value={sc._id}>
-                        {sc.name} ({sc.unit || 'in'})
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-[#475569] mb-1">Care & Preservation</label>
-                  <Input
-                    placeholder="e.g. Dry clean only. Preserve in muslin cloth."
-                    value={formData.careInstructions}
-                    onChange={(e) => setFormData({ ...formData, careInstructions: e.target.value })}
                   />
                 </div>
 
@@ -783,13 +725,79 @@ export function ProductFormPage() {
                   />
                 </div>
 
-                <div className="md:col-span-3">
+                <div className="md:col-span-2 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-medium text-[#475569]">
+                      Specifications (Optional)
+                    </label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          specifications: [...(prev.specifications || []), { key: '', value: '' }],
+                        }))
+                      }
+                      className="h-7 text-xs px-2.5 flex items-center gap-1"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Add Specification
+                    </Button>
+                  </div>
+
+                  {(formData.specifications || []).length > 0 && (
+                    <div className="space-y-2">
+                      {(formData.specifications || []).map((spec, idx) => (
+                        <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                          <div className="col-span-5">
+                            <Input
+                              placeholder="Key (e.g. Material)"
+                              value={spec.key}
+                              onChange={(e) => {
+                                const next = [...(formData.specifications || [])];
+                                next[idx] = { ...next[idx], key: e.target.value };
+                                setFormData({ ...formData, specifications: next });
+                              }}
+                            />
+                          </div>
+                          <div className="col-span-6">
+                            <Input
+                              placeholder="Value (e.g. Genuine Leather)"
+                              value={spec.value}
+                              onChange={(e) => {
+                                const next = [...(formData.specifications || [])];
+                                next[idx] = { ...next[idx], value: e.target.value };
+                                setFormData({ ...formData, specifications: next });
+                              }}
+                            />
+                          </div>
+                          <div className="col-span-1 flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = (formData.specifications || []).filter((_, i) => i !== idx);
+                                setFormData({ ...formData, specifications: next });
+                              }}
+                              className="p-1.5 text-slate-400 hover:text-rose-600"
+                              aria-label="Remove specification"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="md:col-span-2">
                   <label className="block text-xs font-medium text-[#475569] mb-1">
                     Key Highlights (One per line)
                   </label>
                   <textarea
-                    rows={4}
-                    placeholder="Pure Banarasi Katan Silk&#10;24K Gold-dipped real zari thread&#10;180+ hours of hand embroidery"
+                    rows={3}
+                    placeholder="Breathable mesh upper&#10;Anti-slip rubber outsole&#10;Lightweight everyday comfort"
                     value={formData.highlights}
                     onChange={(e) => setFormData({ ...formData, highlights: e.target.value })}
                     className="w-full text-xs p-2.5 rounded-sm border border-slate-300 focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] outline-none"
@@ -853,13 +861,13 @@ export function ProductFormPage() {
           </div>
         )}
 
-        {/* Step 4: Reselling Governance & Merchandising */}
+        {/* Step 4: Merchandising & SEO */}
         {currentStep === 4 && (
           <div className="space-y-6">
             <div className="border-b border-[#F1F5F9] pb-4">
-              <h3 className="text-base font-semibold text-[#0F172A]">Reselling Governance & Merchandising</h3>
+              <h3 className="text-base font-semibold text-[#0F172A]">Merchandising & Discovery</h3>
               <p className="text-xs text-[#64748B]">
-                Control Meesho-style reselling permissions, margin caps, and discovery metadata.
+                Control storefront homepage badges, tags, and SEO discovery metadata.
               </p>
             </div>
 
@@ -952,57 +960,13 @@ export function ProductFormPage() {
               </div>
             </div>
 
-            <div className="p-5 border border-[#E2E8F0] rounded-xl bg-[#F8FAFC] space-y-5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <ShieldCheck className="w-5 h-5 text-[#D4AF37]" />
-                  <div>
-                    <h4 className="text-sm font-semibold text-[#0F172A]">Allow Customer Reselling</h4>
-                    <p className="text-xs text-[#64748B]">
-                      When enabled, approved Younora resellers can create markup share links and earn margins.
-                    </p>
-                  </div>
-                </div>
-                <Switch
-                  checked={formData.resellingEnabled}
-                  onChange={(checked) => setFormData({ ...formData, resellingEnabled: checked })}
-                />
-              </div>
-
-              {formData.resellingEnabled && (
-                <div className="pt-4 border-t border-[#E2E8F0] grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-medium text-[#475569] mb-1.5 flex items-center gap-1">
-                      <Percent className="w-3.5 h-3.5 text-[#D4AF37]" /> Maximum Reseller Margin Cap (%)
-                    </label>
-                    <Input
-                      type="number"
-                      min={0}
-                      max={100}
-                      placeholder="40"
-                      value={formData.maxResellerMarginPercent}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          maxResellerMarginPercent: Number(e.target.value),
-                        })
-                      }
-                    />
-                    <p className="text-[11px] text-[#94A3B8] mt-1">
-                      Caps reseller markup on this product. Defaults to platform setting (40%).
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
               <div className="md:col-span-2">
                 <label className="block text-xs font-medium text-[#475569] mb-1.5 flex items-center gap-1">
-                  <Tag className="w-3.5 h-3.5 text-[#64748B]" /> Garment Tags
+                  <Tag className="w-3.5 h-3.5 text-[#64748B]" /> Product Tags
                 </label>
                 <Input
-                  placeholder="Bridal, Zardozi, Handwoven, Silk, Wedding, Festive"
+                  placeholder="Sneakers, Running, Watch, Leather, Polarized, Perfume"
                   value={formData.tags}
                   onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
                 />

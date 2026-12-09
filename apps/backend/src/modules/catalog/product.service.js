@@ -144,16 +144,22 @@ class ProductService {
 
       const createdVariants = await Variant.insertMany(variantDocs, createOptions);
 
-      // Initialize batches per color if batchNo and stock are provided
-      for (const color of (data.colors || [])) {
+      // Initialize batches per color whenever stock > 0 (auto-generates batchNo if omitted
+      // so accessories & footwear products work seamlessly with checkout without manual batch setup)
+      for (let colorIdx = 0; colorIdx < (data.colors || []).length; colorIdx += 1) {
+        const color = data.colors[colorIdx];
         const cNameLower = color.name.toLowerCase();
         const colorVariants = createdVariants.filter(
           (cv) => cv.color.name.toLowerCase() === cNameLower
         );
-        const batchNo = color.batchNo || colorVariants.find((cv) => cv.batchNo)?.batchNo;
         const totalColorStock = colorVariants.reduce((sum, cv) => sum + (cv.stock || 0), 0);
 
-        if (batchNo && totalColorStock > 0) {
+        if (totalColorStock > 0) {
+          const explicitBatchNo = color.batchNo || colorVariants.find((cv) => cv.batchNo)?.batchNo;
+          const batchNo = explicitBatchNo
+            ? explicitBatchNo.toUpperCase().trim()
+            : `AUTO-${slug.replace(/[^a-z0-9]/gi, '').slice(0, 10).toUpperCase()}-${Date.now().toString(36).toUpperCase()}-${colorIdx + 1}`;
+
           const batchItems = colorVariants
             .filter((cv) => (cv.stock || 0) > 0)
             .map((cv) => ({
@@ -168,7 +174,7 @@ class ProductService {
               await Batch.create(
                 [
                   {
-                    batchNo: batchNo.toUpperCase().trim(),
+                    batchNo,
                     product: product._id,
                     receivedOn: new Date(),
                     items: batchItems,
@@ -215,15 +221,23 @@ class ProductService {
         product.slug = newSlug;
       }
 
-      // If variants are provided, update the matrix
-      let currentVariants = await Variant.find({ product: id });
+      // If variants are provided, diff and update existing variants in place so
+      // Cart, Order, Batch, Review, and StockMovement variant _ids are never broken.
+      let currentVariants = await Variant.find({ product: id }, null, txOptions);
 
       if (data.variants && data.variants.length > 0) {
-        // Fetch category name for SKU generation
         const category = await Category.findById(data.category || product.category);
+        const byId = new Map(currentVariants.map((ev) => [ev._id.toString(), ev]));
+        const byCombo = new Map(
+          currentVariants.map((ev) => [
+            `${(ev.color?.name || '').toLowerCase()}_${(ev.size || '').toUpperCase()}`,
+            ev,
+          ])
+        );
 
-        const newVariants = [];
         const variantComboSet = new Set();
+        const keptIds = new Set();
+        const nextVariants = [];
 
         for (const v of data.variants) {
           const comboKey = `${v.color.name.toLowerCase()}_${v.size.toUpperCase()}`;
@@ -232,8 +246,10 @@ class ProductService {
           }
           variantComboSet.add(comboKey);
 
+          const matched = (v.id && byId.get(String(v.id))) || byCombo.get(comboKey) || null;
           const sku =
             v.sku ||
+            matched?.sku ||
             generateSku({
               category: category ? category.name : 'CAT',
               product: data.name || product.name,
@@ -241,16 +257,43 @@ class ProductService {
               size: v.size,
             });
 
-          newVariants.push({
-            ...v,
-            sku,
-            product: id,
-          });
+          const { id: _ignoredId, ...variantFields } = v;
+          if (matched) {
+            keptIds.add(matched._id.toString());
+            matched.set({ ...variantFields, sku, product: id });
+            await matched.save(txOptions);
+            nextVariants.push(matched);
+          } else {
+            const [created] = await Variant.create(
+              [{ ...variantFields, sku, product: id }],
+              txOptions
+            );
+            keptIds.add(created._id.toString());
+            nextVariants.push(created);
+          }
         }
 
-        // Delete previous variants for product and replace
-        await Variant.deleteMany({ product: id }, txOptions);
-        currentVariants = await Variant.insertMany(newVariants, txOptions);
+        // Remove unused variants that were dropped from the matrix; deactivate if referenced in orders/batches
+        const droppedVariants = currentVariants.filter((ev) => !keptIds.has(ev._id.toString()));
+        if (droppedVariants.length > 0) {
+          const droppedIds = droppedVariants.map((ev) => ev._id);
+          const Order = require('../orders/models/order.model');
+          const [referencedInBatches, referencedInOrders] = await Promise.all([
+            Batch.exists({ 'items.variant': { $in: droppedIds } }).session(session || null),
+            Order.exists({ 'items.variant': { $in: droppedIds } }).session(session || null),
+          ]);
+          if (referencedInBatches || referencedInOrders) {
+            await Variant.updateMany(
+              { _id: { $in: droppedIds } },
+              { $set: { isActive: false } },
+              txOptions
+            );
+          } else {
+            await Variant.deleteMany({ _id: { $in: droppedIds } }, txOptions);
+          }
+        }
+
+        currentVariants = nextVariants;
 
         // Recalculate denormalized fields
         const { priceRange, totalStock } = this.calculateDenormalizedFields(currentVariants);
@@ -369,6 +412,7 @@ class ProductService {
         'category',
         'subcategory',
         'brand',
+        'specifications',
         'fabric',
         'fit',
         'pattern',

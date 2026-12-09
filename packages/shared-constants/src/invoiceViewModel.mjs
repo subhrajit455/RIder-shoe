@@ -150,13 +150,13 @@ export function amountInWords(paise) {
 }
 
 const DEFAULT_STORE = {
-  name: 'YOUNORA LUXURY ATELIER',
-  tagline: 'Authentic Indian Haute Couture & Artisanal Silks',
+  name: 'RIDER SHOE AND FASHION',
+  tagline: 'Footwear, Watches & Everyday Accessories',
   gstin: '07AAAAA0000A1Z5',
   stateCode: '19',
   address:
     'JL No - 41, Dag No - 2775, Chakla, P.O - Chakla, P.S - Deganga, Subarnapur, North 24 Parganas, West Bengal - 743424',
-  email: 'younoraecom@gmail.com',
+  email: 'support@ridershoeandfashion.com',
   phone: '+91 83273 23942',
 };
 

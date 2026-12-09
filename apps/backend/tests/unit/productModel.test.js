@@ -74,7 +74,7 @@ describe('Unit: Product & Variant Models', () => {
 
       const err = product.validateSync();
       expect(err).toBeUndefined();
-      expect(product.brand).toBe('Younora');
+      expect(product.brand).toBe('Rider Shoe and Fashion');
       expect(product.isDeleted).toBe(false);
     });
   });

@@ -252,14 +252,7 @@ export function App() {
                     </PermissionGuard>
                   }
                 />
-                <Route
-                  path="shipments"
-                  element={
-                    <PermissionGuard permission={PERMISSIONS.SHIPPING_MANAGE}>
-                      <ShipmentListPage />
-                    </PermissionGuard>
-                  }
-                />
+                {/* Third-party BigShip shipments & Reselling routes disabled for Rider Shoe and Fashion (kept dormant) */}
                 <Route
                   path="shipping/pincode-rates"
                   element={
@@ -309,27 +302,7 @@ export function App() {
                   }
                 />
 
-                {/* Reselling Programme Routes (Phase S7: Unified Resellers Hub) */}
-                <Route
-                  path="resellers"
-                  element={
-                    <PermissionGuard permission={PERMISSIONS.RESELLERS_MANAGE}>
-                      <ResellersHubPage />
-                    </PermissionGuard>
-                  }
-                />
-                <Route
-                  path="resellers/:id"
-                  element={
-                    <PermissionGuard permission={PERMISSIONS.RESELLERS_MANAGE}>
-                      <ResellerDetailPage />
-                    </PermissionGuard>
-                  }
-                />
-                <Route path="payouts" element={<Navigate to="/resellers?tab=payouts" replace />} />
-                <Route path="reselling/orders" element={<Navigate to="/resellers?tab=orders" replace />} />
-                <Route path="reselling/invoices" element={<Navigate to="/resellers?tab=invoices" replace />} />
-                <Route path="reselling/settings" element={<Navigate to="/resellers?tab=settings" replace />} />
+                {/* Reselling routes disabled for Rider Shoe and Fashion */}
 
                 {/* Marketing & Content CMS Routes */}
                 <Route

@@ -39,7 +39,12 @@ const variantInputSchema = z.object({
     name: z.string().trim().min(1, 'Color name is required'),
     hex: z.string().trim().optional().default(''),
   }),
-  size: z.string().trim().toUpperCase().min(1, 'Size is required'),
+  size: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : 'FREE SIZE')),
   mrp: z.number().int().nonnegative('MRP must be a non-negative integer in paise'),
   sellingPrice: z.number().int().nonnegative('Selling price must be a non-negative integer in paise'),
   costPrice: z.number().int().nonnegative('Cost price must be a non-negative integer in paise').default(0),
@@ -61,7 +66,16 @@ const createProductSchema = z
     audience: objectIdSchema,
     category: objectIdSchema,
     subcategory: objectIdSchema.optional().nullable(),
-    brand: z.string().trim().default('Younora'),
+    brand: z.string().trim().default('Rider Shoe and Fashion'),
+    specifications: z
+      .array(
+        z.object({
+          key: z.string().trim().min(1, 'Specification key is required').max(100),
+          value: z.string().trim().min(1, 'Specification value is required').max(300),
+        })
+      )
+      .optional()
+      .default([]),
     fabric: z.string().trim().optional().default(''),
     fit: z.string().trim().optional().default(''),
     pattern: z.string().trim().optional().default(''),
@@ -91,7 +105,7 @@ const createProductSchema = z
     isFeatured: z.boolean().optional().default(false),
     isNewArrival: z.boolean().optional().default(true),
     isBestSeller: z.boolean().optional().default(false),
-    resellingEnabled: z.boolean().optional().default(true),
+    resellingEnabled: z.boolean().optional().default(false),
   })
   .refine(
     (data) => {
@@ -114,6 +128,14 @@ const updateProductSchema = z
     category: objectIdSchema.optional(),
     subcategory: objectIdSchema.optional().nullable(),
     brand: z.string().trim().optional(),
+    specifications: z
+      .array(
+        z.object({
+          key: z.string().trim().min(1).max(100),
+          value: z.string().trim().min(1).max(300),
+        })
+      )
+      .optional(),
     fabric: z.string().trim().optional(),
     fit: z.string().trim().optional(),
     pattern: z.string().trim().optional(),

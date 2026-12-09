@@ -133,15 +133,17 @@ class PaymentService {
     // PRODUCTION ASYNC DISPATCH:
     // In production, forward shipment creation is enqueued asynchronously.
     // ===========================================================================
-    await jobRunner
-      .enqueue({
-        type: 'CREATE_FORWARD_SHIPMENT',
-        payload: { orderId: order._id, orderNo: order.orderNo },
-        idempotencyKey: `shipment-${order.orderNo}`,
-      })
-      .catch((err) => {
-        logger.error({ err, orderNo: order.orderNo }, 'Failed to enqueue shipment job during payment verification');
-      });
+    if (require('../../config/env').isThirdPartyShippingEnabled()) {
+      await jobRunner
+        .enqueue({
+          type: 'CREATE_FORWARD_SHIPMENT',
+          payload: { orderId: order._id, orderNo: order.orderNo },
+          idempotencyKey: `shipment-${order.orderNo}`,
+        })
+        .catch((err) => {
+          logger.error({ err, orderNo: order.orderNo }, 'Failed to enqueue shipment job during payment verification');
+        });
+    }
 
     await order.save();
 
@@ -266,13 +268,15 @@ class PaymentService {
           const invoices = await invoiceService.generateInvoicesForOrder(order);
           order.invoices = invoices.map((inv) => inv._id);
 
-          jobRunner
-            .enqueue({
-              type: 'CREATE_FORWARD_SHIPMENT',
-              payload: { orderId: order._id, orderNo: order.orderNo },
-              idempotencyKey: `shipment-${order.orderNo}`,
-            })
-            .catch(() => {});
+          if (require('../../config/env').isThirdPartyShippingEnabled()) {
+            jobRunner
+              .enqueue({
+                type: 'CREATE_FORWARD_SHIPMENT',
+                payload: { orderId: order._id, orderNo: order.orderNo },
+                idempotencyKey: `shipment-${order.orderNo}`,
+              })
+              .catch(() => {});
+          }
 
           await order.save();
 

@@ -239,13 +239,20 @@ app.use(`${env.API_PREFIX}/admin/settings`, adminSettingsRouter);
 app.use(`${env.API_PREFIX}/admin/coupons`, adminCouponRouter);
 app.use(`${env.API_PREFIX}/admin/cart`, adminCartRouter);
 app.use(`${env.API_PREFIX}/admin/wishlist`, adminWishlistRouter);
+const thirdPartyShippingEnabled = env.ENABLE_THIRD_PARTY_SHIPPING || env.NODE_ENV === 'test';
+const resellingEnabled = env.ENABLE_RESELLING || env.NODE_ENV === 'test';
+
 app.use(`${env.API_PREFIX}/admin/orders`, adminOrderRouter);
-app.use(`${env.API_PREFIX}/admin/shipments`, adminShipmentRouter);
+if (thirdPartyShippingEnabled) {
+  app.use(`${env.API_PREFIX}/admin/shipments`, adminShipmentRouter);
+}
 app.use(`${env.API_PREFIX}/admin/shipping-prices`, adminShippingPriceRouter);
 app.use(`${env.API_PREFIX}/shipping-prices`, storeShippingPriceRouter);
-app.use(`${env.API_PREFIX}/admin/resellers`, adminResellerRouter);
-app.use(`${env.API_PREFIX}/admin/payouts`, adminPayoutRouter);
-app.use(`${env.API_PREFIX}/admin/reselling`, adminResellingRouter);
+if (resellingEnabled) {
+  app.use(`${env.API_PREFIX}/admin/resellers`, adminResellerRouter);
+  app.use(`${env.API_PREFIX}/admin/payouts`, adminPayoutRouter);
+  app.use(`${env.API_PREFIX}/admin/reselling`, adminResellingRouter);
+}
 app.use(`${env.API_PREFIX}/admin/manual-returns`, adminManualReturnRouter);
 app.use(`${env.API_PREFIX}/admin/reviews`, adminReviewRouter);
 app.use(`${env.API_PREFIX}/admin/customers`, adminCustomerRouter);
@@ -267,9 +274,13 @@ app.use(`${env.API_PREFIX}/checkout`, checkoutRouter);
 app.use(`${env.API_PREFIX}/payments`, paymentRouter);
 app.use(`${env.API_PREFIX}/orders`, orderRouter);
 app.use(`${env.API_PREFIX}/reviews`, reviewRouter);
-app.use(`${env.API_PREFIX}/reseller`, resellerRouter);
-app.use(`${env.API_PREFIX}/resellers`, resellerRouter);
-app.use(`${env.API_PREFIX}/webhooks`, webhookLimiter, shippingWebhookRouter);
+if (resellingEnabled) {
+  app.use(`${env.API_PREFIX}/reseller`, resellerRouter);
+  app.use(`${env.API_PREFIX}/resellers`, resellerRouter);
+}
+if (thirdPartyShippingEnabled) {
+  app.use(`${env.API_PREFIX}/webhooks`, webhookLimiter, shippingWebhookRouter);
+}
 app.use('/', healthRoutes); // Also expose /health at root for orchestrators
 
 // 404 Handler

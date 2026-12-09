@@ -12,6 +12,7 @@ const {
   ORDER_STATUS,
   EVENT_NAMES,
 } = require('@younora/shared-constants');
+const { isThirdPartyShippingEnabled } = require('../../../config/env');
 const logger = require('../../../core/logger');
 
 /**
@@ -23,6 +24,14 @@ const logger = require('../../../core/logger');
  * @param {Object} [job]
  */
 async function createForwardShipmentHandler(payload, _job = null) {
+  if (!isThirdPartyShippingEnabled()) {
+    logger.info(
+      { orderNo: payload?.orderNo, orderId: payload?.orderId },
+      'Third-party shipping is disabled; skipping BigShip forward shipment creation'
+    );
+    return { skipped: true, reason: 'THIRD_PARTY_SHIPPING_DISABLED' };
+  }
+
   const { orderId, orderNo, pickupLocation } = payload;
 
   const query = {};

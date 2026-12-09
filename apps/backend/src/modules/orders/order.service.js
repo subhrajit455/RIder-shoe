@@ -1140,16 +1140,18 @@ class OrderService {
     // PRODUCTION ASYNC DISPATCH:
     // In production, forward shipment creation is enqueued asynchronously.
     // ===========================================================================
-    const jobRunner = require('../../core/jobs');
-    await jobRunner
-      .enqueue({
-        type: 'CREATE_FORWARD_SHIPMENT',
-        payload: { orderId: orderDoc._id, orderNo: orderDoc.orderNo },
-        idempotencyKey: `shipment-${orderDoc.orderNo}`,
-      })
-      .catch((err) => {
-        logger.error({ err, orderNo: orderDoc.orderNo }, 'Failed to enqueue shipment job for manual order');
-      });
+    if (require('../../config/env').isThirdPartyShippingEnabled()) {
+      const jobRunner = require('../../core/jobs');
+      await jobRunner
+        .enqueue({
+          type: 'CREATE_FORWARD_SHIPMENT',
+          payload: { orderId: orderDoc._id, orderNo: orderDoc.orderNo },
+          idempotencyKey: `shipment-${orderDoc.orderNo}`,
+        })
+        .catch((err) => {
+          logger.error({ err, orderNo: orderDoc.orderNo }, 'Failed to enqueue shipment job for manual order');
+        });
+    }
 
     eventBus.publish(EVENT_NAMES.ORDER_PLACED, {
       orderId: orderDoc._id,

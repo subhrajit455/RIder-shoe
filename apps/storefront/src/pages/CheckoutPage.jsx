@@ -178,7 +178,7 @@ export function CheckoutPage() {
 
   // Store payment switches (Green Tree Parity)
   const [isCodStoreEnabled, setIsCodStoreEnabled] = useState(true);
-  const [isCodAdvanceRequired, setIsCodAdvanceRequired] = useState(true);
+  const [isCodAdvanceRequired, setIsCodAdvanceRequired] = useState(false);
 
   useEffect(() => {
     if (typeof storefrontService?.getSettings === 'function') {
@@ -192,7 +192,7 @@ export function CheckoutPage() {
           const codOn = s?.payments?.codEnabled !== false;
           setIsCodStoreEnabled(codOn);
 
-          const advanceReq = s?.payments?.codAdvanceRequired !== false;
+          const advanceReq = Boolean(s?.payments?.codAdvanceRequired);
           setIsCodAdvanceRequired(advanceReq);
 
           if (!codOn) {

@@ -9,8 +9,8 @@ const settingsSchema = new mongoose.Schema(
       immutable: true,
     },
     store: {
-      name: { type: String, default: 'Younora' },
-      email: { type: String, default: 'younoraecom@gmail.com' },
+      name: { type: String, default: 'Rider Shoe and Fashion' },
+      email: { type: String, default: 'support@ridershoeandfashion.com' },
       phone: { type: String, default: '+91 83273 23942' },
       returnPhone: { type: String, default: '+91 83273 23942' },
       address: {
@@ -29,7 +29,7 @@ const settingsSchema = new mongoose.Schema(
       codMaxOrder: { type: Number, default: 5000000 }, // in integer paise (₹50,000)
       codFee: { type: Number, default: 0 }, // in integer paise (₹0)
       codAdvanceOptions: { type: [Number], default: [20, 50, 80] },
-      codAdvanceRequired: { type: Boolean, default: true },
+      codAdvanceRequired: { type: Boolean, default: false },
       codBlockedPincodes: { type: [String], default: [] },
       prepaidDiscount: {
         enabled: { type: Boolean, default: false },
@@ -45,12 +45,12 @@ const settingsSchema = new mongoose.Schema(
         default:
           'JL No - 41, Dag No - 2775, Chakla, P.O - Chakla, P.S - Deganga, Subarnapur, North 24 Parganas, West Bengal - 743424',
       },
-      defaultPackaging: { type: String, default: 'Luxury Younora Silk-Lined Hard Box' },
+      defaultPackaging: { type: String, default: 'Rider Shoe and Fashion Protective Box' },
     },
     returns: {
       policyText: {
         type: String,
-        default: 'Complimentary 7-day concierge returns for unworn handcrafted garments with tags attached.',
+        default: '7-day return policy for unused footwear and accessories in original packaging with tags attached.',
       },
       windowDays: { type: Number, default: 7 },
       returnPhone: { type: String, default: '+91 83273 23942' },
@@ -61,8 +61,11 @@ const settingsSchema = new mongoose.Schema(
     invoice: {
       prefix: { type: String, default: 'INV' },
       resellingPrefix: { type: String, default: 'RINV' },
-      footerNote: { type: String, default: 'Thank you for choosing Younora Luxury Fashion.' },
-      termsText: { type: String, default: 'Subject to Delhi jurisdiction. Handcrafted luxury garments.' },
+      footerNote: { type: String, default: 'Thank you for shopping with Rider Shoe and Fashion.' },
+      termsText: {
+        type: String,
+        default: 'Goods once sold can be returned/exchanged within 7 days if unused and in original packaging.',
+      },
     },
     reselling: {
       enabled: { type: Boolean, default: false },

@@ -138,7 +138,14 @@ export function ProductDetailPage() {
         }
         setSelectedColor(defaultColor);
 
-        setSelectedSize(null);
+        const variantSizes = Array.isArray(p.variants)
+          ? Array.from(new Set(p.variants.map((v) => v?.size).filter(Boolean)))
+          : [];
+        if (variantSizes.length === 1 && variantSizes[0].toUpperCase() === 'FREE SIZE') {
+          setSelectedSize(variantSizes[0]);
+        } else {
+          setSelectedSize(null);
+        }
 
         // Fetch dynamic reviews
         storefrontService
@@ -276,7 +283,7 @@ export function ProductDetailPage() {
     }
 
     // Default fallback if neither variants nor custom sizes are configured
-    return ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+    return ['FREE SIZE'];
   }, [product]);
 
   // Variant resolution & stock calculations (evaluated at top level to ensure hook order consistency)
@@ -1421,43 +1428,48 @@ export function ProductDetailPage() {
           {activeTab === 'description' && (
             <div className="max-w-3xl mx-auto space-y-2.5 sm:space-y-4 text-xs sm:text-sm text-slate-600 leading-relaxed">
               <h3 className="  font-bold text-base sm:text-lg text-[#001244]">
-                Atelier Craftsmanship & Weave Provenance
+                Product Overview & Highlights
               </h3>
               <p>
-                {product.description ||
-                  'Woven on traditional handlooms by master weavers in Varanasi. Featuring intricate genuine Zardozi needlework and authentic metallic zari threads.'}
+                {product.description || 'Quality-crafted footwear and everyday accessories from Rider Shoe and Fashion.'}
               </p>
-              <ul className="list-disc pl-4 sm:pl-5 space-y-1 sm:space-y-1.5 pt-1 sm:pt-2">
-                <li>100% natural Mulberry & Chanderi Handloom Silk certified with Silk Mark.</li>
-                <li>Hand-embellished Dabka, Mukaish, and micro-pearl zardozi needlework.</li>
-                <li>Lined with breathable pure cotton mulmul for effortless all-day elegance.</li>
-                <li>Each garment is recorded in the Younora FIFO inventory registry.</li>
-              </ul>
+              {Array.isArray(product.highlights) && product.highlights.length > 0 && (
+                <ul className="list-disc pl-4 sm:pl-5 space-y-1 sm:space-y-1.5 pt-1 sm:pt-2">
+                  {product.highlights.map((hl, idx) => (
+                    <li key={idx}>{hl}</li>
+                  ))}
+                </ul>
+              )}
             </div>
           )}
 
           {activeTab === 'additional' && (
             <div className="max-w-3xl mx-auto space-y-2.5 sm:space-y-4 text-xs sm:text-sm text-slate-600">
               <h3 className="  font-bold text-base sm:text-lg text-[#001244]">
-                Garment Specifications & Atelier Care
+                Product Specifications
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4 border border-slate-200 rounded-xl p-3.5 sm:p-6 bg-[#FAF7F2]">
                 <div>
-                  <p className="font-bold text-[#001244]">Fabric:</p>
-                  <p className="text-slate-600">{product.fabric || 'Pure Handloom Silk'}</p>
-                </div>
-                <div>
-                  <p className="font-bold text-[#001244]">HSN Code:</p>
-                  <p className="text-slate-600">{product.hsnCode || '6204'}</p>
-                </div>
-                <div>
-                  <p className="font-bold text-[#001244]">Care:</p>
-                  <p className="text-slate-600">Strictly Dry Clean Only. Wrap in Muslin.</p>
+                  <p className="font-bold text-[#001244]">Brand:</p>
+                  <p className="text-slate-600">{product.brand || 'Rider Shoe and Fashion'}</p>
                 </div>
                 <div>
                   <p className="font-bold text-[#001244]">Country of Origin:</p>
-                  <p className="text-slate-600">India (Jaipur / Varanasi Atelier)</p>
+                  <p className="text-slate-600">{product.countryOfOrigin || 'India'}</p>
                 </div>
+                {Array.isArray(product.specifications) &&
+                  product.specifications.map((spec, idx) => (
+                    <div key={idx}>
+                      <p className="font-bold text-[#001244]">{spec.key}:</p>
+                      <p className="text-slate-600">{spec.value}</p>
+                    </div>
+                  ))}
+                {product.hsnCode ? (
+                  <div>
+                    <p className="font-bold text-[#001244]">HSN Code:</p>
+                    <p className="text-slate-600">{product.hsnCode}</p>
+                  </div>
+                ) : null}
               </div>
             </div>
           )}

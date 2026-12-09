@@ -1,5 +1,8 @@
 const { z } = require('zod');
 const mongoose = require('mongoose');
+const { ATTRIBUTE_TYPE } = require('@younora/shared-constants');
+
+const attributeTypeEnum = z.enum(Object.values(ATTRIBUTE_TYPE));
 
 const objectIdSchema = z.string().refine((val) => mongoose.Types.ObjectId.isValid(val), {
   message: 'Invalid ObjectId',
@@ -82,7 +85,7 @@ const reorderSchema = z.object({
 
 // --- Attribute Validation ---
 const createAttributeSchema = z.object({
-  type: z.enum(['COLOR', 'FABRIC', 'FIT', 'PATTERN', 'OCCASION', 'SLEEVE', 'NECK']),
+  type: attributeTypeEnum,
   name: z.string().trim().min(1, 'Attribute name is required').max(100),
   value: z.string().trim().max(100).optional().default(''),
   sortOrder: z.number().int().optional(),
@@ -97,7 +100,7 @@ const updateAttributeSchema = z.object({
 });
 
 const queryAttributeSchema = z.object({
-  type: z.enum(['COLOR', 'FABRIC', 'FIT', 'PATTERN', 'OCCASION', 'SLEEVE', 'NECK']).optional(),
+  type: attributeTypeEnum.optional(),
   isActive: z
     .enum(['true', 'false'])
     .transform((val) => val === 'true')

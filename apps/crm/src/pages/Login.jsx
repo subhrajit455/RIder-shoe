@@ -73,14 +73,14 @@ export function Login() {
         <div className="flex flex-col items-center text-center mb-8">
           <img
             src="/logo.png"
-            alt="Younora Logo"
+            alt="Rider Shoe and Fashion Logo"
             className="h-20 w-20 object-contain drop-shadow-md mb-3"
           />
           <h1 className="text-2xl   font-bold text-ynr-navy-900 tracking-wide">
-            YOUNORA
+            RIDER SHOE & FASHION
           </h1>
           <p className="text-[11px] uppercase tracking-[0.2em] font-semibold text-ynr-gold-600 mt-0.5">
-            Haute Couture Administration
+            Store Administration
           </p>
         </div>
 

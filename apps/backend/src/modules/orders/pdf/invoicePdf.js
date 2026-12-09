@@ -329,10 +329,10 @@ function generatePackingSlipPdf(order, _storeSettings = {}) {
         try {
           doc.image(logoPath, leftMargin, headerY, { fit: [110, 38] });
         } catch {
-          doc.fontSize(16).fillColor('#001244').text('YOUNORA', leftMargin, headerY);
+          doc.fontSize(14).fillColor('#001244').text('RIDER SHOE AND FASHION', leftMargin, headerY);
         }
       } else {
-        doc.fontSize(16).fillColor('#001244').text('YOUNORA', leftMargin, headerY);
+        doc.fontSize(14).fillColor('#001244').text('RIDER SHOE AND FASHION', leftMargin, headerY);
       }
 
       doc.fontSize(14).font('Helvetica-Bold').fillColor('#001244').text('FULFILLMENT PACKING SLIP', 220, headerY, { align: 'right', width: 339 });

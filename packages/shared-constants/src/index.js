@@ -147,6 +147,15 @@ const ATTRIBUTE_TYPE = Object.freeze({
   OCCASION: 'OCCASION',
   SLEEVE: 'SLEEVE',
   NECK: 'NECK',
+  // Accessories & Footwear attributes
+  MATERIAL: 'MATERIAL',
+  BRAND: 'BRAND',
+  DIAL_SIZE: 'DIAL_SIZE',
+  STRAP_TYPE: 'STRAP_TYPE',
+  VOLUME: 'VOLUME',
+  FRAME_SHAPE: 'FRAME_SHAPE',
+  CLOSURE: 'CLOSURE',
+  SOLE_MATERIAL: 'SOLE_MATERIAL',
 });
 
 const SIZE_CHART_UNIT = Object.freeze({
@@ -154,7 +163,7 @@ const SIZE_CHART_UNIT = Object.freeze({
   CM: 'CM',
 });
 
-const AUDIENCE_NAMES = Object.freeze(['Men', 'Women', 'Kids']);
+const AUDIENCE_NAMES = Object.freeze(['Men', 'Women', 'Unisex', 'Kids']);
 
 const PRODUCT_STATUS = Object.freeze({
   DRAFT: 'DRAFT',

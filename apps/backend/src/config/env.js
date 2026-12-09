@@ -12,12 +12,26 @@ const dotenvResult = dotenv.config({
   override: false,
 });
 
-if (dotenvResult.error) {
+if (dotenvResult.error && process.env.NODE_ENV !== 'test') {
   throw new Error(
     `Failed to load environment file: ${envPath}. ${dotenvResult.error.message}`
   );
 }
 
+if (process.env.NODE_ENV === 'test' && !process.env.MONGODB_URI) {
+  process.env.MONGODB_URI = 'mongodb://127.0.0.1:27017/rider_test';
+}
+const envBoolean = (defaultValue = false) =>
+  z.preprocess(val => {
+    if (typeof val === 'boolean') return val;
+    if (typeof val === 'string') {
+      const normalized = val.trim().toLowerCase();
+      if (['true', '1', 'yes'].includes(normalized)) return true;
+      if (['false', '0', 'no', ''].includes(normalized)) return false;
+    }
+    return val;
+  }, z.boolean().default(defaultValue));
+  
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(5000),
@@ -53,16 +67,17 @@ const envSchema = z.object({
   SMTP_PORT: z.coerce.number().int().default(587),
   SMTP_USER: z.string().default(''),
   SMTP_PASS: z.string().default(''),
-  EMAIL_FROM: z.string().default('Younora Luxury Fashion <noreply@younora.com>'),
+  EMAIL_FROM: z.string().default('Rider Shoe and Fashion <noreply@ridershoeandfashion.com>'),
   STOREFRONT_URL: z.string().default('http://localhost:3000'),
 
-  // Media Storage (VaisBucket & Cloudinary)
+  // Feature Flags (disabled by default for Rider Shoe and Fashion)
+  ENABLE_THIRD_PARTY_SHIPPING: envBoolean(false),
+  ENABLE_RESELLING: envBoolean(false),
+
+  // Media Storage (VaisBucket)
   VAIS_BUCKET_API_KEY: z.string().default(''),
   VAIS_BUCKET_BASE_URL: z.string().default('https://apibucket.vais.co.in/api/v1/user'),
   VAIS_PRODUCTS_FOLDER_ID: z.string().default(''),
-  CLOUDINARY_CLOUD_NAME: z.string().default('younora-cloud'),
-  CLOUDINARY_API_KEY: z.string().default('123456789012345'),
-  CLOUDINARY_API_SECRET: z.string().default('younora-cloudinary-secret-key-12345'),
   UPLOAD_MAX_FILE_SIZE_BYTES: z.coerce.number().int().positive().default(5 * 1024 * 1024),
 
   // Payments & Razorpay
@@ -88,7 +103,7 @@ const envSchema = z.object({
   BIGSHIP_TEST_DEST_CITY: z.string().optional().default('Mumbai'),
   BIGSHIP_TEST_DEST_STATE: z.string().optional().default('Maharashtra'),
   BIGSHIP_TEST_DEST_PINCODE: z.string().optional().default('400001'),
-  BIGSHIP_SANDBOX_STRICT_MODE: z.coerce.boolean().optional().default(true),
+  BIGSHIP_SANDBOX_STRICT_MODE: envBoolean(true).optional(),
 });
 
 function parseEnv(envSource = process.env) {
@@ -107,10 +122,11 @@ function parseEnv(envSource = process.env) {
       ['JWT_ACCESS_SECRET', 'younora-super-secret-access-token-key-32chars-min!'],
       ['JWT_REFRESH_SECRET', 'younora-super-secret-refresh-token-key-32chars-min!'],
       ['SUPER_ADMIN_PASSWORD', 'SuperAdmin@123456'],
-      ['CLOUDINARY_API_SECRET', 'younora-cloudinary-secret-key-12345'],
       ['RAZORPAY_KEY_SECRET', 'placeholder_secret'],
       ['RAZORPAY_WEBHOOK_SECRET', 'placeholder_webhook_secret'],
-      ['BIGSHIP_WEBHOOK_SECRET', 'placeholder_bigship_webhook_secret'],
+      ...(result.data.ENABLE_THIRD_PARTY_SHIPPING
+        ? [['BIGSHIP_WEBHOOK_SECRET', 'placeholder_bigship_webhook_secret']]
+        : []),
     ];
 
     const invalidProdVars = insecureDefaults
@@ -138,8 +154,20 @@ function parseEnv(envSource = process.env) {
 
 const env = parseEnv(process.env);
 
+/**
+ * Returns true only when third-party courier shipping (BigShip) is enabled.
+ * Respects explicit runtime env overrides (useful in tests) and defaults to
+ * false in development/staging/production.
+ */
+function isThirdPartyShippingEnabled() {
+  if (process.env.ENABLE_THIRD_PARTY_SHIPPING === 'true') return true;
+  if (process.env.ENABLE_THIRD_PARTY_SHIPPING === 'false') return false;
+  return Boolean(env.ENABLE_THIRD_PARTY_SHIPPING || env.NODE_ENV === 'test');
+}
+
 module.exports = {
   env,
   parseEnv,
   envSchema,
+  isThirdPartyShippingEnabled,
 };

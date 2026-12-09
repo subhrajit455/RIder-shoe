@@ -106,20 +106,20 @@ export function Footer() {
         {/* Brand Authenticity & Trust Pillars (Compact 2x2 on Mobile, 4 Cols on Desktop) */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-x-2 gap-y-1 sm:gap-4 py-1.5 sm:py-5 border-y border-stone-200/90 mb-4 sm:mb-10 text-center bg-stone-50/50 rounded-lg sm:rounded-xl">
           <div className="flex flex-col items-center justify-center py-1 px-1 sm:p-2.5">
-            <span className="font-bold text-[9.5px] sm:text-xs text-[#001244] uppercase tracking-wider leading-snug">100% Certified Silks</span>
-            <span className="text-[8.5px] sm:text-[11px] text-stone-500 mt-0.5 leading-tight">Silk Mark Certified Authentic Handloom</span>
+            <span className="font-bold text-[9.5px] sm:text-xs text-[#001244] uppercase tracking-wider leading-snug">100% Genuine Products</span>
+            <span className="text-[8.5px] sm:text-[11px] text-stone-500 mt-0.5 leading-tight">Quality-Checked Footwear & Accessories</span>
           </div>
           <div className="flex flex-col items-center justify-center py-1 px-1 sm:p-2.5">
-            <span className="font-bold text-[9.5px] sm:text-xs text-[#001244] uppercase tracking-wider leading-snug">FIFO Batch Lineage</span>
-            <span className="text-[8.5px] sm:text-[11px] text-stone-500 mt-0.5 leading-tight">Verifiable QR Weave Traceability</span>
+            <span className="font-bold text-[9.5px] sm:text-xs text-[#001244] uppercase tracking-wider leading-snug">Easy 7-Day Returns</span>
+            <span className="text-[8.5px] sm:text-[11px] text-stone-500 mt-0.5 leading-tight">Hassle-Free Size & Product Support</span>
           </div>
           <div className="flex flex-col items-center justify-center py-1 px-1 sm:p-2.5">
-            <span className="font-bold text-[9.5px] sm:text-xs text-[#001244] uppercase tracking-wider leading-snug">Insured Dispatch</span>
-            <span className="text-[8.5px] sm:text-[11px] text-stone-500 mt-0.5 leading-tight">Pan-India Tamper-Evident Delivery</span>
+            <span className="font-bold text-[9.5px] sm:text-xs text-[#001244] uppercase tracking-wider leading-snug">Fast Dispatch</span>
+            <span className="text-[8.5px] sm:text-[11px] text-stone-500 mt-0.5 leading-tight">Pan-India Tracked Delivery</span>
           </div>
           <div className="flex flex-col items-center justify-center py-1 px-1 sm:p-2.5">
-            <span className="font-bold text-[9.5px] sm:text-xs text-[#001244] uppercase tracking-wider leading-snug">Statutory Compliance</span>
-            <span className="text-[8.5px] sm:text-[11px] text-stone-500 mt-0.5 font-mono leading-tight">GSTIN: 07AAAAA0000A1Z5</span>
+            <span className="font-bold text-[9.5px] sm:text-xs text-[#001244] uppercase tracking-wider leading-snug">Secure Payments</span>
+            <span className="text-[8.5px] sm:text-[11px] text-stone-500 mt-0.5 leading-tight">Razorpay Online & Pure COD</span>
           </div>
         </div>
 
@@ -130,7 +130,7 @@ export function Footer() {
             <Link to="/" className="inline-flex items-center gap-2 sm:gap-2.5 group">
               <img
                 src="/logo.png"
-                alt="Younora Logo"
+                alt="Rider Shoe and Fashion Logo"
                 className="h-7 w-7 sm:h-9 sm:w-9 object-contain rounded-full shadow-sm ring-1 ring-[#D9A441]/60"
                 onError={(e) => {
                   e.target.style.display = 'none';
@@ -138,16 +138,16 @@ export function Footer() {
               />
               <div>
                 <span className="  font-bold text-base sm:text-xl tracking-[0.16em] sm:tracking-[0.18em] text-[#1A1816] block leading-none group-hover:text-[#C85A32] transition-colors">
-                  YOUNORA
+                  RIDER
                 </span>
                 <span className="text-[8px] sm:text-[9px] uppercase tracking-[0.2em] sm:tracking-[0.22em] text-[#C85A32] font-semibold block mt-0.5 sm:mt-1">
-                  LUXURY FASHION
+                  SHOE & FASHION
                 </span>
               </div>
             </Link>
 
             <p className="text-[11px] sm:text-xs text-stone-600 leading-relaxed max-w-sm sm:max-w-xs">
-              Your one-stop destination for quality products at unbeatable prices. Handcrafted Indian silks and luxury contemporary couture.
+              Your everyday destination for stylish shoes, watches, bags, sunglasses, sliders, belts, wallets, socks, and perfumes.
             </p>
 
             {/* Social Icons matching reference */}
@@ -268,10 +268,10 @@ export function Footer() {
               <div className="flex items-center sm:items-start gap-2 sm:gap-2.5">
                 <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-stone-700 shrink-0" />
                 <a
-                  href="mailto:younoraecom@gmail.com"
+                  href="mailto:support@ridershoeandfashion.com"
                   className="hover:text-[#C85A32] transition-colors break-all"
                 >
-                  younoraecom@gmail.com
+                  support@ridershoeandfashion.com
                 </a>
               </div>
 
@@ -297,13 +297,11 @@ export function Footer() {
 
         {/* Bottom Sub-bar */}
         <div className="border-t border-stone-200 py-3.5 sm:py-6 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3 text-[10px] sm:text-[11px] text-stone-500">
-          <p>© {new Date().getFullYear()} Younora Luxury Atelier Pvt. Ltd. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Rider Shoe and Fashion. All rights reserved.</p>
           <div className="flex items-center gap-3 sm:gap-4 text-stone-400 text-[10px] sm:text-[11px]">
             <Link to="/pages/terms" className="hover:text-stone-700 transition-colors">Terms</Link>
             <span>•</span>
             <Link to="/pages/privacy-policy" className="hover:text-stone-700 transition-colors">Privacy</Link>
-            <span>•</span>
-            <Link to="/batches" className="hover:text-stone-700 transition-colors">Batch Lineage</Link>
           </div>
         </div>
       </div>

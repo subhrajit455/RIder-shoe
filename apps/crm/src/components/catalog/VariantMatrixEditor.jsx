@@ -3,7 +3,7 @@ import { Button, Input, Badge } from '@younora/shared-ui';
 import { paiseToRupees, rupeesToPaise } from '@younora/shared-ui';
 import { Sparkles, AlertTriangle, Plus, X, Trash2 } from 'lucide-react';
 
-const STANDARD_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'FREE_SIZE'];
+const STANDARD_SIZES = ['FREE SIZE', 'UK 6', 'UK 7', 'UK 8', 'UK 9', 'UK 10', 'UK 11', '32', '34', '36', '50ML', '100ML'];
 
 export function VariantMatrixEditor({
   productSlug = '',

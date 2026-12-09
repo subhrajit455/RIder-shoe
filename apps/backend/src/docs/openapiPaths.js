@@ -1,6 +1,6 @@
 /**
  * @file openapiPaths.js
- * Comprehensive OpenAPI 3.0.3 JSDoc specifications for the Younora Luxury Fashion API.
+ * Comprehensive OpenAPI 3.0.3 JSDoc specifications for the Rider Shoe and Fashion API.
  * All paths are relative to the API base prefix (e.g. /api/v1).
  */
 
@@ -24,7 +24,7 @@
  *               type: object
  *               properties:
  *                 success: { type: boolean, example: true }
- *                 message: { type: string, example: "Younora Backend API is healthy" }
+ *                 message: { type: string, example: "Rider Shoe and Fashion Backend API is healthy" }
  *                 data:
  *                   type: object
  *                   properties:
@@ -70,7 +70,7 @@
  *               email:
  *                 type: string
  *                 format: email
- *                 example: "admin@younora.com"
+ *                 example: "admin@ridershoeandfashion.com"
  *               password:
  *                 type: string
  *                 format: password
@@ -2061,7 +2061,7 @@
  *         description: Admin product matrix list
  *   post:
  *     tags: [Products]
- *     summary: Create new luxury product with variant options
+ *     summary: Create new product with variant options
  *     security:
  *       - BearerAuth: []
  *     requestBody:
@@ -2072,9 +2072,16 @@
  *             type: object
  *             required: [title, slug, categoryId, variants]
  *             properties:
- *               title: { type: string, example: "Banarasi Silk Katan Saree" }
- *               slug: { type: string, example: "banarasi-silk-katan-saree" }
+ *               title: { type: string, example: "Rider Pro Running Shoes" }
+ *               slug: { type: string, example: "rider-pro-running-shoes" }
  *               categoryId: { type: string }
+ *               specifications:
+ *                 type: array
+ *                 items:
+ *                   type: object
+ *                   properties:
+ *                     key: { type: string, example: "Material" }
+ *                     value: { type: string, example: "Breathable Mesh" }
  *               variants:
  *                 type: array
  *                 items:
@@ -2082,8 +2089,9 @@
  *                   required: [sku, mrpPaise, sellingPricePaise]
  *                   properties:
  *                     sku: { type: string }
- *                     mrpPaise: { type: integer, example: 2500000 }
- *                     sellingPricePaise: { type: integer, example: 1899900 }
+ *                     size: { type: string, default: "FREE SIZE", example: "UK 9" }
+ *                     mrpPaise: { type: integer, example: 299900 }
+ *                     sellingPricePaise: { type: integer, example: 249900 }
  *     responses:
  *       201:
  *         description: Product created

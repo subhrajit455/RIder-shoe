@@ -1,12 +1,12 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Younora Luxury Fashion Backend API",
+    "title": "Rider Shoe and Fashion Backend API",
     "version": "1.0.0-rc.1",
-    "description": "\n## Overview\nProduction-grade RESTful API for **Younora** luxury Indian fashion e-commerce platform.\n\n### Golden Engineering Rules\n1. **Rule 7 (Paise for Money):** All monetary values are strictly represented in **integer paise** (₹1 = 100 paise; e.g. ₹1,499.00 is represented as `149900`).\n2. **Response Structure:** Successful responses follow `{ success: true, message, data, meta }`.\n3. **Error Structure:** Errors follow `{ success: false, message, code, errors? }`.\n4. **Timezone:** All daily financial and operational boundaries evaluate Indian Standard Time (IST, UTC+05:30).\n    ",
+    "description": "\n## Overview\nProduction-grade RESTful API for **Rider Shoe and Fashion** accessories and footwear e-commerce platform.\n\n### Golden Engineering Rules\n1. **Rule 7 (Paise for Money):** All monetary values are strictly represented in **integer paise** (₹1 = 100 paise; e.g. ₹1,499.00 is represented as `149900`).\n2. **Response Structure:** Successful responses follow `{ success: true, message, data, meta }`.\n3. **Error Structure:** Errors follow `{ success: false, message, code, errors? }`.\n4. **Timezone:** All daily financial and operational boundaries evaluate Indian Standard Time (IST, UTC+05:30).\n    ",
     "contact": {
-      "name": "Younora Engineering Team",
-      "email": "tech@younora.com"
+      "name": "Rider Shoe and Fashion Engineering Team",
+      "email": "tech@ridershoeandfashion.com"
     }
   },
   "servers": [
@@ -19,7 +19,7 @@
       "description": "Local Development Server"
     },
     {
-      "url": "https://api.younora.com/api/v1",
+      "url": "https://api.ridershoeandfashion.com/api/v1",
       "description": "Production API Server"
     }
   ],
@@ -65,14 +65,6 @@
       "description": "Razorpay online checkout integration, webhook payment verification, and manual transactions"
     },
     {
-      "name": "Shipping",
-      "description": "Bigship courier rate calculation, forward shipment dispatch, and automated tracking sync"
-    },
-    {
-      "name": "Reselling",
-      "description": "Reseller onboarding, custom markup share links, wallet ledger, and payout requests"
-    },
-    {
       "name": "Returns & Refunds",
       "description": "Manual returns register, FIFO batch restocking vs damage write-offs, and refund processing"
     },
@@ -90,7 +82,7 @@
     },
     {
       "name": "Reports",
-      "description": "Auditing and accounting reports (Sales, GST Invoices, Batch Inventory, Returns, Reselling, Customers) with CSV export"
+      "description": "Auditing and accounting reports (Sales, GST Invoices, Batch Inventory, Returns, Customers) with CSV export"
     },
     {
       "name": "Settings",
@@ -350,7 +342,7 @@
                     },
                     "message": {
                       "type": "string",
-                      "example": "Younora Backend API is healthy"
+                      "example": "Rider Shoe and Fashion Backend API is healthy"
                     },
                     "data": {
                       "type": "object",
@@ -419,7 +411,7 @@
                   "email": {
                     "type": "string",
                     "format": "email",
-                    "example": "admin@younora.com"
+                    "example": "admin@ridershoeandfashion.com"
                   },
                   "password": {
                     "type": "string",
@@ -1630,33 +1622,6 @@
         }
       }
     },
-    "/store/share/{token}": {
-      "get": {
-        "tags": [
-          "Reselling"
-        ],
-        "summary": "Public reseller share link landing page",
-        "description": "Resolves custom reseller markup and displays product pricing with verified margin.",
-        "parameters": [
-          {
-            "name": "token",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Share product landing payload with updated customer price in paise"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFoundError"
-          }
-        }
-      }
-    },
     "/cart": {
       "get": {
         "tags": [
@@ -1895,6 +1860,48 @@
         }
       }
     },
+    "/wishlist/merge": {
+      "post": {
+        "tags": [
+          "Cart & Wishlist"
+        ],
+        "summary": "Merge guest wishlist into customer account on login",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "guestToken": {
+                    "type": "string"
+                  },
+                  "productIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Merged customer wishlist"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
     "/wishlist/{productId}": {
       "post": {
         "tags": [
@@ -2059,12 +2066,20 @@
             }
           }
         },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
         "responses": {
           "201": {
             "description": "Order placed successfully; returns order details and Razorpay payload if ONLINE"
           },
           "400": {
             "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
           }
         }
       }
@@ -2287,284 +2302,6 @@
         "responses": {
           "200": {
             "description": "Live shipment tracking checkpoints"
-          }
-        }
-      }
-    },
-    "/reseller/apply": {
-      "post": {
-        "tags": [
-          "Reselling"
-        ],
-        "summary": "Apply to become an approved Younora Reseller",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "businessName",
-                  "payoutDetails"
-                ],
-                "properties": {
-                  "businessName": {
-                    "type": "string",
-                    "example": "Priya Ethnic Couture"
-                  },
-                  "gstin": {
-                    "type": "string",
-                    "example": "07AAAAA0000A1Z5"
-                  },
-                  "payoutDetails": {
-                    "type": "object",
-                    "properties": {
-                      "mode": {
-                        "type": "string",
-                        "enum": [
-                          "UPI",
-                          "BANK"
-                        ]
-                      },
-                      "upiId": {
-                        "type": "string",
-                        "example": "priya@upi"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Application submitted for admin review"
-          }
-        }
-      }
-    },
-    "/reseller/me": {
-      "get": {
-        "tags": [
-          "Reselling"
-        ],
-        "summary": "Get reseller profile and approval status",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Reseller profile details"
-          }
-        }
-      },
-      "patch": {
-        "tags": [
-          "Reselling"
-        ],
-        "summary": "Update reseller profile or payout settings",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Updated profile"
-          }
-        }
-      }
-    },
-    "/reseller/shares": {
-      "get": {
-        "tags": [
-          "Reselling"
-        ],
-        "summary": "List reseller custom markup share links",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List of active share links"
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Reselling"
-        ],
-        "summary": "Generate custom markup share link for a product",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "productId",
-                  "margins"
-                ],
-                "properties": {
-                  "productId": {
-                    "type": "string"
-                  },
-                  "margins": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "variantId": {
-                          "type": "string"
-                        },
-                        "marginAmountPaise": {
-                          "type": "integer",
-                          "example": 150000
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Share token created"
-          }
-        }
-      }
-    },
-    "/reseller/shares/{id}": {
-      "patch": {
-        "tags": [
-          "Reselling"
-        ],
-        "summary": "Update custom margins on an existing share link",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Share updated"
-          }
-        }
-      }
-    },
-    "/reseller/wallet": {
-      "get": {
-        "tags": [
-          "Reselling"
-        ],
-        "summary": "View dynamic reseller wallet balance and ledger",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Balances (pending, available, paid in paise) and transaction ledger"
-          }
-        }
-      }
-    },
-    "/reseller/payouts": {
-      "get": {
-        "tags": [
-          "Reselling"
-        ],
-        "summary": "List reseller payout history",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Payout requests history"
-          }
-        }
-      },
-      "post": {
-        "tags": [
-          "Reselling"
-        ],
-        "summary": "Request payout from available wallet balance",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "amountPaise"
-                ],
-                "properties": {
-                  "amountPaise": {
-                    "type": "integer",
-                    "minimum": 50000,
-                    "example": 250000
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Payout request submitted"
-          }
-        }
-      }
-    },
-    "/reseller/orders": {
-      "get": {
-        "tags": [
-          "Reselling"
-        ],
-        "summary": "List customer orders placed via reseller share links",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Reseller referred orders"
           }
         }
       }
@@ -3655,7 +3392,7 @@
         "tags": [
           "Products"
         ],
-        "summary": "Create new luxury product with variant options",
+        "summary": "Create new product with variant options",
         "security": [
           {
             "BearerAuth": []
@@ -3676,14 +3413,30 @@
                 "properties": {
                   "title": {
                     "type": "string",
-                    "example": "Banarasi Silk Katan Saree"
+                    "example": "Rider Pro Running Shoes"
                   },
                   "slug": {
                     "type": "string",
-                    "example": "banarasi-silk-katan-saree"
+                    "example": "rider-pro-running-shoes"
                   },
                   "categoryId": {
                     "type": "string"
+                  },
+                  "specifications": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string",
+                          "example": "Material"
+                        },
+                        "value": {
+                          "type": "string",
+                          "example": "Breathable Mesh"
+                        }
+                      }
+                    }
                   },
                   "variants": {
                     "type": "array",
@@ -3698,13 +3451,18 @@
                         "sku": {
                           "type": "string"
                         },
+                        "size": {
+                          "type": "string",
+                          "default": "FREE SIZE",
+                          "example": "UK 9"
+                        },
                         "mrpPaise": {
                           "type": "integer",
-                          "example": 2500000
+                          "example": 299900
                         },
                         "sellingPricePaise": {
                           "type": "integer",
-                          "example": 1899900
+                          "example": 249900
                         }
                       }
                     }
@@ -4417,434 +4175,6 @@
         }
       }
     },
-    "/admin/orders/{orderNo}/shipment/manual-awb": {
-      "post": {
-        "tags": [
-          "Shipping"
-        ],
-        "summary": "Override manual courier AWB tracking number",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "orderNo",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "courier",
-                  "awb"
-                ],
-                "properties": {
-                  "courier": {
-                    "type": "string",
-                    "example": "BlueDart"
-                  },
-                  "awb": {
-                    "type": "string",
-                    "example": "BLD123456789"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Manual AWB linked"
-          }
-        }
-      }
-    },
-    "/admin/orders/{orderNo}/shipment/retry": {
-      "post": {
-        "tags": [
-          "Shipping"
-        ],
-        "summary": "Retry automated Bigship courier shipment creation",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "orderNo",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Shipment retried"
-          }
-        }
-      }
-    },
-    "/admin/shipments": {
-      "get": {
-        "tags": [
-          "Shipping"
-        ],
-        "summary": "List all shipments",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Shipments list"
-          }
-        }
-      }
-    },
-    "/admin/shipments/{id}": {
-      "get": {
-        "tags": [
-          "Shipping"
-        ],
-        "summary": "Get shipment details",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Shipment details"
-          }
-        }
-      }
-    },
-    "/admin/shipments/{id}/label": {
-      "get": {
-        "tags": [
-          "Shipping"
-        ],
-        "summary": "Download courier shipping label PDF",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "PDF shipping label"
-          }
-        }
-      }
-    },
-    "/admin/shipments/{id}/pickup": {
-      "post": {
-        "tags": [
-          "Shipping"
-        ],
-        "summary": "Schedule warehouse courier pickup",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Pickup scheduled"
-          }
-        }
-      }
-    },
-    "/admin/shipments/{id}/cancel": {
-      "post": {
-        "tags": [
-          "Shipping"
-        ],
-        "summary": "Cancel shipment with courier",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Shipment cancelled"
-          }
-        }
-      }
-    },
-    "/admin/resellers": {
-      "get": {
-        "tags": [
-          "Reselling"
-        ],
-        "summary": "List resellers with status filtering",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Resellers list"
-          }
-        }
-      }
-    },
-    "/admin/resellers/{id}/approve": {
-      "patch": {
-        "tags": [
-          "Reselling"
-        ],
-        "summary": "Approve pending reseller application",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Reseller approved"
-          }
-        }
-      }
-    },
-    "/admin/resellers/{id}/reject": {
-      "patch": {
-        "tags": [
-          "Reselling"
-        ],
-        "summary": "Reject reseller application",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Reseller rejected"
-          }
-        }
-      }
-    },
-    "/admin/resellers/{id}/suspend": {
-      "patch": {
-        "tags": [
-          "Reselling"
-        ],
-        "summary": "Suspend reseller account",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Reseller suspended"
-          }
-        }
-      }
-    },
-    "/admin/resellers/{id}/wallet/adjust": {
-      "post": {
-        "tags": [
-          "Reselling"
-        ],
-        "summary": "Manual admin adjustment to reseller wallet balance",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "amountPaise",
-                  "reason"
-                ],
-                "properties": {
-                  "amountPaise": {
-                    "type": "integer",
-                    "example": 50000
-                  },
-                  "reason": {
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Wallet adjusted"
-          }
-        }
-      }
-    },
-    "/admin/payouts": {
-      "get": {
-        "tags": [
-          "Reselling"
-        ],
-        "summary": "List all reseller payout requests",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Payouts list"
-          }
-        }
-      }
-    },
-    "/admin/payouts/{id}/mark-paid": {
-      "post": {
-        "tags": [
-          "Reselling"
-        ],
-        "summary": "Mark payout as paid with bank reference number",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "utr"
-                ],
-                "properties": {
-                  "utr": {
-                    "type": "string",
-                    "example": "UTR2026111000918"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Payout completed"
-          }
-        }
-      }
-    },
     "/admin/manual-returns": {
       "get": {
         "tags": [
@@ -5099,24 +4429,6 @@
         "responses": {
           "200": {
             "description": "Returns report"
-          }
-        }
-      }
-    },
-    "/admin/reports/reselling": {
-      "get": {
-        "tags": [
-          "Reports"
-        ],
-        "summary": "Reseller performance and payout audit report",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Reseller report"
           }
         }
       }
@@ -5403,19 +4715,6 @@
         "responses": {
           "200": {
             "description": "Notifications marked read"
-          }
-        }
-      }
-    },
-    "/webhooks/bigship": {
-      "post": {
-        "tags": [
-          "Shipping"
-        ],
-        "summary": "Bigship courier automated tracking webhook",
-        "responses": {
-          "200": {
-            "description": "Webhook received and shipment status updated"
           }
         }
       }

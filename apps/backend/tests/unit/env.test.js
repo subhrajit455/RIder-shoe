@@ -45,5 +45,40 @@ describe('Config: env.js', () => {
 
     expect(() => parseEnv(invalidEnv)).toThrow(/MONGODB_URI must start with mongodb:\/\/ or mongodb\+srv:\/\//);
   });
+
+  test('parses string boolean feature flags accurately ("false" -> false, "true" -> true)', () => {
+    const disabled = parseEnv({
+      ...validBaseEnv,
+      ENABLE_THIRD_PARTY_SHIPPING: 'false',
+      ENABLE_RESELLING: 'false',
+    });
+    expect(disabled.ENABLE_THIRD_PARTY_SHIPPING).toBe(false);
+    expect(disabled.ENABLE_RESELLING).toBe(false);
+
+    const enabled = parseEnv({
+      ...validBaseEnv,
+      ENABLE_THIRD_PARTY_SHIPPING: 'true',
+      ENABLE_RESELLING: 'true',
+    });
+    expect(enabled.ENABLE_THIRD_PARTY_SHIPPING).toBe(true);
+    expect(enabled.ENABLE_RESELLING).toBe(true);
+  });
+
+  test('passes production security check without Cloudinary or BigShip secrets when third-party shipping is false', () => {
+    const prodConfig = parseEnv({
+      ...validBaseEnv,
+      NODE_ENV: 'production',
+      JWT_ACCESS_SECRET: 'prod-access-secret-with-more-than-32-characters',
+      JWT_REFRESH_SECRET: 'prod-refresh-secret-with-more-than-32-characters',
+      SUPER_ADMIN_PASSWORD: 'StrongProdPassword!2026',
+      RAZORPAY_KEY_SECRET: 'rzp_live_secret_value',
+      RAZORPAY_WEBHOOK_SECRET: 'rzp_live_webhook_secret_value',
+      ENABLE_THIRD_PARTY_SHIPPING: 'false',
+      ENABLE_RESELLING: 'false',
+    });
+    expect(prodConfig.NODE_ENV).toBe('production');
+    expect(prodConfig.ENABLE_THIRD_PARTY_SHIPPING).toBe(false);
+    expect(prodConfig.ENABLE_RESELLING).toBe(false);
+  });
 });
 

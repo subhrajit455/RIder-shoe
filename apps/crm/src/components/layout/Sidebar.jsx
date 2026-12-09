@@ -3,7 +3,6 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../context/AuthContext';
 import { PERMISSIONS } from '@younora/shared-constants';
-import { settingsService } from '../../services/settings.service';
 import { marketingService } from '../../services/marketing.service';
 import {
   LayoutDashboard,
@@ -34,29 +33,6 @@ import { cn } from '@younora/shared-ui';
 export function Sidebar({ isOpen, onClose }) {
   const { user, isSuperAdmin, hasPermission, logout } = useAuth();
   const navigate = useNavigate();
-
-  // Load platform settings to gate features like Reselling
-  const canReadSettings = hasPermission(PERMISSIONS.SETTINGS_MANAGE) || hasPermission(PERMISSIONS.RESELLERS_MANAGE);
-  const { data: settingsData } = useQuery({
-    queryKey: ['sidebar-settings'],
-    enabled: canReadSettings,
-    queryFn: async () => {
-      try {
-        const res = await settingsService.getSettings();
-        return res ?? null;
-      } catch {
-        return null;
-      }
-    },
-    staleTime: 5 * 60 * 1000,
-  });
-
-  const isResellerEnabled = Boolean(
-    settingsData?.data?.features?.reseller ??
-    settingsData?.features?.reseller ??
-    settingsData?.data?.reselling?.enabled ??
-    settingsData?.reselling?.enabled
-  );
 
   // Live count of unread customer enquiries
   const canReadEnquiries = hasPermission(PERMISSIONS.CMS_MANAGE);
@@ -188,16 +164,6 @@ export function Sidebar({ isOpen, onClose }) {
       title: 'Administration',
       items: [
         {
-          label: 'Resellers',
-          path: '/resellers',
-          icon: Wallet,
-          permission: PERMISSIONS.RESELLERS_MANAGE,
-          badge: isResellerEnabled ? 'Active' : 'Paused',
-          badgeColor: isResellerEnabled
-            ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
-            : 'bg-slate-800 text-slate-400 border border-slate-700',
-        },
-        {
           label: 'Settings',
           path: '/settings',
           icon: Settings,
@@ -242,7 +208,7 @@ export function Sidebar({ isOpen, onClose }) {
           <div className="flex items-center gap-3">
             <img
               src="/logo.png"
-              alt="Younora Logo"
+              alt="Rider Shoe and Fashion Logo"
               className="h-9 w-9 object-contain rounded-full shadow-md ring-1 ring-ynr-gold-500/60 shrink-0"
               onError={(e) => {
                 e.target.style.display = 'none';
@@ -250,10 +216,10 @@ export function Sidebar({ isOpen, onClose }) {
             />
             <div>
               <span className="text-base   font-bold tracking-widest text-white block leading-none">
-                YOUNORA
+                RIDER
               </span>
               <span className="text-[9px] uppercase tracking-[0.2em] text-ynr-gold-500 font-semibold block mt-1">
-                Luxury Fashion CRM
+                Shoe & Fashion CRM
               </span>
             </div>
           </div>
