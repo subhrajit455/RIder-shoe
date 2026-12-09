@@ -123,7 +123,6 @@ function parseEnv(envSource = process.env) {
       ['JWT_REFRESH_SECRET', 'younora-super-secret-refresh-token-key-32chars-min!'],
       ['SUPER_ADMIN_PASSWORD', 'SuperAdmin@123456'],
       ['RAZORPAY_KEY_SECRET', 'placeholder_secret'],
-      ['RAZORPAY_WEBHOOK_SECRET', 'placeholder_webhook_secret'],
       ...(result.data.ENABLE_THIRD_PARTY_SHIPPING
         ? [['BIGSHIP_WEBHOOK_SECRET', 'placeholder_bigship_webhook_secret']]
         : []),
