@@ -86,7 +86,7 @@ export function ProductDetailPage() {
   const [pincode, setPincode] = useState('');
   const [pincodeStatus, setPincodeStatus] = useState(null);
   const [isCheckingPin, setIsCheckingPin] = useState(false);
-  const [returnPhone, setReturnPhone] = useState('+91 83273 23942');
+  const [returnPhone, setReturnPhone] = useState('+91 99337 72229');
 
   // Share confirmation
   const [shareSuccess, setShareSuccess] = useState(false);

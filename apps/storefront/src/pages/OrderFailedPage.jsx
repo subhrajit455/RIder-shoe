@@ -54,7 +54,7 @@ export function OrderFailedPage() {
           <p className="font-medium text-[#001244] mb-1">Need help completing your luxury purchase?</p>
           <div className="flex items-center justify-center gap-4 text-[11px] text-[#9A6700] font-semibold mt-2">
             <span className="flex items-center gap-1">
-              <Phone className="w-3.5 h-3.5" /> +91 83273 23942
+              <Phone className="w-3.5 h-3.5" /> +91 99337 72229
             </span>
             <span>&bull;</span>
             <a href="mailto:younoraecom@gmail.com" className="underline">

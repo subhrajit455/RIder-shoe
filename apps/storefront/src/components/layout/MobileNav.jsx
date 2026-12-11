@@ -227,7 +227,7 @@ export function MobileNav({ isOpen, onClose, menu = [] }) {
         <div className="p-4 bg-[#FAF7F2] border-t border-[#EDE8DF] text-xs text-slate-600 space-y-1.5 shrink-0">
           <div className="flex items-center gap-2 text-[11px] font-medium text-[#001244]">
             <Phone className="w-3.5 h-3.5 text-[#B27D31] shrink-0" />
-            <span>Concierge Hotline: +91 83273 23942</span>
+            <span>Concierge Hotline: +91 99337 72229</span>
           </div>
           <p className="text-[10px] text-slate-400">
             GSTIN: 07AAAAA0000A1Z5 &bull; State Code: 19 (West Bengal)

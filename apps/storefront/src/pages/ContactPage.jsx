@@ -137,10 +137,10 @@ export function ContactPage() {
                     Email Inquiries
                   </h3>
                   <a
-                    href="mailto:younoraecom@gmail.com"
+                    href="mailto:support@ridershoeandfashion.com"
                     className="text-sm font-medium text-[#C85A32] hover:underline block"
                   >
-                    younoraecom@gmail.com
+                    support@ridershoeandfashion.com
                   </a>
                 </div>
               </div>
@@ -154,10 +154,10 @@ export function ContactPage() {
                     Phone & WhatsApp Care
                   </h3>
                   <a
-                    href="tel:+918327323942"
+                    href="tel:+919933772229"
                     className="text-sm font-medium text-stone-800 hover:text-[#C85A32]"
                   >
-                    +91 83273 23942
+                    +91 99337 72229
                   </a>
                   <p className="text-xs text-stone-500 mt-0.5">
                     Monday to Saturday, 10:00 AM – 7:00 PM IST
@@ -247,7 +247,7 @@ export function ContactPage() {
                       </label>
                       <Input
                         type="tel"
-                        placeholder="e.g. +91 83273 23942"
+                        placeholder="e.g. +91 99337 72229"
                         value={formData.phone}
                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                         className="text-xs"

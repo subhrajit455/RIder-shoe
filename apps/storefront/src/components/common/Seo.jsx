@@ -89,7 +89,7 @@ export function Seo({
         sameAs: ['https://instagram.com', 'https://facebook.com'],
         contactPoint: {
           '@type': 'ContactPoint',
-          telephone: '+91-83273-23942',
+          telephone: '+91-99337-72229',
           email: 'support@ridershoeandfashion.com',
           contactType: 'customer support',
           areaServed: 'IN',

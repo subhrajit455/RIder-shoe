@@ -357,13 +357,13 @@ export function AboutPage() {
                   </div>
                   <div className="flex items-center gap-3">
                     <Phone className="w-4 h-4 text-[#E84E1B] shrink-0" />
-                    <a href="tel:+918327323942" className="hover:text-[#E84E1B] font-medium transition-colors">
-                      +91 83273 23942
+                    <a href="tel:+919933772229" className="hover:text-[#E84E1B] font-medium transition-colors">
+                      +91 99337 72229
                     </a>
                   </div>
                   <div className="flex items-center gap-3">
                     <Mail className="w-4 h-4 text-[#E84E1B] shrink-0" />
-                    <a href="mailto:younoraecom@gmail.com" className="hover:text-[#E84E1B] font-medium transition-colors">
+                    <a href="mailto:support@ridershoeandfashion.com" className="hover:text-[#E84E1B] font-medium transition-colors">
                       younoraecom@gmail.com
                     </a>
                   </div>

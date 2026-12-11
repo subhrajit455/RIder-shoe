@@ -283,7 +283,7 @@ export function Header() {
             <span className="hidden md:inline-block text-slate-400">&bull;</span>
             <span className="hidden md:flex items-center gap-1 text-slate-300">
               <Phone className="w-3 h-3 text-[#D9A441]" />
-              Concierge: +91 83273 23942
+              Concierge: +91 99337 72229
             </span>
           </div>
         </div> */}

@@ -11,8 +11,8 @@ const settingsSchema = new mongoose.Schema(
     store: {
       name: { type: String, default: 'Rider Shoe and Fashion' },
       email: { type: String, default: 'support@ridershoeandfashion.com' },
-      phone: { type: String, default: '+91 83273 23942' },
-      returnPhone: { type: String, default: '+91 83273 23942' },
+      phone: { type: String, default: '+91 99337 72229' },
+      returnPhone: { type: String, default: '+91 99337 72229' },
       address: {
         type: String,
         default:
@@ -53,7 +53,7 @@ const settingsSchema = new mongoose.Schema(
         default: '7-day return policy for unused footwear and accessories in original packaging with tags attached.',
       },
       windowDays: { type: Number, default: 7 },
-      returnPhone: { type: String, default: '+91 83273 23942' },
+      returnPhone: { type: String, default: '+91 99337 72229' },
     },
     tax: {
       pricesInclusiveOfTax: { type: Boolean, default: true },

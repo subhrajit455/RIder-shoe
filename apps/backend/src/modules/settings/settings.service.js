@@ -22,7 +22,7 @@ class SettingsService {
         name: s.store.name,
         email: s.store.email,
         phone: s.store.phone,
-        returnPhone: s.store?.returnPhone || s.returns?.returnPhone || s.store?.phone || '+91 83273 23942',
+        returnPhone: s.store?.returnPhone || s.returns?.returnPhone || s.store?.phone || '+91 99337 72229',
         stateCode: s.store.stateCode,
       },
       payments: {
@@ -42,7 +42,7 @@ class SettingsService {
       returns: {
         policyText: s.returns.policyText,
         windowDays: s.returns.windowDays,
-        returnPhone: s.returns?.returnPhone || s.store?.returnPhone || s.store?.phone || '+91 83273 23942',
+        returnPhone: s.returns?.returnPhone || s.store?.returnPhone || s.store?.phone || '+91 99337 72229',
       },
       tax: {
         pricesInclusiveOfTax: s.tax.pricesInclusiveOfTax,

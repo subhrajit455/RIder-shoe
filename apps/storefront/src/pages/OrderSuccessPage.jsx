@@ -272,7 +272,7 @@ export function OrderSuccessPage() {
           <a href="mailto:younoraecom@gmail.com" className="text-[#9A6700] underline font-semibold">
             younoraecom@gmail.com
           </a>{' '}
-          or call +91 83273 23942.
+          or call +91 99337 72229.
         </div>
       </div>
 

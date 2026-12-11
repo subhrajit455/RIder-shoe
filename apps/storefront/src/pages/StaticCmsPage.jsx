@@ -158,7 +158,7 @@ export function StaticCmsPage() {
             <p>Every garment includes an atomic batch number printed on its security label. You can verify loom provenance and authenticity anytime on our Batch Transparency portal.</p>
 
             <h3>Can I request bespoke custom sizing?</h3>
-            <p>Yes. Our bespoke couture concierge accommodates custom sizing for bridal trousseaus. Please reach out to younoraecom@gmail.com or connect via WhatsApp client care (+91 83273 23942).</p>
+            <p>Yes. Our bespoke couture concierge accommodates custom sizing for bridal trousseaus. Please reach out to support@ridershoeandfashion.com or connect via WhatsApp client care (+91 99337 72229).</p>
 
             <h3>What payment methods are supported?</h3>
             <p>We accept all major credit/debit cards, UPI, Net Banking via Razorpay Secured Checkout, and Cash on Delivery (COD) for eligible pincodes across India.</p>
@@ -168,7 +168,7 @@ export function StaticCmsPage() {
         return {
           title: pageSlug?.replace(/-/g, ' ').toUpperCase() || 'Editorial Page',
           subtitle: 'Younora Luxury Haute Couture client information.',
-          content: '<p>Welcome to Younora Atelier. For any specific inquiries, please contact our concierge team at younoraecom@gmail.com or +91 83273 23942.</p>',
+          content: '<p>Welcome to Younora Atelier. For any specific inquiries, please contact our concierge team at support@ridershoeandfashion.com or +91 99337 72229.</p>',
         };
     }
   }
